@@ -76,6 +76,21 @@ export const Timeline: React.FC<TimelineProps> = ({
           const isDead = p.hp <= 0;
           const hpPercent = (p.hp / p.maxHp) * 100;
 
+          let spriteKey = '';
+          if (p.type === 'player') {
+            spriteKey = p.name.toLowerCase();
+            if (spriteKey !== 'iop' && spriteKey !== 'cra' && spriteKey !== 'eniripsa') {
+              if (p.avatar === '🛡️') spriteKey = 'iop';
+              else if (p.avatar === '🏹') spriteKey = 'cra';
+              else if (p.avatar === '🧚') spriteKey = 'eniripsa';
+            }
+          } else {
+            if (p.name.toLowerCase().includes('royal')) spriteKey = 'boss_gobball';
+            else if (p.name.toLowerCase().includes('gobball')) spriteKey = 'gobball';
+            else if (p.name.toLowerCase().includes('tofu')) spriteKey = 'tofu';
+            else if (p.name.toLowerCase().includes('sunflower')) spriteKey = 'sunflower';
+          }
+
           return (
             <div
               key={p.id}
@@ -83,8 +98,12 @@ export const Timeline: React.FC<TimelineProps> = ({
               style={{ borderLeftColor: p.color }}
             >
               <div className="timeline-avatar-container">
-                <div className="timeline-avatar" style={{ textShadow: `0 0 8px ${p.color}` }}>
-                  {p.avatar}
+                <div className="timeline-avatar" style={{ textShadow: `0 0 8px ${p.color}`, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  {spriteKey ? (
+                    <img src={`/src/assets/${spriteKey}.png`} alt={p.name} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
+                  ) : (
+                    p.avatar
+                  )}
                 </div>
                 <div className="timeline-index">{idx + 1}</div>
               </div>

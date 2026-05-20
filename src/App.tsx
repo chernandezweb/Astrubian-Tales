@@ -18,10 +18,10 @@ import logoImg from './assets/logo.png';
 
 // Maps system config
 const MAP_GRID_SIZE = 15; // 15x15 isometric grid
-const MAX_MAP_X = 1;
-const MIN_MAP_X = -1;
-const MAX_MAP_Y = 1;
-const MIN_MAP_Y = -1;
+const MAX_MAP_X = 2;
+const MIN_MAP_X = -2;
+const MAX_MAP_Y = 2;
+const MIN_MAP_Y = -2;
 
 interface BaseStats {
   vitality: number;
@@ -293,6 +293,7 @@ export default function App() {
   const [hoveredCell, setHoveredCell] = useState<Position | null>(null);
   const [selectedSpell, setSelectedSpell] = useState<Spell | null>(null);
   const [activePath, setActivePath] = useState<Position[]>([]);
+  const [isWalking, setIsWalking] = useState(false);
   const [validSpellTargets, setValidSpellTargets] = useState<Position[]>([]);
   const [floatingTexts, setFloatingTexts] = useState<{ id: string; x: number; y: number; text: string; color: string; age: number; vy: number }[]>([]);
   const [spellVFXs, setSpellVFXs] = useState<{ id: string; startX: number; startY: number; endX: number; endY: number; color: string; progress: number; size: number }[]>([]);
@@ -1594,7 +1595,7 @@ export default function App() {
 
   // --- MONSTER AI TURN LOGIC INTERACTION ---
   useEffect(() => {
-    if (gameState !== 'combat' || combatTurn === 'player' || !combatTurn) return;
+    if (gameState !== 'combat' || combatTurn === 'player' || !combatTurn || isWalking) return;
 
     // AI is running
     const monster = monstersCombat.find(m => m.id === combatTurn);
@@ -1618,22 +1619,35 @@ export default function App() {
       );
 
       if (action.type === 'move' && action.path && action.path.length > 0) {
-        // Move monster along the path
-        const nextPos = action.targetPos!;
-        const mpCost = action.path.length;
-        
-        setMonstersCombat(prev => prev.map(m => {
-          if (m.id === monster.id) {
-            return {
-              ...m,
-              x: nextPos.x,
-              y: nextPos.y,
-              mp: Math.max(0, m.mp - mpCost),
-            };
+        // Move monster along the path step-by-step
+        const path = action.path;
+        const mpCost = path.length;
+        setIsWalking(true);
+
+        let stepIdx = 0;
+        const walkInterval = setInterval(() => {
+          const nextStep = path[stepIdx];
+
+          setMonstersCombat(prev => prev.map(m => {
+            if (m.id === monster.id) {
+              return {
+                ...m,
+                x: nextStep.x,
+                y: nextStep.y,
+                mp: Math.max(0, m.mp - 1),
+              };
+            }
+            return m;
+          }));
+
+          if (stepIdx === path.length - 1) {
+            clearInterval(walkInterval);
+            setIsWalking(false);
           }
-          return m;
-        }));
-        
+
+          stepIdx++;
+        }, 150);
+
         addChatMessage('Combat', `${monster.name} moves closer by ${mpCost} cells.`, 'combat');
       } else if (action.type === 'cast' && action.spell) {
         const spell = action.spell;
@@ -1674,10 +1688,11 @@ export default function App() {
     }, 1200); // 1.2s delay for AI steps to make tactical flow readable and polished
 
     return () => clearTimeout(timer);
-  }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, checkVictoryDefeat]);
+  }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, isWalking, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, checkVictoryDefeat]);
 
   // --- GRID INTERACTION CELL CLICKED (WALK / PLACEMENT / CAST) ---
   const handleCellClick = (x: number, y: number) => {
+    if (isWalking) return;
     // 0. Exploration Interactive Clicks
     if (gameState === 'exploration') {
       const distance = getDistance(explorationPos, { x, y });
@@ -1762,40 +1777,48 @@ export default function App() {
       if (maxSteps <= 0) return;
 
       const actualPath = activePath.slice(0, maxSteps);
-      const destination = actualPath[actualPath.length - 1];
 
       // Check transitions in exploration
       if (gameState === 'exploration') {
-        const transited = checkMapTransition(destination.x, destination.y);
-        if (transited) return;
+        setIsWalking(true);
+        let stepIdx = 0;
+        const walkInterval = setInterval(() => {
+          const nextStep = actualPath[stepIdx];
+          setExplorationPos(nextStep);
 
-        // Walk exploration
-        setExplorationPos(destination);
+          // Check if player walked into a wandering mob
+          const hitMob = wanderingMobs.find(mob => mob.x === nextStep.x && mob.y === nextStep.y);
+          if (hitMob) {
+            clearInterval(walkInterval);
+            setIsWalking(false);
+            handleInitiateCombat(hitMob);
+            return;
+          }
 
-        // Check if player walked into a wandering mob (starts fight)
-        const hitMob = wanderingMobs.find(mob => mob.x === destination.x && mob.y === destination.y);
-        if (hitMob) {
-          handleInitiateCombat(hitMob);
-        }
+          // Check shop NPC
+          if (activeShopNPC && getDistance(nextStep, activeShopNPC) <= 1) {
+            setActivePanel('shop');
+          }
 
-        // Check if player walked into merchant (opens Shop)
-        if (activeShopNPC && getDistance(destination, activeShopNPC) <= 1) {
-          setActivePanel('shop');
-        }
+          // Transition check at the end of path
+          if (stepIdx === actualPath.length - 1) {
+            clearInterval(walkInterval);
+            setIsWalking(false);
+            checkMapTransition(nextStep.x, nextStep.y);
+          }
+
+          stepIdx++;
+        }, 120); // 120ms per step
       } else if (gameState === 'combat' && combatTurn === 'player') {
-        // Walk combat
-        
-        // CHECK TACKLE/LOCK MECHANIC (Task 2.4)
-        // If starting adjacent to any monster, do a tackle check
+        // Walk combat check tackle first
         const startPos = { x: combatPlayer.x, y: combatPlayer.y };
-        const adjacentMonsters = monstersCombat.filter(m => getDistance(startPos, m) === 1);
+        const adjacentMonsters = monstersCombat.filter(m => getDistance(startPos, m) === 1 && m.hp > 0);
         let tackled = false;
         let apLoss = 0;
         let mpLoss = 0;
 
         if (adjacentMonsters.length > 0) {
-          // Determine highest lock (agility) of adjacent monsters
-          let highestMonsterAgility = 10; // Default
+          let highestMonsterAgility = 10;
           adjacentMonsters.forEach(m => {
             let mAgility = 10;
             if (m.type === 'tofu') mAgility = 25;
@@ -1805,37 +1828,47 @@ export default function App() {
           });
 
           const playerAgility = baseStats.agility + gearStats.agility;
-
-          // Dodge ratio: (Agility_dodge + 2) / (Agility_lock + Agility_dodge + 4)
           const ratio = (playerAgility + 2) / (highestMonsterAgility + playerAgility + 4);
 
           if (ratio < 1.0) {
             tackled = true;
-            // Deduct proportional AP and MP remaining
             apLoss = Math.floor(combatPlayer.ap * (1 - ratio));
             mpLoss = Math.floor(combatPlayer.mp * (1 - ratio));
           }
         }
 
-        if (tackled && (apLoss > 0 || mpLoss > 0)) {
+        setIsWalking(true);
+        let stepIdx = 0;
+        const walkInterval = setInterval(() => {
+          const nextStep = actualPath[stepIdx];
+          
           setCombatPlayer(prev => ({
             ...prev,
-            x: destination.x,
-            y: destination.y,
-            ap: Math.max(0, prev.ap - apLoss),
-            mp: Math.max(0, prev.mp - actualPath.length - mpLoss),
+            x: nextStep.x,
+            y: nextStep.y,
+            mp: prev.mp - 1, // Deduct 1 MP per step
           }));
-          triggerFloatingText(combatPlayer.x, combatPlayer.y, `Tackled! -${apLoss} AP -${mpLoss} MP`, '#f43f5e');
-          addChatMessage('Combat', `⚠️ Tackled by adjacent enemy! Lost ${apLoss} AP and ${mpLoss} MP (Agility Dodge Check failed).`, 'combat', '#f43f5e');
-        } else {
-          setCombatPlayer(prev => ({
-            ...prev,
-            x: destination.x,
-            y: destination.y,
-            mp: prev.mp - actualPath.length,
-          }));
-          addChatMessage('Combat', `You moved ${actualPath.length} cells. Remaining MP: ${combatPlayer.mp - actualPath.length}`, 'combat');
-        }
+
+          if (stepIdx === actualPath.length - 1) {
+            clearInterval(walkInterval);
+            setIsWalking(false);
+
+            // Apply lock penalty at the end of path
+            if (tackled && (apLoss > 0 || mpLoss > 0)) {
+              setCombatPlayer(prev => ({
+                ...prev,
+                ap: Math.max(0, prev.ap - apLoss),
+                mp: Math.max(0, prev.mp - mpLoss),
+              }));
+              triggerFloatingText(nextStep.x, nextStep.y, `Tackled! -${apLoss} AP -${mpLoss} MP`, '#f43f5e');
+              addChatMessage('Combat', `⚠️ Tackled by adjacent enemy! Lost ${apLoss} AP and ${mpLoss} MP (Agility Dodge Check failed).`, 'combat', '#f43f5e');
+            } else {
+              addChatMessage('Combat', `You moved ${actualPath.length} cells. Remaining MP: ${combatPlayer.mp - actualPath.length}`, 'combat');
+            }
+          }
+
+          stepIdx++;
+        }, 150); // 150ms per step
       }
     }
   };
@@ -2118,7 +2151,9 @@ export default function App() {
                   onClick={() => setSelectedClass(key)}
                   style={{ borderTopColor: cls.color }}
                 >
-                  <span className="class-avatar-select">{cls.avatar}</span>
+                  <div className="class-avatar-select" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '64px', marginBottom: '8px' }}>
+                    <img src={`/src/assets/${key}.png`} alt={cls.name} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
+                  </div>
                   <div className="class-card-name">{cls.name}</div>
                   <p className="class-card-desc">{cls.description}</p>
                 </button>

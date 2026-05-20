@@ -44,6 +44,13 @@ export const CharacterSheet: React.FC<CharacterSheetProps> = ({
     { key: 'wisdom', label: 'Wisdom', desc: 'Boosts experience gained from combat (+1% per point)', icon: '🦉' },
   ];
 
+  let spriteKey = player.className.toLowerCase();
+  if (spriteKey !== 'iop' && spriteKey !== 'cra' && spriteKey !== 'eniripsa') {
+    if (player.avatar === '🛡️') spriteKey = 'iop';
+    else if (player.avatar === '🏹') spriteKey = 'cra';
+    else if (player.avatar === '🧚') spriteKey = 'eniripsa';
+  }
+
   return (
     <div className="game-panel character-sheet">
       <div className="panel-header">
@@ -54,7 +61,13 @@ export const CharacterSheet: React.FC<CharacterSheetProps> = ({
       <div className="panel-body">
         {/* Class details */}
         <div className="sheet-class-header">
-          <div className="sheet-avatar">{player.avatar}</div>
+          <div className="sheet-avatar" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#1e293b', border: '2px solid var(--c-gold)', width: '56px', height: '56px', borderRadius: '8px' }}>
+            {spriteKey ? (
+              <img src={`/src/assets/${spriteKey}.png`} alt={player.className} style={{ width: '44px', height: '44px', objectFit: 'contain' }} />
+            ) : (
+              player.avatar
+            )}
+          </div>
           <div className="sheet-meta">
             <h2>{player.className}</h2>
             <div className="sheet-level">Level {player.level}</div>

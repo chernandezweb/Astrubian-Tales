@@ -60,21 +60,65 @@ interface GameCanvasProps {
   completedQuests: string[];
 }
 
+const imageCache: Record<string, HTMLImageElement> = {};
+
+function getSpriteImage(key: string): HTMLImageElement | null {
+  if (imageCache[key]) return imageCache[key];
+
+  const assetPaths: Record<string, string> = {
+    'iop': '/src/assets/iop.png',
+    'cra': '/src/assets/cra.png',
+    'eniripsa': '/src/assets/eniripsa.png',
+    'tofu': '/src/assets/tofu.png',
+    'gobball': '/src/assets/gobball.png',
+    'boss_gobball': '/src/assets/gobball.png',
+    'sunflower': '/src/assets/sunflower.png',
+  };
+
+  const path = assetPaths[key];
+  if (!path) return null;
+
+  const img = new Image();
+  img.src = path;
+  imageCache[key] = img;
+  return img;
+}
+
 const WORLD_MAP = [
   [
+    { x: -2, y: -2, name: "Deep Woods", color: "#064e3b" },
+    { x: -1, y: -2, name: "Astrub Graveyard", color: "#334155" },
+    { x: 0, y: -2, name: "Rocky Mountain Pass", color: "#475569" },
+    { x: 1, y: -2, name: "Gobball Meadow", color: "#991b1b" },
+    { x: 2, y: -2, name: "Royal Sanctuary", color: "#701a75" }
+  ],
+  [
+    { x: -2, y: -1, name: "Forgotten Swamps", color: "#166534" },
     { x: -1, y: -1, name: "Astrub Forest", color: "#14532d" },
     { x: 0, y: -1, name: "Northern Road", color: "#166534" },
-    { x: 1, y: -1, name: "Gobball Corner", color: "#7f1d1d" }
+    { x: 1, y: -1, name: "Gobball Corner", color: "#7f1d1d" },
+    { x: 2, y: -1, name: "Lava Cliffs", color: "#9a3412" }
   ],
   [
+    { x: -2, y: 0, name: "Whispering Windmills", color: "#854d0e" },
     { x: -1, y: 0, name: "Astrub Meadow (West)", color: "#15803d" },
     { x: 0, y: 0, name: "Astrub Square", color: "#1e3a8a" },
-    { x: 1, y: 0, name: "Astrub Meadow (East)", color: "#15803d" }
+    { x: 1, y: 0, name: "Astrub Meadow (East)", color: "#15803d" },
+    { x: 2, y: 0, name: "Bandit Lair", color: "#3b0764" }
   ],
   [
+    { x: -2, y: 1, name: "West Coast Beach", color: "#0e7490" },
     { x: -1, y: 1, name: "South Fields", color: "#ca8a04" },
     { x: 0, y: 1, name: "Wheat Fields", color: "#eab308" },
-    { x: 1, y: 1, name: "Gobball Dungeon", color: "#450a0a" }
+    { x: 1, y: 1, name: "Gobball Dungeon", color: "#450a0a" },
+    { x: 2, y: 1, name: "Sunny Beach", color: "#0891b2" }
+  ],
+  [
+    { x: -2, y: 2, name: "Fisherman Bay", color: "#155e75" },
+    { x: -1, y: 2, name: "Southern Marshes", color: "#1e3a5f" },
+    { x: 0, y: 2, name: "Mushroom Glade", color: "#4d7c0f" },
+    { x: 1, y: 2, name: "South Fields Outskirts", color: "#ca8a04" },
+    { x: 2, y: 2, name: "Coral Shore", color: "#0f766e" }
   ]
 ];
 
@@ -291,15 +335,45 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.lineTo(screenX - tileWidth / 2, screenY);
         ctx.closePath();
 
-        // 1. Determine base color of tile
-        let baseColor = '#22c55e'; // Green grass
-        if (cell.type === 'dirt') baseColor = '#a855f7'; // purple details? Wait, let's keep it earthy
-        if (cell.type === 'dirt') baseColor = '#78350f'; // Dark brown
-        if (cell.type === 'stone') baseColor = '#475569'; // Grey rock
-        if (cell.type === 'water') baseColor = '#0284c7'; // Blue water
+        // 1. Determine base color of tile (alternate checkerboard pattern for tactile visual aesthetics)
+        let baseColor = '#4d7c0f'; // Grass 1
+        const isAlternate = (cell.x + cell.y) % 2 === 0;
+
+        if (cell.type === 'grass') {
+          baseColor = isAlternate ? '#4d7c0f' : '#3f6212';
+        } else if (cell.type === 'dirt') {
+          baseColor = isAlternate ? '#5c2b0c' : '#4a1e05';
+        } else if (cell.type === 'stone') {
+          baseColor = isAlternate ? '#3f4e5f' : '#2d3b4b';
+        } else if (cell.type === 'water') {
+          baseColor = isAlternate ? '#0369a1' : '#075985';
+        } else {
+          baseColor = isAlternate ? '#4d7c0f' : '#3f6212';
+        }
 
         ctx.fillStyle = baseColor;
         ctx.fill();
+
+        // Draw natural textures
+        if (cell.type === 'grass') {
+          ctx.fillStyle = isAlternate ? '#65a30d' : '#4d7c0f';
+          ctx.beginPath();
+          ctx.arc(screenX - 8, screenY - 2, 1.5, 0, Math.PI * 2);
+          ctx.arc(screenX + 6, screenY + 4, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.type === 'water') {
+          const shm = Math.sin(Date.now() / 400 + cell.x + cell.y) * 2;
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(screenX - 10 + shm, screenY);
+          ctx.lineTo(screenX + 10 + shm, screenY);
+          ctx.stroke();
+        } else if (cell.type === 'dirt') {
+          ctx.fillStyle = '#3f1a01';
+          ctx.fillRect(screenX - 4, screenY - 2, 2, 2);
+          ctx.fillRect(screenX + 4, screenY + 2, 1, 1);
+        }
 
         // Highlight cells under active spell range, target range, or paths
         const isHovered = hoveredCell && hoveredCell.x === cell.x && hoveredCell.y === cell.y;
@@ -582,18 +656,51 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
         ctx.stroke();
 
-        // 3. Render avatar/emoji character
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '24px Arial';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        
+        // 3. Render avatar character (gorgeous Dofus-style sprites!)
+        let key = '';
+        if (ent.type === 'player' || ent.type === 'other_player') {
+          key = ent.name.toLowerCase(); // 'iop', 'cra', 'eniripsa'
+          if (key !== 'iop' && key !== 'cra' && key !== 'eniripsa') {
+            if (ent.avatar === '🛡️') key = 'iop';
+            else if (ent.avatar === '🏹') key = 'cra';
+            else if (ent.avatar === '🧚') key = 'eniripsa';
+          }
+        } else if (ent.type === 'monster') {
+          if (ent.name.toLowerCase().includes('royal')) {
+            key = 'boss_gobball';
+          } else if (ent.name.toLowerCase().includes('gobball')) {
+            key = 'gobball';
+          } else if (ent.name.toLowerCase().includes('tofu')) {
+            key = 'tofu';
+          } else if (ent.name.toLowerCase().includes('sunflower')) {
+            key = 'sunflower';
+          }
+        }
+
+        const spriteImg = getSpriteImage(key);
+
         // Bounce character slightly if active or moving
         const targetX = ent.type === 'player' ? player.x : (ent.type === 'monster' ? (monsters.find(m => m.id === ent.id)?.x ?? ent.visualX) : ent.visualX);
         const isMoving = Math.abs(ent.visualX - targetX) > 0.05;
         const bounce = isMoving ? Math.sin(Date.now() / 100) * 4 : 0;
-        
-        ctx.fillText(ent.avatar, screenX, screenY - 2 + bounce);
+
+        if (spriteImg && spriteImg.complete && spriteImg.naturalWidth !== 0) {
+          const imgSize = ent.name.toLowerCase().includes('royal') ? 48 : 36;
+          ctx.drawImage(
+            spriteImg,
+            screenX - imgSize / 2,
+            screenY - imgSize + 4 + bounce,
+            imgSize,
+            imgSize
+          );
+        } else {
+          // Fallback to emoji text if image is still loading or doesn't exist
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '24px Arial';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(ent.avatar, screenX, screenY - 2 + bounce);
+        }
 
         // 4. Combat Indicators (Floating text details)
         if (gameState === 'combat') {
@@ -722,7 +829,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           borderRadius: '8px',
           boxShadow: '0 8px 16px rgba(0,0,0,0.5)',
           fontFamily: 'system-ui, sans-serif',
-          width: '160px',
+          width: '180px',
           pointerEvents: 'auto',
           zIndex: 10
         }}>
@@ -731,7 +838,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             <span style={{ fontSize: '9px', color: '#94a3b8', fontWeight: 'bold' }}>[{playerMapX}, {playerMapY}]</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px', marginBottom: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '4px', marginBottom: '8px' }}>
             {WORLD_MAP.map((row, rIdx) => 
               row.map((mapCell, cIdx) => {
                 const isCurrent = mapCell.x === playerMapX && mapCell.y === playerMapY;
