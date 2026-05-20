@@ -1,0 +1,704 @@
+import React, { useRef, useEffect, useState } from 'react';
+import { GridCell, Position, isoToScreen, screenToIso, getDistance } from '../game/Grid';
+import { Spell, getAoECells } from '../game/Spells';
+import { MonsterInstance } from '../game/MonsterAI';
+import { NetworkPlayer, NetworkBattle } from '../game/Multiplayer';
+
+interface FloatingText {
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  age: number; // progress 0 to 1
+  vy: number; // vertical velocity
+}
+
+interface SpellVFX {
+  id: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  color: string;
+  progress: number; // 0 to 1
+  size: number;
+}
+
+interface GameCanvasProps {
+  grid: GridCell[][];
+  player: {
+    x: number;
+    y: number;
+    hp: number;
+    maxHp: number;
+    ap: number;
+    mp: number;
+    color: string;
+    avatar: string;
+    className: string;
+  };
+  monsters: MonsterInstance[];
+  gameState: 'exploration' | 'placement' | 'combat';
+  combatTurn: 'player' | string | null; // player or monster id
+  selectedSpell: Spell | null;
+  onCellClick: (x: number, y: number) => void;
+  hoveredCell: Position | null;
+  setHoveredCell: (pos: Position | null) => void;
+  placementCells: Position[];
+  activePath: Position[];
+  validSpellTargets: Position[];
+  floatingTexts: FloatingText[];
+  spellVFXs: SpellVFX[];
+  
+  // Multiplayer & World Props
+  otherPlayers: NetworkPlayer[];
+  activeBattles: NetworkBattle[];
+  playerMapX: number;
+  playerMapY: number;
+  harvestedWheat: string[];
+  completedQuests: string[];
+}
+
+export const GameCanvas: React.FC<GameCanvasProps> = ({
+  grid,
+  player,
+  monsters,
+  gameState,
+  combatTurn,
+  selectedSpell,
+  onCellClick,
+  hoveredCell,
+  setHoveredCell,
+  placementCells,
+  activePath,
+  validSpellTargets,
+  floatingTexts: parentFloatingTexts,
+  spellVFXs: parentSpellVFXs,
+  
+  otherPlayers,
+  activeBattles,
+  playerMapX,
+  playerMapY,
+  harvestedWheat,
+  completedQuests,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const width = grid.length;
+  const height = grid[0]?.length || 0;
+
+  // Render sizes
+  const tileWidth = 64;
+  const tileHeight = 32;
+
+  // Viewport offsets
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+
+  // Dragging the canvas view
+  const isDragging = useRef(false);
+  const dragStart = useRef({ x: 0, y: 0 });
+
+  // Visual positions of entities for smooth movement interpolation
+  const visualPlayer = useRef({ x: player.x, y: player.y });
+  const visualMonsters = useRef<Record<string, { x: number; y: number }>>({});
+
+  // Local copy of floating texts and VFXs to animate smoothly inside requestAnimationFrame
+  const [localTexts, setLocalTexts] = useState<FloatingText[]>([]);
+  const [localVFXs, setLocalVFXs] = useState<SpellVFX[]>([]);
+
+  // Sync floating texts from parent
+  useEffect(() => {
+    if (parentFloatingTexts.length > 0) {
+      setLocalTexts(prev => {
+        // Only append new ones
+        const existingIds = new Set(prev.map(t => t.id));
+        const newTexts = parentFloatingTexts.filter(t => !existingIds.has(t.id));
+        return [...prev, ...newTexts];
+      });
+    }
+  }, [parentFloatingTexts]);
+
+  // Sync spell VFXs from parent
+  useEffect(() => {
+    if (parentSpellVFXs.length > 0) {
+      setLocalVFXs(prev => {
+        const existingIds = new Set(prev.map(v => v.id));
+        const newVFXs = parentSpellVFXs.filter(v => !existingIds.has(v.id));
+        return [...prev, ...newVFXs];
+      });
+    }
+  }, [parentSpellVFXs]);
+
+  // Adjust offset when container resizes
+  useEffect(() => {
+    const handleResize = () => {
+      if (canvasRef.current) {
+        const canvas = canvasRef.current;
+        // Center the isometric grid
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        
+        // Calculate center of grid in screen space
+        const centerIso = { x: width / 2, y: height / 2 };
+        const screenCenter = isoToScreen(centerIso.x, centerIso.y, tileWidth, tileHeight, 0, 0);
+        
+        setOffsetX(canvas.width / 2 - screenCenter.x);
+        setOffsetY(canvas.height / 2 - screenCenter.y + 20);
+      }
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [width, height]);
+
+  // Mouse Handlers for dragging and clicking
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (e.button === 0) {
+      // Left click or start drag
+      isDragging.current = false;
+      dragStart.current = { x: e.clientX, y: e.clientY };
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (canvasRef.current) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const clientX = e.clientX - rect.left;
+      const clientY = e.clientY - rect.top;
+
+      // Check if we are dragging
+      const dx = e.clientX - dragStart.current.x;
+      const dy = e.clientY - dragStart.current.y;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        if (e.buttons === 1) {
+          isDragging.current = true;
+          setOffsetX(prev => prev + dx);
+          setOffsetY(prev => prev + dy);
+          dragStart.current = { x: e.clientX, y: e.clientY };
+        }
+      }
+
+      // Track hovered cell
+      if (!isDragging.current) {
+        const iso = screenToIso(clientX, clientY, tileWidth, tileHeight, offsetX, offsetY);
+        if (iso.x >= 0 && iso.x < width && iso.y >= 0 && iso.y < height) {
+          setHoveredCell(iso);
+        } else {
+          setHoveredCell(null);
+        }
+      }
+    }
+  };
+
+  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (e.button === 0 && !isDragging.current && hoveredCell) {
+      onCellClick(hoveredCell.x, hoveredCell.y);
+    }
+    isDragging.current = false;
+  };
+
+  const handleMouseLeave = () => {
+    setHoveredCell(null);
+    isDragging.current = false;
+  };
+
+  // Main Canvas Render Loop with RequestAnimationFrame
+  useEffect(() => {
+    let animationId: number;
+
+    const render = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Clear Canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw background floor grid or dark board
+      ctx.fillStyle = '#0f172a'; // Deep slate blue background
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw beautiful background details (stars or sparkles or light grid lines)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < canvas.width; i += 40) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.stroke();
+      }
+
+      // Smooth interpolation for visual entities
+      // Interpolate Player visual position
+      visualPlayer.current.x += (player.x - visualPlayer.current.x) * 0.12;
+      visualPlayer.current.y += (player.y - visualPlayer.current.y) * 0.12;
+
+      // Interpolate Monsters visual positions
+      monsters.forEach(m => {
+        if (!visualMonsters.current[m.id]) {
+          visualMonsters.current[m.id] = { x: m.x, y: m.y };
+        } else {
+          visualMonsters.current[m.id].x += (m.x - visualMonsters.current[m.id].x) * 0.12;
+          visualMonsters.current[m.id].y += (m.y - visualMonsters.current[m.id].y) * 0.12;
+        }
+      });
+
+      // RENDER CELLS (GRID)
+      const renderCells: { cell: GridCell; screenX: number; screenY: number }[] = [];
+      for (let x = 0; x < width; x++) {
+        for (let y = 0; y < height; y++) {
+          const screenPos = isoToScreen(x, y, tileWidth, tileHeight, offsetX, offsetY);
+          renderCells.push({
+            cell: grid[x][y],
+            screenX: screenPos.x,
+            screenY: screenPos.y,
+          });
+        }
+      }
+
+      // Sort cells back-to-front (isometric depth sorting: x + y determines drawing order)
+      renderCells.sort((a, b) => (a.cell.x + a.cell.y) - (b.cell.x + b.cell.y));
+
+      // Draw ground tiles
+      renderCells.forEach(({ cell, screenX, screenY }) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(screenX, screenY - tileHeight / 2);
+        ctx.lineTo(screenX + tileWidth / 2, screenY);
+        ctx.lineTo(screenX, screenY + tileHeight / 2);
+        ctx.lineTo(screenX - tileWidth / 2, screenY);
+        ctx.closePath();
+
+        // 1. Determine base color of tile
+        let baseColor = '#22c55e'; // Green grass
+        if (cell.type === 'dirt') baseColor = '#a855f7'; // purple details? Wait, let's keep it earthy
+        if (cell.type === 'dirt') baseColor = '#78350f'; // Dark brown
+        if (cell.type === 'stone') baseColor = '#475569'; // Grey rock
+        if (cell.type === 'water') baseColor = '#0284c7'; // Blue water
+
+        ctx.fillStyle = baseColor;
+        ctx.fill();
+
+        // Highlight cells under active spell range, target range, or paths
+        const isHovered = hoveredCell && hoveredCell.x === cell.x && hoveredCell.y === cell.y;
+        const isPlacement = placementCells.some(p => p.x === cell.x && p.y === cell.y);
+        const isInPath = activePath.some(p => p.x === cell.x && p.y === cell.y);
+        const isValidSpellTarget = validSpellTargets.some(p => p.x === cell.x && p.y === cell.y);
+
+        // Highlight spell AoE
+        let isSpellAoETarget = false;
+        if (selectedSpell && hoveredCell && validSpellTargets.some(p => p.x === hoveredCell.x && p.y === hoveredCell.y)) {
+          const aoeCells = getAoECells(hoveredCell, { x: player.x, y: player.y }, selectedSpell.aoeType, selectedSpell.aoeSize);
+          if (aoeCells.some(p => p.x === cell.x && p.y === cell.y)) {
+            isSpellAoETarget = true;
+          }
+        }
+
+        // Draw tactical overlays
+        if (gameState === 'placement' && isPlacement) {
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.4)'; // Blue transparent for player placement
+          ctx.fill();
+        } else if (gameState === 'combat') {
+          if (isSpellAoETarget) {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.5)'; // Orange/Red glow for spell AoE
+            ctx.fill();
+          } else if (isValidSpellTarget) {
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.25)'; // Reddish transparent for spell range
+            ctx.fill();
+          } else if (isInPath) {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.4)'; // Green transparent for movement path
+            ctx.fill();
+          }
+        } else if (gameState === 'exploration' && isInPath) {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.3)';
+          ctx.fill();
+        }
+
+        // Cell border outline
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+        if (isHovered) {
+          ctx.strokeStyle = '#facc15'; // Golden outline on hover
+          ctx.lineWidth = 2;
+        } else {
+          ctx.lineWidth = 1;
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Draw 3D-like obstacle objects on top of tiles
+        if (cell.isObstacle) {
+          ctx.save();
+          // Draw a stylized cartoon rock or column on cell
+          ctx.shadowColor = 'rgba(0,0,0,0.4)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 4;
+          
+          ctx.fillStyle = cell.type === 'stone' ? '#64748b' : '#1e293b';
+          
+          // Draw column
+          ctx.beginPath();
+          ctx.moveTo(screenX, screenY - tileHeight / 2 - 16);
+          ctx.lineTo(screenX + tileWidth / 3, screenY - 16);
+          ctx.lineTo(screenX + tileWidth / 3, screenY + tileHeight / 4);
+          ctx.lineTo(screenX, screenY + tileHeight / 2);
+          ctx.lineTo(screenX - tileWidth / 3, screenY + tileHeight / 4);
+          ctx.lineTo(screenX - tileWidth / 3, screenY - 16);
+          ctx.closePath();
+          ctx.fill();
+          
+          // Draw rock top facet
+          ctx.fillStyle = cell.type === 'stone' ? '#94a3b8' : '#334155';
+          ctx.beginPath();
+          ctx.moveTo(screenX, screenY - tileHeight / 2 - 24);
+          ctx.lineTo(screenX + tileWidth / 3, screenY - 16);
+          ctx.lineTo(screenX, screenY - 8);
+          ctx.lineTo(screenX - tileWidth / 3, screenY - 16);
+          ctx.closePath();
+          ctx.fill();
+          
+          ctx.restore();
+        }
+
+        // Draw transition zone indicator in exploration mode
+        const isMapEdge = cell.x === 0 || cell.x === width - 1 || cell.y === 0 || cell.y === height - 1;
+        if (gameState === 'exploration' && isMapEdge && cell.walkable) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(234, 179, 8, 0.15)'; // Golden indicator
+          ctx.beginPath();
+          ctx.moveTo(screenX, screenY - tileHeight / 4);
+          ctx.lineTo(screenX + tileWidth / 4, screenY);
+          ctx.lineTo(screenX, screenY + tileHeight / 4);
+          ctx.lineTo(screenX - tileWidth / 4, screenY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Interactive Objects & Lobbies
+        const isWheat = (playerMapX === 0 && playerMapY === 1 && ((cell.x === 2 && cell.y === 3) || (cell.x === 3 && cell.y === 6) || (cell.x === 7 && cell.y === 4) || (cell.x === 6 && cell.y === 8))) ||
+                        (playerMapX === 0 && playerMapY === 0 && ((cell.x === 8 && cell.y === 2) || (cell.x === 9 && cell.y === 2))) ||
+                        (playerMapX === -1 && playerMapY === 0 && ((cell.x === 4 && cell.y === 4) || (cell.x === 5 && cell.y === 7) || (cell.x === 2 && cell.y === 8)));
+
+        const isHarvested = isWheat && harvestedWheat.includes(`${cell.x},${cell.y}`);
+        const isWell = playerMapX === 0 && playerMapY === 0 && cell.x === 5 && cell.y === 5;
+        const isNPC = playerMapX === 0 && playerMapY === 0 && cell.x === 6 && cell.y === 4;
+        const isDungeonGate = playerMapX === 1 && playerMapY === 1 && cell.x === 5 && cell.y === 2;
+        const battleLobby = activeBattles.find(b => b.mapX === playerMapX && b.mapY === playerMapY && b.x === cell.x && b.y === cell.y);
+
+        if (isWell || isNPC || isDungeonGate || isWheat || battleLobby) {
+          ctx.save();
+          ctx.font = '26px Arial';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          
+          if (isWell) {
+            ctx.fillText('⛲', screenX, screenY + 4);
+            ctx.fillStyle = '#60a5fa';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText('Astrub Well', screenX, screenY - 26);
+            if (isHovered && gameState === 'exploration') {
+              ctx.fillStyle = '#facc15';
+              ctx.fillText('(Click to Heal)', screenX, screenY - 36);
+            }
+          } else if (isNPC) {
+            ctx.fillText('🧙', screenX, screenY + 4);
+            ctx.fillStyle = '#a7f3d0';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText('Astrub Citizen', screenX, screenY - 26);
+            
+            // Draw exclamation mark if quests are not completed
+            if (completedQuests.length < 3) {
+              const bounce = Math.sin(Date.now() / 150) * 3;
+              ctx.fillStyle = '#fbbf24';
+              ctx.font = 'bold 18px Arial';
+              ctx.fillText('!', screenX, screenY - 38 + bounce);
+            }
+          } else if (isDungeonGate) {
+            ctx.fillText('⛩️', screenX, screenY + 4);
+            ctx.fillStyle = '#f87171';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText('Gobball Dungeon', screenX, screenY - 26);
+            if (isHovered && gameState === 'exploration') {
+              ctx.fillStyle = '#facc15';
+              ctx.fillText('(Req. Key)', screenX, screenY - 36);
+            }
+          } else if (isWheat) {
+            ctx.fillText(isHarvested ? '🍂' : '🌾', screenX, screenY + 4);
+            if (isHovered && !isHarvested && gameState === 'exploration') {
+              ctx.fillStyle = '#fbbf24';
+              ctx.font = 'bold 8px sans-serif';
+              ctx.fillText('Harvest (Click)', screenX, screenY - 22);
+            }
+          } else if (battleLobby) {
+            const flash = Math.floor(Date.now() / 250) % 2 === 0;
+            ctx.fillText(flash ? '⚔️' : '🛡️', screenX, screenY + 4);
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText(`${battleLobby.creatorName}'s fight`, screenX, screenY - 26);
+            if (isHovered && gameState === 'exploration') {
+              ctx.fillStyle = '#facc15';
+              ctx.fillText('(Click to Join)', screenX, screenY - 36);
+            }
+          }
+          ctx.restore();
+        }
+      });
+
+      // RENDER ENTITIES (Depth sorted relative to their visual position)
+      const entities: {
+        type: 'player' | 'monster' | 'other_player';
+        id: string;
+        visualX: number;
+        visualY: number;
+        avatar: string;
+        color: string;
+        name: string;
+        hp: number;
+        maxHp: number;
+        ap: number;
+        mp: number;
+        level?: number;
+        isCombat?: boolean;
+      }[] = [
+        {
+          type: 'player',
+          id: 'player',
+          visualX: visualPlayer.current.x,
+          visualY: visualPlayer.current.y,
+          avatar: player.avatar,
+          color: player.color,
+          name: player.className,
+          hp: player.hp,
+          maxHp: player.maxHp,
+          ap: player.ap,
+          mp: player.mp,
+        },
+        ...monsters.map(m => ({
+          type: 'monster' as const,
+          id: m.id,
+          visualX: visualMonsters.current[m.id]?.x ?? m.x,
+          visualY: visualMonsters.current[m.id]?.y ?? m.y,
+          avatar: m.avatar,
+          color: m.color,
+          name: m.name,
+          hp: m.hp,
+          maxHp: m.maxHp,
+          ap: m.ap,
+          mp: m.mp,
+        })),
+        ...otherPlayers
+          .filter(p => p.mapX === playerMapX && p.mapY === playerMapY)
+          .map(p => ({
+            type: 'other_player' as const,
+            id: p.id,
+            visualX: p.x,
+            visualY: p.y,
+            avatar: p.avatar,
+            color: p.color,
+            name: p.name,
+            hp: 100,
+            maxHp: 100,
+            ap: 6,
+            mp: 3,
+            level: p.level,
+            isCombat: p.isCombat,
+          })),
+      ];
+
+      // Depth sort by sum of visual x and y
+      entities.sort((a, b) => (a.visualX + a.visualY) - (b.visualX + b.visualY));
+
+      entities.forEach(ent => {
+        const screenPos = isoToScreen(ent.visualX, ent.visualY, tileWidth, tileHeight, offsetX, offsetY);
+        const screenX = screenPos.x;
+        const screenY = screenPos.y;
+
+        ctx.save();
+        // 1. Shadow underneath
+        ctx.beginPath();
+        ctx.ellipse(screenX, screenY + 4, tileWidth / 3, tileHeight / 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        ctx.fill();
+
+        // 2. Tactical selection ring
+        ctx.beginPath();
+        ctx.ellipse(screenX, screenY + 2, tileWidth / 3.5, tileHeight / 4.5, 0, 0, Math.PI * 2);
+        
+        const isCurrentTurn = (gameState === 'combat' && (
+          (combatTurn === 'player' && ent.type === 'player') ||
+          (combatTurn === ent.id && ent.type === 'monster')
+        ));
+
+        if (isCurrentTurn) {
+          ctx.strokeStyle = '#facc15'; // Golden glow
+          ctx.lineWidth = 3;
+        } else if (ent.type === 'other_player') {
+          ctx.strokeStyle = '#a855f7'; // Purple ring for other players
+          ctx.lineWidth = 2;
+        } else {
+          ctx.strokeStyle = ent.type === 'player' ? '#3b82f6' : '#ef4444'; // Blue vs Red ring
+          ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+
+        // 3. Render avatar/emoji character
+        ctx.font = '24px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        
+        // Bounce character slightly if active or moving
+        const targetX = ent.type === 'player' ? player.x : (ent.type === 'monster' ? (monsters.find(m => m.id === ent.id)?.x ?? ent.visualX) : ent.visualX);
+        const isMoving = Math.abs(ent.visualX - targetX) > 0.05;
+        const bounce = isMoving ? Math.sin(Date.now() / 100) * 4 : 0;
+        
+        ctx.fillText(ent.avatar, screenX, screenY - 2 + bounce);
+
+        // 4. Combat Indicators (Floating text details)
+        if (gameState === 'combat') {
+          // HP Bar container
+          const barW = 40;
+          const barH = 5;
+          const barX = screenX - barW / 2;
+          const barY = screenY - 36 + bounce;
+
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillRect(barX, barY, barW, barH);
+
+          // Fill HP percentage
+          const hpPercent = Math.max(0, ent.hp / ent.maxHp);
+          ctx.fillStyle = ent.type === 'player' ? '#22c55e' : '#ef4444'; // Green vs Red health
+          ctx.fillRect(barX + 0.5, barY + 0.5, (barW - 1) * hpPercent, barH - 1);
+
+          // Small tag showing AP/MP
+          if (isCurrentTurn) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText(`${ent.ap} AP | ${ent.mp} MP`, screenX, barY - 4);
+          }
+        } else {
+          // Exploration name hover
+          ctx.font = '10px sans-serif';
+          if (ent.type === 'other_player') {
+            ctx.fillStyle = '#c084fc'; // Purple for other players
+            const combatLabel = ent.isCombat ? ' ⚔️ [Fight]' : '';
+            ctx.fillText(`${ent.name} (Lvl ${ent.level})${combatLabel}`, screenX, screenY - 34 + bounce);
+          } else {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText(ent.name, screenX, screenY - 34 + bounce);
+          }
+        }
+
+        ctx.restore();
+      });
+
+      // ANIMATE & RENDER SPELL VFXs
+      ctx.save();
+      setLocalVFXs(prev => {
+        const next: SpellVFX[] = [];
+        prev.forEach(vfx => {
+          const x = vfx.startX + (vfx.endX - vfx.startX) * vfx.progress;
+          const y = vfx.startY + (vfx.endY - vfx.startY) * vfx.progress;
+
+          // Draw active spell projectile / effect
+          ctx.beginPath();
+          ctx.arc(x, y, vfx.size, 0, Math.PI * 2);
+          ctx.fillStyle = vfx.color;
+          ctx.shadowColor = vfx.color;
+          ctx.shadowBlur = 10;
+          ctx.fill();
+
+          // Particle trail
+          for (let i = 0; i < 5; i++) {
+            const tx = x - (vfx.endX - vfx.startX) * 0.05 * i + (Math.random() - 0.5) * 8;
+            const ty = y - (vfx.endY - vfx.startY) * 0.05 * i + (Math.random() - 0.5) * 8;
+            ctx.beginPath();
+            ctx.arc(tx, ty, vfx.size * (1 - i*0.15), 0, Math.PI * 2);
+            ctx.fillStyle = vfx.color;
+            ctx.fill();
+          }
+
+          if (vfx.progress < 1) {
+            next.push({
+              ...vfx,
+              progress: Math.min(1, vfx.progress + 0.08),
+            });
+          }
+        });
+        return next;
+      });
+      ctx.restore();
+
+      // ANIMATE & RENDER FLOATING TEXTS (damage numbers, heals)
+      ctx.save();
+      setLocalTexts(prev => {
+        const next: FloatingText[] = [];
+        prev.forEach(ft => {
+          const screenPos = ft; // Store absolute screen pos
+          screenPos.y += ft.vy;
+          ft.vy += 0.1; // gravity drag
+          
+          ctx.font = 'bold 16px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 3;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillText(ft.text, ft.x, ft.y);
+
+          if (ft.age < 1) {
+            next.push({
+              ...ft,
+              age: ft.age + 0.02, // fades over 50 frames
+            });
+          }
+        });
+        return next;
+      });
+      ctx.restore();
+
+      // Next frame
+      animationId = requestAnimationFrame(render);
+    };
+
+    animationId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(animationId);
+  }, [grid, player, monsters, gameState, combatTurn, selectedSpell, hoveredCell, placementCells, activePath, validSpellTargets, offsetX, offsetY]);
+
+  return (
+    <div className="canvas-container" style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
+      <canvas
+        ref={canvasRef}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        style={{ display: 'block', width: '100%', height: '100%', cursor: isDragging.current ? 'grabbing' : 'grab' }}
+      />
+      {gameState === 'exploration' && (
+        <div style={{
+          position: 'absolute',
+          top: '12px',
+          right: '12px',
+          background: 'rgba(15, 23, 42, 0.85)',
+          border: '2px solid #ca8a04',
+          color: '#e2e8f0',
+          padding: '8px 12px',
+          borderRadius: '6px',
+          fontSize: '11px',
+          pointerEvents: 'none',
+          boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
+          fontFamily: 'monospace'
+        }}>
+          💡 Click a tile to walk<br/>
+          💡 Click maps borders to explore<br/>
+          💡 Click monster mobs to battle!
+        </div>
+      )}
+    </div>
+  );
+};
+export default GameCanvas;

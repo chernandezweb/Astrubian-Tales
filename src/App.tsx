@@ -1,0 +1,2057 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { GridCell, Position, generateMapGrid, findPath, getDistance } from './game/Grid';
+import { Spell, CHARACTER_CLASSES, getAoECells } from './game/Spells';
+import { Item, ITEMS_DATABASE, MONSTER_LOOT } from './game/Items';
+import { MonsterInstance, MONSTER_TEMPLATES, getMonsterAction } from './game/MonsterAI';
+import GameCanvas from './components/GameCanvas';
+import BottomBar from './components/BottomBar';
+import ChatWindow, { ChatMessage, useFakeChatBot } from './components/ChatWindow';
+import Timeline from './components/Timeline';
+import CharacterSheet from './components/CharacterSheet';
+import Inventory from './components/Inventory';
+import ShopPanel from './components/ShopPanel';
+import QuestLog from './components/QuestLog';
+import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer } from './game/Multiplayer';
+import { isSupabaseConfigured } from './supabaseConfig';
+import { Shield, Sparkles, Swords, Play } from 'lucide-react';
+
+// Maps system config
+const MAP_GRID_SIZE = 15; // 15x15 isometric grid
+const MAX_MAP_X = 1;
+const MIN_MAP_X = -1;
+const MAX_MAP_Y = 1;
+const MIN_MAP_Y = -1;
+
+interface BaseStats {
+  vitality: number;
+  strength: number;
+  intelligence: number;
+  agility: number;
+  chance: number;
+  wisdom: number;
+}
+
+interface MobGroup {
+  id: string;
+  x: number;
+  y: number;
+  monsters: string[]; // templates keys
+  level: number;
+  avatar: string;
+}
+
+export default function App() {
+  // --- CORE SCREEN STATE ---
+  const [screen, setScreen] = useState<'creation' | 'game'>('creation');
+  const [selectedClass, setSelectedClass] = useState<string>('iop');
+  const [playerName, setPlayerName] = useState<string>('Hero');
+
+  // --- RPG PLAYER STATS ---
+  const [level, setLevel] = useState(1);
+  const [xp, setXp] = useState(0);
+  const [xpNeeded, setXpNeeded] = useState(100);
+  const [gold, setGold] = useState(100);
+  const [baseStats, setBaseStats] = useState<BaseStats>({
+    vitality: 0,
+    strength: 0,
+    intelligence: 0,
+    agility: 0,
+    chance: 0,
+    wisdom: 0,
+  });
+  const [statPoints, setStatPoints] = useState(0);
+  const [bag, setBag] = useState<{ item: Item; quantity: number }[]>([
+    { item: ITEMS_DATABASE.adventurer_hat, quantity: 1 },
+    { item: ITEMS_DATABASE.adventurer_boots, quantity: 1 },
+    { item: ITEMS_DATABASE.wooden_staff, quantity: 1 },
+    { item: ITEMS_DATABASE.gobball_wool, quantity: 3 },
+  ]);
+  const [equipment, setEquipment] = useState<Record<string, Item | null>>({
+    hat: null,
+    cape: null,
+    amulet: null,
+    weapon: null,
+    ring: null,
+    belt: null,
+    boots: null,
+  });
+
+  // Compiled gear statistics
+  const [gearStats, setGearStats] = useState<BaseStats>({
+    vitality: 0,
+    strength: 0,
+    intelligence: 0,
+    agility: 0,
+    chance: 0,
+    wisdom: 0,
+  });
+  const [extraAP, setExtraAP] = useState(0);
+  const [extraMP, setExtraMP] = useState(0);
+  const [extraRange, setExtraRange] = useState(0);
+
+  // Recalculate stats from equipped gear
+  const recalculateGearStats = useCallback(() => {
+    const stats: BaseStats = {
+      vitality: 0,
+      strength: 0,
+      intelligence: 0,
+      agility: 0,
+      chance: 0,
+      wisdom: 0,
+    };
+    let apBonus = 0;
+    let mpBonus = 0;
+    let rangeBonus = 0;
+
+    Object.values(equipment).forEach(item => {
+      if (item) {
+        if (item.stats.hp) stats.vitality += item.stats.hp;
+        if (item.stats.strength) stats.strength += item.stats.strength;
+        if (item.stats.intelligence) stats.intelligence += item.stats.intelligence;
+        if (item.stats.agility) stats.agility += item.stats.agility;
+        if (item.stats.chance) stats.chance += item.stats.chance;
+        if (item.stats.wisdom) stats.wisdom += item.stats.wisdom;
+        if (item.stats.ap) apBonus += item.stats.ap;
+        if (item.stats.mp) mpBonus += item.stats.mp;
+        if (item.stats.range) rangeBonus += item.stats.range;
+      }
+    });
+
+    setGearStats(stats);
+    setExtraAP(apBonus);
+    setExtraMP(mpBonus);
+    setExtraRange(rangeBonus);
+  }, [equipment]);
+
+  useEffect(() => {
+    recalculateGearStats();
+  }, [recalculateGearStats]);
+
+  // Compute total attributes (Base + Gear)
+  const totalHp = CHARACTER_CLASSES[selectedClass]?.baseHp + (baseStats.vitality + gearStats.vitality) * 2;
+  const totalMaxHp = totalHp;
+  const totalAp = CHARACTER_CLASSES[selectedClass]?.baseAp + extraAP;
+  const totalMp = CHARACTER_CLASSES[selectedClass]?.baseMp + extraMP;
+
+  // --- MAP / EXPLORATION STATE ---
+  const [mapX, setMapX] = useState(0);
+  const [mapY, setMapY] = useState(0);
+  const [mapGrid, setMapGrid] = useState<GridCell[][]>([]);
+  const [explorationPos, setExplorationPos] = useState<Position>({ x: 7, y: 7 });
+  const [wanderingMobs, setWanderingMobs] = useState<MobGroup[]>([]);
+  const [activeShopNPC, setActiveShopNPC] = useState<Position | null>(null); // NPC position if present
+
+  // --- COMBAT SYSTEM STATE ---
+  const [gameState, setGameState] = useState<'exploration' | 'placement' | 'combat'>('exploration');
+  const [combatPlayer, setCombatPlayer] = useState({
+    x: 0,
+    y: 0,
+    hp: totalMaxHp,
+    maxHp: totalMaxHp,
+    ap: totalAp,
+    mp: totalMp,
+  });
+  const [monstersCombat, setMonstersCombat] = useState<MonsterInstance[]>([]);
+  const [placementCells, setPlacementCells] = useState<Position[]>([]);
+  const [isReady, setIsReady] = useState(false);
+
+  // Turn orchestration
+  const [turnOrder, setTurnOrder] = useState<string[]>([]);
+  const [turnIndex, setTurnIndex] = useState(0);
+  const [combatTurn, setCombatTurn] = useState<'player' | string | null>(null); // 'player' or monsterInstanceId
+  const [combatCooldowns, setCombatCooldowns] = useState<Record<string, number>>({});
+  
+  // Spell active buffs
+  const [playerBuffs, setPlayerBuffs] = useState<{ name: string; statName?: string; type: string; value: number; duration: number }[]>([]);
+  const [monsterBuffs, setMonsterBuffs] = useState<Record<string, { name: string; type: string; value: number; duration: number }[]>>({});
+
+  // Canvas visual variables
+  const [hoveredCell, setHoveredCell] = useState<Position | null>(null);
+  const [selectedSpell, setSelectedSpell] = useState<Spell | null>(null);
+  const [activePath, setActivePath] = useState<Position[]>([]);
+  const [validSpellTargets, setValidSpellTargets] = useState<Position[]>([]);
+  const [floatingTexts, setFloatingTexts] = useState<{ id: string; x: number; y: number; text: string; color: string; age: number; vy: number }[]>([]);
+  const [spellVFXs, setSpellVFXs] = useState<{ id: string; startX: number; startY: number; endX: number; endY: number; color: string; progress: number; size: number }[]>([]);
+
+  // Victory / Defeat modals
+  const [combatResult, setCombatResult] = useState<{ type: 'victory' | 'defeat'; xp: number; gold: number; loot: Item[] } | null>(null);
+
+  // --- UI PANELS ---
+  const [activePanel, setActivePanel] = useState<'stats' | 'inventory' | 'shop' | 'quests' | null>(null);
+
+  // --- MULTIPLAYER & EXPANSION STATES ---
+  const playerIdRef = useRef<string>(localStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
+  const [otherPlayers, setOtherPlayers] = useState<NetworkPlayer[]>([]);
+  const [activeBattles, setActiveBattles] = useState<NetworkBattle[]>([]);
+  const [harvestedWheat, setHarvestedWheat] = useState<string[]>([]);
+  const [activeQuests, setActiveQuests] = useState<Record<string, number>>({});
+  const [completedQuests, setCompletedQuests] = useState<string[]>([]);
+  const [activeNPCDialogue, setActiveNPCDialogue] = useState<boolean>(false);
+  const [harvestingTime, setHarvestingTime] = useState<boolean>(false);
+  const [dungeonRoom, setDungeonRoom] = useState<number | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem('dofus_playerId', playerIdRef.current);
+  }, []);
+
+  // --- CHAT WINDOW MESSAGES ---
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+
+  // Helper to push chat messages
+  const addChatMessage = useCallback((sender: string, text: string, channel: 'general' | 'combat' | 'system', color?: string) => {
+    const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setChatMessages(prev => [
+      ...prev,
+      {
+        id: Math.random().toString(),
+        sender,
+        text,
+        channel,
+        timestamp,
+        color,
+      },
+    ]);
+  }, []);
+
+  // Set up fake chatter
+  useFakeChatBot(addChatMessage, gameState);
+
+  // Trigger floating numbers on canvas
+  const triggerFloatingText = useCallback((gridX: number, gridY: number, text: string, color: string) => {
+    const tileWidth = 64;
+    const tileHeight = 32;
+    // We calculate screen coordinates locally to spawn text right on top of characters
+    // Canvas ref calculates centered offset based on grid centers. Let's find absolute coordinates.
+    // Instead of doing offsets manually, the canvas takes global screen positions.
+    // So we translate isometric grid to relative screen coordinate base, and canvas loop animates it.
+    // Let's pass grid coordinate and let the Canvas compute screen values automatically by mapping them inside local render!
+    // Wait, to keep things decoupled, let's store coordinate on grid, and inside GameCanvas we map it to screen.
+    // Yes! Let's pass { x: gridX, y: gridY } to Canvas and let the Canvas calculate screen x/y on creation.
+    // To do this, let's send canvas the raw grid coordinates:
+    const canvas = document.querySelector('canvas');
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const centerIso = { x: MAP_GRID_SIZE / 2, y: MAP_GRID_SIZE / 2 };
+      // Canvas offsets can be estimated or cached.
+      // Let's store grid positions and let GameCanvas convert them.
+      // To make it simple: let's pass a custom trigger that the Canvas reads or maps.
+      // Better: we pass raw floating text list with grid coordinates { gridX, gridY }, and the Canvas maps them.
+      // Let's look at GameCanvas.tsx FloatingText interface: { id, x, y, text, color, age, vy }
+      // Wait, in GameCanvas, it renders ft at `ft.x` and `ft.y` in pixels.
+      // So let's calculate screen pixel positions here using the current viewport offset.
+      // Wait! Viewport offset is stored in GameCanvas component state.
+      // Can we calculate it inside GameCanvas? Yes!
+      // Instead of parent calculating screen positions, the parent can just pass:
+      // `floatingTexts: { id: string, gridX: number, gridY: number, text: string, color: string }`
+      // But we already wrote GameCanvas.tsx to accept `x` and `y` in pixels.
+      // Let's calculate the pixel offset!
+      // In GameCanvas.tsx: Center offset = (width/2, height/2).
+      // Let's estimate: if canvas width is e.g. 800 and height is 600, Center is (400, 300).
+      // Since canvas width/height changes, let's let GameCanvas translate coordinates!
+      // Wait, in GameCanvas.tsx, we sync `localTexts` from `parentFloatingTexts`.
+      // Let's inspect GameCanvas.tsx:
+      // it maps `parentFloatingTexts` to `localTexts`.
+      // Let's modify App.tsx to pass a pixel approximation, or just trigger it.
+      // Since canvas centers the grid:
+      // screenX = (x - y) * 32 + offsetX
+      // screenY = (x + y) * 16 + offsetY
+      // Wait! GameCanvas has:
+      // const screenPos = isoToScreen(x, y, tileWidth, tileHeight, offsetX, offsetY);
+      // Let's check how we can inject floating text directly into the canvas pixels.
+      // We can just calculate the center approximate:
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight * 0.7; // canvas is 70% height
+      const centerIsoX = MAP_GRID_SIZE / 2;
+      const centerIsoY = MAP_GRID_SIZE / 2;
+      const cScreenX = (centerIsoX - centerIsoY) * 32;
+      const cScreenY = (centerIsoX + centerIsoY) * 16;
+      
+      const localOffsetX = screenWidth / 2 - cScreenX;
+      const localOffsetY = screenHeight / 2 - cScreenY + 20;
+
+      const screenX = (gridX - gridY) * 32 + localOffsetX;
+      const screenY = (gridX + gridY) * 16 + localOffsetY - 10; // offset slightly above tile
+
+      setFloatingTexts(prev => [
+        ...prev,
+        {
+          id: Math.random().toString(),
+          x: screenX,
+          y: screenY,
+          text,
+          color,
+          age: 0,
+          vy: -1.5,
+        },
+      ]);
+    }
+  }, []);
+
+  // Trigger Spell VFX lines
+  const triggerSpellVFX = useCallback((startX: number, startY: number, endX: number, endY: number, color: string) => {
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight * 0.7;
+    const centerIsoX = MAP_GRID_SIZE / 2;
+    const centerIsoY = MAP_GRID_SIZE / 2;
+    const cScreenX = (centerIsoX - centerIsoY) * 32;
+    const cScreenY = (centerIsoX + centerIsoY) * 16;
+    
+    const localOffsetX = screenWidth / 2 - cScreenX;
+    const localOffsetY = screenHeight / 2 - cScreenY + 20;
+
+    const sX = (startX - startY) * 32 + localOffsetX;
+    const sY = (startX + startY) * 16 + localOffsetY - 12;
+    const eX = (endX - endY) * 32 + localOffsetX;
+    const eY = (endX + endY) * 16 + localOffsetY - 12;
+
+    setSpellVFXs(prev => [
+      ...prev,
+      {
+        id: Math.random().toString(),
+        startX: sX,
+        startY: sY,
+        endX: eX,
+        endY: eY,
+        color,
+        progress: 0,
+        size: 5,
+      },
+    ]);
+  }, []);
+
+  // --- INITIALIZE EXPLORATION MAP ---
+  const loadMap = useCallback((gx: number, gy: number, entrySide?: 'left' | 'right' | 'top' | 'bottom') => {
+    // Generate seeded grid
+    const seed = gx * 100 + gy * 7;
+    const grid = generateMapGrid(MAP_GRID_SIZE, MAP_GRID_SIZE, seed);
+    
+    // NPC Albert only appears in Astrub Center (0, 0) at cell (5, 5)
+    if (gx === 0 && gy === 0) {
+      grid[5][5].isObstacle = true;
+      grid[5][5].walkable = false;
+      grid[5][5].type = 'wood';
+      setActiveShopNPC({ x: 5, y: 5 });
+    } else {
+      setActiveShopNPC(null);
+    }
+
+    setMapGrid(grid);
+
+    // Set player coordinate entering the map
+    if (entrySide) {
+      if (entrySide === 'left') setExplorationPos({ x: 1, y: Math.floor(MAP_GRID_SIZE / 2) });
+      if (entrySide === 'right') setExplorationPos({ x: MAP_GRID_SIZE - 2, y: Math.floor(MAP_GRID_SIZE / 2) });
+      if (entrySide === 'top') setExplorationPos({ x: Math.floor(MAP_GRID_SIZE / 2), y: 1 });
+      if (entrySide === 'bottom') setExplorationPos({ x: Math.floor(MAP_GRID_SIZE / 2), y: MAP_GRID_SIZE - 2 });
+    }
+
+    // Spawn wandering monster mobs
+    const monstersList = ['gobball', 'tofu', 'sunflower'];
+    // High level zones have Boss royal gobball
+    const isBossZone = gx === 1 && gy === 1;
+
+    const mobs: MobGroup[] = [];
+    const mobCount = isBossZone ? 1 : 2;
+
+    for (let i = 0; i < mobCount; i++) {
+      let mx = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+      let my = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+      
+      // Don't spawn on player or merchant
+      if (mx === 5 && my === 5 && gx === 0 && gy === 0) mx += 1;
+      
+      // Make cell walkable if it wasn't
+      grid[mx][my].isObstacle = false;
+      grid[mx][my].walkable = true;
+
+      const groupMonsters: string[] = [];
+      if (isBossZone) {
+        groupMonsters.push('boss_gobball', 'gobball');
+      } else {
+        const difficulty = Math.max(1, Math.abs(gx) + Math.abs(gy));
+        for (let j = 0; j < Math.min(3, difficulty); j++) {
+          groupMonsters.push(monstersList[Math.floor(Math.random() * monstersList.length)]);
+        }
+        if (groupMonsters.length === 0) groupMonsters.push('tofu');
+      }
+
+      const totalLvl = groupMonsters.reduce((acc, name) => acc + (name === 'boss_gobball' ? 12 : name === 'gobball' ? 5 : 2), 0);
+      const isBoss = groupMonsters.includes('boss_gobball');
+
+      mobs.push({
+        id: `mob-${gx}-${gy}-${i}`,
+        x: mx,
+        y: my,
+        monsters: groupMonsters,
+        level: totalLvl,
+        avatar: isBoss ? '👑🐑' : groupMonsters.includes('gobball') ? '🐑' : '🐤',
+      });
+    }
+
+    setWanderingMobs(mobs);
+    addChatMessage('System', `Entered zone [${gx}, ${gy}]: ${gx===0 && gy===0 ? 'Astrub Square (Merchant Square)' : isBossZone ? 'Royal Meadow (Danger!)' : 'Astrub Fields'}`, 'system');
+  }, [addChatMessage]);
+
+  // Initial load
+  useEffect(() => {
+    loadMap(0, 0);
+    addChatMessage('System', 'Welcome to Dofus Isometric Tactical RPG! Pick your class and start your adventure.', 'system');
+  }, [loadMap, addChatMessage]);
+
+  // --- MULTIPLAYER REALTIME SYNCHRONIZATION ---
+  const handlePlayersChange = useCallback((players: NetworkPlayer[]) => {
+    setOtherPlayers(players.filter(p => p.id !== playerIdRef.current));
+  }, []);
+
+  const handleBroadcastEvent = useCallback((event: string, payload: any) => {
+    if (event === 'chat') {
+      addChatMessage(payload.sender, payload.text, 'general', payload.color);
+    } else if (event === 'battle_init') {
+      setActiveBattles(prev => {
+        if (prev.some(b => b.battleId === payload.battleId)) return prev;
+        return [...prev, payload];
+      });
+    } else if (event === 'battle_start') {
+      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
+    } else if (event === 'battle_end') {
+      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
+    }
+  }, [addChatMessage]);
+
+  useEffect(() => {
+    if (screen === 'game') {
+      const classTemplate = CHARACTER_CLASSES[selectedClass];
+      const selfPlayer: NetworkPlayer = {
+        id: playerIdRef.current,
+        name: playerName,
+        className: selectedClass,
+        avatar: classTemplate?.avatar || '🛡️',
+        color: classTemplate?.color || '#ef4444',
+        mapX,
+        mapY,
+        x: explorationPos.x,
+        y: explorationPos.y,
+        level,
+        isCombat: gameState !== 'exploration',
+      };
+
+      const success = subscribeMultiplayer(selfPlayer, handlePlayersChange, handleBroadcastEvent);
+      if (success) {
+        addChatMessage('System', '🌐 Connected to Astrub Multiplayer Realtime Server!', 'system', '#10b981');
+      } else {
+        addChatMessage('System', '⚠️ Supabase credentials missing. Solo Offline Mode enabled.', 'system', '#fbbf24');
+      }
+
+      return () => {
+        unsubscribeMultiplayer();
+      };
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    if (screen === 'game') {
+      const classTemplate = CHARACTER_CLASSES[selectedClass];
+      const selfPlayer: NetworkPlayer = {
+        id: playerIdRef.current,
+        name: playerName,
+        className: selectedClass,
+        avatar: classTemplate?.avatar || '🛡️',
+        color: classTemplate?.color || '#ef4444',
+        mapX,
+        mapY,
+        x: gameState === 'combat' ? combatPlayer.x : explorationPos.x,
+        y: gameState === 'combat' ? combatPlayer.y : explorationPos.y,
+        level,
+        isCombat: gameState !== 'exploration',
+      };
+      trackPlayerPresence(selfPlayer);
+    }
+  }, [mapX, mapY, explorationPos, level, gameState, combatPlayer.x, combatPlayer.y, screen, playerName, selectedClass]);
+
+  // --- HARVESTING, NPC, DUNGEON, AND SHORTCUTS SYSTEM ---
+  const handleHarvestWheat = (x: number, y: number) => {
+    if (harvestingTime) return;
+    setHarvestingTime(true);
+    triggerFloatingText(explorationPos.x, explorationPos.y, 'Harvesting... 🌾', '#fbbf24');
+    
+    setTimeout(() => {
+      setHarvestingTime(false);
+      setBag(prev => {
+        const next = [...prev];
+        const idx = next.findIndex(slot => slot.item.id === 'wheat');
+        if (idx !== -1) {
+          next[idx].quantity += 1;
+        } else {
+          next.push({ item: ITEMS_DATABASE.wheat, quantity: 1 });
+        }
+        return next;
+      });
+
+      setHarvestedWheat(prev => [...prev, `${x},${y}`]);
+      addChatMessage('System', 'Harvested 1x Wheat stalk.', 'system', '#fbbf24');
+      
+      // Progress Quest Wheat
+      setActiveQuests(prev => {
+        if (prev.quest_wheat !== undefined) {
+          return { ...prev, quest_wheat: prev.quest_wheat + 1 };
+        }
+        return prev;
+      });
+
+      // Regenerate wheat after 15 seconds
+      setTimeout(() => {
+        setHarvestedWheat(prev => prev.filter(coord => coord !== `${x},${y}`));
+      }, 15000);
+
+    }, 1500);
+  };
+
+  const handleEnterDungeon = () => {
+    const keySlotIdx = bag.findIndex(slot => slot.item.id === 'dungeon_key' && slot.quantity > 0);
+    if (keySlotIdx === -1) {
+      addChatMessage('System', '❌ The Dungeon Gate is locked. You need a Gobball Dungeon Key to enter! Get one by defeating Gobballs or buying it from the merchant.', 'system', '#ef4444');
+      return;
+    }
+
+    setBag(prev => {
+      const next = [...prev];
+      if (next[keySlotIdx].quantity > 1) {
+        next[keySlotIdx].quantity -= 1;
+      } else {
+        next.splice(keySlotIdx, 1);
+      }
+      return next;
+    });
+
+    addChatMessage('System', '🔑 You unlocked the gate using a Gobball Dungeon Key! Entering Room 1...', 'system', '#10b981');
+    loadDungeonRoom(1);
+  };
+
+  const loadDungeonRoom = (roomNum: number) => {
+    setDungeonRoom(roomNum);
+    setActivePanel(null);
+    setGameState('exploration');
+
+    const grid = generateMapGrid(MAP_GRID_SIZE, MAP_GRID_SIZE, 999 + roomNum);
+    
+    // Close the grid borders with stone walls to make it a dungeon room
+    for (let x = 0; x < MAP_GRID_SIZE; x++) {
+      for (let y = 0; y < MAP_GRID_SIZE; y++) {
+        const isBorder = x === 0 || x === MAP_GRID_SIZE - 1 || y === 0 || y === MAP_GRID_SIZE - 1;
+        if (isBorder) {
+          grid[x][y].isObstacle = true;
+          grid[x][y].walkable = false;
+          grid[x][y].type = 'stone';
+        } else {
+          grid[x][y].isObstacle = false;
+          grid[x][y].walkable = true;
+          grid[x][y].type = 'stone';
+        }
+      }
+    }
+
+    setMapGrid(grid);
+    setExplorationPos({ x: 7, y: 12 });
+
+    let roomMonsters: string[] = [];
+    let groupAvatar = '🐤';
+    let totalLvl = 4;
+
+    if (roomNum === 1) {
+      roomMonsters = ['tofu', 'tofu'];
+      groupAvatar = '🐤🐤';
+      totalLvl = 4;
+    } else if (roomNum === 2) {
+      roomMonsters = ['gobball', 'gobball', 'sunflower'];
+      groupAvatar = '🐑🐑🌻';
+      totalLvl = 13;
+    } else if (roomNum === 3) {
+      roomMonsters = ['boss_gobball', 'gobball', 'gobball'];
+      groupAvatar = '👑🐑🐑';
+      totalLvl = 22;
+    }
+
+    setWanderingMobs([
+      {
+        id: `dungeon-mob-${roomNum}`,
+        x: 7,
+        y: 4,
+        monsters: roomMonsters,
+        level: totalLvl,
+        avatar: groupAvatar,
+      }
+    ]);
+  };
+
+  // Keyboard Shortcuts Hook
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      
+      if (key === 'c') {
+        handleTogglePanel('stats');
+      } else if (key === 'i') {
+        handleTogglePanel('inventory');
+      } else if (key === 'q') {
+        handleTogglePanel('quests');
+      }
+      
+      if (gameState === 'combat' && combatTurn === 'player') {
+        const index = parseInt(e.key) - 1;
+        const classTemplate = CHARACTER_CLASSES[selectedClass];
+        if (index >= 0 && index < (classTemplate?.spells?.length || 0)) {
+          const spell = classTemplate.spells[index];
+          const reqs = [1, 3, 6];
+          const reqLevel = reqs[index] || 1;
+          if (level >= reqLevel) {
+            setSelectedSpell(prev => prev?.id === spell.id ? null : spell);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gameState, combatTurn, selectedClass, level]);
+
+  const getNPCDialogueText = () => {
+    if (completedQuests.includes('quest_dungeon')) {
+      return "Thank you again, legend! You saved Astrub from the Royal Gobball Overlord. The town is safe, and we will sing songs of your bravery!";
+    }
+
+    if (activeQuests.quest_dungeon !== undefined) {
+      const isReady = activeQuests.quest_dungeon >= 1;
+      if (isReady) {
+        return "By the gods, you actually did it! You defeated the Royal Gobball! You are a true champion. Take this legendary Gelano ring as a symbol of our appreciation.";
+      } else {
+        return "The Royal Gobball resides deep in the Gobball Dungeon at map (1,1). Use the key I gave you to enter the gate, and bring me back the crown of the overlord!";
+      }
+    }
+
+    if (activeQuests.quest_gobballs !== undefined) {
+      const isReady = activeQuests.quest_gobballs >= 3;
+      if (isReady) {
+        return "Excellent job! The wild Gobball numbers have been thinned. Here is your reward. But the ultimate threat remains... the Royal Gobball in the Gobball Dungeon at map (1,1). Here is a Gobball Dungeon Key! Go defeat him!";
+      } else {
+        return `Please defeat 3 Gobballs to secure our town borders. You have defeated ${activeQuests.quest_gobballs}/3. You can find them in the surrounding Astrub fields!`;
+      }
+    }
+
+    if (activeQuests.quest_wheat !== undefined) {
+      const isReady = activeQuests.quest_wheat >= 10;
+      if (isReady) {
+        return "Ah, magnificent! This fresh golden wheat is perfect. Our bakers can feed the town now! Here are some Kamas and experience. Let's see if you are ready for a bigger challenge...";
+      } else {
+        return `The town needs 10 wheat stalks. Please harvest them from fields at map (0,1) or (-1,0). You have gathered ${activeQuests.quest_wheat}/10 wheat.`;
+      }
+    }
+
+    return "Greetings, traveler! Astrub is in need of assistance. Will you help the local citizens with some tasks?";
+  };
+
+  const getNPCDialogueOptions = () => {
+    const options = [];
+
+    if (completedQuests.length === 0 && activeQuests.quest_wheat === undefined) {
+      options.push(
+        <button 
+          key="accept_wheat"
+          className="confirm-result-btn" 
+          style={{ margin: 0, background: '#ca8a04', color: '#000' }}
+          onClick={() => {
+            setActiveQuests(prev => ({ ...prev, quest_wheat: 0 }));
+            addChatMessage('System', 'Quest Accepted: "Harvesting Essentials" (Harvest 10 Wheat)', 'system', '#fbbf24');
+            setActiveNPCDialogue(false);
+          }}
+        >
+          Accept: "Harvesting Essentials" (Gather 10 Wheat)
+        </button>
+      );
+    }
+
+    if (activeQuests.quest_wheat !== undefined && activeQuests.quest_wheat >= 10) {
+      options.push(
+        <button 
+          key="complete_wheat"
+          className="confirm-result-btn" 
+          style={{ margin: 0, background: '#10b981', color: '#fff' }}
+          onClick={() => {
+            setGold(prev => prev + 30);
+            let nextXp = xp + 50;
+            let nextLvl = level;
+            let nextXpNeeded = xpNeeded;
+            while (nextXp >= nextXpNeeded) {
+              nextXp -= nextXpNeeded;
+              nextLvl += 1;
+              nextXpNeeded = Math.round(nextXpNeeded * 1.5);
+              setStatPoints(prev => prev + 5);
+              addChatMessage('System', `✨ LEVEL UP! You reached Level ${nextLvl}!`, 'system');
+            }
+            setXp(nextXp);
+            setLevel(nextLvl);
+            setXpNeeded(nextXpNeeded);
+
+            setCompletedQuests(prev => [...prev, 'quest_wheat']);
+            setActiveQuests(prev => {
+              const next = { ...prev };
+              delete next.quest_wheat;
+              next.quest_gobballs = 0;
+              return next;
+            });
+
+            addChatMessage('System', 'Quest Completed: "Harvesting Essentials"! Gained 30 Kamas and 50 XP.', 'system', '#10b981');
+            addChatMessage('System', 'Quest Accepted: "Wild Gobball Hunt" (Defeat 3 Gobballs)', 'system', '#fbbf24');
+            setActiveNPCDialogue(false);
+          }}
+        >
+          Complete Quest & Claim Rewards
+        </button>
+      );
+    }
+
+    if (activeQuests.quest_gobballs !== undefined && activeQuests.quest_gobballs >= 3) {
+      options.push(
+        <button 
+          key="complete_gobballs"
+          className="confirm-result-btn" 
+          style={{ margin: 0, background: '#10b981', color: '#fff' }}
+          onClick={() => {
+            setGold(prev => prev + 80);
+            setBag(prev => {
+              const nextBag = [...prev];
+              const idx = nextBag.findIndex(slot => slot.item.id === 'dungeon_key');
+              if (idx !== -1) {
+                nextBag[idx].quantity += 1;
+              } else {
+                nextBag.push({ item: ITEMS_DATABASE.dungeon_key, quantity: 1 });
+              }
+              return nextBag;
+            });
+
+            let nextXp = xp + 100;
+            let nextLvl = level;
+            let nextXpNeeded = xpNeeded;
+            while (nextXp >= nextXpNeeded) {
+              nextXp -= nextXpNeeded;
+              nextLvl += 1;
+              nextXpNeeded = Math.round(nextXpNeeded * 1.5);
+              setStatPoints(prev => prev + 5);
+              addChatMessage('System', `✨ LEVEL UP! You reached Level ${nextLvl}!`, 'system');
+            }
+            setXp(nextXp);
+            setLevel(nextLvl);
+            setXpNeeded(nextXpNeeded);
+
+            setCompletedQuests(prev => [...prev, 'quest_gobballs']);
+            setActiveQuests(prev => {
+              const next = { ...prev };
+              delete next.quest_gobballs;
+              next.quest_dungeon = 0;
+              return next;
+            });
+
+            addChatMessage('System', 'Quest Completed: "Wild Gobball Hunt"! Gained 80 Kamas, 100 XP and 1 Gobball Dungeon Key.', 'system', '#10b981');
+            addChatMessage('System', 'Quest Accepted: "The Gobball Overlord" (Defeat Royal Gobball in Dungeon)', 'system', '#fbbf24');
+            setActiveNPCDialogue(false);
+          }}
+        >
+          Complete Quest & Claim Rewards
+        </button>
+      );
+    }
+
+    if (activeQuests.quest_dungeon !== undefined && activeQuests.quest_dungeon >= 1) {
+      options.push(
+        <button 
+          key="complete_dungeon"
+          className="confirm-result-btn" 
+          style={{ margin: 0, background: '#10b981', color: '#fff' }}
+          onClick={() => {
+            setGold(prev => prev + 300);
+            setBag(prev => {
+              const nextBag = [...prev];
+              const idx = nextBag.findIndex(slot => slot.item.id === 'ring_of_ap');
+              if (idx !== -1) {
+                nextBag[idx].quantity += 1;
+              } else {
+                nextBag.push({ item: ITEMS_DATABASE.ring_of_ap, quantity: 1 });
+              }
+              return nextBag;
+            });
+
+            let nextXp = xp + 600;
+            let nextLvl = level;
+            let nextXpNeeded = xpNeeded;
+            while (nextXp >= nextXpNeeded) {
+              nextXp -= nextXpNeeded;
+              nextLvl += 1;
+              nextXpNeeded = Math.round(nextXpNeeded * 1.5);
+              setStatPoints(prev => prev + 5);
+              addChatMessage('System', `✨ LEVEL UP! You reached Level ${nextLvl}!`, 'system');
+            }
+            setXp(nextXp);
+            setLevel(nextLvl);
+            setXpNeeded(nextXpNeeded);
+
+            setCompletedQuests(prev => [...prev, 'quest_dungeon']);
+            setActiveQuests(prev => {
+              const next = { ...prev };
+              delete next.quest_dungeon;
+              return next;
+            });
+
+            addChatMessage('System', 'Quest Completed: "The Gobball Overlord"! Gained 300 Kamas, 600 XP and the legendary Gelano (AP Ring)! You are the protector of Astrub!', 'system', '#10b981');
+            setActiveNPCDialogue(false);
+          }}
+        >
+          Complete Quest & Claim Rewards
+        </button>
+      );
+    }
+
+    return options;
+  };
+
+  // --- TRANSITION MAP ZONE ON BORDER CLICK/WALK ---
+  const checkMapTransition = useCallback((x: number, y: number) => {
+    if (dungeonRoom !== null) return false; // Block edge travel inside dungeon rooms
+    let nextX = mapX;
+    let nextY = mapY;
+    let side: 'left' | 'right' | 'top' | 'bottom' | undefined;
+
+    if (x === 0 && mapX > MIN_MAP_X) {
+      nextX = mapX - 1;
+      side = 'right';
+    } else if (x === MAP_GRID_SIZE - 1 && mapX < MAX_MAP_X) {
+      nextX = mapX + 1;
+      side = 'left';
+    } else if (y === 0 && mapY > MIN_MAP_Y) {
+      nextY = mapY - 1;
+      side = 'bottom';
+    } else if (y === MAP_GRID_SIZE - 1 && mapY < MAX_MAP_Y) {
+      nextY = mapY + 1;
+      side = 'top';
+    }
+
+    if (nextX !== mapX || nextY !== mapY) {
+      setMapX(nextX);
+      setMapY(nextY);
+      loadMap(nextX, nextY, side);
+      return true;
+    }
+    return false;
+  }, [mapX, mapY, loadMap]);
+
+  // --- CHARACTER CREATION SUBMIT ---
+  const handleCreateHero = () => {
+    if (!playerName.trim()) return;
+    setScreen('game');
+    addChatMessage('System', `Greetings, ${playerName} the ${selectedClass.toUpperCase()}! Walk around, equip your items in the Bag, and defeat monsters to level up.`, 'system');
+  };
+
+  // --- COMBAT STATS GETTERS ---
+  // Get active stats of player including buffs
+  const getActivePlayerStats = useCallback(() => {
+    const powerBuff = playerBuffs
+      .filter(b => b.type === 'buff_stats' && b.statName === 'strength')
+      .reduce((acc, b) => acc + b.value, 0);
+    const apBuff = playerBuffs
+      .filter(b => b.type === 'buff_ap')
+      .reduce((acc, b) => acc + b.value, 0);
+    const mpBuff = playerBuffs
+      .filter(b => b.type === 'buff_mp')
+      .reduce((acc, b) => acc + b.value, 0);
+    const rangeBuff = playerBuffs
+      .filter(b => b.type === 'buff_range')
+      .reduce((acc, b) => acc + b.value, 0);
+
+    return {
+      strength: baseStats.strength + gearStats.strength + powerBuff,
+      intelligence: baseStats.intelligence + gearStats.intelligence,
+      agility: baseStats.agility + gearStats.agility,
+      chance: baseStats.chance + gearStats.chance,
+      wisdom: baseStats.wisdom + gearStats.wisdom,
+      ap: combatPlayer.ap + apBuff, // not used directly since currentAp is consumed, but max turn calculations use it
+      mp: combatPlayer.mp + mpBuff,
+      range: extraRange + rangeBuff,
+    };
+  }, [baseStats, gearStats, playerBuffs, combatPlayer, extraRange]);
+
+  // Get active stats of monster including buffs
+  const getActiveMonsterStats = useCallback((monsterId: string) => {
+    const buffs = monsterBuffs[monsterId] || [];
+    const apBuff = buffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+    const mpBuff = buffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+    
+    return {
+      apBuff,
+      mpBuff,
+    };
+  }, [monsterBuffs]);
+
+  // --- PATH HIGHLIGHT & HOVER OVERLAY ---
+  useEffect(() => {
+    if (!hoveredCell) {
+      setActivePath([]);
+      return;
+    }
+
+    const occupied: Position[] = [];
+    let startPos = explorationPos;
+
+    if (gameState === 'placement') {
+      // Just check if hovered cell is in placement cells
+      return;
+    }
+
+    if (gameState === 'combat') {
+      startPos = { x: combatPlayer.x, y: combatPlayer.y };
+      monstersCombat.forEach(m => {
+        if (m.hp > 0) occupied.push({ x: m.x, y: m.y });
+      });
+    }
+
+    // A* calculations
+    const path = findPath(startPos, hoveredCell, mapGrid, occupied);
+    if (path) {
+      setActivePath(path);
+    } else {
+      setActivePath([]);
+    }
+  }, [hoveredCell, explorationPos, combatPlayer, monstersCombat, gameState, mapGrid]);
+
+  // --- SPELL TARGET HIGHLIGHT ---
+  useEffect(() => {
+    if (!selectedSpell || gameState !== 'combat') {
+      setValidSpellTargets([]);
+      return;
+    }
+
+    const targets: Position[] = [];
+    const activeStats = getActivePlayerStats();
+    
+    // Spell max range is adjusted by player's range stat
+    // Range can only be modified for spells that are alterable (in Dofus, maxRange > 1 allows ranges buffs)
+    const spellMaxRange = selectedSpell.maxRange > 1 
+      ? Math.max(selectedSpell.minRange, selectedSpell.maxRange + activeStats.range)
+      : selectedSpell.maxRange;
+
+    for (let x = 0; x < MAP_GRID_SIZE; x++) {
+      for (let y = 0; y < MAP_GRID_SIZE; y++) {
+        const testPos = { x, y };
+        const dist = getDistance({ x: combatPlayer.x, y: combatPlayer.y }, testPos);
+        
+        if (dist >= selectedSpell.minRange && dist <= spellMaxRange) {
+          // Line of Sight check
+          const hasLoS = !selectedSpell.needLoS || checkLoSApp(
+            { x: combatPlayer.x, y: combatPlayer.y },
+            testPos,
+            mapGrid
+          );
+          if (hasLoS) {
+            targets.push(testPos);
+          }
+        }
+      }
+    }
+    setValidSpellTargets(targets);
+  }, [selectedSpell, combatPlayer, gameState, mapGrid, getActivePlayerStats]);
+
+  function checkLoSApp(start: Position, end: Position, grid: GridCell[][]): boolean {
+    const dist = getDistance(start, end);
+    if (dist <= 1) return true;
+    const steps = dist * 5;
+    
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const rx = Math.round(start.x + (end.x - start.x) * t);
+      const ry = Math.round(start.y + (end.y - start.y) * t);
+      
+      if ((rx !== start.x || ry !== start.y) && (rx !== end.x || ry !== end.y)) {
+        if (grid[rx] && grid[rx][ry] && grid[rx][ry].isObstacle) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // --- INITIATE COMBAT FROM PACKS ---
+  const handleInitiateCombat = (mob: MobGroup) => {
+    // Open panel transitions to combat
+    setActivePanel(null);
+    setGameState('placement');
+    setIsReady(false);
+
+    addChatMessage('System', `Initiating combat with Level ${mob.level} group! Choose your starting spot and press READY.`, 'system');
+
+    // Create monster instances on grid
+    const placedMonsters: MonsterInstance[] = mob.monsters.map((mKey, index) => {
+      const template = MONSTER_TEMPLATES[mKey];
+      // Stagger monster placements near top-right edge (rows x = 0..3)
+      const mPos = {
+        x: Math.floor(index / 3),
+        y: MAP_GRID_SIZE - 2 - (index % 3) * 2,
+      };
+
+      // Set cell walkable if it was blocked
+      mapGrid[mPos.x][mPos.y].isObstacle = false;
+      mapGrid[mPos.x][mPos.y].walkable = true;
+
+      return {
+        id: `mob-inst-${index}-${Math.random()}`,
+        type: template.type,
+        name: template.name,
+        hp: template.maxHp,
+        maxHp: template.maxHp,
+        ap: template.baseAp,
+        mp: template.baseMp,
+        x: mPos.x,
+        y: mPos.y,
+        avatar: template.avatar,
+        color: template.color,
+        spells: template.spells,
+        xpReward: template.xpReward,
+        goldReward: template.goldReward,
+        cooldowns: {},
+      };
+    });
+
+    setMonstersCombat(placedMonsters);
+
+    // Setup player placements: blue cells (columns x = 11..14)
+    const pCells: Position[] = [];
+    for (let x = MAP_GRID_SIZE - 3; x < MAP_GRID_SIZE; x++) {
+      for (let y = 1; y < MAP_GRID_SIZE - 1; y += 2) {
+        if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
+          pCells.push({ x, y });
+        }
+      }
+    }
+    setPlacementCells(pCells);
+
+    // Set initial player position on one placement cell
+    if (pCells.length > 0) {
+      setCombatPlayer({
+        x: pCells[0].x,
+        y: pCells[0].y,
+        hp: totalMaxHp,
+        maxHp: totalMaxHp,
+        ap: totalAp,
+        mp: totalMp,
+      });
+    }
+
+    // Remove wandering mob from exploration map
+    setWanderingMobs(prev => prev.filter(m => m.id !== mob.id));
+  };
+
+  // --- READY TO FIGHT START ---
+  const handleReadyToFight = () => {
+    setIsReady(true);
+    setGameState('combat');
+
+    // Build timeline using Initiative (AP+HP ratio determines order)
+    const participants = [
+      { id: 'player', ini: totalAp * 10 + totalMaxHp },
+      ...monstersCombat.map(m => ({ id: m.id, ini: m.ap * 10 + m.maxHp })),
+    ];
+
+    // Sort descending
+    participants.sort((a, b) => b.ini - a.ini);
+    const order = participants.map(p => p.id);
+
+    setTurnOrder(order);
+    setTurnIndex(0);
+    setCombatTurn(order[0]);
+    setCombatCooldowns({});
+    setPlayerBuffs([]);
+    setMonsterBuffs({});
+
+    addChatMessage('Combat', `Fight started! Turn order: ${order.map(id => id === 'player' ? playerName : monstersCombat.find(m => m.id === id)?.name).join(' ➔ ')}`, 'combat');
+
+    if (order[0] === 'player') {
+      addChatMessage('Combat', `Your turn! You have ${totalAp} AP and ${totalMp} MP.`, 'combat');
+    }
+  };
+
+  // --- PASS TURN ACTION ---
+  const handleEndTurn = useCallback(() => {
+    if (gameState !== 'combat') return;
+
+    // Reset current acting stats and increment index
+    const nextIdx = (turnIndex + 1) % turnOrder.length;
+    setTurnIndex(nextIdx);
+    const nextActor = turnOrder[nextIdx];
+    setCombatTurn(nextActor);
+
+    // If it transitions back to player
+    if (nextActor === 'player') {
+      // 1. Tick player buffs
+      setPlayerBuffs(prev => prev.map(b => ({ ...b, duration: b.duration - 1 })).filter(b => b.duration > 0));
+      
+      // 2. Clear spell cooldowns
+      setCombatCooldowns(prev => {
+        const nextCd: Record<string, number> = {};
+        Object.entries(prev).forEach(([key, val]) => {
+          if (val > 1) nextCd[key] = val - 1;
+        });
+        return nextCd;
+      });
+
+      // 3. Restore stats (AP/MP)
+      // Check buffs
+      const buffs = playerBuffs;
+      const extraApBuff = buffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+      const extraMpBuff = buffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+
+      setCombatPlayer(prev => ({
+        ...prev,
+        ap: totalAp + extraApBuff,
+        mp: totalMp + extraMpBuff,
+      }));
+
+      setSelectedSpell(null);
+      addChatMessage('Combat', `Your turn started! AP: ${totalAp + extraApBuff}, MP: ${totalMp + extraMpBuff}.`, 'combat');
+    } else {
+      // It is a monster's turn
+      // 1. Tick monster buffs
+      setMonsterBuffs(prev => {
+        const nextBuffs = { ...prev };
+        if (nextBuffs[nextActor]) {
+          nextBuffs[nextActor] = nextBuffs[nextActor]
+            .map(b => ({ ...b, duration: b.duration - 1 }))
+            .filter(b => b.duration > 0);
+        }
+        return nextBuffs;
+      });
+
+      // 2. Tick monster cooldowns
+      setMonstersCombat(prev => prev.map(m => {
+        if (m.id === nextActor) {
+          const nextCd: Record<string, number> = {};
+          Object.entries(m.cooldowns).forEach(([key, val]) => {
+            if (val > 1) nextCd[key] = val - 1;
+          });
+          
+          // Restore AP/MP
+          const activeBuffs = monsterBuffs[nextActor] || [];
+          const mApBuff = activeBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+          const mMpBuff = activeBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+          
+          const template = MONSTER_TEMPLATES[m.type];
+          return {
+            ...m,
+            ap: template.baseAp + mApBuff,
+            mp: template.baseMp + mMpBuff,
+            cooldowns: nextCd,
+          };
+        }
+        return m;
+      }));
+
+      // Let AI run its actions
+    }
+  }, [gameState, turnOrder, turnIndex, totalAp, totalMp, playerBuffs, monsterBuffs, playerName, addChatMessage]);
+
+  // --- CAST SPELL ACTION (PLAYER ON TARGET CELL) ---
+  const handleCastSpell = (spell: Spell, targetPos: Position) => {
+    // 1. AP Check
+    if (combatPlayer.ap < spell.apCost) {
+      addChatMessage('System', 'Not enough Action Points (AP)!', 'system');
+      return;
+    }
+
+    // 2. Range validation
+    const dist = getDistance({ x: combatPlayer.x, y: combatPlayer.y }, targetPos);
+    const activeStats = getActivePlayerStats();
+    const maxR = spell.maxRange > 1 ? spell.maxRange + activeStats.range : spell.maxRange;
+    if (dist < spell.minRange || dist > maxR) {
+      addChatMessage('System', 'Target cell out of Range!', 'system');
+      return;
+    }
+
+    // 3. Cooldown check
+    if (combatCooldowns[spell.id] && combatCooldowns[spell.id] > 0) {
+      addChatMessage('System', 'Spell is on cooldown!', 'system');
+      return;
+    }
+
+    // Deduct AP & trigger visual effects
+    setCombatPlayer(prev => ({ ...prev, ap: prev.ap - spell.apCost }));
+    if (spell.cooldownMax > 0) {
+      setCombatCooldowns(prev => ({ ...prev, [spell.id]: spell.cooldownMax }));
+    }
+
+    // Spell projectile line effect
+    triggerSpellVFX(combatPlayer.x, combatPlayer.y, targetPos.x, targetPos.y, spell.color);
+    addChatMessage('Combat', `${playerName} casts ${spell.name} on cell [${targetPos.x}, ${targetPos.y}].`, 'combat');
+
+    // Spell logic processing
+    setTimeout(() => {
+      // Find cells affected by AoE
+      const aoeCells = getAoECells(targetPos, { x: combatPlayer.x, y: combatPlayer.y }, spell.aoeType, spell.aoeSize);
+
+      aoeCells.forEach(cell => {
+        // A. Attack monsters on target cell
+        setMonstersCombat(prev => prev.map(m => {
+          if (m.hp > 0 && m.x === cell.x && m.y === cell.y) {
+            let nextHp = m.hp;
+            spell.effects.forEach(eff => {
+              if (eff.type === 'damage') {
+                // Compute elemental multiplier
+                let elementStat = 0;
+                if (eff.element === 'earth') elementStat = activeStats.strength;
+                if (eff.element === 'fire') elementStat = activeStats.intelligence;
+                if (eff.element === 'water') elementStat = activeStats.chance;
+                if (eff.element === 'air') elementStat = activeStats.agility;
+
+                const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+                const finalDamage = Math.round(baseDamage * (1 + elementStat / 100));
+
+                nextHp = Math.max(0, m.hp - finalDamage);
+                triggerFloatingText(m.x, m.y, `-${finalDamage} HP`, '#ef4444');
+                addChatMessage('Combat', `${m.name} loses ${finalDamage} HP (Earth/Fire/Water/Air).`, 'combat');
+              }
+
+              // Push effect
+              if (eff.type === 'push') {
+                const pushDist = eff.value;
+                const dx = Math.sign(m.x - combatPlayer.x);
+                const dy = Math.sign(m.y - combatPlayer.y);
+                
+                let curX = m.x;
+                let curY = m.y;
+                let collided = false;
+                
+                for (let step = 0; step < pushDist; step++) {
+                  const tx = curX + dx;
+                  const ty = curY + dy;
+                  
+                  // Check boundaries & obstacle
+                  if (tx >= 0 && tx < MAP_GRID_SIZE && ty >= 0 && ty < MAP_GRID_SIZE && mapGrid[tx][ty].walkable && !mapGrid[tx][ty].isObstacle) {
+                    curX = tx;
+                    curY = ty;
+                  } else {
+                    collided = true;
+                    // Collision damage: 8 hp per remaining tile pushed
+                    const collDmg = (pushDist - step) * 8;
+                    nextHp = Math.max(0, nextHp - collDmg);
+                    triggerFloatingText(curX, curY, `-${collDmg} Collision`, '#f43f5e');
+                    addChatMessage('Combat', `${m.name} hits obstacle! Takes ${collDmg} collision damage.`, 'combat');
+                    break;
+                  }
+                }
+                m.x = curX;
+                m.y = curY;
+              }
+            });
+            return { ...m, hp: nextHp };
+          }
+          return m;
+        }));
+
+        // B. Apply effects on Player (e.g. self heal, teleport jump, self buff stimulating word)
+        if (combatPlayer.x === cell.x && combatPlayer.y === cell.y) {
+          let nextHp = combatPlayer.hp;
+          spell.effects.forEach(eff => {
+            if (eff.type === 'heal') {
+              const baseHeal = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+              const finalHeal = Math.round(baseHeal * (1 + activeStats.intelligence / 100));
+
+              nextHp = Math.min(combatPlayer.maxHp, combatPlayer.hp + finalHeal);
+              triggerFloatingText(combatPlayer.x, combatPlayer.y, `+${finalHeal} HP`, '#22c55e');
+              addChatMessage('Combat', `Healed yourself for ${finalHeal} HP.`, 'combat');
+            }
+
+            if (eff.type === 'buff_ap') {
+              setPlayerBuffs(prev => [...prev, { name: spell.name, type: 'buff_ap', value: eff.value, duration: eff.duration || 3 }]);
+              addChatMessage('Combat', `Gained +${eff.value} AP buff for ${eff.duration} turns.`, 'combat');
+            }
+          });
+          setCombatPlayer(prev => ({ ...prev, hp: nextHp }));
+        }
+
+        // C. General spell special action (e.g. Teleport Jump)
+        spell.effects.forEach(eff => {
+          if (eff.type === 'teleport') {
+            // Check target cell must be walkable & empty
+            const isOcc = monstersCombat.some(m => m.hp > 0 && m.x === targetPos.x && m.y === targetPos.y);
+            if (mapGrid[targetPos.x][targetPos.y].walkable && !mapGrid[targetPos.x][targetPos.y].isObstacle && !isOcc) {
+              setCombatPlayer(prev => ({ ...prev, x: targetPos.x, y: targetPos.y }));
+              triggerFloatingText(targetPos.x, targetPos.y, 'Teleport!', '#facc15');
+            }
+          }
+
+          if (eff.type === 'buff_stats' && eff.statName === 'strength') {
+            setPlayerBuffs(prev => [...prev, { name: spell.name, type: 'buff_stats', statName: 'strength', value: eff.value, duration: eff.duration || 1 }]);
+            addChatMessage('Combat', `Gained +${eff.value} Strength power buff.`, 'combat');
+          }
+        });
+      });
+
+      // Clear selection
+      setSelectedSpell(null);
+
+      // Check if all monsters dead
+      checkVictoryDefeat();
+    }, 300);
+  };
+
+  // --- COMBAT REWARDS & XP CALCULATION ---
+  const handleVictory = useCallback((mobs: MonsterInstance[]) => {
+    const xpEarned = Math.round(mobs.reduce((acc, m) => acc + m.xpReward, 0) * (1 + (baseStats.wisdom + gearStats.wisdom) / 100));
+    const goldEarned = mobs.reduce((acc, m) => acc + m.goldReward, 0);
+    
+    // Loot items drops calculations
+    const itemsLooted: Item[] = [];
+    mobs.forEach(mob => {
+      const dropRates = MONSTER_LOOT[mob.type] || [];
+      dropRates.forEach(rate => {
+        if (Math.random() < rate.chance) {
+          itemsLooted.push(ITEMS_DATABASE[rate.itemId]);
+        }
+      });
+    });
+
+    setCombatResult({
+      type: 'victory',
+      xp: xpEarned,
+      gold: goldEarned,
+      loot: itemsLooted,
+    });
+  }, [baseStats.wisdom, gearStats.wisdom]);
+
+  const checkVictoryDefeat = useCallback(() => {
+    const allDead = monstersCombat.every(m => m.hp <= 0);
+    if (allDead) {
+      handleVictory(monstersCombat);
+      return;
+    }
+
+    if (combatPlayer.hp <= 0) {
+      setCombatResult({
+        type: 'defeat',
+        xp: 0,
+        gold: 0,
+        loot: [],
+      });
+    }
+  }, [monstersCombat, combatPlayer.hp, handleVictory]);
+
+  // Handle Victory screen confirm (adds loot, updates level)
+  const confirmCombatResult = () => {
+    if (combatResult) {
+      if (combatResult.type === 'victory') {
+        setGold(prev => prev + combatResult.gold);
+        
+        // Add items to bag
+        setBag(prev => {
+          const nextBag = [...prev];
+          combatResult.loot.forEach(item => {
+            const index = nextBag.findIndex(slot => slot.item.id === item.id);
+            if (index !== -1) {
+              nextBag[index].quantity += 1;
+            } else {
+              nextBag.push({ item, quantity: 1 });
+            }
+          });
+          return nextBag;
+        });
+
+        // Quest progress update (Kills)
+        const gobballKills = monstersCombat.filter(m => m.type === 'gobball').length;
+        if (gobballKills > 0) {
+          setActiveQuests(prev => {
+            if (prev.quest_gobballs !== undefined) {
+              return { ...prev, quest_gobballs: prev.quest_gobballs + gobballKills };
+            }
+            return prev;
+          });
+        }
+
+        const bossKills = monstersCombat.filter(m => m.type === 'boss_gobball').length;
+        if (bossKills > 0) {
+          setActiveQuests(prev => {
+            if (prev.quest_dungeon !== undefined) {
+              return { ...prev, quest_dungeon: prev.quest_dungeon + bossKills };
+            }
+            return prev;
+          });
+        }
+
+        // XP progression
+        let nextXp = xp + combatResult.xp;
+        let nextLvl = level;
+        let nextXpNeeded = xpNeeded;
+
+        while (nextXp >= nextXpNeeded) {
+          nextXp -= nextXpNeeded;
+          nextLvl += 1;
+          nextXpNeeded = Math.round(nextXpNeeded * 1.5);
+          // 5 stat capital points per level
+          setStatPoints(prev => prev + 5);
+          addChatMessage('System', `✨ LEVEL UP! You reached Level ${nextLvl}! Gained 5 stat capital points.`, 'system');
+        }
+
+        setXp(nextXp);
+        setLevel(nextLvl);
+        setXpNeeded(nextXpNeeded);
+      } else {
+        // Defeat: lose 10% Gold, restore max HP, return to Astrub Square
+        setGold(prev => Math.max(0, Math.floor(prev * 0.9)));
+        addChatMessage('System', 'You were defeated! Safely returned to Astrub Square and lost 10% Kamas.', 'system');
+        setDungeonRoom(null);
+        setMapX(0);
+        setMapY(0);
+        loadMap(0, 0);
+      }
+    }
+
+    // Clean states & return to exploration
+    const isVictorious = combatResult?.type === 'victory';
+    setCombatResult(null);
+    setMonstersCombat([]);
+    setTurnOrder([]);
+    setSelectedSpell(null);
+
+    if (dungeonRoom !== null && isVictorious) {
+      if (dungeonRoom === 3) {
+        addChatMessage('System', '🏆 Congratulations! You have cleared all rooms of the Gobball Dungeon and defeated the Royal Gobball!', 'system', '#ca8a04');
+        setDungeonRoom(null);
+        setGameState('exploration');
+        setMapX(0);
+        setMapY(0);
+        loadMap(0, 0);
+      } else {
+        const nextRoom = dungeonRoom + 1;
+        loadDungeonRoom(nextRoom);
+      }
+    } else {
+      setGameState('exploration');
+    }
+
+    setCombatPlayer(prev => ({
+      ...prev,
+      hp: totalMaxHp,
+      maxHp: totalMaxHp,
+      ap: totalAp,
+      mp: totalMp,
+    }));
+  };
+
+  // --- MONSTER AI TURN LOGIC INTERACTION ---
+  useEffect(() => {
+    if (gameState !== 'combat' || combatTurn === 'player' || !combatTurn) return;
+
+    // AI is running
+    const monster = monstersCombat.find(m => m.id === combatTurn);
+    if (!monster || monster.hp <= 0) {
+      // Monster is dead, end its turn
+      handleEndTurn();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      // Get AI command
+      const otherMonsters = monstersCombat
+        .filter(m => m.id !== monster.id && m.hp > 0)
+        .map(m => ({ x: m.x, y: m.y }));
+
+      const action = getMonsterAction(
+        monster,
+        { x: combatPlayer.x, y: combatPlayer.y },
+        mapGrid,
+        otherMonsters
+      );
+
+      if (action.type === 'move' && action.path && action.path.length > 0) {
+        // Move monster along the path
+        const nextPos = action.targetPos!;
+        const mpCost = action.path.length;
+        
+        setMonstersCombat(prev => prev.map(m => {
+          if (m.id === monster.id) {
+            return {
+              ...m,
+              x: nextPos.x,
+              y: nextPos.y,
+              mp: Math.max(0, m.mp - mpCost),
+            };
+          }
+          return m;
+        }));
+        
+        addChatMessage('Combat', `${monster.name} moves closer by ${mpCost} cells.`, 'combat');
+      } else if (action.type === 'cast' && action.spell) {
+        const spell = action.spell;
+        
+        // Deduct monster AP
+        setMonstersCombat(prev => prev.map(m => {
+          if (m.id === monster.id) {
+            return { ...m, ap: m.ap - spell.apCost };
+          }
+          return m;
+        }));
+
+        // Cast spell projectile effect
+        triggerSpellVFX(monster.x, monster.y, combatPlayer.x, combatPlayer.y, spell.color);
+        addChatMessage('Combat', `${monster.name} casts ${spell.name} on You!`, 'combat');
+
+        // Apply spell damage on player
+        setTimeout(() => {
+          spell.effects.forEach(eff => {
+            if (eff.type === 'damage') {
+              const dmg = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+              setCombatPlayer(prev => {
+                const nextHp = Math.max(0, prev.hp - dmg);
+                triggerFloatingText(prev.x, prev.y, `-${dmg} HP`, '#ef4444');
+                addChatMessage('Combat', `You lose ${dmg} HP!`, 'combat');
+                return { ...prev, hp: nextHp };
+              });
+            }
+          });
+          
+          checkVictoryDefeat();
+        }, 300);
+      } else {
+        // AI ends turn
+        addChatMessage('Combat', `${monster.name} passes turn.`, 'combat');
+        handleEndTurn();
+      }
+    }, 1200); // 1.2s delay for AI steps to make tactical flow readable and polished
+
+    return () => clearTimeout(timer);
+  }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, checkVictoryDefeat]);
+
+  // --- GRID INTERACTION CELL CLICKED (WALK / PLACEMENT / CAST) ---
+  const handleCellClick = (x: number, y: number) => {
+    // 0. Exploration Interactive Clicks
+    if (gameState === 'exploration') {
+      const distance = getDistance(explorationPos, { x, y });
+
+      // Check NPC
+      const isNPC = mapX === 0 && mapY === 0 && x === 6 && y === 4;
+      if (isNPC) {
+        if (distance <= 2) {
+          setActiveNPCDialogue(true);
+        } else {
+          addChatMessage('System', 'Walk closer to speak with the Astrub Citizen.', 'system');
+        }
+        return;
+      }
+
+      // Check Well
+      const isWell = mapX === 0 && mapY === 0 && x === 5 && y === 5;
+      if (isWell) {
+        if (distance <= 2) {
+          setCombatPlayer(prev => ({ ...prev, hp: totalMaxHp }));
+          triggerFloatingText(explorationPos.x, explorationPos.y, 'Full Heal! ❤️', '#22c55e');
+          addChatMessage('System', 'You drank well water and fully recovered your health!', 'system', '#10b981');
+        } else {
+          addChatMessage('System', 'Walk closer to drink from the Well.', 'system');
+        }
+        return;
+      }
+
+      // Check Dungeon Gate
+      const isDungeonGate = mapX === 1 && mapY === 1 && x === 5 && y === 2;
+      if (isDungeonGate) {
+        if (distance <= 2) {
+          handleEnterDungeon();
+        } else {
+          addChatMessage('System', 'Walk closer to examine the Gobball Dungeon Gate.', 'system');
+        }
+        return;
+      }
+
+      // Check Wheat
+      const isWheat = (mapX === 0 && mapY === 1 && ((x === 2 && y === 3) || (x === 3 && y === 6) || (x === 7 && y === 4) || (x === 6 && y === 8))) ||
+                      (mapX === 0 && mapY === 0 && ((x === 8 && y === 2) || (x === 9 && y === 2))) ||
+                      (mapX === -1 && mapY === 0 && ((x === 4 && y === 4) || (x === 5 && y === 7) || (x === 2 && y === 8)));
+      if (isWheat) {
+        if (distance <= 2) {
+          if (harvestedWheat.includes(`${x},${y}`)) {
+            addChatMessage('System', 'This wheat stalk is currently regenerating.', 'system');
+          } else {
+            handleHarvestWheat(x, y);
+          }
+        } else {
+          addChatMessage('System', 'Walk closer to harvest this wheat.', 'system');
+        }
+        return;
+      }
+    }
+
+    // 1. Placement phase: click starting cells
+    if (gameState === 'placement') {
+      const isValidStart = placementCells.some(p => p.x === x && p.y === y);
+      if (isValidStart) {
+        setCombatPlayer(prev => ({ ...prev, x, y }));
+      }
+      return;
+    }
+
+    // 2. Active Spell target cast
+    if (gameState === 'combat' && combatTurn === 'player' && selectedSpell) {
+      const isValidTarget = validSpellTargets.some(p => p.x === x && p.y === y);
+      if (isValidTarget) {
+        handleCastSpell(selectedSpell, { x, y });
+      } else {
+        setSelectedSpell(null);
+      }
+      return;
+    }
+
+    // 3. Normal Walk/Move (Combat or Exploration)
+    if (activePath.length > 0) {
+      // Limit path steps by MP in combat
+      const maxSteps = gameState === 'combat' ? combatPlayer.mp : activePath.length;
+      if (maxSteps <= 0) return;
+
+      const actualPath = activePath.slice(0, maxSteps);
+      const destination = actualPath[actualPath.length - 1];
+
+      // Check transitions in exploration
+      if (gameState === 'exploration') {
+        const transited = checkMapTransition(destination.x, destination.y);
+        if (transited) return;
+
+        // Walk exploration
+        setExplorationPos(destination);
+
+        // Check if player walked into a wandering mob (starts fight)
+        const hitMob = wanderingMobs.find(mob => mob.x === destination.x && mob.y === destination.y);
+        if (hitMob) {
+          handleInitiateCombat(hitMob);
+        }
+
+        // Check if player walked into merchant (opens Shop)
+        if (activeShopNPC && getDistance(destination, activeShopNPC) <= 1) {
+          setActivePanel('shop');
+        }
+      } else if (gameState === 'combat' && combatTurn === 'player') {
+        // Walk combat
+        setCombatPlayer(prev => ({
+          ...prev,
+          x: destination.x,
+          y: destination.y,
+          mp: prev.mp - actualPath.length,
+        }));
+        addChatMessage('Combat', `You moved ${actualPath.length} cells. Remaining MP: ${combatPlayer.mp - actualPath.length}`, 'combat');
+      }
+    }
+  };
+
+  // --- STAT CAPITAL ALLOCATIONS ---
+  const handleAllocateStat = (statName: keyof BaseStats) => {
+    if (statPoints <= 0) return;
+    setStatPoints(prev => prev - 1);
+    setBaseStats(prev => ({
+      ...prev,
+      [statName]: prev[statName] + 1,
+    }));
+
+    if (statName === 'vitality') {
+      // Instant hp increase
+      setCombatPlayer(prev => ({
+        ...prev,
+        hp: prev.hp + 2,
+        maxHp: prev.maxHp + 2,
+      }));
+    }
+  };
+
+  // --- BAG EQUIPMENT INTERACTIONS ---
+  const handleEquipItem = (item: Item) => {
+    // Check level required
+    if (level < item.levelRequired) {
+      addChatMessage('System', `Requires Level ${item.levelRequired} to equip!`, 'system');
+      return;
+    }
+
+    setEquipment(prev => {
+      const slot = item.type;
+      const alreadyEquipped = prev[slot];
+
+      // Remove equipped item and return to bag
+      setBag(bagPrev => {
+        let nextBag = [...bagPrev];
+        
+        // Remove item equipped from bag
+        const eqIdx = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
+        if (eqIdx !== -1) {
+          if (nextBag[eqIdx].quantity > 1) {
+            nextBag[eqIdx].quantity -= 1;
+          } else {
+            nextBag.splice(eqIdx, 1);
+          }
+        }
+
+        // Return old equipped item to bag
+        if (alreadyEquipped) {
+          const oldIdx = nextBag.findIndex(slotItem => slotItem.item.id === alreadyEquipped.id);
+          if (oldIdx !== -1) {
+            nextBag[oldIdx].quantity += 1;
+          } else {
+            nextBag.push({ item: alreadyEquipped, quantity: 1 });
+          }
+        }
+
+        return nextBag;
+      });
+
+      return {
+        ...prev,
+        [slot]: item,
+      };
+    });
+
+    addChatMessage('System', `Equipped ${item.name}.`, 'system');
+  };
+
+  const handleUnequipItem = (type: string) => {
+    const item = equipment[type];
+    if (!item) return;
+
+    setEquipment(prev => ({
+      ...prev,
+      [type]: null,
+    }));
+
+    setBag(bagPrev => {
+      const nextBag = [...bagPrev];
+      const index = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
+      if (index !== -1) {
+        nextBag[index].quantity += 1;
+      } else {
+        nextBag.push({ item, quantity: 1 });
+      }
+      return nextBag;
+    });
+
+    addChatMessage('System', `Unequipped ${item.name}.`, 'system');
+  };
+
+  // --- MERCHANT SHOP ACTIONS ---
+  const handleBuyItem = (item: Item) => {
+    if (gold < item.price) return;
+    setGold(prev => prev - item.price);
+    setBag(prev => {
+      const nextBag = [...prev];
+      const index = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
+      if (index !== -1) {
+        nextBag[index].quantity += 1;
+      } else {
+        nextBag.push({ item, quantity: 1 });
+      }
+      return nextBag;
+    });
+    addChatMessage('System', `Bought ${item.name} for 💰 ${item.price} Kamas.`, 'system');
+  };
+
+  const handleSellItem = (itemId: string) => {
+    setBag(prev => {
+      const nextBag = [...prev];
+      const index = nextBag.findIndex(slotItem => slotItem.item.id === itemId);
+      if (index !== -1) {
+        const item = nextBag[index].item;
+        setGold(goldPrev => goldPrev + item.price);
+        addChatMessage('System', `Sold ${item.name} for 💰 ${item.price} Kamas.`, 'system');
+
+        if (nextBag[index].quantity > 1) {
+          nextBag[index].quantity -= 1;
+        } else {
+          nextBag.splice(index, 1);
+        }
+      }
+      return nextBag;
+    });
+  };
+
+  // --- CORE UI ACTIONS ---
+  const handleTogglePanel = (panelName: 'stats' | 'inventory' | 'shop' | 'quests') => {
+    setActivePanel(prev => prev === panelName ? null : panelName);
+  };
+
+  const handleSendMessage = (text: string) => {
+    addChatMessage(playerName, text, 'general', '#a855f7'); // purple user text
+    broadcastEvent('chat', { sender: playerName, text, color: '#c084fc' });
+  };
+
+  const classTemplate = CHARACTER_CLASSES[selectedClass];
+
+  return (
+    <div className="game-container">
+      {/* SCREEN 1: CHARACTER SELECT CREATION */}
+      {screen === 'creation' && (
+        <div className="creation-screen">
+          <div className="creation-box">
+            <h1 className="creation-title">⚔️ DOFUS CLONE CREATOR</h1>
+            <p className="creation-subtitle">Choose your tactical class and start your RPG adventure</p>
+
+            <div className="input-group">
+              <label>Hero Name</label>
+              <input
+                type="text"
+                value={playerName}
+                onChange={e => setPlayerName(e.target.value)}
+                placeholder="Enter character name..."
+                maxLength={14}
+              />
+            </div>
+
+            <div className="class-selectors">
+              {Object.entries(CHARACTER_CLASSES).map(([key, cls]) => (
+                <button
+                  key={key}
+                  className={`class-card ${selectedClass === key ? 'active' : ''}`}
+                  onClick={() => setSelectedClass(key)}
+                  style={{ borderTopColor: cls.color }}
+                >
+                  <span className="class-avatar-select">{cls.avatar}</span>
+                  <div className="class-card-name">{cls.name}</div>
+                  <p className="class-card-desc">{cls.description}</p>
+                </button>
+              ))}
+            </div>
+
+            <button className="create-submit-btn" onClick={handleCreateHero}>
+              <Play size={18} />
+              <span>START ADVENTURE</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* SCREEN 2: GAME SCREEN CORE LAYOUT */}
+      {screen === 'game' && (
+        <div className="game-layout">
+          {/* Main Visual Arena Grid */}
+          <div className="arena-grid">
+            <div className="game-canvas-area">
+              <GameCanvas
+                grid={mapGrid}
+                player={{
+                  x: gameState === 'combat' || gameState === 'placement' ? combatPlayer.x : explorationPos.x,
+                  y: gameState === 'combat' || gameState === 'placement' ? combatPlayer.y : explorationPos.y,
+                  hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
+                  maxHp: totalMaxHp,
+                  ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
+                  mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
+                  color: classTemplate?.color,
+                  avatar: classTemplate?.avatar,
+                  className: playerName,
+                }}
+                monsters={monstersCombat}
+                gameState={gameState}
+                combatTurn={combatTurn}
+                selectedSpell={selectedSpell}
+                onCellClick={handleCellClick}
+                hoveredCell={hoveredCell}
+                setHoveredCell={setHoveredCell}
+                placementCells={placementCells}
+                activePath={activePath}
+                validSpellTargets={validSpellTargets}
+                floatingTexts={floatingTexts}
+                spellVFXs={spellVFXs}
+                otherPlayers={otherPlayers}
+                activeBattles={activeBattles}
+                playerMapX={mapX}
+                playerMapY={mapY}
+                harvestedWheat={harvestedWheat}
+                completedQuests={completedQuests}
+              />
+            </div>
+
+            {/* Turn Timeline on Right side in combat */}
+            {(gameState === 'combat' || gameState === 'placement') && (
+              <div className="timeline-sidebar">
+                <Timeline
+                  player={{
+                    hp: combatPlayer.hp,
+                    maxHp: totalMaxHp,
+                    ap: combatPlayer.ap,
+                    mp: combatPlayer.mp,
+                    className: playerName,
+                    avatar: classTemplate?.avatar,
+                    color: classTemplate?.color,
+                  }}
+                  monsters={monstersCombat}
+                  combatTurn={combatTurn}
+                  turnOrder={turnOrder}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Floating UI Sheets/Modals */}
+          {activePanel === 'stats' && (
+            <div className="panel-overlay">
+              <CharacterSheet
+                player={{
+                  className: playerName,
+                  level,
+                  xp,
+                  xpNeeded,
+                  hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
+                  maxHp: totalMaxHp,
+                  ap: totalAp,
+                  mp: totalMp,
+                  gold,
+                  avatar: classTemplate?.avatar,
+                  baseStats,
+                  gearStats,
+                  statPoints,
+                }}
+                onClose={() => setActivePanel(null)}
+                onAllocateStat={handleAllocateStat}
+              />
+            </div>
+          )}
+
+          {activePanel === 'inventory' && (
+            <div className="panel-overlay">
+              <Inventory
+                bag={bag}
+                equipment={equipment}
+                onEquipItem={handleEquipItem}
+                onUnequipItem={handleUnequipItem}
+                onClose={() => setActivePanel(null)}
+              />
+            </div>
+          )}
+
+          {activePanel === 'shop' && (
+            <div className="panel-overlay">
+              <ShopPanel
+                playerGold={gold}
+                bag={bag}
+                onBuyItem={handleBuyItem}
+                onSellItem={handleSellItem}
+                onClose={() => setActivePanel(null)}
+              />
+            </div>
+          )}
+
+          {activePanel === 'quests' && (
+            <div className="panel-overlay">
+              <QuestLog
+                activeQuests={activeQuests}
+                completedQuests={completedQuests}
+                onClose={() => setActivePanel(null)}
+              />
+            </div>
+          )}
+
+          {/* NPC Dialogue Modal */}
+          {activeNPCDialogue && (
+            <div className="combat-result-modal">
+              <div className="result-box" style={{ borderColor: '#a7f3d0', maxWidth: '420px', padding: '24px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                  <span style={{ fontSize: '2.5rem' }}>🧙</span>
+                  <div style={{ textAlign: 'left' }}>
+                    <h3 style={{ margin: 0, color: '#fff', fontSize: '1.1rem', fontWeight: 'bold' }}>Astrub Citizen</h3>
+                    <span style={{ fontSize: '0.75rem', color: '#10b981' }}>Astrub Guide & Quests</span>
+                  </div>
+                </div>
+
+                <div style={{ color: '#cbd5e1', fontSize: '0.85rem', lineHeight: '1.5', marginBottom: '20px', textAlign: 'left', background: 'rgba(15, 23, 42, 0.4)', padding: '12px', borderRadius: '6px', border: '1px solid #334155' }}>
+                  {getNPCDialogueText()}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {getNPCDialogueOptions()}
+                  <button 
+                    className="confirm-result-btn" 
+                    style={{ margin: 0, background: '#475569', color: '#fff' }}
+                    onClick={() => setActiveNPCDialogue(false)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Victory / Defeat Popup Dialog */}
+          {combatResult && (
+            <div className="combat-result-modal">
+              <div className="result-box" style={{ borderColor: combatResult.type === 'victory' ? '#eab308' : '#ef4444' }}>
+                <h2 className={combatResult.type}>
+                  {combatResult.type === 'victory' ? '🏆 VICTORY!' : '💀 DEFEATED'}
+                </h2>
+                
+                {combatResult.type === 'victory' ? (
+                  <div className="rewards-list">
+                    <p className="r-item">Experience Gained: <strong>+{combatResult.xp} XP</strong></p>
+                    <p className="r-item">Kamas Found: <strong>💰 +{combatResult.gold}</strong></p>
+                    {combatResult.loot.length > 0 && (
+                      <div className="loot-items">
+                        <p>Loot Dropped:</p>
+                        <div className="loot-grid">
+                          {combatResult.loot.map((lootItem, idx) => (
+                            <span key={idx} className="loot-badge" title={lootItem.name}>
+                              {lootItem.icon} {lootItem.name}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p>You fell in battle. Albert the Merchant rescued you and brought you back to Astrub Square. You lost 10% of your Kamas.</p>
+                )}
+
+                <button className="confirm-result-btn" onClick={confirmCombatResult}>
+                  Return to Field
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Layout Bottom Area: Chat on Left, Controls in Middle/Right */}
+          <div className="bottom-area">
+            <div className="chat-area">
+              <ChatWindow messages={chatMessages} onSendMessage={handleSendMessage} />
+            </div>
+
+            <div className="bottom-bar-area">
+              <BottomBar
+                player={{
+                  hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
+                  maxHp: totalMaxHp,
+                  ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
+                  mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
+                  level,
+                  xp,
+                  xpNeeded,
+                  gold,
+                  className: playerName,
+                }}
+                spells={classTemplate?.spells || []}
+                selectedSpell={selectedSpell}
+                onSelectSpell={setSelectedSpell}
+                gameState={gameState}
+                combatTurn={combatTurn}
+                cooldowns={combatCooldowns}
+                onReady={handleReadyToFight}
+                onEndTurn={handleEndTurn}
+                isReady={isReady}
+                onToggleStats={() => handleTogglePanel('stats')}
+                onToggleInventory={() => handleTogglePanel('inventory')}
+                onToggleShop={() => handleTogglePanel('shop')}
+                onToggleQuests={() => handleTogglePanel('quests')}
+                activePanel={activePanel}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

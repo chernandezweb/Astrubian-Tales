@@ -1,0 +1,120 @@
+import React from 'react';
+import { MonsterInstance } from '../game/MonsterAI';
+
+interface TimelineParticipant {
+  id: string;
+  type: 'player' | 'monster';
+  name: string;
+  avatar: string;
+  color: string;
+  hp: number;
+  maxHp: number;
+  ap: number;
+  mp: number;
+}
+
+interface TimelineProps {
+  player: {
+    hp: number;
+    maxHp: number;
+    ap: number;
+    mp: number;
+    className: string;
+    avatar: string;
+    color: string;
+  };
+  monsters: MonsterInstance[];
+  combatTurn: 'player' | string | null;
+  turnOrder: string[]; // List of IDs in order
+}
+
+export const Timeline: React.FC<TimelineProps> = ({
+  player,
+  monsters,
+  combatTurn,
+  turnOrder,
+}) => {
+  // Map turnOrder list of IDs to actual participant details
+  const participants: TimelineParticipant[] = turnOrder
+    .map(id => {
+      if (id === 'player') {
+        return {
+          id: 'player',
+          type: 'player' as const,
+          name: player.className,
+          avatar: player.avatar,
+          color: player.color,
+          hp: player.hp,
+          maxHp: player.maxHp,
+          ap: player.ap,
+          mp: player.mp,
+        };
+      } else {
+        const monster = monsters.find(m => m.id === id);
+        if (!monster) return null;
+        return {
+          id: monster.id,
+          type: 'monster' as const,
+          name: monster.name,
+          avatar: monster.avatar,
+          color: monster.color,
+          hp: monster.hp,
+          maxHp: monster.maxHp,
+          ap: monster.ap,
+          mp: monster.mp,
+        };
+      }
+    })
+    .filter((p): p is TimelineParticipant => p !== null);
+
+  return (
+    <div className="timeline-container">
+      <div className="timeline-title">⚔️ Timeline</div>
+      <div className="timeline-list">
+        {participants.map((p, idx) => {
+          const isActive = combatTurn === p.id;
+          const isDead = p.hp <= 0;
+          const hpPercent = (p.hp / p.maxHp) * 100;
+
+          return (
+            <div
+              key={p.id}
+              className={`timeline-card ${isActive ? 'active' : ''} ${isDead ? 'dead' : ''} type-${p.type}`}
+              style={{ borderLeftColor: p.color }}
+            >
+              <div className="timeline-avatar-container">
+                <div className="timeline-avatar" style={{ textShadow: `0 0 8px ${p.color}` }}>
+                  {p.avatar}
+                </div>
+                <div className="timeline-index">{idx + 1}</div>
+              </div>
+              <div className="timeline-details">
+                <div className="timeline-name">{p.name}</div>
+                {!isDead ? (
+                  <>
+                    <div className="timeline-hp-bar-bg">
+                      <div
+                        className="timeline-hp-bar-fill"
+                        style={{
+                          width: `${hpPercent}%`,
+                          backgroundColor: p.type === 'player' ? '#22c55e' : '#ef4444',
+                        }}
+                      />
+                    </div>
+                    <div className="timeline-sub-stats">
+                      <span>HP: {p.hp}/{p.maxHp}</span>
+                      <span>{p.ap}⚔️ {p.mp}👣</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="timeline-dead-tag">DEFEATED</div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+export default Timeline;
