@@ -268,7 +268,7 @@ export const CHARACTER_CLASSES: Record<string, CharacterClass> = {
     baseHp: 110,
     baseAp: 6,
     baseMp: 3,
-    spells: [SPELLS_DATABASE.healing_word, SPELLS_DATABASE.wounding_word, SPELLS_DATABASE.stimulating_word],
+    spells: [SPELLS_DATABASE.wounding_word, SPELLS_DATABASE.healing_word, SPELLS_DATABASE.stimulating_word],
     color: '#ff69b4',
     avatar: '🧚',
   },

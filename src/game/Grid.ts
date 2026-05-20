@@ -242,6 +242,15 @@ export function generateMapGrid(width: number, height: number, seed: number = 0)
         type = 'water';
       }
 
+      // Ensure cross pathways and the outer perimeter for map transitions are always walkable
+      const isPathway = x === Math.floor(width / 2) || y === Math.floor(height / 2);
+      const isBorder = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+      if (isPathway || isBorder) {
+        isObstacle = false;
+        walkable = true;
+        type = 'grass';
+      }
+
       row.push({
         x,
         y,

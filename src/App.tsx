@@ -32,7 +32,7 @@ interface BaseStats {
   wisdom: number;
 }
 
-interface MobGroup {
+export interface MobGroup {
   id: string;
   x: number;
   y: number;
@@ -225,8 +225,11 @@ export default function App() {
       });
       if (error) {
         setAuthError(error.message);
+      } else if (data.session) {
+        setSessionUser(data.user);
+        setScreen('creation');
       } else {
-        setAuthMessage('Account created! Please check your email for the confirmation link to sign in.');
+        setAuthMessage('Account created! Please log in now. (Note: You can turn off email confirmation in the Supabase Dashboard under Auth > Providers > Email to skip validation).');
       }
     } catch (err: any) {
       setAuthError(err.message || 'An error occurred during account creation.');
@@ -414,32 +417,17 @@ export default function App() {
 
   // Trigger Spell VFX lines
   const triggerSpellVFX = useCallback((startX: number, startY: number, endX: number, endY: number, color: string) => {
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight * 0.7;
-    const centerIsoX = MAP_GRID_SIZE / 2;
-    const centerIsoY = MAP_GRID_SIZE / 2;
-    const cScreenX = (centerIsoX - centerIsoY) * 32;
-    const cScreenY = (centerIsoX + centerIsoY) * 16;
-    
-    const localOffsetX = screenWidth / 2 - cScreenX;
-    const localOffsetY = screenHeight / 2 - cScreenY + 20;
-
-    const sX = (startX - startY) * 32 + localOffsetX;
-    const sY = (startX + startY) * 16 + localOffsetY - 12;
-    const eX = (endX - endY) * 32 + localOffsetX;
-    const eY = (endX + endY) * 16 + localOffsetY - 12;
-
     setSpellVFXs(prev => [
       ...prev,
       {
         id: Math.random().toString(),
-        startX: sX,
-        startY: sY,
-        endX: eX,
-        endY: eY,
+        startX,
+        startY,
+        endX,
+        endY,
         color,
         progress: 0,
-        size: 5,
+        size: 8,
       },
     ]);
   }, []);
@@ -948,18 +936,24 @@ export default function App() {
     let nextY = mapY;
     let side: 'left' | 'right' | 'top' | 'bottom' | undefined;
 
+    // Check X transitions
     if (x === 0 && mapX > MIN_MAP_X) {
       nextX = mapX - 1;
       side = 'right';
     } else if (x === MAP_GRID_SIZE - 1 && mapX < MAX_MAP_X) {
       nextX = mapX + 1;
       side = 'left';
-    } else if (y === 0 && mapY > MIN_MAP_Y) {
-      nextY = mapY - 1;
-      side = 'bottom';
-    } else if (y === MAP_GRID_SIZE - 1 && mapY < MAX_MAP_Y) {
-      nextY = mapY + 1;
-      side = 'top';
+    }
+
+    // Check Y transitions only if X did not transition
+    if (nextX === mapX) {
+      if (y === 0 && mapY > MIN_MAP_Y) {
+        nextY = mapY - 1;
+        side = 'bottom';
+      } else if (y === MAP_GRID_SIZE - 1 && mapY < MAX_MAP_Y) {
+        nextY = mapY + 1;
+        side = 'top';
+      }
     }
 
     if (nextX !== mapX || nextY !== mapY) {
@@ -1173,6 +1167,18 @@ export default function App() {
 
     // Remove wandering mob from exploration map
     setWanderingMobs(prev => prev.filter(m => m.id !== mob.id));
+  };
+
+  // --- ABANDON COMBAT ---
+  const handleAbandonCombat = () => {
+    if (gameState !== 'combat' && gameState !== 'placement') return;
+    setCombatResult({
+      type: 'defeat',
+      xp: 0,
+      gold: 0,
+      loot: [],
+    });
+    addChatMessage('System', 'You abandoned the fight!', 'system', '#f87171');
   };
 
   // --- READY TO FIGHT START ---
@@ -2205,6 +2211,7 @@ export default function App() {
                 playerMapY={mapY}
                 harvestedWheat={harvestedWheat}
                 completedQuests={completedQuests}
+                wanderingMobs={wanderingMobs}
               />
             </div>
 
@@ -2381,6 +2388,7 @@ export default function App() {
                 cooldowns={combatCooldowns}
                 onReady={handleReadyToFight}
                 onEndTurn={handleEndTurn}
+                onAbandon={handleAbandonCombat}
                 isReady={isReady}
                 onToggleStats={() => handleTogglePanel('stats')}
                 onToggleInventory={() => handleTogglePanel('inventory')}

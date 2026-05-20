@@ -3,6 +3,7 @@ import { GridCell, Position, isoToScreen, screenToIso, getDistance } from '../ga
 import { Spell, getAoECells } from '../game/Spells';
 import { MonsterInstance } from '../game/MonsterAI';
 import { NetworkPlayer, NetworkBattle } from '../game/Multiplayer';
+import { MobGroup } from '../App';
 
 interface FloatingText {
   id: string;
@@ -58,11 +59,12 @@ interface GameCanvasProps {
   playerMapY: number;
   harvestedWheat: string[];
   completedQuests: string[];
+  wanderingMobs: MobGroup[];
 }
 
-const imageCache: Record<string, HTMLImageElement> = {};
+const imageCache: Record<string, HTMLCanvasElement | HTMLImageElement> = {};
 
-function getSpriteImage(key: string): HTMLImageElement | null {
+function getSpriteImage(key: string): HTMLCanvasElement | HTMLImageElement | null {
   if (imageCache[key]) return imageCache[key];
 
   const assetPaths: Record<string, string> = {
@@ -73,6 +75,7 @@ function getSpriteImage(key: string): HTMLImageElement | null {
     'gobball': '/src/assets/gobball.png',
     'boss_gobball': '/src/assets/gobball.png',
     'sunflower': '/src/assets/sunflower.png',
+    'game_background': '/src/assets/game_background.png',
   };
 
   const path = assetPaths[key];
@@ -80,6 +83,87 @@ function getSpriteImage(key: string): HTMLImageElement | null {
 
   const img = new Image();
   img.src = path;
+  
+  img.onload = () => {
+    const isChromaKeyable = ['iop', 'cra', 'eniripsa', 'tofu', 'gobball', 'boss_gobball', 'sunflower'].includes(key);
+    if (!isChromaKeyable) {
+      imageCache[key] = img;
+      return;
+    }
+    try {
+      const offscreenCanvas = document.createElement('canvas');
+      offscreenCanvas.width = img.width;
+      offscreenCanvas.height = img.height;
+      const ctx = offscreenCanvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        const imgData = ctx.getImageData(0, 0, img.width, img.height);
+        const data = imgData.data;
+        const width = img.width;
+        const height = img.height;
+
+        // Background color is the pixel at (0, 0)
+        const bgR = data[0];
+        const bgG = data[1];
+        const bgB = data[2];
+
+        // Visited map for flood fill
+        const visited = new Uint8Array(width * height);
+        const queue: number[] = [];
+
+        // Push border pixels
+        const checkPush = (x: number, y: number) => {
+          const idx = y * width + x;
+          if (visited[idx]) return;
+          const pixelStart = idx * 4;
+          const r = data[pixelStart];
+          const g = data[pixelStart + 1];
+          const b = data[pixelStart + 2];
+          
+          // Color tolerance distance of 45
+          const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+          if (dist < 45) {
+            visited[idx] = 1;
+            queue.push(idx);
+          }
+        };
+
+        for (let x = 0; x < width; x++) {
+          checkPush(x, 0);
+          checkPush(x, height - 1);
+        }
+        for (let y = 0; y < height; y++) {
+          checkPush(0, y);
+          checkPush(width - 1, y);
+        }
+
+        // BFS flood fill
+        let head = 0;
+        while (head < queue.length) {
+          const currIdx = queue[head++];
+          const currX = currIdx % width;
+          const currY = Math.floor(currIdx / width);
+
+          // Clear alpha channel
+          const pixelStart = currIdx * 4;
+          data[pixelStart + 3] = 0;
+
+          // Check neighbors
+          if (currX > 0) checkPush(currX - 1, currY);
+          if (currX < width - 1) checkPush(currX + 1, currY);
+          if (currY > 0) checkPush(currX, currY - 1);
+          if (currY < height - 1) checkPush(currX, currY + 1);
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        imageCache[key] = offscreenCanvas;
+      }
+    } catch (e) {
+      console.error("Error processing chroma key:", e);
+      imageCache[key] = img;
+    }
+  };
+
   imageCache[key] = img;
   return img;
 }
@@ -144,14 +228,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   playerMapY,
   harvestedWheat,
   completedQuests,
+  wanderingMobs,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const width = grid.length;
   const height = grid[0]?.length || 0;
 
   // Render sizes
-  const tileWidth = 64;
-  const tileHeight = 32;
+  const tileWidth = 96;
+  const tileHeight = 48;
 
   // Viewport offsets
   const [offsetX, setOffsetX] = useState(0);
@@ -192,15 +277,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     }
   }, [parentSpellVFXs]);
 
-  // Adjust offset when container resizes
+  // Adjust offset when container resizes using ResizeObserver to prevent layout shift coordinate bugs
   useEffect(() => {
-    const handleResize = () => {
-      if (canvasRef.current) {
-        const canvas = canvasRef.current;
-        // Center the isometric grid
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width;
-        canvas.height = rect.height;
+    if (!canvasRef.current) return;
+    const canvas = canvasRef.current;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (let entry of entries) {
+        const { width: rectWidth, height: rectHeight } = entry.contentRect;
+        if (rectWidth === 0 || rectHeight === 0) continue;
+
+        canvas.width = rectWidth;
+        canvas.height = rectHeight;
         
         // Calculate center of grid in screen space
         const centerIso = { x: width / 2, y: height / 2 };
@@ -209,62 +297,43 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         setOffsetX(canvas.width / 2 - screenCenter.x);
         setOffsetY(canvas.height / 2 - screenCenter.y + 20);
       }
-    };
+    });
 
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    resizeObserver.observe(canvas);
+    return () => {
+      resizeObserver.disconnect();
+    };
   }, [width, height]);
 
-  // Mouse Handlers for dragging and clicking
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (e.button === 0) {
-      // Left click or start drag
-      isDragging.current = false;
-      dragStart.current = { x: e.clientX, y: e.clientY };
-    }
+  // Mouse Handlers for clicking and tracking
+  const handleMouseDown = (_e: React.MouseEvent<HTMLCanvasElement>) => {
+    // Dragging disabled to keep map locked and centered
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
-      const clientX = e.clientX - rect.left;
-      const clientY = e.clientY - rect.top;
-
-      // Check if we are dragging
-      const dx = e.clientX - dragStart.current.x;
-      const dy = e.clientY - dragStart.current.y;
-      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-        if (e.buttons === 1) {
-          isDragging.current = true;
-          setOffsetX(prev => prev + dx);
-          setOffsetY(prev => prev + dy);
-          dragStart.current = { x: e.clientX, y: e.clientY };
-        }
-      }
+      const clientX = (e.clientX - rect.left) * (canvasRef.current.width / (rect.width || 1));
+      const clientY = (e.clientY - rect.top) * (canvasRef.current.height / (rect.height || 1));
 
       // Track hovered cell
-      if (!isDragging.current) {
-        const iso = screenToIso(clientX, clientY, tileWidth, tileHeight, offsetX, offsetY);
-        if (iso.x >= 0 && iso.x < width && iso.y >= 0 && iso.y < height) {
-          setHoveredCell(iso);
-        } else {
-          setHoveredCell(null);
-        }
+      const iso = screenToIso(clientX, clientY, tileWidth, tileHeight, offsetX, offsetY);
+      if (iso.x >= 0 && iso.x < width && iso.y >= 0 && iso.y < height) {
+        setHoveredCell(iso);
+      } else {
+        setHoveredCell(null);
       }
     }
   };
 
   const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (e.button === 0 && !isDragging.current && hoveredCell) {
+    if (e.button === 0 && hoveredCell) {
       onCellClick(hoveredCell.x, hoveredCell.y);
     }
-    isDragging.current = false;
   };
 
   const handleMouseLeave = () => {
     setHoveredCell(null);
-    isDragging.current = false;
   };
 
   // Main Canvas Render Loop with RequestAnimationFrame
@@ -280,12 +349,33 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // Clear Canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw background floor grid or dark board
-      ctx.fillStyle = '#0f172a'; // Deep slate blue background
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Draw scenic fantasy background image
+      const bgImg = getSpriteImage('game_background');
+      const isBgLoaded = bgImg && (
+        (bgImg instanceof HTMLCanvasElement) ||
+        ((bgImg as HTMLImageElement).complete && (bgImg as HTMLImageElement).naturalWidth !== 0)
+      );
 
-      // Draw beautiful background details (stars or sparkles or light grid lines)
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      if (isBgLoaded) {
+        // Cover scaling calculation
+        const scale = Math.max(canvas.width / bgImg.width, canvas.height / bgImg.height);
+        const w = bgImg.width * scale;
+        const h = bgImg.height * scale;
+        const x = (canvas.width - w) / 2;
+        const y = (canvas.height - h) / 2;
+        ctx.drawImage(bgImg, x, y, w, h);
+        
+        // Semi-transparent dark overlay to keep the isometric tactical grid highly readable
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; 
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      } else {
+        // Fallback to solid deep slate blue background
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Draw beautiful background details (light grid lines for extra depth)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
       ctx.lineWidth = 1;
       for (let i = 0; i < canvas.width; i += 40) {
         ctx.beginPath();
@@ -378,8 +468,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         // Highlight cells under active spell range, target range, or paths
         const isHovered = hoveredCell && hoveredCell.x === cell.x && hoveredCell.y === cell.y;
         const isPlacement = placementCells.some(p => p.x === cell.x && p.y === cell.y);
-        const isInPath = activePath.some(p => p.x === cell.x && p.y === cell.y);
+        
+        const pathIndex = activePath.findIndex(p => p.x === cell.x && p.y === cell.y);
+        const isInPath = pathIndex !== -1;
+        const isPathWalkable = gameState === 'combat' ? (pathIndex < player.mp) : true;
+        
         const isValidSpellTarget = validSpellTargets.some(p => p.x === cell.x && p.y === cell.y);
+
+        // Check if cell is within movement range (Manhattan distance for visual simplicity)
+        const isWithinMPRange = gameState === 'combat' && 
+                                combatTurn === 'player' && 
+                                !selectedSpell && 
+                                !cell.isObstacle && 
+                                cell.walkable &&
+                                (Math.abs(cell.x - player.x) + Math.abs(cell.y - player.y) <= player.mp) &&
+                                (cell.x !== player.x || cell.y !== player.y);
 
         // Highlight spell AoE
         let isSpellAoETarget = false;
@@ -402,8 +505,27 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.fillStyle = 'rgba(249, 115, 22, 0.25)'; // Reddish transparent for spell range
             ctx.fill();
           } else if (isInPath) {
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.4)'; // Green transparent for movement path
+            if (isPathWalkable) {
+              ctx.fillStyle = 'rgba(16, 185, 129, 0.4)'; // Green transparent for movement path
+            } else {
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.35)'; // Red transparent for out-of-MP path
+            }
             ctx.fill();
+          } else if (isWithinMPRange) {
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.08)'; // Very subtle blue overlay for reachable area
+            ctx.fill();
+            
+            // Draw a subtle blue outline on the tile border
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            const tileCenter = isoToScreen(cell.x, cell.y, tileWidth, tileHeight, offsetX, offsetY);
+            ctx.moveTo(tileCenter.x, tileCenter.y - tileHeight / 2);
+            ctx.lineTo(tileCenter.x + tileWidth / 2, tileCenter.y);
+            ctx.lineTo(tileCenter.x, tileCenter.y + tileHeight / 2);
+            ctx.lineTo(tileCenter.x - tileWidth / 2, tileCenter.y);
+            ctx.closePath();
+            ctx.stroke();
           }
         } else if (gameState === 'exploration' && isInPath) {
           ctx.fillStyle = 'rgba(16, 185, 129, 0.3)';
@@ -618,6 +740,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             level: p.level,
             isCombat: p.isCombat,
           })),
+        ...(gameState === 'exploration' ? (wanderingMobs || []).map(mob => {
+          const monsterKey = mob.monsters[0] || 'gobball';
+          const name = monsterKey === 'boss_gobball' ? 'Royal Gobball' : monsterKey === 'gobball' ? 'Gobball' : monsterKey === 'sunflower' ? 'Wild Sunflower' : 'Tofu';
+          return {
+            type: 'monster' as const,
+            id: mob.id,
+            visualX: mob.x,
+            visualY: mob.y,
+            avatar: mob.avatar,
+            color: '#ef4444',
+            name: `${name} (Lvl ${mob.level})`,
+            hp: 1,
+            maxHp: 1,
+            ap: 0,
+            mp: 0,
+          };
+        }) : []),
       ];
 
       // Depth sort by sum of visual x and y
@@ -684,14 +823,35 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const isMoving = Math.abs(ent.visualX - targetX) > 0.05;
         const bounce = isMoving ? Math.sin(Date.now() / 100) * 4 : 0;
 
-        if (spriteImg && spriteImg.complete && spriteImg.naturalWidth !== 0) {
-          const imgSize = ent.name.toLowerCase().includes('royal') ? 48 : 36;
+        const isLoaded = spriteImg && (
+          (spriteImg instanceof HTMLCanvasElement) ||
+          ((spriteImg as HTMLImageElement).complete && (spriteImg as HTMLImageElement).naturalWidth !== 0)
+        );
+
+        const isRoyal = ent.name.toLowerCase().includes('royal');
+        const isTofu = ent.name.toLowerCase().includes('tofu');
+        const dynamicImgSize = isRoyal ? 144 : (isTofu ? 64 : 96);
+
+        if (isLoaded) {
+          // Squash and stretch idle animation
+          const freq = ent.type === 'monster' ? 180 : 250;
+          const amp = ent.type === 'monster' ? 0.04 : 0.03;
+          // Phase shift based on position to avoid perfectly synchronized breathing
+          const phase = ((ent.visualX || 0) * 2 + (ent.visualY || 0) * 3) % 10;
+          const breath = Math.sin(Date.now() / freq + phase);
+
+          const scaleX = 1 + breath * amp * 0.3;
+          const scaleY = 1 - breath * amp;
+
+          const drawW = dynamicImgSize * scaleX;
+          const drawH = dynamicImgSize * scaleY;
+
           ctx.drawImage(
             spriteImg,
-            screenX - imgSize / 2,
-            screenY - imgSize + 4 + bounce,
-            imgSize,
-            imgSize
+            screenX - drawW / 2,
+            screenY - drawH + 8 + bounce,
+            drawW,
+            drawH
           );
         } else {
           // Fallback to emoji text if image is still loading or doesn't exist
@@ -708,7 +868,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const barW = 40;
           const barH = 5;
           const barX = screenX - barW / 2;
-          const barY = screenY - 36 + bounce;
+          const barY = screenY - dynamicImgSize - 4 + bounce;
 
           ctx.fillStyle = 'rgba(0,0,0,0.6)';
           ctx.fillRect(barX, barY, barW, barH);
@@ -730,10 +890,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           if (ent.type === 'other_player') {
             ctx.fillStyle = '#c084fc'; // Purple for other players
             const combatLabel = ent.isCombat ? ' ⚔️ [Fight]' : '';
-            ctx.fillText(`${ent.name} (Lvl ${ent.level})${combatLabel}`, screenX, screenY - 34 + bounce);
+            ctx.fillText(`${ent.name} (Lvl ${ent.level})${combatLabel}`, screenX, screenY - dynamicImgSize - 4 + bounce);
           } else {
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(ent.name, screenX, screenY - 34 + bounce);
+            ctx.fillText(ent.name, screenX, screenY - dynamicImgSize - 4 + bounce);
           }
         }
 
@@ -745,25 +905,67 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       setLocalVFXs(prev => {
         const next: SpellVFX[] = [];
         prev.forEach(vfx => {
-          const x = vfx.startX + (vfx.endX - vfx.startX) * vfx.progress;
-          const y = vfx.startY + (vfx.endY - vfx.startY) * vfx.progress;
+          // Interpolate positions in grid (isometric) coordinates
+          const gx = vfx.startX + (vfx.endX - vfx.startX) * vfx.progress;
+          const gy = vfx.startY + (vfx.endY - vfx.startY) * vfx.progress;
+
+          // Convert grid position to screen space
+          const screenPos = isoToScreen(gx, gy, tileWidth, tileHeight, offsetX, offsetY);
+          const x = screenPos.x;
+          const y = screenPos.y - 24; // Projectile altitude (chest height)
 
           // Draw active spell projectile / effect
           ctx.beginPath();
           ctx.arc(x, y, vfx.size, 0, Math.PI * 2);
           ctx.fillStyle = vfx.color;
           ctx.shadowColor = vfx.color;
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 15;
           ctx.fill();
 
           // Particle trail
-          for (let i = 0; i < 5; i++) {
-            const tx = x - (vfx.endX - vfx.startX) * 0.05 * i + (Math.random() - 0.5) * 8;
-            const ty = y - (vfx.endY - vfx.startY) * 0.05 * i + (Math.random() - 0.5) * 8;
+          const diffX = vfx.endX - vfx.startX;
+          const diffY = vfx.endY - vfx.startY;
+          for (let i = 0; i < 6; i++) {
+            const trailGx = gx - diffX * 0.04 * i;
+            const trailGy = gy - diffY * 0.04 * i;
+            const trailScreen = isoToScreen(trailGx, trailGy, tileWidth, tileHeight, offsetX, offsetY);
+            const tx = trailScreen.x + (Math.random() - 0.5) * 12;
+            const ty = trailScreen.y - 24 + (Math.random() - 0.5) * 12;
+            
             ctx.beginPath();
-            ctx.arc(tx, ty, vfx.size * (1 - i*0.15), 0, Math.PI * 2);
+            ctx.arc(tx, ty, vfx.size * (1 - i * 0.15), 0, Math.PI * 2);
             ctx.fillStyle = vfx.color;
             ctx.fill();
+          }
+
+          // Target cell explosion shockwave at the end
+          if (vfx.progress >= 0.85) {
+            const impactScreen = isoToScreen(vfx.endX, vfx.endY, tileWidth, tileHeight, offsetX, offsetY);
+            const ix = impactScreen.x;
+            const iy = impactScreen.y - 24;
+            
+            // Outer ring
+            const ringRadius = (vfx.progress - 0.85) * 200 * 0.35;
+            ctx.beginPath();
+            ctx.arc(ix, iy, ringRadius, 0, Math.PI * 2);
+            ctx.strokeStyle = vfx.color;
+            ctx.lineWidth = 4 * (1 - (vfx.progress - 0.85) / 0.15);
+            ctx.stroke();
+
+            // Inner sparks
+            ctx.strokeStyle = vfx.color;
+            ctx.lineWidth = 2;
+            const sparkLen = ringRadius * 0.6;
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+              const sx = ix + Math.cos(a) * (ringRadius * 0.2);
+              const sy = iy + Math.sin(a) * (ringRadius * 0.2);
+              const ex = ix + Math.cos(a) * sparkLen;
+              const ey = iy + Math.sin(a) * sparkLen;
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+              ctx.lineTo(ex, ey);
+              ctx.stroke();
+            }
           }
 
           if (vfx.progress < 1) {
@@ -881,7 +1083,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
-        style={{ display: 'block', width: '100%', height: '100%', cursor: isDragging.current ? 'grabbing' : 'grab' }}
+        style={{ display: 'block', width: '100%', height: '100%', cursor: 'pointer' }}
       />
       {gameState === 'exploration' && (
         <div style={{

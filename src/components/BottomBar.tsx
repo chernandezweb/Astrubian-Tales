@@ -22,6 +22,7 @@ interface BottomBarProps {
   cooldowns: Record<string, number>;
   onReady: () => void;
   onEndTurn: () => void;
+  onAbandon: () => void;
   isReady: boolean;
   onToggleStats: () => void;
   onToggleInventory: () => void;
@@ -41,6 +42,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   cooldowns,
   onReady,
   onEndTurn,
+  onAbandon,
   isReady,
   onToggleStats,
   onToggleInventory,
@@ -191,33 +193,57 @@ export const BottomBar: React.FC<BottomBarProps> = ({
           </button>
         </div>
 
-        {gameState === 'placement' && (
-          <button 
-            className={`action-button ready-button ${isReady ? 'ready-active' : ''}`}
-            onClick={onReady}
-          >
-            <Swords size={18} />
-            <span>{isReady ? 'READY!' : 'START FIGHT'}</span>
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          {(gameState === 'combat' || gameState === 'placement') && (
+            <button 
+              className="action-button abandon-button"
+              onClick={onAbandon}
+              style={{
+                background: '#ef4444',
+                color: '#fff',
+                borderColor: '#b91c1c',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '10px 14px',
+                borderRadius: '4px',
+                fontWeight: 'bold',
+                fontSize: '0.85rem'
+              }}
+            >
+              <span>🏁 Abandon</span>
+            </button>
+          )}
 
-        {gameState === 'combat' && (
-          <button 
-            className="action-button end-turn-button"
-            disabled={combatTurn !== 'player'}
-            onClick={onEndTurn}
-            style={{ position: 'relative' }}
-          >
-            <Compass size={18} />
-            <span>END TURN {combatTurn === 'player' ? `(${combatTimer}s)` : ''}</span>
-          </button>
-        )}
+          {gameState === 'placement' && (
+            <button 
+              className={`action-button ready-button ${isReady ? 'ready-active' : ''}`}
+              onClick={onReady}
+            >
+              <Swords size={18} />
+              <span>{isReady ? 'READY!' : 'START FIGHT'}</span>
+            </button>
+          )}
 
-        {gameState === 'exploration' && (
-          <div className="exploration-status">
-            <span>🗺️ Exploration Mode</span>
-          </div>
-        )}
+          {gameState === 'combat' && (
+            <button 
+              className="action-button end-turn-button"
+              disabled={combatTurn !== 'player'}
+              onClick={onEndTurn}
+              style={{ position: 'relative' }}
+            >
+              <Compass size={18} />
+              <span>END TURN {combatTurn === 'player' ? `(${combatTimer}s)` : ''}</span>
+            </button>
+          )}
+
+          {gameState === 'exploration' && (
+            <div className="exploration-status">
+              <span>🗺️ Exploration Mode</span>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

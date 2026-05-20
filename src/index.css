@@ -213,55 +213,67 @@ body, html, #root {
 }
 
 .game-layout {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.arena-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
+}
+
+.game-canvas-area {
   width: 100%;
   height: 100%;
 }
 
-.arena-grid {
-  flex: 1;
-  display: flex;
-  position: relative;
-  overflow: hidden;
-  height: 70%;
-}
-
-.game-canvas-area {
-  flex: 1;
-  height: 100%;
-  position: relative;
-}
-
 .timeline-sidebar {
+  position: absolute;
+  right: 0;
+  top: 0;
   width: 220px;
-  height: 100%;
-  background: #0f172a;
+  height: calc(100% - 140px);
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(8px);
   border-left: 2px solid var(--c-border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  z-index: 10;
 }
 
 /* --- BOTTOM AREA (CHAT & BOTTOMBAR) --- */
 .bottom-area {
-  height: 30%;
-  min-height: 180px;
-  max-height: 250px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 140px;
   display: flex;
   border-top: 2px solid var(--c-border);
-  background: #0f172a;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 10;
 }
 
 .chat-area {
   width: 320px;
   height: 100%;
   border-right: 2px solid var(--c-border);
+  background: transparent;
 }
 
 .bottom-bar-area {
   flex: 1;
   height: 100%;
+  background: transparent;
 }
 
 /* --- BOTTOM BAR --- */
@@ -269,7 +281,7 @@ body, html, #root {
   width: 100%;
   height: 100%;
   display: flex;
-  background: #0f172a;
+  background: transparent;
 }
 
 .bar-section {

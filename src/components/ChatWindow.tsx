@@ -123,18 +123,6 @@ export function useFakeChatBot(
   addMessage: (sender: string, text: string, channel: 'general' | 'combat' | 'system', color?: string) => void,
   gameState: string
 ) {
-  useEffect(() => {
-    // Periodically post random player chats
-    const interval = setInterval(() => {
-      // Don't flood too much during active combat
-      if (gameState === 'combat' && Math.random() > 0.3) return;
-
-      const bot = CHAT_BOTS[Math.floor(Math.random() * CHAT_BOTS.length)];
-      const text = BOT_PHRASES[Math.floor(Math.random() * BOT_PHRASES.length)];
-      addMessage(bot.name, text, 'general', bot.color);
-    }, 15000); // every 15s
-
-    return () => clearInterval(interval);
-  }, [addMessage, gameState]);
+  // Empty to disable fake gold-seller/chatter bots in chat window
 }
 export default ChatWindow;
