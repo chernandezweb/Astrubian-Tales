@@ -60,6 +60,24 @@ interface GameCanvasProps {
   completedQuests: string[];
 }
 
+const WORLD_MAP = [
+  [
+    { x: -1, y: -1, name: "Astrub Forest", color: "#14532d" },
+    { x: 0, y: -1, name: "Northern Road", color: "#166534" },
+    { x: 1, y: -1, name: "Gobball Corner", color: "#7f1d1d" }
+  ],
+  [
+    { x: -1, y: 0, name: "Astrub Meadow (West)", color: "#15803d" },
+    { x: 0, y: 0, name: "Astrub Square", color: "#1e3a8a" },
+    { x: 1, y: 0, name: "Astrub Meadow (East)", color: "#15803d" }
+  ],
+  [
+    { x: -1, y: 1, name: "South Fields", color: "#ca8a04" },
+    { x: 0, y: 1, name: "Wheat Fields", color: "#eab308" },
+    { x: 1, y: 1, name: "Gobball Dungeon", color: "#450a0a" }
+  ]
+];
+
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   grid,
   player,
@@ -367,14 +385,33 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const isMapEdge = cell.x === 0 || cell.x === width - 1 || cell.y === 0 || cell.y === height - 1;
         if (gameState === 'exploration' && isMapEdge && cell.walkable) {
           ctx.save();
-          ctx.fillStyle = 'rgba(234, 179, 8, 0.15)'; // Golden indicator
+          
+          const isHovered = hoveredCell && hoveredCell.x === cell.x && hoveredCell.y === cell.y;
+          const alpha = 0.25 + Math.sin(Date.now() / 200) * 0.15;
+          ctx.fillStyle = `rgba(234, 179, 8, ${isHovered ? 0.75 : alpha})`; // Pulsing golden color
+          
           ctx.beginPath();
-          ctx.moveTo(screenX, screenY - tileHeight / 4);
-          ctx.lineTo(screenX + tileWidth / 4, screenY);
-          ctx.lineTo(screenX, screenY + tileHeight / 4);
-          ctx.lineTo(screenX - tileWidth / 4, screenY);
+          ctx.moveTo(screenX, screenY - tileHeight / 2);
+          ctx.lineTo(screenX + tileWidth / 2, screenY);
+          ctx.lineTo(screenX, screenY + tileHeight / 2);
+          ctx.lineTo(screenX - tileWidth / 2, screenY);
           ctx.closePath();
           ctx.fill();
+
+          // Draw arrows on edge tiles
+          if (isHovered) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            let arrow = '🧭';
+            if (cell.x === 0) arrow = '◀️';
+            if (cell.x === width - 1) arrow = '▶️';
+            if (cell.y === 0) arrow = '▲';
+            if (cell.y === height - 1) arrow = '▼';
+            ctx.fillText(arrow, screenX, screenY);
+          }
+          
           ctx.restore();
         }
 
@@ -546,6 +583,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.stroke();
 
         // 3. Render avatar/emoji character
+        ctx.fillStyle = '#ffffff';
         ctx.font = '24px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
@@ -670,6 +708,66 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   return (
     <div className="canvas-container" style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
+      {/* MINIMAP OVERLAY */}
+      {gameState === 'exploration' && (
+        <div style={{
+          position: 'absolute',
+          top: '12px',
+          left: '12px',
+          background: 'rgba(15, 23, 42, 0.85)',
+          backdropFilter: 'blur(8px)',
+          border: '2px solid #ca8a04',
+          color: '#f8fafc',
+          padding: '12px',
+          borderRadius: '8px',
+          boxShadow: '0 8px 16px rgba(0,0,0,0.5)',
+          fontFamily: 'system-ui, sans-serif',
+          width: '160px',
+          pointerEvents: 'auto',
+          zIndex: 10
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', borderBottom: '1px solid #334155', paddingBottom: '4px' }}>
+            <span style={{ fontWeight: 'bold', fontSize: '10px', letterSpacing: '0.05em', color: '#fbbf24' }}>🧭 WORLD MAP</span>
+            <span style={{ fontSize: '9px', color: '#94a3b8', fontWeight: 'bold' }}>[{playerMapX}, {playerMapY}]</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px', marginBottom: '8px' }}>
+            {WORLD_MAP.map((row, rIdx) => 
+              row.map((mapCell, cIdx) => {
+                const isCurrent = mapCell.x === playerMapX && mapCell.y === playerMapY;
+                return (
+                  <div
+                    key={`${rIdx}-${cIdx}`}
+                    title={mapCell.name}
+                    style={{
+                      height: '24px',
+                      background: mapCell.color,
+                      border: isCurrent ? '2px solid #fbbf24' : '1px solid #334155',
+                      borderRadius: '4px',
+                      position: 'relative',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: isCurrent ? '0 0 8px #eab308' : 'none',
+                    }}
+                  >
+                    {isCurrent && (
+                      <span style={{ fontSize: '10px', animation: 'bounce 0.8s infinite alternate' }}>📍</span>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+          
+          <div style={{ fontSize: '9px', color: '#cbd5e1', textAlign: 'center', fontWeight: '500' }}>
+            Zone: <strong style={{ color: '#fff' }}>{
+              WORLD_MAP.flat().find(m => m.x === playerMapX && m.y === playerMapY)?.name || "Unknown Zone"
+            }</strong>
+          </div>
+        </div>
+      )}
+
       <canvas
         ref={canvasRef}
         onMouseDown={handleMouseDown}
