@@ -14,6 +14,7 @@ import QuestLog from './components/QuestLog';
 import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
 import { Shield, Sparkles, Swords, Play } from 'lucide-react';
+import logoImg from './assets/logo.png';
 
 // Maps system config
 const MAP_GRID_SIZE = 15; // 15x15 isometric grid
@@ -1861,7 +1862,9 @@ export default function App() {
       {screen === 'creation' && (
         <div className="creation-screen">
           <div className="creation-box">
-            <h1 className="creation-title">⚔️ DOFUS CLONE CREATOR</h1>
+            <div style={{ textAlign: 'center', marginBottom: '10px' }}>
+              <img src={logoImg} alt="Astrubian Tales" style={{ maxWidth: '350px', width: '100%', height: 'auto', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} />
+            </div>
             <p className="creation-subtitle">Choose your tactical class and start your RPG adventure</p>
 
             <div className="input-group">
