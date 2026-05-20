@@ -68,14 +68,14 @@ function getSpriteImage(key: string): HTMLCanvasElement | HTMLImageElement | nul
   if (imageCache[key]) return imageCache[key];
 
   const assetPaths: Record<string, string> = {
-    'iop': '/src/assets/iop.png',
-    'cra': '/src/assets/cra.png',
-    'eniripsa': '/src/assets/eniripsa.png',
-    'tofu': '/src/assets/tofu.png',
-    'gobball': '/src/assets/gobball.png',
-    'boss_gobball': '/src/assets/gobball.png',
-    'sunflower': '/src/assets/sunflower.png',
-    'game_background': '/src/assets/game_background.png',
+    'iop': '/assets/iop.png',
+    'cra': '/assets/cra.png',
+    'eniripsa': '/assets/eniripsa.png',
+    'tofu': '/assets/tofu.png',
+    'gobball': '/assets/gobball.png',
+    'boss_gobball': '/assets/gobball.png',
+    'sunflower': '/assets/sunflower.png',
+    'game_background': '/assets/game_background.png',
   };
 
   const path = assetPaths[key];

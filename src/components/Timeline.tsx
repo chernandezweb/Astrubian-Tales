@@ -100,7 +100,7 @@ export const Timeline: React.FC<TimelineProps> = ({
               <div className="timeline-avatar-container">
                 <div className="timeline-avatar" style={{ textShadow: `0 0 8px ${p.color}`, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   {spriteKey ? (
-                    <img src={`/src/assets/${spriteKey}.png`} alt={p.name} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
+                    <img src={`/assets/${spriteKey}.png`} alt={p.name} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
                   ) : (
                     p.avatar
                   )}

@@ -2158,7 +2158,7 @@ export default function App() {
                   style={{ borderTopColor: cls.color }}
                 >
                   <div className="class-avatar-select" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '64px', marginBottom: '8px' }}>
-                    <img src={`/src/assets/${key}.png`} alt={cls.name} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
+                    <img src={`/assets/${key}.png`} alt={cls.name} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
                   </div>
                   <div className="class-card-name">{cls.name}</div>
                   <p className="class-card-desc">{cls.description}</p>
