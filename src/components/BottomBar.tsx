@@ -28,6 +28,7 @@ interface BottomBarProps {
   onToggleShop: () => void;
   onToggleQuests: () => void;
   activePanel: 'stats' | 'inventory' | 'shop' | 'quests' | null;
+  combatTimer?: number;
 }
 
 export const BottomBar: React.FC<BottomBarProps> = ({
@@ -46,6 +47,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   onToggleShop,
   onToggleQuests,
   activePanel,
+  combatTimer = 30,
 }) => {
   const hpPercent = (player.hp / player.maxHp) * 100;
   const xpPercent = (player.xp / player.xpNeeded) * 100;
@@ -204,9 +206,10 @@ export const BottomBar: React.FC<BottomBarProps> = ({
             className="action-button end-turn-button"
             disabled={combatTurn !== 'player'}
             onClick={onEndTurn}
+            style={{ position: 'relative' }}
           >
             <Compass size={18} />
-            <span>END TURN</span>
+            <span>END TURN {combatTurn === 'player' ? `(${combatTimer}s)` : ''}</span>
           </button>
         )}
 

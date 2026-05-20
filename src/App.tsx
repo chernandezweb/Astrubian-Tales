@@ -160,6 +160,7 @@ export default function App() {
   const [turnIndex, setTurnIndex] = useState(0);
   const [combatTurn, setCombatTurn] = useState<'player' | string | null>(null); // 'player' or monsterInstanceId
   const [combatCooldowns, setCombatCooldowns] = useState<Record<string, number>>({});
+  const [combatTimer, setCombatTimer] = useState<number>(30);
   
   // Spell active buffs
   const [playerBuffs, setPlayerBuffs] = useState<{ name: string; statName?: string; type: string; value: number; duration: number }[]>([]);
@@ -1071,6 +1072,7 @@ export default function App() {
     setCombatCooldowns({});
     setPlayerBuffs([]);
     setMonsterBuffs({});
+    setCombatTimer(30);
 
     addChatMessage('Combat', `Fight started! Turn order: ${order.map(id => id === 'player' ? playerName : monstersCombat.find(m => m.id === id)?.name).join(' ➔ ')}`, 'combat');
 
@@ -1088,6 +1090,7 @@ export default function App() {
     setTurnIndex(nextIdx);
     const nextActor = turnOrder[nextIdx];
     setCombatTurn(nextActor);
+    setCombatTimer(30);
 
     // If it transitions back to player
     if (nextActor === 'player') {
@@ -1157,6 +1160,28 @@ export default function App() {
       // Let AI run its actions
     }
   }, [gameState, turnOrder, turnIndex, totalAp, totalMp, playerBuffs, monsterBuffs, playerName, addChatMessage]);
+
+  // Combat turn timer countdown (Task 3.3)
+  useEffect(() => {
+    if (gameState !== 'combat' || combatTurn !== 'player') {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setCombatTimer(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          addChatMessage('Combat', '⏰ Turn time limit reached (30s)! Forcing turn to pass.', 'combat', '#ef4444');
+          triggerFloatingText(combatPlayer.x, combatPlayer.y, 'Time Out!', '#ef4444');
+          handleEndTurn();
+          return 30;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [gameState, combatTurn, handleEndTurn, combatPlayer.x, combatPlayer.y, addChatMessage, triggerFloatingText]);
 
   // --- CAST SPELL ACTION (PLAYER ON TARGET CELL) ---
   const handleCastSpell = (spell: Spell, targetPos: Position) => {
@@ -1636,13 +1661,58 @@ export default function App() {
         }
       } else if (gameState === 'combat' && combatTurn === 'player') {
         // Walk combat
-        setCombatPlayer(prev => ({
-          ...prev,
-          x: destination.x,
-          y: destination.y,
-          mp: prev.mp - actualPath.length,
-        }));
-        addChatMessage('Combat', `You moved ${actualPath.length} cells. Remaining MP: ${combatPlayer.mp - actualPath.length}`, 'combat');
+        
+        // CHECK TACKLE/LOCK MECHANIC (Task 2.4)
+        // If starting adjacent to any monster, do a tackle check
+        const startPos = { x: combatPlayer.x, y: combatPlayer.y };
+        const adjacentMonsters = monstersCombat.filter(m => getDistance(startPos, m) === 1);
+        let tackled = false;
+        let apLoss = 0;
+        let mpLoss = 0;
+
+        if (adjacentMonsters.length > 0) {
+          // Determine highest lock (agility) of adjacent monsters
+          let highestMonsterAgility = 10; // Default
+          adjacentMonsters.forEach(m => {
+            let mAgility = 10;
+            if (m.type === 'tofu') mAgility = 25;
+            if (m.type === 'boss_gobball') mAgility = 30;
+            if (m.type === 'sunflower') mAgility = 12;
+            if (mAgility > highestMonsterAgility) highestMonsterAgility = mAgility;
+          });
+
+          const playerAgility = baseStats.agility + gearStats.agility;
+
+          // Dodge ratio: (Agility_dodge + 2) / (Agility_lock + Agility_dodge + 4)
+          const ratio = (playerAgility + 2) / (highestMonsterAgility + playerAgility + 4);
+
+          if (ratio < 1.0) {
+            tackled = true;
+            // Deduct proportional AP and MP remaining
+            apLoss = Math.floor(combatPlayer.ap * (1 - ratio));
+            mpLoss = Math.floor(combatPlayer.mp * (1 - ratio));
+          }
+        }
+
+        if (tackled && (apLoss > 0 || mpLoss > 0)) {
+          setCombatPlayer(prev => ({
+            ...prev,
+            x: destination.x,
+            y: destination.y,
+            ap: Math.max(0, prev.ap - apLoss),
+            mp: Math.max(0, prev.mp - actualPath.length - mpLoss),
+          }));
+          triggerFloatingText(combatPlayer.x, combatPlayer.y, `Tackled! -${apLoss} AP -${mpLoss} MP`, '#f43f5e');
+          addChatMessage('Combat', `⚠️ Tackled by adjacent enemy! Lost ${apLoss} AP and ${mpLoss} MP (Agility Dodge Check failed).`, 'combat', '#f43f5e');
+        } else {
+          setCombatPlayer(prev => ({
+            ...prev,
+            x: destination.x,
+            y: destination.y,
+            mp: prev.mp - actualPath.length,
+          }));
+          addChatMessage('Combat', `You moved ${actualPath.length} cells. Remaining MP: ${combatPlayer.mp - actualPath.length}`, 'combat');
+        }
       }
     }
   };
@@ -2047,6 +2117,7 @@ export default function App() {
                 onToggleShop={() => handleTogglePanel('shop')}
                 onToggleQuests={() => handleTogglePanel('quests')}
                 activePanel={activePanel}
+                combatTimer={combatTimer}
               />
             </div>
           </div>
