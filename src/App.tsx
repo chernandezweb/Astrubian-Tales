@@ -11,9 +11,9 @@ import CharacterSheet from './components/CharacterSheet';
 import Inventory from './components/Inventory';
 import ShopPanel from './components/ShopPanel';
 import QuestLog from './components/QuestLog';
-import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer } from './game/Multiplayer';
+import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer, getSupabase } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
-import { Shield, Sparkles, Swords, Play } from 'lucide-react';
+import { Shield, Sparkles, Swords, Play, LogOut, Key, Mail } from 'lucide-react';
 import logoImg from './assets/logo.png';
 
 // Maps system config
@@ -43,9 +43,18 @@ interface MobGroup {
 
 export default function App() {
   // --- CORE SCREEN STATE ---
-  const [screen, setScreen] = useState<'creation' | 'game'>('creation');
+  const [screen, setScreen] = useState<'login' | 'creation' | 'game'>('login');
   const [selectedClass, setSelectedClass] = useState<string>('iop');
   const [playerName, setPlayerName] = useState<string>('Hero');
+
+  // --- AUTHENTICATION STATE ---
+  const [sessionUser, setSessionUser] = useState<any>(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
+  const [guestMode, setGuestMode] = useState(false);
 
   // --- RPG PLAYER STATS ---
   const [level, setLevel] = useState(1);
@@ -127,6 +136,119 @@ export default function App() {
   useEffect(() => {
     recalculateGearStats();
   }, [recalculateGearStats]);
+
+  // Check active Supabase Auth session on mount
+  useEffect(() => {
+    const client = getSupabase();
+    if (client) {
+      client.auth.getSession().then(({ data: { session } }) => {
+        if (session && session.user) {
+          setSessionUser(session.user);
+          setScreen('creation');
+        }
+      });
+
+      const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+        if (session && session.user) {
+          setSessionUser(session.user);
+          setScreen('creation');
+        } else {
+          setSessionUser(null);
+          if (!guestMode) {
+            setScreen('login');
+          }
+        }
+      });
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    }
+  }, [guestMode]);
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthMessage('');
+    if (!authEmail || !authPassword) {
+      setAuthError('Please fill in all fields.');
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const client = getSupabase();
+      if (!client) {
+        setAuthError('Supabase is not configured yet. Play as guest instead!');
+        setAuthLoading(false);
+        return;
+      }
+      const { data, error } = await client.auth.signInWithPassword({
+        email: authEmail,
+        password: authPassword,
+      });
+      if (error) {
+        setAuthError(error.message);
+      } else if (data.user) {
+        setSessionUser(data.user);
+        setScreen('creation');
+      }
+    } catch (err: any) {
+      setAuthError(err.message || 'An error occurred during sign-in.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthMessage('');
+    if (!authEmail || !authPassword) {
+      setAuthError('Please fill in all fields.');
+      return;
+    }
+    if (authPassword.length < 6) {
+      setAuthError('Password must be at least 6 characters.');
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const client = getSupabase();
+      if (!client) {
+        setAuthError('Supabase is not configured yet. Play as guest instead!');
+        setAuthLoading(false);
+        return;
+      }
+      const { data, error } = await client.auth.signUp({
+        email: authEmail,
+        password: authPassword,
+      });
+      if (error) {
+        setAuthError(error.message);
+      } else {
+        setAuthMessage('Account created! Please check your email for the confirmation link to sign in.');
+      }
+    } catch (err: any) {
+      setAuthError(err.message || 'An error occurred during account creation.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handlePlayAsGuest = () => {
+    setGuestMode(true);
+    setScreen('creation');
+  };
+
+  const handleLogout = async () => {
+    const client = getSupabase();
+    if (client) {
+      await client.auth.signOut();
+    }
+    setSessionUser(null);
+    setGuestMode(false);
+    setScreen('login');
+  };
 
   // Compute total attributes (Base + Gear)
   const totalHp = CHARACTER_CLASSES[selectedClass]?.baseHp + (baseStats.vitality + gearStats.vitality) * 2;
@@ -1858,6 +1980,98 @@ export default function App() {
 
   return (
     <div className="game-container">
+      {/* SCREEN 0: LOGIN & REGISTRATION */}
+      {screen === 'login' && (
+        <div className="creation-screen">
+          <div className="creation-box">
+            <div style={{ textAlign: 'center', marginBottom: '15px' }}>
+              <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '340px', width: '100%', height: 'auto', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} />
+            </div>
+            <h2 className="creation-title" style={{ fontSize: '1.3rem', color: '#f59e0b', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'center' }}>
+              Account Login / Creation
+            </h2>
+            <p className="creation-subtitle" style={{ marginBottom: '20px', fontSize: '0.85rem' }}>
+              Sign in to save your multiplayer character and presence, or create a new account!
+            </p>
+
+            <form onSubmit={handleSignIn} style={{ width: '100%' }}>
+              <div className="input-group">
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Mail size={14} /> Email Address
+                </label>
+                <input
+                  type="email"
+                  value={authEmail}
+                  onChange={e => setAuthEmail(e.target.value)}
+                  placeholder="name@domain.com"
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Key size={14} /> Password
+                </label>
+                <input
+                  type="password"
+                  value={authPassword}
+                  onChange={e => setAuthPassword(e.target.value)}
+                  placeholder="Min. 6 characters..."
+                  required
+                />
+              </div>
+
+              {authError && (
+                <div style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '15px', fontWeight: 'bold', width: '100%', textAlign: 'center' }}>
+                  ❌ {authError}
+                </div>
+              )}
+
+              {authMessage && (
+                <div style={{ color: '#10b981', fontSize: '0.85rem', marginBottom: '15px', fontWeight: 'bold', width: '100%', textAlign: 'center' }}>
+                  ✉️ {authMessage}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '12px', width: '100%', marginBottom: '20px' }}>
+                <button 
+                  type="submit" 
+                  disabled={authLoading}
+                  className="create-submit-btn" 
+                  style={{ flex: 1, padding: '12px', fontSize: '1rem' }}
+                >
+                  {authLoading ? 'Signing in...' : 'Sign In'}
+                </button>
+                <button 
+                  type="button" 
+                  onClick={handleSignUp}
+                  disabled={authLoading}
+                  className="create-submit-btn" 
+                  style={{ flex: 1, padding: '12px', fontSize: '1rem', background: '#3b82f6', color: '#fff' }}
+                >
+                  Create Account
+                </button>
+              </div>
+            </form>
+
+            <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '10px 0 20px 0' }}>
+              <div style={{ flex: 1, height: '1px', background: '#334155' }}></div>
+              <span style={{ padding: '0 10px', fontSize: '0.75rem', color: '#475569', fontWeight: 'bold' }}>OR</span>
+              <div style={{ flex: 1, height: '1px', background: '#334155' }}></div>
+            </div>
+
+            <button 
+              type="button" 
+              onClick={handlePlayAsGuest}
+              className="create-submit-btn"
+              style={{ padding: '12px', fontSize: '0.95rem', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', width: '100%' }}
+            >
+              Play as Guest (Offline Mode)
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* SCREEN 1: CHARACTER SELECT CREATION */}
       {screen === 'creation' && (
         <div className="creation-screen">
@@ -1866,6 +2080,24 @@ export default function App() {
               <img src={logoImg} alt="Astrubian Tales" style={{ maxWidth: '350px', width: '100%', height: 'auto', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} />
             </div>
             <p className="creation-subtitle">Choose your tactical class and start your RPG adventure</p>
+
+            {sessionUser ? (
+              <div className="auth-status" style={{ fontSize: '0.85rem', color: '#94a3b8', margin: '-10px 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>Logged in as: <strong style={{ color: '#fbbf24' }}>{sessionUser.email}</strong></span>
+                <span style={{ color: '#475569' }}>|</span>
+                <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: '#f43f5e', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontStyle: 'italic', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <LogOut size={12} /> Sign Out
+                </button>
+              </div>
+            ) : (
+              <div className="auth-status" style={{ fontSize: '0.85rem', color: '#94a3b8', margin: '-10px 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>Playing in <strong style={{ color: '#10b981' }}>Guest Mode</strong></span>
+                <span style={{ color: '#475569' }}>|</span>
+                <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontStyle: 'italic', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Back to Sign In
+                </button>
+              </div>
+            )}
 
             <div className="input-group">
               <label>Hero Name</label>
