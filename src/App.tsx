@@ -60,7 +60,9 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authMessage, setAuthMessage] = useState('');
-  const [guestMode, setGuestMode] = useState(false);
+  const [guestMode, setGuestMode] = useState(() => {
+    return localStorage.getItem('dofus_guestMode') === 'true';
+  });
 
   // --- CHARACTER PERSISTENCE ---
   const [savedCharacters, setSavedCharacters] = useState<CharacterData[]>([]);
@@ -154,8 +156,14 @@ export default function App() {
     recalculateGearStats();
   }, [recalculateGearStats]);
 
-  // Check active Supabase Auth session on mount
+  // Check active Supabase Auth session on mount + restore guest session
   useEffect(() => {
+    // Restore guest mode session on mount
+    if (guestMode && screen === 'login') {
+      setScreen('creation');
+      return;
+    }
+
     const client = getSupabase();
     if (client) {
       client.auth.getSession().then(({ data: { session } }) => {
@@ -181,7 +189,7 @@ export default function App() {
         subscription.unsubscribe();
       };
     }
-  }, [guestMode]);
+  }, []);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -257,6 +265,7 @@ export default function App() {
 
   const handlePlayAsGuest = () => {
     setGuestMode(true);
+    localStorage.setItem('dofus_guestMode', 'true');
     setScreen('creation');
   };
 
@@ -267,6 +276,7 @@ export default function App() {
     }
     setSessionUser(null);
     setGuestMode(false);
+    localStorage.removeItem('dofus_guestMode');
     setScreen('login');
   };
 

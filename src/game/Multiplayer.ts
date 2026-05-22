@@ -95,28 +95,35 @@ export function subscribeMultiplayer(
           }
         });
 
+        console.log('[Multiplayer] Presence sync:', players.length, 'players online', players.map(p => `${p.name}(${p.id})`));
         onPlayersChange(players);
       })
-      .on('presence', { event: 'join' }, ({ key: _key, newPresences: _newPresences }) => {
-        // Tracked via sync
+      .on('presence', { event: 'join' }, ({ key, newPresences }: any) => {
+        console.log('[Multiplayer] Player joined:', key, newPresences);
       })
-      .on('presence', { event: 'leave' }, ({ key: _key, leftPresences: _leftPresences }) => {
-        // Tracked via sync
+      .on('presence', { event: 'leave' }, ({ key, leftPresences }: any) => {
+        console.log('[Multiplayer] Player left:', key, leftPresences);
       });
 
     // 2. Register specific broadcast event listeners for each event type
     // Supabase Realtime does NOT support wildcard '*' for broadcast events
     BROADCAST_EVENTS.forEach(eventName => {
-      realtimeChannel!.on('broadcast', { event: eventName }, ({ event, payload }) => {
-        onEventReceived(event || eventName, payload);
+      realtimeChannel!.on('broadcast', { event: eventName }, (message: any) => {
+        // Supabase v2 broadcast callback receives { type, event, payload }
+        // The payload is the data that was sent via .send()
+        const payload = message?.payload || message;
+        console.log(`[Multiplayer] Broadcast received: ${eventName}`, payload);
+        onEventReceived(eventName, payload);
       });
     });
 
     // Subscribe
     realtimeChannel.subscribe(async (status) => {
+      console.log('[Multiplayer] Channel status:', status);
       if (status === 'SUBSCRIBED') {
         // Share player presence data
         await realtimeChannel!.track(player);
+        console.log('[Multiplayer] Tracking presence for:', player.name, player.id);
       }
     });
 
@@ -140,6 +147,7 @@ export async function trackPlayerPresence(player: NetworkPlayer) {
 
 export function broadcastEvent(event: string, payload: any) {
   if (realtimeChannel) {
+    console.log(`[Multiplayer] Broadcasting: ${event}`, payload);
     realtimeChannel.send({
       type: 'broadcast',
       event,
@@ -148,6 +156,8 @@ export function broadcastEvent(event: string, payload: any) {
         senderId: currentLocalPlayerId,
       },
     });
+  } else {
+    console.warn('[Multiplayer] Cannot broadcast - no channel connected');
   }
 }
 
