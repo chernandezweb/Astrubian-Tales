@@ -1314,21 +1314,6 @@ export default function App() {
     }
   };
 
-  // --- KEYBOARD SHORTCUTS ---
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Space bar = End Turn (only during combat, when it's player's turn)
-      if (e.code === 'Space' && gameState === 'combat') {
-        const isMyTurn = combatTurn === 'player' || combatTurn === playerIdRef.current;
-        if (isMyTurn && !isWalking) {
-          e.preventDefault();
-          handleEndTurn();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState, combatTurn, isWalking, handleEndTurn]);
 
   // --- COMBAT STATS GETTERS ---
   // Get active stats of player including buffs
@@ -1804,6 +1789,22 @@ export default function App() {
 
     return () => clearInterval(timer);
   }, [gameState, combatTurn, handleEndTurn, combatPlayer.x, combatPlayer.y, addChatMessage, triggerFloatingText]);
+
+  // --- KEYBOARD SHORTCUTS ---
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Space bar = End Turn (only during combat, when it's player's turn)
+      if (e.code === 'Space' && gameState === 'combat') {
+        const isMyTurn = combatTurn === 'player' || combatTurn === playerIdRef.current;
+        if (isMyTurn && !isWalking) {
+          e.preventDefault();
+          handleEndTurn();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gameState, combatTurn, isWalking, handleEndTurn]);
 
   // --- COMBAT REWARDS & XP CALCULATION ---
   const handleVictory = useCallback((mobs: MonsterInstance[]) => {
