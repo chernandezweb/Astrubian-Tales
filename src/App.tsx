@@ -73,7 +73,6 @@ export default function App() {
   // --- BACKGROUND MUSIC ---
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.25);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // --- RPG PLAYER STATS ---
   const [level, setLevel] = useState(1);
@@ -169,14 +168,16 @@ export default function App() {
       client.auth.getSession().then(({ data: { session } }) => {
         if (session && session.user) {
           setSessionUser(session.user);
-          setScreen('creation');
+          // Only go to creation if we're still on login (don't interrupt game)
+          setScreen(prev => prev === 'login' ? 'creation' : prev);
         }
       });
 
       const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
         if (session && session.user) {
           setSessionUser(session.user);
-          setScreen('creation');
+          // Only go to creation if we're still on login (don't interrupt game)
+          setScreen(prev => prev === 'login' ? 'creation' : prev);
         } else {
           setSessionUser(null);
           if (!guestMode) {
@@ -1190,40 +1191,144 @@ export default function App() {
     }
   };
 
-  // --- BACKGROUND MUSIC ---
-  useEffect(() => {
-    if (!audioRef.current) {
-      const audio = new Audio();
-      audio.loop = true;
-      audio.volume = musicVolume;
-      // Use a royalty-free fantasy ambient music URL
-      audio.src = 'https://cdn.pixabay.com/audio/2022/02/23/audio_ea70ad08e0.mp3';
-      audioRef.current = audio;
-    }
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
-  }, []);
+  // --- BACKGROUND MUSIC (Web Audio API procedural ambient) ---
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const musicGainRef = useRef<GainNode | null>(null);
+  const musicNodesRef = useRef<OscillatorNode[]>([]);
 
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = musicVolume;
+  const startAmbientMusic = useCallback(() => {
+    if (audioCtxRef.current) return; // Already running
+    try {
+      const ctx = new AudioContext();
+      audioCtxRef.current = ctx;
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = musicVolume * 0.4;
+      masterGain.connect(ctx.destination);
+      musicGainRef.current = masterGain;
+
+      // Create reverb-like effect with delay
+      const delay = ctx.createDelay();
+      delay.delayTime.value = 0.3;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.3;
+      const delayFilter = ctx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 1200;
+      delay.connect(feedback);
+      feedback.connect(delayFilter);
+      delayFilter.connect(delay);
+      delay.connect(masterGain);
+
+      // Ambient pad layers - ethereal fantasy chords
+      const notes = [
+        [130.81, 164.81, 196.00], // C3, E3, G3 (C major)
+        [146.83, 174.61, 220.00], // D3, F3, A3 (Dm)
+        [130.81, 155.56, 196.00], // C3, Eb3, G3 (Cm)
+        [116.54, 146.83, 174.61], // Bb2, D3, F3 (Bb)
+      ];
+
+      let chordIndex = 0;
+      const oscillators: OscillatorNode[] = [];
+
+      const playChord = () => {
+        if (!audioCtxRef.current) return;
+        const chord = notes[chordIndex % notes.length];
+        chordIndex++;
+
+        chord.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = freq;
+          
+          // Slow fade in/out envelope
+          gain.gain.setValueAtTime(0, ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 2);
+          gain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 6);
+          gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 8);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          gain.connect(delay);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 8);
+          oscillators.push(osc);
+
+          // Add sub-octave for richness
+          if (i === 0) {
+            const subOsc = ctx.createOscillator();
+            const subGain = ctx.createGain();
+            subOsc.type = 'sine';
+            subOsc.frequency.value = freq / 2;
+            subGain.gain.setValueAtTime(0, ctx.currentTime);
+            subGain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 2);
+            subGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 8);
+            subOsc.connect(subGain);
+            subGain.connect(masterGain);
+            subOsc.start(ctx.currentTime);
+            subOsc.stop(ctx.currentTime + 8);
+            oscillators.push(subOsc);
+          }
+        });
+      };
+
+      // Play first chord immediately, then cycle every 7 seconds
+      playChord();
+      const intervalId = setInterval(playChord, 7000);
+      musicNodesRef.current = oscillators;
+      (audioCtxRef.current as any)._intervalId = intervalId;
+    } catch (e) {
+      console.warn('Web Audio not supported:', e);
     }
   }, [musicVolume]);
 
+  const stopAmbientMusic = useCallback(() => {
+    if (audioCtxRef.current) {
+      const intervalId = (audioCtxRef.current as any)._intervalId;
+      if (intervalId) clearInterval(intervalId);
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+      musicGainRef.current = null;
+      musicNodesRef.current = [];
+    }
+  }, []);
+
+  useEffect(() => {
+    if (musicGainRef.current) {
+      musicGainRef.current.gain.value = musicVolume * 0.4;
+    }
+  }, [musicVolume]);
+
+  useEffect(() => {
+    return () => stopAmbientMusic();
+  }, [stopAmbientMusic]);
+
   const toggleMusic = () => {
-    if (!audioRef.current) return;
     if (musicPlaying) {
-      audioRef.current.pause();
+      stopAmbientMusic();
       setMusicPlaying(false);
     } else {
-      audioRef.current.play().catch(() => {});
+      startAmbientMusic();
       setMusicPlaying(true);
     }
   };
+
+  // --- KEYBOARD SHORTCUTS ---
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Space bar = End Turn (only during combat, when it's player's turn)
+      if (e.code === 'Space' && gameState === 'combat') {
+        const isMyTurn = combatTurn === 'player' || combatTurn === playerIdRef.current;
+        if (isMyTurn && !isWalking) {
+          e.preventDefault();
+          handleEndTurn();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gameState, combatTurn, isWalking, handleEndTurn]);
 
   // --- COMBAT STATS GETTERS ---
   // Get active stats of player including buffs
