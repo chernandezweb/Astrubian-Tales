@@ -31,6 +31,7 @@ export interface NetworkBattle {
 
 let supabaseClient: SupabaseClient | null = null;
 let realtimeChannel: RealtimeChannel | null = null;
+let currentLocalPlayerId: string | null = null;
 
 export function getSupabase(): SupabaseClient | null {
   if (!supabaseClient && isSupabaseConfigured()) {
@@ -47,6 +48,7 @@ export function subscribeMultiplayer(
   if (!isSupabaseConfigured()) return false;
   
   try {
+    currentLocalPlayerId = player.id;
     const client = getSupabase();
     if (!client) return false;
 
@@ -123,13 +125,15 @@ export async function trackPlayerPresence(player: NetworkPlayer) {
   }
 }
 
-// Broadcast an event to all subscribed clients
 export function broadcastEvent(event: string, payload: any) {
   if (realtimeChannel && realtimeChannel.state === 'joined') {
     realtimeChannel.send({
       type: 'broadcast',
       event,
-      payload,
+      payload: {
+        ...payload,
+        senderId: currentLocalPlayerId,
+      },
     });
   }
 }

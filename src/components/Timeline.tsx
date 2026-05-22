@@ -26,6 +26,18 @@ interface TimelineProps {
   monsters: MonsterInstance[];
   combatTurn: 'player' | string | null;
   turnOrder: string[]; // List of IDs in order
+  otherPlayersInBattle?: {
+    id: string;
+    name: string;
+    className: string;
+    avatar: string;
+    color: string;
+    hp: number;
+    maxHp: number;
+    ap: number;
+    mp: number;
+  }[];
+  localPlayerId?: string;
 }
 
 export const Timeline: React.FC<TimelineProps> = ({
@@ -33,13 +45,15 @@ export const Timeline: React.FC<TimelineProps> = ({
   monsters,
   combatTurn,
   turnOrder,
+  otherPlayersInBattle,
+  localPlayerId,
 }) => {
   // Map turnOrder list of IDs to actual participant details
   const participants: TimelineParticipant[] = turnOrder
     .map(id => {
-      if (id === 'player') {
+      if (id === 'player' || id === localPlayerId) {
         return {
-          id: 'player',
+          id: 'player', // represented locally as 'player'
           type: 'player' as const,
           name: player.className,
           avatar: player.avatar,
@@ -49,21 +63,36 @@ export const Timeline: React.FC<TimelineProps> = ({
           ap: player.ap,
           mp: player.mp,
         };
-      } else {
-        const monster = monsters.find(m => m.id === id);
-        if (!monster) return null;
+      }
+      
+      const otherP = (otherPlayersInBattle || []).find(p => p.id === id);
+      if (otherP) {
         return {
-          id: monster.id,
-          type: 'monster' as const,
-          name: monster.name,
-          avatar: monster.avatar,
-          color: monster.color,
-          hp: monster.hp,
-          maxHp: monster.maxHp,
-          ap: monster.ap,
-          mp: monster.mp,
+          id: otherP.id,
+          type: 'player' as const,
+          name: otherP.className,
+          avatar: otherP.avatar,
+          color: otherP.color,
+          hp: otherP.hp,
+          maxHp: otherP.maxHp,
+          ap: otherP.ap,
+          mp: otherP.mp,
         };
       }
+
+      const monster = monsters.find(m => m.id === id);
+      if (!monster) return null;
+      return {
+        id: monster.id,
+        type: 'monster' as const,
+        name: monster.name,
+        avatar: monster.avatar,
+        color: monster.color,
+        hp: monster.hp,
+        maxHp: monster.maxHp,
+        ap: monster.ap,
+        mp: monster.mp,
+      };
     })
     .filter((p): p is TimelineParticipant => p !== null);
 
@@ -72,7 +101,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       <div className="timeline-title">⚔️ Timeline</div>
       <div className="timeline-list">
         {participants.map((p, idx) => {
-          const isActive = combatTurn === p.id;
+          const isActive = combatTurn === p.id || (p.id === 'player' && (combatTurn === 'player' || combatTurn === localPlayerId));
           const isDead = p.hp <= 0;
           const hpPercent = (p.hp / p.maxHp) * 100;
 

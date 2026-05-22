@@ -249,6 +249,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   // Visual positions of entities for smooth movement interpolation
   const visualPlayer = useRef({ x: player.x, y: player.y });
   const visualMonsters = useRef<Record<string, { x: number; y: number }>>({});
+  const visualOtherPlayers = useRef<Record<string, { x: number; y: number }>>({});
 
   // Local copy of floating texts and VFXs to animate smoothly inside requestAnimationFrame
   const [localTexts, setLocalTexts] = useState<FloatingText[]>([]);
@@ -399,6 +400,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
       });
 
+      // Interpolate Other Players visual positions
+      otherPlayers.forEach(p => {
+        if (!visualOtherPlayers.current[p.id]) {
+          visualOtherPlayers.current[p.id] = { x: p.x, y: p.y };
+        } else {
+          visualOtherPlayers.current[p.id].x += (p.x - visualOtherPlayers.current[p.id].x) * 0.12;
+          visualOtherPlayers.current[p.id].y += (p.y - visualOtherPlayers.current[p.id].y) * 0.12;
+        }
+      });
+
       // RENDER CELLS (GRID)
       const renderCells: { cell: GridCell; screenX: number; screenY: number }[] = [];
       for (let x = 0; x < width; x++) {
@@ -418,12 +429,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // Draw ground tiles
       renderCells.forEach(({ cell, screenX, screenY }) => {
         ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(screenX, screenY - tileHeight / 2);
-        ctx.lineTo(screenX + tileWidth / 2, screenY);
-        ctx.lineTo(screenX, screenY + tileHeight / 2);
-        ctx.lineTo(screenX - tileWidth / 2, screenY);
-        ctx.closePath();
+        
+        // Helper to reset current path to isometric diamond
+        const beginDiamond = () => {
+          ctx.beginPath();
+          ctx.moveTo(screenX, screenY - tileHeight / 2);
+          ctx.lineTo(screenX + tileWidth / 2, screenY);
+          ctx.lineTo(screenX, screenY + tileHeight / 2);
+          ctx.lineTo(screenX - tileWidth / 2, screenY);
+          ctx.closePath();
+        };
 
         // 1. Determine base color of tile (alternate checkerboard pattern for tactile visual aesthetics)
         let baseColor = '#4d7c0f'; // Grass 1
@@ -441,29 +456,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           baseColor = isAlternate ? '#4d7c0f' : '#3f6212';
         }
 
+        beginDiamond();
         ctx.fillStyle = baseColor;
         ctx.fill();
-
-        // Draw natural textures
-        if (cell.type === 'grass') {
-          ctx.fillStyle = isAlternate ? '#65a30d' : '#4d7c0f';
-          ctx.beginPath();
-          ctx.arc(screenX - 8, screenY - 2, 1.5, 0, Math.PI * 2);
-          ctx.arc(screenX + 6, screenY + 4, 1.2, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (cell.type === 'water') {
-          const shm = Math.sin(Date.now() / 400 + cell.x + cell.y) * 2;
-          ctx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(screenX - 10 + shm, screenY);
-          ctx.lineTo(screenX + 10 + shm, screenY);
-          ctx.stroke();
-        } else if (cell.type === 'dirt') {
-          ctx.fillStyle = '#3f1a01';
-          ctx.fillRect(screenX - 4, screenY - 2, 2, 2);
-          ctx.fillRect(screenX + 4, screenY + 2, 1, 1);
-        }
 
         // Highlight cells under active spell range, target range, or paths
         const isHovered = hoveredCell && hoveredCell.x === cell.x && hoveredCell.y === cell.y;
@@ -495,16 +490,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         // Draw tactical overlays
         if (gameState === 'placement' && isPlacement) {
+          beginDiamond();
           ctx.fillStyle = 'rgba(59, 130, 246, 0.4)'; // Blue transparent for player placement
           ctx.fill();
         } else if (gameState === 'combat') {
           if (isSpellAoETarget) {
+            beginDiamond();
             ctx.fillStyle = 'rgba(239, 68, 68, 0.5)'; // Orange/Red glow for spell AoE
             ctx.fill();
           } else if (isValidSpellTarget) {
+            beginDiamond();
             ctx.fillStyle = 'rgba(249, 115, 22, 0.25)'; // Reddish transparent for spell range
             ctx.fill();
           } else if (isInPath) {
+            beginDiamond();
             if (isPathWalkable) {
               ctx.fillStyle = 'rgba(16, 185, 129, 0.4)'; // Green transparent for movement path
             } else {
@@ -512,27 +511,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             }
             ctx.fill();
           } else if (isWithinMPRange) {
+            beginDiamond();
             ctx.fillStyle = 'rgba(59, 130, 246, 0.08)'; // Very subtle blue overlay for reachable area
             ctx.fill();
             
             // Draw a subtle blue outline on the tile border
+            beginDiamond();
             ctx.strokeStyle = 'rgba(59, 130, 246, 0.25)';
             ctx.lineWidth = 1;
-            ctx.beginPath();
-            const tileCenter = isoToScreen(cell.x, cell.y, tileWidth, tileHeight, offsetX, offsetY);
-            ctx.moveTo(tileCenter.x, tileCenter.y - tileHeight / 2);
-            ctx.lineTo(tileCenter.x + tileWidth / 2, tileCenter.y);
-            ctx.lineTo(tileCenter.x, tileCenter.y + tileHeight / 2);
-            ctx.lineTo(tileCenter.x - tileWidth / 2, tileCenter.y);
-            ctx.closePath();
             ctx.stroke();
           }
         } else if (gameState === 'exploration' && isInPath) {
+          beginDiamond();
           ctx.fillStyle = 'rgba(16, 185, 129, 0.3)';
           ctx.fill();
         }
 
         // Cell border outline
+        beginDiamond();
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
         if (isHovered) {
           ctx.strokeStyle = '#facc15'; // Golden outline on hover
@@ -541,6 +537,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.lineWidth = 1;
         }
         ctx.stroke();
+
+        // 2. Draw natural textures (draw last using independent paths to prevent barbell outline artifacts)
+        if (cell.type === 'grass') {
+          ctx.fillStyle = isAlternate ? '#65a30d' : '#4d7c0f';
+          ctx.beginPath();
+          ctx.arc(screenX - 8, screenY - 2, 1.5, 0, Math.PI * 2);
+          ctx.arc(screenX + 6, screenY + 4, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.type === 'water') {
+          const shm = Math.sin(Date.now() / 400 + cell.x + cell.y) * 2;
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(screenX - 10 + shm, screenY);
+          ctx.lineTo(screenX + 10 + shm, screenY);
+          ctx.stroke();
+        } else if (cell.type === 'dirt') {
+          ctx.fillStyle = '#3f1a01';
+          ctx.beginPath();
+          ctx.fillRect(screenX - 4, screenY - 2, 2, 2);
+          ctx.fillRect(screenX + 4, screenY + 2, 1, 1);
+        }
+
         ctx.restore();
 
         // 2. Draw 3D-like obstacle objects on top of tiles
@@ -696,6 +715,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         mp: number;
         level?: number;
         isCombat?: boolean;
+        className?: string;
       }[] = [
         {
           type: 'player',
@@ -704,7 +724,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           visualY: visualPlayer.current.y,
           avatar: player.avatar,
           color: player.color,
-          name: player.className,
+          name: player.className, // player.className is the custom name in App.tsx
+          className: player.className,
           hp: player.hp,
           maxHp: player.maxHp,
           ap: player.ap,
@@ -718,6 +739,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           avatar: m.avatar,
           color: m.color,
           name: m.name,
+          className: undefined,
           hp: m.hp,
           maxHp: m.maxHp,
           ap: m.ap,
@@ -725,21 +747,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         })),
         ...otherPlayers
           .filter(p => p.mapX === playerMapX && p.mapY === playerMapY)
-          .map(p => ({
-            type: 'other_player' as const,
-            id: p.id,
-            visualX: p.x,
-            visualY: p.y,
-            avatar: p.avatar,
-            color: p.color,
-            name: p.name,
-            hp: 100,
-            maxHp: 100,
-            ap: 6,
-            mp: 3,
-            level: p.level,
-            isCombat: p.isCombat,
-          })),
+          .map(p => {
+            const vis = visualOtherPlayers.current[p.id] || { x: p.x, y: p.y };
+            return {
+              type: 'other_player' as const,
+              id: p.id,
+              visualX: vis.x,
+              visualY: vis.y,
+              avatar: p.avatar,
+              color: p.color,
+              name: p.name,
+              className: p.className, // Crucial for correct class sprite selection!
+              hp: (p as any).hp ?? (p.isCombat ? 100 : 100),
+              maxHp: (p as any).maxHp ?? 100,
+              ap: (p as any).ap ?? 6,
+              mp: (p as any).mp ?? 3,
+              level: p.level,
+              isCombat: p.isCombat,
+            };
+          }),
         ...(gameState === 'exploration' ? (wanderingMobs || []).map(mob => {
           const monsterKey = mob.monsters[0] || 'gobball';
           const name = monsterKey === 'boss_gobball' ? 'Royal Gobball' : monsterKey === 'gobball' ? 'Gobball' : monsterKey === 'sunflower' ? 'Wild Sunflower' : 'Tofu';
@@ -751,6 +777,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             avatar: mob.avatar,
             color: '#ef4444',
             name: `${name} (Lvl ${mob.level})`,
+            className: undefined,
             hp: 1,
             maxHp: 1,
             ap: 0,
@@ -780,7 +807,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         
         const isCurrentTurn = (gameState === 'combat' && (
           (combatTurn === 'player' && ent.type === 'player') ||
-          (combatTurn === ent.id && ent.type === 'monster')
+          (combatTurn === ent.id && (ent.type === 'monster' || ent.type === 'other_player'))
         ));
 
         if (isCurrentTurn) {
@@ -798,11 +825,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         // 3. Render avatar character (gorgeous Dofus-style sprites!)
         let key = '';
         if (ent.type === 'player' || ent.type === 'other_player') {
-          key = ent.name.toLowerCase(); // 'iop', 'cra', 'eniripsa'
+          key = (ent.className || '').toLowerCase(); // Use className (e.g. 'iop', 'cra', 'eniripsa')
           if (key !== 'iop' && key !== 'cra' && key !== 'eniripsa') {
-            if (ent.avatar === '🛡️') key = 'iop';
-            else if (ent.avatar === '🏹') key = 'cra';
-            else if (ent.avatar === '🧚') key = 'eniripsa';
+            key = ent.name.toLowerCase(); // Fallback to name
+            if (key !== 'iop' && key !== 'cra' && key !== 'eniripsa') {
+              if (ent.avatar === '🛡️') key = 'iop';
+              else if (ent.avatar === '🏹') key = 'cra';
+              else if (ent.avatar === '🧚') key = 'eniripsa';
+            }
           }
         } else if (ent.type === 'monster') {
           if (ent.name.toLowerCase().includes('royal')) {
@@ -819,7 +849,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const spriteImg = getSpriteImage(key);
 
         // Bounce character slightly if active or moving
-        const targetX = ent.type === 'player' ? player.x : (ent.type === 'monster' ? (monsters.find(m => m.id === ent.id)?.x ?? ent.visualX) : ent.visualX);
+        let targetX = ent.visualX;
+        if (ent.type === 'player') {
+          targetX = player.x;
+        } else if (ent.type === 'monster') {
+          targetX = monsters.find(m => m.id === ent.id)?.x ?? ent.visualX;
+        } else if (ent.type === 'other_player') {
+          targetX = otherPlayers.find(p => p.id === ent.id)?.x ?? ent.visualX;
+        }
         const isMoving = Math.abs(ent.visualX - targetX) > 0.05;
         const bounce = isMoving ? Math.sin(Date.now() / 100) * 4 : 0;
 
@@ -847,11 +884,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const drawH = dynamicImgSize * scaleY;
 
           ctx.drawImage(
-            spriteImg,
-            screenX - drawW / 2,
-            screenY - drawH + 8 + bounce,
-            drawW,
-            drawH
+              spriteImg,
+              screenX - drawW / 2,
+              screenY - drawH + 8 + bounce,
+              drawW,
+              drawH
           );
         } else {
           // Fallback to emoji text if image is still loading or doesn't exist
@@ -875,7 +912,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           // Fill HP percentage
           const hpPercent = Math.max(0, ent.hp / ent.maxHp);
-          ctx.fillStyle = ent.type === 'player' ? '#22c55e' : '#ef4444'; // Green vs Red health
+          ctx.fillStyle = (ent.type === 'player' || ent.type === 'other_player') ? '#22c55e' : '#ef4444'; // Green for allies, Red for enemies
           ctx.fillRect(barX + 0.5, barY + 0.5, (barW - 1) * hpPercent, barH - 1);
 
           // Small tag showing AP/MP

@@ -311,12 +311,34 @@ export default function App() {
   const playerIdRef = useRef<string>(localStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
   const [otherPlayers, setOtherPlayers] = useState<NetworkPlayer[]>([]);
   const [activeBattles, setActiveBattles] = useState<NetworkBattle[]>([]);
+  const [currentBattleLobby, setCurrentBattleLobby] = useState<NetworkBattle | null>(null);
   const [harvestedWheat, setHarvestedWheat] = useState<string[]>([]);
   const [activeQuests, setActiveQuests] = useState<Record<string, number>>({});
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [activeNPCDialogue, setActiveNPCDialogue] = useState<boolean>(false);
   const [harvestingTime, setHarvestingTime] = useState<boolean>(false);
   const [dungeonRoom, setDungeonRoom] = useState<number | null>(null);
+
+  // --- MULTIPLAYER REALTIME SYNCHRONIZATION OVERRIDES & REFS ---
+  const [combatPlayerOverrides, setCombatPlayerOverrides] = useState<Record<string, { hp: number; ap: number; mp: number; x: number; y: number }>>({});
+  
+  const otherPlayersRef = useRef<NetworkPlayer[]>([]);
+  const monstersCombatRef = useRef<MonsterInstance[]>([]);
+  const currentBattleLobbyRef = useRef<NetworkBattle | null>(null);
+  const gameStateRef = useRef<'exploration' | 'placement' | 'combat'>('exploration');
+  const playerNameRef = useRef<string>('');
+
+  useEffect(() => { otherPlayersRef.current = otherPlayers; }, [otherPlayers]);
+  useEffect(() => { monstersCombatRef.current = monstersCombat; }, [monstersCombat]);
+  useEffect(() => { currentBattleLobbyRef.current = currentBattleLobby; }, [currentBattleLobby]);
+  useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
+  useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
+
+  useEffect(() => {
+    if (gameState === 'exploration') {
+      setCombatPlayerOverrides({});
+    }
+  }, [gameState]);
 
   useEffect(() => {
     localStorage.setItem('dofus_playerId', playerIdRef.current);
@@ -514,57 +536,38 @@ export default function App() {
   // --- MULTIPLAYER REALTIME SYNCHRONIZATION ---
   const handlePlayersChange = useCallback((players: NetworkPlayer[]) => {
     setOtherPlayers(players.filter(p => p.id !== playerIdRef.current));
-  }, []);
 
-  const handleBroadcastEvent = useCallback((event: string, payload: any) => {
-    if (event === 'chat') {
-      addChatMessage(payload.sender, payload.text, 'general', payload.color);
-    } else if (event === 'battle_init') {
-      setActiveBattles(prev => {
-        if (prev.some(b => b.battleId === payload.battleId)) return prev;
-        return [...prev, payload];
-      });
-    } else if (event === 'battle_start') {
-      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
-    } else if (event === 'battle_end') {
-      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
-    }
-  }, [addChatMessage]);
-
-  useEffect(() => {
-    if (screen === 'game') {
-      const classTemplate = CHARACTER_CLASSES[selectedClass];
-      const selfPlayer: NetworkPlayer = {
-        id: playerIdRef.current,
-        name: playerName,
-        className: selectedClass,
-        avatar: classTemplate?.avatar || '🛡️',
-        color: classTemplate?.color || '#ef4444',
-        mapX,
-        mapY,
-        x: explorationPos.x,
-        y: explorationPos.y,
-        level,
-        isCombat: gameState !== 'exploration',
-      };
-
-      const success = subscribeMultiplayer(selfPlayer, handlePlayersChange, handleBroadcastEvent);
-      if (success) {
-        addChatMessage('System', '🌐 Connected to Astrub Multiplayer Realtime Server!', 'system', '#10b981');
-      } else {
-        addChatMessage('System', '⚠️ Supabase credentials missing. Solo Offline Mode enabled.', 'system', '#fbbf24');
+    // Gather active battles from all players' presences (including self) who have a battleLobby on the same map
+    const lobbies: NetworkBattle[] = [];
+    const seenBattleIds = new Set<string>();
+    
+    players.forEach(p => {
+      const presencePayload = p as any;
+      if (presencePayload.battleLobby && presencePayload.mapX === mapX && presencePayload.mapY === mapY) {
+        const lobby = presencePayload.battleLobby as NetworkBattle;
+        if (!seenBattleIds.has(lobby.battleId)) {
+          seenBattleIds.add(lobby.battleId);
+          lobbies.push(lobby);
+        }
       }
+    });
 
-      return () => {
-        unsubscribeMultiplayer();
-      };
-    }
-  }, [screen]);
+    setActiveBattles(lobbies);
+  }, [mapX, mapY]);
+
+
 
   useEffect(() => {
     if (screen === 'game') {
       const classTemplate = CHARACTER_CLASSES[selectedClass];
-      const selfPlayer: NetworkPlayer = {
+      const selfPlayer: NetworkPlayer & {
+        battleLobby: NetworkBattle | null;
+        hp: number;
+        maxHp: number;
+        ap: number;
+        mp: number;
+        isReady: boolean;
+      } = {
         id: playerIdRef.current,
         name: playerName,
         className: selectedClass,
@@ -572,14 +575,97 @@ export default function App() {
         color: classTemplate?.color || '#ef4444',
         mapX,
         mapY,
-        x: gameState === 'combat' ? combatPlayer.x : explorationPos.x,
-        y: gameState === 'combat' ? combatPlayer.y : explorationPos.y,
+        x: gameState === 'combat' || gameState === 'placement' ? combatPlayer.x : explorationPos.x,
+        y: gameState === 'combat' || gameState === 'placement' ? combatPlayer.y : explorationPos.y,
         level,
         isCombat: gameState !== 'exploration',
+        combatId: currentBattleLobby?.battleId || undefined,
+        battleLobby: currentBattleLobby,
+        hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
+        maxHp: totalMaxHp,
+        ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
+        mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
+        isReady: isReady,
       };
       trackPlayerPresence(selfPlayer);
     }
-  }, [mapX, mapY, explorationPos, level, gameState, combatPlayer.x, combatPlayer.y, screen, playerName, selectedClass]);
+  }, [
+    mapX,
+    mapY,
+    explorationPos,
+    level,
+    gameState,
+    combatPlayer.x,
+    combatPlayer.y,
+    combatPlayer.hp,
+    combatPlayer.ap,
+    combatPlayer.mp,
+    totalMaxHp,
+    totalAp,
+    totalMp,
+    screen,
+    playerName,
+    selectedClass,
+    currentBattleLobby,
+    isReady
+  ]);
+
+  // Host battle start sync when all participants in the lobby are ready
+  useEffect(() => {
+    if (gameState === 'placement' && currentBattleLobby && currentBattleLobby.creatorId === playerIdRef.current && isReady) {
+      const alliesInLobby = otherPlayers.filter(p => p.combatId === currentBattleLobby.battleId);
+      const allReady = alliesInLobby.every(p => (p as any).isReady);
+      if (allReady) {
+        // Build timeline using Initiative (AP+HP ratio determines order)
+        const participants = [
+          { id: playerIdRef.current, ini: totalAp * 10 + totalMaxHp, name: playerName },
+          ...alliesInLobby.map(p => ({
+            id: p.id,
+            ini: ((p as any).ap || 10) * 10 + ((p as any).maxHp || 100),
+            name: p.name
+          })),
+          ...monstersCombat.map(m => ({ id: m.id, ini: m.ap * 10 + m.maxHp, name: m.name })),
+        ];
+
+        // Sort descending
+        participants.sort((a, b) => b.ini - a.ini);
+        const order = participants.map(p => p.id);
+
+        // Broadcast battle_start
+        broadcastEvent('battle_start', {
+          battleId: currentBattleLobby.battleId,
+          turnOrder: order,
+        });
+
+        // Host transitions to combat state locally
+        setGameState('combat');
+        setTurnOrder(order);
+        setTurnIndex(0);
+        setCombatTurn(order[0]);
+        setCombatCooldowns({});
+        setPlayerBuffs([]);
+        setMonsterBuffs({});
+        setCombatTimer(30);
+
+        addChatMessage('Combat', `Fight started! Turn order: ${participants.map(p => p.name).join(' ➔ ')}`, 'combat');
+
+        if (order[0] === playerIdRef.current) {
+          addChatMessage('Combat', `Your turn! You have ${totalAp} AP and ${totalMp} MP.`, 'combat');
+        }
+      }
+    }
+  }, [
+    otherPlayers,
+    isReady,
+    gameState,
+    currentBattleLobby,
+    totalAp,
+    totalMp,
+    totalMaxHp,
+    playerName,
+    monstersCombat,
+    addChatMessage
+  ]);
 
   // --- HARVESTING, NPC, DUNGEON, AND SHORTCUTS SYSTEM ---
   const handleHarvestWheat = (x: number, y: number) => {
@@ -1106,12 +1192,14 @@ export default function App() {
     setGameState('placement');
     setIsReady(false);
 
+    // Create unique deterministic battleId
+    const battleId = `battle-${playerIdRef.current}-${Date.now()}`;
+
     addChatMessage('System', `Initiating combat with Level ${mob.level} group! Choose your starting spot and press READY.`, 'system');
 
-    // Create monster instances on grid
+    // Create monster instances on grid with deterministic ID based on battleId
     const placedMonsters: MonsterInstance[] = mob.monsters.map((mKey, index) => {
       const template = MONSTER_TEMPLATES[mKey];
-      // Stagger monster placements near top-right edge (rows x = 0..3)
       const mPos = {
         x: Math.floor(index / 3),
         y: MAP_GRID_SIZE - 2 - (index % 3) * 2,
@@ -1122,7 +1210,7 @@ export default function App() {
       mapGrid[mPos.x][mPos.y].walkable = true;
 
       return {
-        id: `mob-inst-${index}-${Math.random()}`,
+        id: `mob-inst-${index}-${battleId}`,
         type: template.type,
         name: template.name,
         hp: template.maxHp,
@@ -1165,13 +1253,106 @@ export default function App() {
       });
     }
 
+    // Set the lobby info so presence updates it immediately
+    const lobby: NetworkBattle = {
+      battleId,
+      mapX,
+      mapY,
+      x: mob.x,
+      y: mob.y,
+      creatorId: playerIdRef.current,
+      creatorName: playerName,
+      mobGroup: mob,
+      playersList: [playerIdRef.current],
+    };
+    setCurrentBattleLobby(lobby);
+
+    // Broadcast battle initiation for immediate responsiveness
+    broadcastEvent('battle_init', lobby);
+
     // Remove wandering mob from exploration map
     setWanderingMobs(prev => prev.filter(m => m.id !== mob.id));
+  };
+
+  // --- JOIN AN EXISTING COMBAT ---
+  const handleJoinBattle = (battle: NetworkBattle) => {
+    setActivePanel(null);
+    setGameState('placement');
+    setIsReady(false);
+    setCurrentBattleLobby(battle);
+
+    addChatMessage('System', `Joining ${battle.creatorName}'s fight! Choose starting spot and press READY.`, 'system');
+
+    // Create same deterministic monster instances
+    const placedMonsters: MonsterInstance[] = battle.mobGroup.monsters.map((mKey: string, index: number) => {
+      const template = MONSTER_TEMPLATES[mKey];
+      const mPos = {
+        x: Math.floor(index / 3),
+        y: MAP_GRID_SIZE - 2 - (index % 3) * 2,
+      };
+
+      mapGrid[mPos.x][mPos.y].isObstacle = false;
+      mapGrid[mPos.x][mPos.y].walkable = true;
+
+      return {
+        id: `mob-inst-${index}-${battle.battleId}`,
+        type: template.type,
+        name: template.name,
+        hp: template.maxHp,
+        maxHp: template.maxHp,
+        ap: template.baseAp,
+        mp: template.baseMp,
+        x: mPos.x,
+        y: mPos.y,
+        avatar: template.avatar,
+        color: template.color,
+        spells: template.spells,
+        xpReward: template.xpReward,
+        goldReward: template.goldReward,
+        cooldowns: {},
+      };
+    });
+    setMonstersCombat(placedMonsters);
+
+    // Setup player placements: blue cells (columns x = 11..14)
+    const pCells: Position[] = [];
+    for (let x = MAP_GRID_SIZE - 3; x < MAP_GRID_SIZE; x++) {
+      for (let y = 1; y < MAP_GRID_SIZE - 1; y += 2) {
+        if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
+          pCells.push({ x, y });
+        }
+      }
+    }
+    setPlacementCells(pCells);
+
+    // Set initial player position on one placement cell (staggered if host is already there)
+    const hostPresence = otherPlayers.find(p => p.id === battle.creatorId);
+    let chosenCell = pCells[0];
+    if (hostPresence) {
+      const freeCells = pCells.filter(c => c.x !== hostPresence.x || c.y !== hostPresence.y);
+      if (freeCells.length > 0) chosenCell = freeCells[0];
+    }
+
+    setCombatPlayer({
+      x: chosenCell.x,
+      y: chosenCell.y,
+      hp: totalMaxHp,
+      maxHp: totalMaxHp,
+      ap: totalAp,
+      mp: totalMp,
+    });
   };
 
   // --- ABANDON COMBAT ---
   const handleAbandonCombat = () => {
     if (gameState !== 'combat' && gameState !== 'placement') return;
+
+    if (currentBattleLobby) {
+      broadcastEvent('battle_end', {
+        battleId: currentBattleLobby.battleId,
+      });
+    }
+
     setCombatResult({
       type: 'defeat',
       xp: 0,
@@ -1179,11 +1360,20 @@ export default function App() {
       loot: [],
     });
     addChatMessage('System', 'You abandoned the fight!', 'system', '#f87171');
+    setCurrentBattleLobby(null);
+    setIsReady(false);
   };
 
   // --- READY TO FIGHT START ---
   const handleReadyToFight = () => {
     setIsReady(true);
+
+    if (currentBattleLobby) {
+      addChatMessage('System', 'Ready! Waiting for other players...', 'system');
+      return;
+    }
+
+    // Solo mode: start battle immediately
     setGameState('combat');
 
     // Build timeline using Initiative (AP+HP ratio determines order)
@@ -1211,22 +1401,21 @@ export default function App() {
     }
   };
 
-  // --- PASS TURN ACTION ---
-  const handleEndTurn = useCallback(() => {
-    if (gameState !== 'combat') return;
-
-    // Reset current acting stats and increment index
-    const nextIdx = (turnIndex + 1) % turnOrder.length;
+  // --- ADVANCE COMBAT TURN ORCHESTRATION ---
+  const advanceTurn = useCallback((nextIdx: number) => {
     setTurnIndex(nextIdx);
     const nextActor = turnOrder[nextIdx];
     setCombatTurn(nextActor);
     setCombatTimer(30);
 
-    // If it transitions back to player
-    if (nextActor === 'player') {
+    if (nextActor === 'player' || nextActor === playerIdRef.current) {
       // 1. Tick player buffs
-      setPlayerBuffs(prev => prev.map(b => ({ ...b, duration: b.duration - 1 })).filter(b => b.duration > 0));
-      
+      setPlayerBuffs(prev => {
+        return prev
+          .map(b => ({ ...b, duration: b.duration - 1 }))
+          .filter(b => b.duration > 0);
+      });
+
       // 2. Clear spell cooldowns
       setCombatCooldowns(prev => {
         const nextCd: Record<string, number> = {};
@@ -1237,10 +1426,12 @@ export default function App() {
       });
 
       // 3. Restore stats (AP/MP)
-      // Check buffs
       const buffs = playerBuffs;
-      const extraApBuff = buffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
-      const extraMpBuff = buffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+      const updatedBuffs = buffs
+        .map(b => ({ ...b, duration: b.duration - 1 }))
+        .filter(b => b.duration > 0);
+      const extraApBuff = updatedBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+      const extraMpBuff = updatedBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
 
       setCombatPlayer(prev => ({
         ...prev,
@@ -1250,7 +1441,7 @@ export default function App() {
 
       setSelectedSpell(null);
       addChatMessage('Combat', `Your turn started! AP: ${totalAp + extraApBuff}, MP: ${totalMp + extraMpBuff}.`, 'combat');
-    } else {
+    } else if (nextActor && nextActor.startsWith('mob-inst')) {
       // It is a monster's turn
       // 1. Tick monster buffs
       setMonsterBuffs(prev => {
@@ -1271,10 +1462,13 @@ export default function App() {
             if (val > 1) nextCd[key] = val - 1;
           });
           
-          // Restore AP/MP
           const activeBuffs = monsterBuffs[nextActor] || [];
-          const mApBuff = activeBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
-          const mMpBuff = activeBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+          const updatedMBuffs = activeBuffs
+            .map(b => ({ ...b, duration: b.duration - 1 }))
+            .filter(b => b.duration > 0);
+
+          const mApBuff = updatedMBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+          const mMpBuff = updatedMBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
           
           const template = MONSTER_TEMPLATES[m.type];
           return {
@@ -1287,9 +1481,34 @@ export default function App() {
         return m;
       }));
 
-      // Let AI run its actions
+      const monster = monstersCombat.find(m => m.id === nextActor);
+      if (monster) {
+        addChatMessage('Combat', `${monster.name}'s turn.`, 'combat');
+      }
+    } else {
+      // It is another player's turn
+      const otherP = otherPlayers.find(p => p.id === nextActor);
+      if (otherP) {
+        addChatMessage('Combat', `${otherP.name}'s turn.`, 'combat');
+      }
     }
-  }, [gameState, turnOrder, turnIndex, totalAp, totalMp, playerBuffs, monsterBuffs, playerName, addChatMessage]);
+  }, [turnOrder, totalAp, totalMp, playerBuffs, monsterBuffs, otherPlayers, monstersCombat, addChatMessage]);
+
+  // --- PASS TURN ACTION ---
+  const handleEndTurn = useCallback(() => {
+    if (gameState !== 'combat') return;
+
+    const nextIdx = (turnIndex + 1) % turnOrder.length;
+
+    if (currentBattleLobby) {
+      broadcastEvent('battle_turn_end', {
+        battleId: currentBattleLobby.battleId,
+        nextTurnIndex: nextIdx,
+      });
+    } else {
+      advanceTurn(nextIdx);
+    }
+  }, [gameState, turnIndex, turnOrder, currentBattleLobby, advanceTurn]);
 
   // Combat turn timer countdown (Task 3.3)
   useEffect(() => {
@@ -1312,150 +1531,6 @@ export default function App() {
 
     return () => clearInterval(timer);
   }, [gameState, combatTurn, handleEndTurn, combatPlayer.x, combatPlayer.y, addChatMessage, triggerFloatingText]);
-
-  // --- CAST SPELL ACTION (PLAYER ON TARGET CELL) ---
-  const handleCastSpell = (spell: Spell, targetPos: Position) => {
-    // 1. AP Check
-    if (combatPlayer.ap < spell.apCost) {
-      addChatMessage('System', 'Not enough Action Points (AP)!', 'system');
-      return;
-    }
-
-    // 2. Range validation
-    const dist = getDistance({ x: combatPlayer.x, y: combatPlayer.y }, targetPos);
-    const activeStats = getActivePlayerStats();
-    const maxR = spell.maxRange > 1 ? spell.maxRange + activeStats.range : spell.maxRange;
-    if (dist < spell.minRange || dist > maxR) {
-      addChatMessage('System', 'Target cell out of Range!', 'system');
-      return;
-    }
-
-    // 3. Cooldown check
-    if (combatCooldowns[spell.id] && combatCooldowns[spell.id] > 0) {
-      addChatMessage('System', 'Spell is on cooldown!', 'system');
-      return;
-    }
-
-    // Deduct AP & trigger visual effects
-    setCombatPlayer(prev => ({ ...prev, ap: prev.ap - spell.apCost }));
-    if (spell.cooldownMax > 0) {
-      setCombatCooldowns(prev => ({ ...prev, [spell.id]: spell.cooldownMax }));
-    }
-
-    // Spell projectile line effect
-    triggerSpellVFX(combatPlayer.x, combatPlayer.y, targetPos.x, targetPos.y, spell.color);
-    addChatMessage('Combat', `${playerName} casts ${spell.name} on cell [${targetPos.x}, ${targetPos.y}].`, 'combat');
-
-    // Spell logic processing
-    setTimeout(() => {
-      // Find cells affected by AoE
-      const aoeCells = getAoECells(targetPos, { x: combatPlayer.x, y: combatPlayer.y }, spell.aoeType, spell.aoeSize);
-
-      aoeCells.forEach(cell => {
-        // A. Attack monsters on target cell
-        setMonstersCombat(prev => prev.map(m => {
-          if (m.hp > 0 && m.x === cell.x && m.y === cell.y) {
-            let nextHp = m.hp;
-            spell.effects.forEach(eff => {
-              if (eff.type === 'damage') {
-                // Compute elemental multiplier
-                let elementStat = 0;
-                if (eff.element === 'earth') elementStat = activeStats.strength;
-                if (eff.element === 'fire') elementStat = activeStats.intelligence;
-                if (eff.element === 'water') elementStat = activeStats.chance;
-                if (eff.element === 'air') elementStat = activeStats.agility;
-
-                const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
-                const finalDamage = Math.round(baseDamage * (1 + elementStat / 100));
-
-                nextHp = Math.max(0, m.hp - finalDamage);
-                triggerFloatingText(m.x, m.y, `-${finalDamage} HP`, '#ef4444');
-                addChatMessage('Combat', `${m.name} loses ${finalDamage} HP (Earth/Fire/Water/Air).`, 'combat');
-              }
-
-              // Push effect
-              if (eff.type === 'push') {
-                const pushDist = eff.value;
-                const dx = Math.sign(m.x - combatPlayer.x);
-                const dy = Math.sign(m.y - combatPlayer.y);
-                
-                let curX = m.x;
-                let curY = m.y;
-                let collided = false;
-                
-                for (let step = 0; step < pushDist; step++) {
-                  const tx = curX + dx;
-                  const ty = curY + dy;
-                  
-                  // Check boundaries & obstacle
-                  if (tx >= 0 && tx < MAP_GRID_SIZE && ty >= 0 && ty < MAP_GRID_SIZE && mapGrid[tx][ty].walkable && !mapGrid[tx][ty].isObstacle) {
-                    curX = tx;
-                    curY = ty;
-                  } else {
-                    collided = true;
-                    // Collision damage: 8 hp per remaining tile pushed
-                    const collDmg = (pushDist - step) * 8;
-                    nextHp = Math.max(0, nextHp - collDmg);
-                    triggerFloatingText(curX, curY, `-${collDmg} Collision`, '#f43f5e');
-                    addChatMessage('Combat', `${m.name} hits obstacle! Takes ${collDmg} collision damage.`, 'combat');
-                    break;
-                  }
-                }
-                m.x = curX;
-                m.y = curY;
-              }
-            });
-            return { ...m, hp: nextHp };
-          }
-          return m;
-        }));
-
-        // B. Apply effects on Player (e.g. self heal, teleport jump, self buff stimulating word)
-        if (combatPlayer.x === cell.x && combatPlayer.y === cell.y) {
-          let nextHp = combatPlayer.hp;
-          spell.effects.forEach(eff => {
-            if (eff.type === 'heal') {
-              const baseHeal = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
-              const finalHeal = Math.round(baseHeal * (1 + activeStats.intelligence / 100));
-
-              nextHp = Math.min(combatPlayer.maxHp, combatPlayer.hp + finalHeal);
-              triggerFloatingText(combatPlayer.x, combatPlayer.y, `+${finalHeal} HP`, '#22c55e');
-              addChatMessage('Combat', `Healed yourself for ${finalHeal} HP.`, 'combat');
-            }
-
-            if (eff.type === 'buff_ap') {
-              setPlayerBuffs(prev => [...prev, { name: spell.name, type: 'buff_ap', value: eff.value, duration: eff.duration || 3 }]);
-              addChatMessage('Combat', `Gained +${eff.value} AP buff for ${eff.duration} turns.`, 'combat');
-            }
-          });
-          setCombatPlayer(prev => ({ ...prev, hp: nextHp }));
-        }
-
-        // C. General spell special action (e.g. Teleport Jump)
-        spell.effects.forEach(eff => {
-          if (eff.type === 'teleport') {
-            // Check target cell must be walkable & empty
-            const isOcc = monstersCombat.some(m => m.hp > 0 && m.x === targetPos.x && m.y === targetPos.y);
-            if (mapGrid[targetPos.x][targetPos.y].walkable && !mapGrid[targetPos.x][targetPos.y].isObstacle && !isOcc) {
-              setCombatPlayer(prev => ({ ...prev, x: targetPos.x, y: targetPos.y }));
-              triggerFloatingText(targetPos.x, targetPos.y, 'Teleport!', '#facc15');
-            }
-          }
-
-          if (eff.type === 'buff_stats' && eff.statName === 'strength') {
-            setPlayerBuffs(prev => [...prev, { name: spell.name, type: 'buff_stats', statName: 'strength', value: eff.value, duration: eff.duration || 1 }]);
-            addChatMessage('Combat', `Gained +${eff.value} Strength power buff.`, 'combat');
-          }
-        });
-      });
-
-      // Clear selection
-      setSelectedSpell(null);
-
-      // Check if all monsters dead
-      checkVictoryDefeat();
-    }, 300);
-  };
 
   // --- COMBAT REWARDS & XP CALCULATION ---
   const handleVictory = useCallback((mobs: MonsterInstance[]) => {
@@ -1497,6 +1572,601 @@ export default function App() {
       });
     }
   }, [monstersCombat, combatPlayer.hp, handleVictory]);
+
+  // --- CAST SPELL ACTION (PLAYER ON TARGET CELL) ---
+  // --- APPLY SPELL EFFECTS ACTION UPDATES ---
+  const applySpellEffects = useCallback((updates: any[]) => {
+    updates.forEach(upd => {
+      const isLocalPlayer = upd.id === 'player' || upd.id === playerIdRef.current;
+      
+      if (isLocalPlayer) {
+        setCombatPlayer(prev => {
+          let nextHp = prev.hp;
+          if (upd.hp !== undefined) nextHp = upd.hp;
+          else if (upd.hpDiff !== undefined) nextHp = Math.max(0, Math.min(prev.maxHp, prev.hp + upd.hpDiff));
+          
+          let nextX = prev.x;
+          let nextY = prev.y;
+          if (upd.x !== undefined) nextX = upd.x;
+          if (upd.y !== undefined) nextY = upd.y;
+
+          return {
+            ...prev,
+            hp: nextHp,
+            x: nextX,
+            y: nextY,
+          };
+        });
+
+        if (upd.buffs) {
+          setPlayerBuffs(prev => [...prev, ...upd.buffs]);
+        }
+      } else if (upd.id.startsWith('mob-inst')) {
+        setMonstersCombat(prev => prev.map(m => {
+          if (m.id === upd.id) {
+            let nextHp = m.hp;
+            if (upd.hp !== undefined) nextHp = upd.hp;
+            else if (upd.hpDiff !== undefined) nextHp = Math.max(0, m.hp + upd.hpDiff);
+            
+            let nextX = m.x;
+            let nextY = m.y;
+            if (upd.x !== undefined) nextX = upd.x;
+            if (upd.y !== undefined) nextY = upd.y;
+
+            return {
+              ...m,
+              hp: nextHp,
+              x: nextX,
+              y: nextY,
+            };
+          }
+          return m;
+        }));
+
+        if (upd.buffs) {
+          setMonsterBuffs(prev => {
+            const nextBuffs = { ...prev };
+            if (!nextBuffs[upd.id]) nextBuffs[upd.id] = [];
+            nextBuffs[upd.id] = [...nextBuffs[upd.id], ...upd.buffs];
+            return nextBuffs;
+          });
+        }
+      } else {
+        // Other player override update
+        setCombatPlayerOverrides(prev => {
+          const currentOverride = prev[upd.id] || {
+            hp: 100,
+            ap: 6,
+            mp: 3,
+            x: 0,
+            y: 0,
+          };
+          const baseP = otherPlayersRef.current.find(p => p.id === upd.id) as any;
+          const maxHp = baseP?.maxHp || 100;
+
+          let nextHp = currentOverride.hp;
+          if (upd.hp !== undefined) nextHp = upd.hp;
+          else if (upd.hpDiff !== undefined) nextHp = Math.max(0, Math.min(maxHp, currentOverride.hp + upd.hpDiff));
+
+          let nextX = currentOverride.x;
+          let nextY = currentOverride.y;
+          if (upd.x !== undefined) nextX = upd.x;
+          if (upd.y !== undefined) nextY = upd.y;
+
+          return {
+            ...prev,
+            [upd.id]: {
+              ...currentOverride,
+              hp: nextHp,
+              x: nextX,
+              y: nextY,
+            }
+          };
+        });
+      }
+
+      if (upd.floatingText && upd.floatingColor) {
+        let tx = upd.x;
+        let ty = upd.y;
+        if (tx === undefined || ty === undefined) {
+          if (isLocalPlayer) {
+            tx = combatPlayer.x;
+            ty = combatPlayer.y;
+          } else if (upd.id.startsWith('mob-inst')) {
+            const m = monstersCombatRef.current.find(mob => mob.id === upd.id);
+            if (m) {
+              tx = m.x;
+              ty = m.y;
+            }
+          } else {
+            const op = otherPlayersRef.current.find(p => p.id === upd.id);
+            if (op) {
+              tx = op.x;
+              ty = op.y;
+            }
+          }
+        }
+        if (tx !== undefined && ty !== undefined) {
+          triggerFloatingText(tx, ty, upd.floatingText, upd.floatingColor);
+        }
+      }
+
+      if (upd.chatLog) {
+        addChatMessage('Combat', upd.chatLog, 'combat');
+      }
+    });
+
+    // Check victory/defeat using look-ahead calculated state
+    let nextPlayerHp = combatPlayer.hp;
+    const nextMonstersMap = new Map(monstersCombatRef.current.map(m => [m.id, { ...m }]));
+    
+    updates.forEach(upd => {
+      const isLocalPlayer = upd.id === 'player' || upd.id === playerIdRef.current;
+      if (isLocalPlayer) {
+        if (upd.hp !== undefined) nextPlayerHp = upd.hp;
+        else if (upd.hpDiff !== undefined) nextPlayerHp = Math.max(0, Math.min(combatPlayer.maxHp, nextPlayerHp + upd.hpDiff));
+      } else if (upd.id.startsWith('mob-inst')) {
+        const m = nextMonstersMap.get(upd.id);
+        if (m) {
+          if (upd.hp !== undefined) m.hp = upd.hp;
+          else if (upd.hpDiff !== undefined) m.hp = Math.max(0, m.hp + upd.hpDiff);
+        }
+      }
+    });
+
+    const allDead = Array.from(nextMonstersMap.values()).every(m => m.hp <= 0);
+    if (allDead) {
+      handleVictory(Array.from(nextMonstersMap.values()));
+    } else if (nextPlayerHp <= 0) {
+      setCombatResult({
+        type: 'defeat',
+        xp: 0,
+        gold: 0,
+        loot: [],
+      });
+    }
+  }, [combatPlayer, triggerFloatingText, addChatMessage, handleVictory]);
+
+  // --- CAST SPELL ACTION (PLAYER ON TARGET CELL) ---
+  const handleCastSpell = (spell: Spell, targetPos: Position) => {
+    // 1. AP Check
+    if (combatPlayer.ap < spell.apCost) {
+      addChatMessage('System', 'Not enough Action Points (AP)!', 'system');
+      return;
+    }
+
+    // 2. Range validation
+    const dist = getDistance({ x: combatPlayer.x, y: combatPlayer.y }, targetPos);
+    const activeStats = getActivePlayerStats();
+    const maxR = spell.maxRange > 1 ? spell.maxRange + activeStats.range : spell.maxRange;
+    if (dist < spell.minRange || dist > maxR) {
+      addChatMessage('System', 'Target cell out of Range!', 'system');
+      return;
+    }
+
+    // 3. Cooldown check
+    if (combatCooldowns[spell.id] && combatCooldowns[spell.id] > 0) {
+      addChatMessage('System', 'Spell is on cooldown!', 'system');
+      return;
+    }
+
+    // Deduct AP & trigger visual effects locally
+    setCombatPlayer(prev => ({ ...prev, ap: prev.ap - spell.apCost }));
+    if (spell.cooldownMax > 0) {
+      setCombatCooldowns(prev => ({ ...prev, [spell.id]: spell.cooldownMax }));
+    }
+
+    // Projectile VFX
+    triggerSpellVFX(combatPlayer.x, combatPlayer.y, targetPos.x, targetPos.y, spell.color);
+    addChatMessage('Combat', `${playerName} casts ${spell.name} on cell [${targetPos.x}, ${targetPos.y}].`, 'combat');
+
+    // Calculate all updates for the targeted cells (AoE-aware)
+    const updates: any[] = [];
+    const aoeCells = getAoECells(targetPos, { x: combatPlayer.x, y: combatPlayer.y }, spell.aoeType, spell.aoeSize);
+
+    aoeCells.forEach(cell => {
+      // A. Monsters on target cell
+      monstersCombat.forEach(m => {
+        if (m.hp > 0 && m.x === cell.x && m.y === cell.y) {
+          let nextHp = m.hp;
+          let mX = m.x;
+          let mY = m.y;
+          const monsterUpdates: any = { id: m.id, type: 'monster' };
+
+          spell.effects.forEach(eff => {
+            if (eff.type === 'damage') {
+              let elementStat = 0;
+              if (eff.element === 'earth') elementStat = activeStats.strength;
+              if (eff.element === 'fire') elementStat = activeStats.intelligence;
+              if (eff.element === 'water') elementStat = activeStats.chance;
+              if (eff.element === 'air') elementStat = activeStats.agility;
+
+              const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+              const finalDamage = Math.round(baseDamage * (1 + elementStat / 100));
+
+              nextHp = Math.max(0, nextHp - finalDamage);
+              
+              if (!monsterUpdates.hpDiff) monsterUpdates.hpDiff = 0;
+              monsterUpdates.hpDiff -= finalDamage;
+              monsterUpdates.floatingText = `-${finalDamage} HP`;
+              monsterUpdates.floatingColor = '#ef4444';
+              monsterUpdates.chatLog = `${m.name} loses ${finalDamage} HP (${eff.element}).`;
+            }
+
+            if (eff.type === 'push') {
+              const pushDist = eff.value;
+              const dx = Math.sign(m.x - combatPlayer.x);
+              const dy = Math.sign(m.y - combatPlayer.y);
+              
+              let curX = m.x;
+              let curY = m.y;
+              let collided = false;
+              let collDmg = 0;
+              
+              for (let step = 0; step < pushDist; step++) {
+                const tx = curX + dx;
+                const ty = curY + dy;
+                
+                if (tx >= 0 && tx < MAP_GRID_SIZE && ty >= 0 && ty < MAP_GRID_SIZE && mapGrid[tx][ty].walkable && !mapGrid[tx][ty].isObstacle) {
+                  const isOcc = monstersCombat.some(otherM => otherM.id !== m.id && otherM.hp > 0 && otherM.x === tx && otherM.y === ty);
+                  const isPlayerOcc = combatPlayer.x === tx && combatPlayer.y === ty;
+                  const isOtherPlayerOcc = otherPlayers.some(p => p.combatId === currentBattleLobby?.battleId && p.x === tx && p.y === ty);
+                  
+                  if (!isOcc && !isPlayerOcc && !isOtherPlayerOcc) {
+                    curX = tx;
+                    curY = ty;
+                  } else {
+                    collided = true;
+                    collDmg = (pushDist - step) * 8;
+                    break;
+                  }
+                } else {
+                  collided = true;
+                  collDmg = (pushDist - step) * 8;
+                  break;
+                }
+              }
+
+              mX = curX;
+              mY = curY;
+              monsterUpdates.x = mX;
+              monsterUpdates.y = mY;
+
+              if (collided && collDmg > 0) {
+                nextHp = Math.max(0, nextHp - collDmg);
+                if (!monsterUpdates.hpDiff) monsterUpdates.hpDiff = 0;
+                monsterUpdates.hpDiff -= collDmg;
+                monsterUpdates.floatingText = `-${collDmg} Collision`;
+                monsterUpdates.floatingColor = '#f43f5e';
+                monsterUpdates.chatLog = `${m.name} hits obstacle! Takes ${collDmg} collision damage.`;
+              }
+            }
+          });
+
+          if (monsterUpdates.hpDiff || monsterUpdates.x !== undefined) {
+            updates.push(monsterUpdates);
+          }
+        }
+      });
+
+      // B. Self player
+      if (combatPlayer.x === cell.x && combatPlayer.y === cell.y) {
+        const selfUpdates: any = { id: playerIdRef.current, type: 'player' };
+        spell.effects.forEach(eff => {
+          if (eff.type === 'heal') {
+            const baseHeal = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+            const finalHeal = Math.round(baseHeal * (1 + activeStats.intelligence / 100));
+
+            if (!selfUpdates.hpDiff) selfUpdates.hpDiff = 0;
+            selfUpdates.hpDiff += finalHeal;
+            selfUpdates.floatingText = `+${finalHeal} HP`;
+            selfUpdates.floatingColor = '#22c55e';
+            selfUpdates.chatLog = `Healed yourself for ${finalHeal} HP.`;
+          }
+
+          if (eff.type === 'buff_ap') {
+            if (!selfUpdates.buffs) selfUpdates.buffs = [];
+            selfUpdates.buffs.push({ name: spell.name, type: 'buff_ap', value: eff.value, duration: eff.duration || 3 });
+            selfUpdates.chatLog = `Gained +${eff.value} AP buff for ${eff.duration} turns.`;
+          }
+        });
+
+        if (selfUpdates.hpDiff || selfUpdates.buffs || selfUpdates.chatLog) {
+          updates.push(selfUpdates);
+        }
+      }
+
+      // C. Other players
+      otherPlayers.forEach(p => {
+        const isPeerInOurBattle = p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId;
+        if (isPeerInOurBattle && p.x === cell.x && p.y === cell.y) {
+          const peerUpdates: any = { id: p.id, type: 'other_player' };
+          
+          spell.effects.forEach(eff => {
+            if (eff.type === 'damage') {
+              let elementStat = 0;
+              if (eff.element === 'earth') elementStat = activeStats.strength;
+              if (eff.element === 'fire') elementStat = activeStats.intelligence;
+              if (eff.element === 'water') elementStat = activeStats.chance;
+              if (eff.element === 'air') elementStat = activeStats.agility;
+
+              const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+              const finalDamage = Math.round(baseDamage * (1 + elementStat / 100));
+
+              if (!peerUpdates.hpDiff) peerUpdates.hpDiff = 0;
+              peerUpdates.hpDiff -= finalDamage;
+              peerUpdates.floatingText = `-${finalDamage} HP`;
+              peerUpdates.floatingColor = '#ef4444';
+              peerUpdates.chatLog = `${p.name} loses ${finalDamage} HP (${eff.element}).`;
+            }
+
+            if (eff.type === 'heal') {
+              const baseHeal = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+              const finalHeal = Math.round(baseHeal * (1 + activeStats.intelligence / 100));
+
+              if (!peerUpdates.hpDiff) peerUpdates.hpDiff = 0;
+              peerUpdates.hpDiff += finalHeal;
+              peerUpdates.floatingText = `+${finalHeal} HP`;
+              peerUpdates.floatingColor = '#22c55e';
+              peerUpdates.chatLog = `Healed ${p.name} for ${finalHeal} HP.`;
+            }
+
+            if (eff.type === 'buff_ap') {
+              if (!peerUpdates.buffs) peerUpdates.buffs = [];
+              peerUpdates.buffs.push({ name: spell.name, type: 'buff_ap', value: eff.value, duration: eff.duration || 3 });
+              peerUpdates.chatLog = `${p.name} gained +${eff.value} AP buff for ${eff.duration} turns.`;
+            }
+          });
+
+          if (peerUpdates.hpDiff || peerUpdates.buffs || peerUpdates.chatLog) {
+            updates.push(peerUpdates);
+          }
+        }
+      });
+    });
+
+    // D. Teleport & Buff stats on self
+    spell.effects.forEach(eff => {
+      if (eff.type === 'teleport') {
+        const isMonsterOcc = monstersCombat.some(m => m.hp > 0 && m.x === targetPos.x && m.y === targetPos.y);
+        const isPlayerOcc = combatPlayer.x === targetPos.x && combatPlayer.y === targetPos.y;
+        const isOtherPlayerOcc = otherPlayers.some(p => p.combatId === currentBattleLobby?.battleId && p.x === targetPos.x && p.y === targetPos.y);
+        
+        if (mapGrid[targetPos.x][targetPos.y].walkable && !mapGrid[targetPos.x][targetPos.y].isObstacle && !isMonsterOcc && !isPlayerOcc && !isOtherPlayerOcc) {
+          let selfUpd = updates.find(u => u.id === playerIdRef.current);
+          if (!selfUpd) {
+            selfUpd = { id: playerIdRef.current, type: 'player' };
+            updates.push(selfUpd);
+          }
+          selfUpd.x = targetPos.x;
+          selfUpd.y = targetPos.y;
+          selfUpd.floatingText = 'Teleport!';
+          selfUpd.floatingColor = '#facc15';
+        }
+      }
+
+      if (eff.type === 'buff_stats' && eff.statName === 'strength') {
+        let selfUpd = updates.find(u => u.id === playerIdRef.current);
+        if (!selfUpd) {
+          selfUpd = { id: playerIdRef.current, type: 'player' };
+          updates.push(selfUpd);
+        }
+        if (!selfUpd.buffs) selfUpd.buffs = [];
+        selfUpd.buffs.push({ name: spell.name, type: 'buff_stats', statName: 'strength', value: eff.value, duration: eff.duration || 1 });
+        selfUpd.chatLog = `Gained +${eff.value} Strength power buff.`;
+      }
+    });
+
+    // Apply updates locally after 300ms delay to align with projectile VFX
+    setTimeout(() => {
+      applySpellEffects(updates);
+
+      // Broadcast action if multiplayer
+      if (currentBattleLobby) {
+        broadcastEvent('battle_action', {
+          battleId: currentBattleLobby.battleId,
+          actorId: playerIdRef.current,
+          type: 'spell',
+          spell,
+          casterPos: { x: combatPlayer.x, y: combatPlayer.y },
+          targetPos,
+          updates,
+        });
+      }
+    }, 300);
+
+    // Clear selection
+    setSelectedSpell(null);
+  };
+
+  const handleBroadcastEvent = useCallback((event: string, payload: any) => {
+    // Filter out our own broadcast messages (senderId is injected by Multiplayer.ts)
+    if (payload && payload.senderId === playerIdRef.current) {
+      return;
+    }
+
+    if (event === 'chat') {
+      addChatMessage(payload.sender, payload.text, 'general', payload.color);
+    } else if (event === 'battle_init') {
+      setActiveBattles(prev => {
+        if (prev.some(b => b.battleId === payload.battleId)) return prev;
+        return [...prev, payload];
+      });
+    } else if (event === 'battle_start') {
+      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setGameState('combat');
+        setTurnOrder(payload.turnOrder);
+        setTurnIndex(0);
+        setCombatTurn(payload.turnOrder[0]);
+        setCombatCooldowns({});
+        setPlayerBuffs([]);
+        setMonsterBuffs({});
+        setCombatTimer(30);
+
+        // Resolve names for timeline chat message
+        const names = payload.turnOrder.map((id: string) => {
+          if (id === playerIdRef.current) return playerNameRef.current;
+          if (id.startsWith('mob-inst')) {
+            return monstersCombatRef.current.find(m => m.id === id)?.name || 'Monster';
+          }
+          return otherPlayersRef.current.find(p => p.id === id)?.name || 'Player';
+        });
+        addChatMessage('Combat', `Fight started! Turn order: ${names.join(' ➔ ')}`, 'combat');
+
+        if (payload.turnOrder[0] === playerIdRef.current) {
+          addChatMessage('Combat', `Your turn! You have ${totalAp} AP and ${totalMp} MP.`, 'combat');
+        }
+      }
+    } else if (event === 'battle_turn_end') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        advanceTurn(payload.nextTurnIndex);
+      }
+    } else if (event === 'battle_action') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        if (payload.type === 'move') {
+          const path = payload.path;
+          if (path && path.length > 0) {
+            if (payload.actorId.startsWith('mob-inst')) {
+              // Move monster step-by-step
+              setIsWalking(true);
+              let stepIdx = 0;
+              const walkInterval = setInterval(() => {
+                const nextStep = path[stepIdx];
+                setMonstersCombat(prev => prev.map(m => {
+                  if (m.id === payload.actorId) {
+                    return {
+                      ...m,
+                      x: nextStep.x,
+                      y: nextStep.y,
+                      mp: Math.max(0, m.mp - 1),
+                    };
+                  }
+                  return m;
+                }));
+                if (stepIdx === path.length - 1) {
+                  clearInterval(walkInterval);
+                  setIsWalking(false);
+                  const monster = monstersCombatRef.current.find(m => m.id === payload.actorId);
+                  addChatMessage('Combat', `${monster?.name || 'Monster'} moved closer.`, 'combat');
+                }
+                stepIdx++;
+              }, 150);
+            } else {
+              // Move peer player step-by-step
+              setIsWalking(true);
+              let stepIdx = 0;
+              const walkInterval = setInterval(() => {
+                const nextStep = path[stepIdx];
+                setCombatPlayerOverrides(prev => {
+                  const prevVal = prev[payload.actorId] || {
+                    hp: 100,
+                    ap: 6,
+                    mp: 3,
+                    x: 0,
+                    y: 0,
+                  };
+                  return {
+                    ...prev,
+                    [payload.actorId]: {
+                      ...prevVal,
+                      x: nextStep.x,
+                      y: nextStep.y,
+                      mp: Math.max(0, prevVal.mp - 1),
+                    }
+                  };
+                });
+                if (stepIdx === path.length - 1) {
+                  clearInterval(walkInterval);
+                  setIsWalking(false);
+                  // Apply lock penalty
+                  if (payload.tackled && (payload.apLoss > 0 || payload.mpLoss > 0)) {
+                    setCombatPlayerOverrides(prev => {
+                      const prevVal = prev[payload.actorId] || { hp: 100, ap: 6, mp: 3, x: 0, y: 0 };
+                      return {
+                        ...prev,
+                        [payload.actorId]: {
+                          ...prevVal,
+                          ap: Math.max(0, prevVal.ap - payload.apLoss),
+                          mp: Math.max(0, prevVal.mp - payload.mpLoss),
+                        }
+                      };
+                    });
+                    const op = otherPlayersRef.current.find(p => p.id === payload.actorId);
+                    addChatMessage('Combat', `⚠️ ${op?.name || 'Player'} tackled by adjacent enemy! Lost ${payload.apLoss} AP and ${payload.mpLoss} MP.`, 'combat', '#f43f5e');
+                  } else {
+                    const op = otherPlayersRef.current.find(p => p.id === payload.actorId);
+                    addChatMessage('Combat', `${op?.name || 'Player'} moved ${path.length} cells.`, 'combat');
+                  }
+                }
+                stepIdx++;
+              }, 150);
+            }
+          }
+        } else if (payload.type === 'spell') {
+          // Projectile VFX
+          triggerSpellVFX(payload.casterPos.x, payload.casterPos.y, payload.targetPos.x, payload.targetPos.y, payload.spell.color);
+          
+          // Print caster name log
+          let casterName = 'Someone';
+          if (payload.actorId.startsWith('mob-inst')) {
+            casterName = monstersCombatRef.current.find(m => m.id === payload.actorId)?.name || 'Monster';
+          } else {
+            casterName = otherPlayersRef.current.find(p => p.id === payload.actorId)?.name || 'Player';
+          }
+          addChatMessage('Combat', `${casterName} casts ${payload.spell.name} on cell [${payload.targetPos.x}, ${payload.targetPos.y}].`, 'combat');
+          
+          setTimeout(() => {
+            applySpellEffects(payload.updates);
+          }, 300);
+        }
+      }
+    } else if (event === 'battle_end') {
+      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setCombatResult({
+          type: 'defeat',
+          xp: 0,
+          gold: 0,
+          loot: [],
+        });
+        addChatMessage('System', 'The battle has ended or was disbanded by the host/player.', 'system', '#ef4444');
+        setCurrentBattleLobby(null);
+        setIsReady(false);
+        setGameState('exploration');
+      }
+    }
+  }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn]);
+
+  useEffect(() => {
+    if (screen === 'game') {
+      const classTemplate = CHARACTER_CLASSES[selectedClass];
+      const selfPlayer: NetworkPlayer = {
+        id: playerIdRef.current,
+        name: playerName,
+        className: selectedClass,
+        avatar: classTemplate?.avatar || '🛡️',
+        color: classTemplate?.color || '#ef4444',
+        mapX,
+        mapY,
+        x: explorationPos.x,
+        y: explorationPos.y,
+        level,
+        isCombat: gameState !== 'exploration',
+      };
+
+      const success = subscribeMultiplayer(selfPlayer, handlePlayersChange, handleBroadcastEvent);
+      if (success) {
+        addChatMessage('System', '🌐 Connected to Astrub Multiplayer Realtime Server!', 'system', '#10b981');
+      } else {
+        addChatMessage('System', '⚠️ Supabase credentials missing. Solo Offline Mode enabled.', 'system', '#fbbf24');
+      }
+
+      return () => {
+        unsubscribeMultiplayer();
+      };
+    }
+  }, [screen]);
 
   // Handle Victory screen confirm (adds loot, updates level)
   const confirmCombatResult = () => {
@@ -1603,6 +2273,10 @@ export default function App() {
   useEffect(() => {
     if (gameState !== 'combat' || combatTurn === 'player' || !combatTurn || isWalking) return;
 
+    // Isolate AI execution to the host only
+    const isHost = !currentBattleLobby || currentBattleLobby.creatorId === playerIdRef.current;
+    if (!isHost) return;
+
     // AI is running
     const monster = monstersCombat.find(m => m.id === combatTurn);
     if (!monster || monster.hp <= 0) {
@@ -1617,9 +2291,47 @@ export default function App() {
         .filter(m => m.id !== monster.id && m.hp > 0)
         .map(m => ({ x: m.x, y: m.y }));
 
+      // Find all active target players in this battle (host and peers)
+      const activePlayers: { id: string; x: number; y: number; hp: number }[] = [];
+      if (combatPlayer.hp > 0) {
+        activePlayers.push({
+          id: playerIdRef.current,
+          x: combatPlayer.x,
+          y: combatPlayer.y,
+          hp: combatPlayer.hp,
+        });
+      }
+      if (currentBattleLobby) {
+        otherPlayers.forEach(p => {
+          const isInBattle = p.combatId === currentBattleLobby.battleId || (p as any).battleLobby?.battleId === currentBattleLobby.battleId;
+          if (isInBattle) {
+            const override = combatPlayerOverrides[p.id];
+            const hp = override ? override.hp : (p as any).hp || 100;
+            const x = override ? override.x : p.x;
+            const y = override ? override.y : p.y;
+            if (hp > 0) {
+              activePlayers.push({ id: p.id, x, y, hp });
+            }
+          }
+        });
+      }
+
+      // Find closest active player target
+      let closestPlayer: { id: string; x: number; y: number; hp: number } | null = null;
+      let minDist = Infinity;
+      for (const p of activePlayers) {
+        const dist = getDistance({ x: monster.x, y: monster.y }, { x: p.x, y: p.y });
+        if (dist < minDist) {
+          minDist = dist;
+          closestPlayer = p;
+        }
+      }
+
+      const targetPos = closestPlayer ? { x: closestPlayer.x, y: closestPlayer.y } : { x: combatPlayer.x, y: combatPlayer.y };
+
       const action = getMonsterAction(
         monster,
-        { x: combatPlayer.x, y: combatPlayer.y },
+        targetPos,
         mapGrid,
         otherMonsters
       );
@@ -1629,6 +2341,19 @@ export default function App() {
         const path = action.path;
         const mpCost = path.length;
         setIsWalking(true);
+
+        // Broadcast movement if multiplayer
+        if (currentBattleLobby) {
+          broadcastEvent('battle_action', {
+            battleId: currentBattleLobby.battleId,
+            actorId: monster.id,
+            type: 'move',
+            path,
+            tackled: false,
+            apLoss: 0,
+            mpLoss: 0,
+          });
+        }
 
         let stepIdx = 0;
         const walkInterval = setInterval(() => {
@@ -1655,36 +2380,102 @@ export default function App() {
         }, 150);
 
         addChatMessage('Combat', `${monster.name} moves closer by ${mpCost} cells.`, 'combat');
-      } else if (action.type === 'cast' && action.spell) {
+      } else if (action.type === 'cast' && action.spell && action.targetPos) {
         const spell = action.spell;
+        const targetPos = action.targetPos;
         
-        // Deduct monster AP
+        // Deduct monster AP and update cooldowns
         setMonstersCombat(prev => prev.map(m => {
           if (m.id === monster.id) {
-            return { ...m, ap: m.ap - spell.apCost };
+            const nextCd = { ...m.cooldowns };
+            if (spell.cooldownMax > 0) {
+              nextCd[spell.id] = spell.cooldownMax;
+            }
+            return {
+              ...m,
+              ap: m.ap - spell.apCost,
+              cooldowns: nextCd,
+            };
           }
           return m;
         }));
 
-        // Cast spell projectile effect
-        triggerSpellVFX(monster.x, monster.y, combatPlayer.x, combatPlayer.y, spell.color);
-        addChatMessage('Combat', `${monster.name} casts ${spell.name} on You!`, 'combat');
+        // Cast spell projectile effect locally
+        triggerSpellVFX(monster.x, monster.y, targetPos.x, targetPos.y, spell.color);
+        addChatMessage('Combat', `${monster.name} casts ${spell.name} on cell [${targetPos.x}, ${targetPos.y}].`, 'combat');
 
-        // Apply spell damage on player
-        setTimeout(() => {
+        // Calculate updates for all entities in the targeted AoE cells
+        const updates: any[] = [];
+        const aoeCells = getAoECells(targetPos, { x: monster.x, y: monster.y }, spell.aoeType, spell.aoeSize);
+
+        // A. Host player
+        if (aoeCells.some(cell => cell.x === combatPlayer.x && cell.y === combatPlayer.y)) {
+          const selfUpdates: any = { id: playerIdRef.current, type: 'player' };
           spell.effects.forEach(eff => {
             if (eff.type === 'damage') {
-              const dmg = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
-              setCombatPlayer(prev => {
-                const nextHp = Math.max(0, prev.hp - dmg);
-                triggerFloatingText(prev.x, prev.y, `-${dmg} HP`, '#ef4444');
-                addChatMessage('Combat', `You lose ${dmg} HP!`, 'combat');
-                return { ...prev, hp: nextHp };
-              });
+              const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+              const finalDamage = baseDamage;
+              selfUpdates.hpDiff = -(selfUpdates.hpDiff ? Math.abs(selfUpdates.hpDiff) + finalDamage : finalDamage);
+              selfUpdates.floatingText = `-${finalDamage} HP`;
+              selfUpdates.floatingColor = '#ef4444';
+              selfUpdates.chatLog = `You lose ${finalDamage} HP.`;
             }
           });
-          
-          checkVictoryDefeat();
+          if (selfUpdates.hpDiff) updates.push(selfUpdates);
+        }
+
+        // B. Peer players
+        otherPlayers.forEach(p => {
+          const isInBattle = p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId;
+          if (isInBattle && aoeCells.some(cell => cell.x === p.x && cell.y === p.y)) {
+            const peerUpdates: any = { id: p.id, type: 'other_player' };
+            spell.effects.forEach(eff => {
+              if (eff.type === 'damage') {
+                const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+                const finalDamage = baseDamage;
+                peerUpdates.hpDiff = -(peerUpdates.hpDiff ? Math.abs(peerUpdates.hpDiff) + finalDamage : finalDamage);
+                peerUpdates.floatingText = `-${finalDamage} HP`;
+                peerUpdates.floatingColor = '#ef4444';
+                peerUpdates.chatLog = `${p.name} loses ${finalDamage} HP.`;
+              }
+            });
+            if (peerUpdates.hpDiff) updates.push(peerUpdates);
+          }
+        });
+
+        // C. Monsters in combat
+        monstersCombat.forEach(m => {
+          if (m.hp > 0 && aoeCells.some(cell => cell.x === m.x && cell.y === m.y)) {
+            const mobUpdates: any = { id: m.id, type: 'monster' };
+            spell.effects.forEach(eff => {
+              if (eff.type === 'damage') {
+                const baseDamage = eff.value + Math.floor(Math.random() * ((eff.valueMax || eff.value) - eff.value + 1));
+                const finalDamage = baseDamage;
+                mobUpdates.hpDiff = -(mobUpdates.hpDiff ? Math.abs(mobUpdates.hpDiff) + finalDamage : finalDamage);
+                mobUpdates.floatingText = `-${finalDamage} HP`;
+                mobUpdates.floatingColor = '#ef4444';
+                mobUpdates.chatLog = `${m.name} loses ${finalDamage} HP.`;
+              }
+            });
+            if (mobUpdates.hpDiff) updates.push(mobUpdates);
+          }
+        });
+
+        // Apply spell effects locally and broadcast to peers
+        setTimeout(() => {
+          applySpellEffects(updates);
+
+          if (currentBattleLobby) {
+            broadcastEvent('battle_action', {
+              battleId: currentBattleLobby.battleId,
+              actorId: monster.id,
+              type: 'spell',
+              spell,
+              casterPos: { x: monster.x, y: monster.y },
+              targetPos: action.targetPos,
+              updates,
+            });
+          }
         }, 300);
       } else {
         // AI ends turn
@@ -1694,7 +2485,7 @@ export default function App() {
     }, 1200); // 1.2s delay for AI steps to make tactical flow readable and polished
 
     return () => clearTimeout(timer);
-  }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, isWalking, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, checkVictoryDefeat]);
+  }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, isWalking, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, currentBattleLobby, otherPlayers, combatPlayerOverrides, applySpellEffects]);
 
   // --- GRID INTERACTION CELL CLICKED (WALK / PLACEMENT / CAST) ---
   const handleCellClick = (x: number, y: number) => {
@@ -1702,6 +2493,17 @@ export default function App() {
     // 0. Exploration Interactive Clicks
     if (gameState === 'exploration') {
       const distance = getDistance(explorationPos, { x, y });
+
+      // Check battle lobby click first
+      const clickedBattle = activeBattles.find(b => b.mapX === mapX && b.mapY === mapY && b.x === x && b.y === y);
+      if (clickedBattle) {
+        if (distance <= 2) {
+          handleJoinBattle(clickedBattle);
+        } else {
+          addChatMessage('System', 'Walk closer to join this fight!', 'system');
+        }
+        return;
+      }
 
       // Check NPC
       const isNPC = mapX === 0 && mapY === 0 && x === 6 && y === 4;
@@ -1841,6 +2643,19 @@ export default function App() {
             apLoss = Math.floor(combatPlayer.ap * (1 - ratio));
             mpLoss = Math.floor(combatPlayer.mp * (1 - ratio));
           }
+        }
+
+        // Broadcast player movement if in multiplayer
+        if (currentBattleLobby) {
+          broadcastEvent('battle_action', {
+            battleId: currentBattleLobby.battleId,
+            actorId: playerIdRef.current,
+            type: 'move',
+            path: actualPath,
+            tackled,
+            apLoss,
+            mpLoss,
+          });
         }
 
         setIsWalking(true);
@@ -2017,6 +2832,24 @@ export default function App() {
 
   const classTemplate = CHARACTER_CLASSES[selectedClass];
 
+  const otherPlayersMapped = otherPlayers.map(p => {
+    const override = combatPlayerOverrides[p.id];
+    const classKey = (p.className || 'iop').toLowerCase();
+    const baseClass = CHARACTER_CLASSES[classKey] || CHARACTER_CLASSES['iop'];
+    const maxHp = baseClass ? baseClass.baseHp + p.level * 10 : 100;
+    return {
+      ...p,
+      x: override ? override.x : p.x,
+      y: override ? override.y : p.y,
+      hp: override ? override.hp : maxHp,
+      maxHp,
+      ap: override ? override.ap : (baseClass?.baseAp || 6),
+      mp: override ? override.mp : (baseClass?.baseMp || 3),
+    };
+  });
+
+  const otherPlayersInBattle = otherPlayersMapped.filter(p => p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId);
+
   return (
     <div className="game-container">
       {/* SCREEN 0: LOGIN & REGISTRATION */}
@@ -2105,8 +2938,11 @@ export default function App() {
               className="create-submit-btn"
               style={{ padding: '12px', fontSize: '0.95rem', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', width: '100%' }}
             >
-              Play as Guest (Offline Mode)
+              Play as Guest (Online Multiplayer Enabled)
             </button>
+            <p style={{ fontSize: '0.75rem', color: '#94a3b8', textAlign: 'center', marginTop: '8px', lineHeight: '1.4' }}>
+              Play immediately! Online multiplayer features (realtime channels, guest-to-guest co-op battles, and global chat) are fully active and do not require email verification.
+            </p>
           </div>
         </div>
       )}
@@ -2205,7 +3041,7 @@ export default function App() {
                 validSpellTargets={validSpellTargets}
                 floatingTexts={floatingTexts}
                 spellVFXs={spellVFXs}
-                otherPlayers={otherPlayers}
+                otherPlayers={otherPlayersMapped}
                 activeBattles={activeBattles}
                 playerMapX={mapX}
                 playerMapY={mapY}
@@ -2231,6 +3067,8 @@ export default function App() {
                   monsters={monstersCombat}
                   combatTurn={combatTurn}
                   turnOrder={turnOrder}
+                  otherPlayersInBattle={otherPlayersInBattle}
+                  localPlayerId={playerIdRef.current}
                 />
               </div>
             )}
