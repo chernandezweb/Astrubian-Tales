@@ -30,6 +30,7 @@ interface BottomBarProps {
   onToggleQuests: () => void;
   activePanel: 'stats' | 'inventory' | 'shop' | 'quests' | null;
   combatTimer?: number;
+  localPlayerId?: string;
 }
 
 export const BottomBar: React.FC<BottomBarProps> = ({
@@ -50,9 +51,11 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   onToggleQuests,
   activePanel,
   combatTimer = 30,
+  localPlayerId,
 }) => {
   const hpPercent = (player.hp / player.maxHp) * 100;
   const xpPercent = (player.xp / player.xpNeeded) * 100;
+  const isMyTurn = combatTurn === 'player' || (localPlayerId && combatTurn === localPlayerId);
 
   return (
     <div className="bottom-bar">
@@ -104,18 +107,18 @@ export const BottomBar: React.FC<BottomBarProps> = ({
             const reqLevel = levelReqs[idx] || 1;
             const isLevelLocked = player.level < reqLevel;
             
-            const isSpellDisabled = gameState !== 'combat' || combatTurn !== 'player' || hasCooldown || notEnoughAP || isLevelLocked;
+            const isSpellDisabled = gameState !== 'combat' || !isMyTurn || hasCooldown || notEnoughAP || isLevelLocked;
 
             return (
               <button
                 key={spell.id}
                 className={`spell-slot ${isSelected ? 'selected' : ''} ${isSpellDisabled ? 'disabled' : ''}`}
                 onClick={() => {
-                  if (gameState === 'combat' && combatTurn === 'player' && !hasCooldown && player.ap >= spell.apCost && !isLevelLocked) {
+                  if (gameState === 'combat' && isMyTurn && !hasCooldown && player.ap >= spell.apCost && !isLevelLocked) {
                     onSelectSpell(isSelected ? null : spell);
                   }
                 }}
-                disabled={gameState !== 'combat' || combatTurn !== 'player' || isLevelLocked}
+                disabled={gameState !== 'combat' || !isMyTurn || isLevelLocked}
                 style={{ '--spell-color': spell.color } as React.CSSProperties}
               >
                 <span className="spell-icon">{spell.icon}</span>
@@ -229,12 +232,12 @@ export const BottomBar: React.FC<BottomBarProps> = ({
           {gameState === 'combat' && (
             <button 
               className="action-button end-turn-button"
-              disabled={combatTurn !== 'player'}
+              disabled={!isMyTurn}
               onClick={onEndTurn}
               style={{ position: 'relative' }}
             >
               <Compass size={18} />
-              <span>END TURN {combatTurn === 'player' ? `(${combatTimer}s)` : ''}</span>
+              <span>END TURN {isMyTurn ? `(${combatTimer}s)` : ''}</span>
             </button>
           )}
 

@@ -7,12 +7,15 @@ import { MobGroup } from '../App';
 
 interface FloatingText {
   id: string;
-  x: number;
-  y: number;
+  x?: number;
+  y?: number;
+  gridX?: number;
+  gridY?: number;
   text: string;
   color: string;
-  age: number; // progress 0 to 1
-  vy: number; // vertical velocity
+  age?: number; // progress 0 to 1
+  vy?: number; // vertical velocity
+  dy?: number;
 }
 
 interface SpellVFX {
@@ -38,6 +41,7 @@ interface GameCanvasProps {
     color: string;
     avatar: string;
     className: string;
+    name?: string;
   };
   monsters: MonsterInstance[];
   gameState: 'exploration' | 'placement' | 'combat';
@@ -60,6 +64,8 @@ interface GameCanvasProps {
   harvestedWheat: string[];
   completedQuests: string[];
   wanderingMobs: MobGroup[];
+  localPlayerId?: string;
+  isWalking?: boolean;
 }
 
 const imageCache: Record<string, HTMLCanvasElement | HTMLImageElement> = {};
@@ -229,6 +235,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   harvestedWheat,
   completedQuests,
   wanderingMobs,
+  localPlayerId,
+  isWalking: isPlayerWalking,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const width = grid.length;
@@ -251,32 +259,48 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const visualMonsters = useRef<Record<string, { x: number; y: number }>>({});
   const visualOtherPlayers = useRef<Record<string, { x: number; y: number }>>({});
 
-  // Local copy of floating texts and VFXs to animate smoothly inside requestAnimationFrame
-  const [localTexts, setLocalTexts] = useState<FloatingText[]>([]);
-  const [localVFXs, setLocalVFXs] = useState<SpellVFX[]>([]);
+  // Death animation progress per entity (0 to 1)
+  const deathAnimProgress = useRef<Record<string, number>>({});
+
+  const isMyTurn = combatTurn === 'player' || (localPlayerId && combatTurn === localPlayerId);
+
+  // Local copy of floating texts and VFXs to animate smoothly inside requestAnimationFrame using refs
+  const localTextsRef = useRef<FloatingText[]>([]);
+  const localVFXsRef = useRef<SpellVFX[]>([]);
 
   // Sync floating texts from parent
   useEffect(() => {
     if (parentFloatingTexts.length > 0) {
-      setLocalTexts(prev => {
-        // Only append new ones
-        const existingIds = new Set(prev.map(t => t.id));
-        const newTexts = parentFloatingTexts.filter(t => !existingIds.has(t.id));
-        return [...prev, ...newTexts];
-      });
+      const existingIds = new Set(localTextsRef.current.map(t => t.id));
+      const newTexts = parentFloatingTexts.filter(t => !existingIds.has(t.id));
+      if (newTexts.length > 0) {
+        localTextsRef.current = [...localTextsRef.current, ...newTexts];
+      }
     }
   }, [parentFloatingTexts]);
 
   // Sync spell VFXs from parent
   useEffect(() => {
     if (parentSpellVFXs.length > 0) {
-      setLocalVFXs(prev => {
-        const existingIds = new Set(prev.map(v => v.id));
-        const newVFXs = parentSpellVFXs.filter(v => !existingIds.has(v.id));
-        return [...prev, ...newVFXs];
-      });
+      const existingIds = new Set(localVFXsRef.current.map(v => v.id));
+      const newVFXs = parentSpellVFXs.filter(v => !existingIds.has(v.id));
+      if (newVFXs.length > 0) {
+        localVFXsRef.current = [...localVFXsRef.current, ...newVFXs];
+      }
     }
   }, [parentSpellVFXs]);
+
+  // Clear local animations when map changes
+  useEffect(() => {
+    localTextsRef.current = [];
+    localVFXsRef.current = [];
+    deathAnimProgress.current = {};
+  }, [playerMapX, playerMapY]);
+
+  // Reset death animations on game state change (new combat, back to exploration)
+  useEffect(() => {
+    deathAnimProgress.current = {};
+  }, [gameState]);
 
   // Adjust offset when container resizes using ResizeObserver to prevent layout shift coordinate bugs
   useEffect(() => {
@@ -472,7 +496,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         // Check if cell is within movement range (Manhattan distance for visual simplicity)
         const isWithinMPRange = gameState === 'combat' && 
-                                combatTurn === 'player' && 
+                                isMyTurn && 
                                 !selectedSpell && 
                                 !cell.isObstacle && 
                                 cell.walkable &&
@@ -641,7 +665,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const isDungeonGate = playerMapX === 1 && playerMapY === 1 && cell.x === 5 && cell.y === 2;
         const battleLobby = activeBattles.find(b => b.mapX === playerMapX && b.mapY === playerMapY && b.x === cell.x && b.y === cell.y);
 
-        if (isWell || isNPC || isDungeonGate || isWheat || battleLobby) {
+        if (gameState === 'exploration' && (isWell || isNPC || isDungeonGate || isWheat || battleLobby)) {
           ctx.save();
           ctx.font = '26px Arial';
           ctx.textAlign = 'center';
@@ -716,6 +740,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         level?: number;
         isCombat?: boolean;
         className?: string;
+        isDead?: boolean;
       }[] = [
         {
           type: 'player',
@@ -724,8 +749,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           visualY: visualPlayer.current.y,
           avatar: player.avatar,
           color: player.color,
-          name: player.className, // player.className is the custom name in App.tsx
-          className: player.className,
+          name: player.name || player.className,
+          className: player.className, // This is now the actual class key (iop/cra/eniripsa)
           hp: player.hp,
           maxHp: player.maxHp,
           ap: player.ap,
@@ -744,6 +769,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           maxHp: m.maxHp,
           ap: m.ap,
           mp: m.mp,
+          isDead: m.hp <= 0,
         })),
         ...otherPlayers
           .filter(p => p.mapX === playerMapX && p.mapY === playerMapY)
@@ -790,14 +816,34 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       entities.sort((a, b) => (a.visualX + a.visualY) - (b.visualX + b.visualY));
 
       entities.forEach(ent => {
+        // Skip rendering fully dead monsters after death animation completes
+        if (ent.isDead && gameState === 'combat') {
+          // Track death animation progress
+          if (!deathAnimProgress.current[ent.id]) {
+            deathAnimProgress.current[ent.id] = 0;
+          }
+          deathAnimProgress.current[ent.id] = Math.min(1, deathAnimProgress.current[ent.id] + 0.03);
+          
+          // Skip rendering if death animation is complete
+          if (deathAnimProgress.current[ent.id] >= 1) return;
+        }
+
         const screenPos = isoToScreen(ent.visualX, ent.visualY, tileWidth, tileHeight, offsetX, offsetY);
         const screenX = screenPos.x;
         const screenY = screenPos.y;
 
         ctx.save();
+
+        // Apply death animation (fade out + shrink + fall)
+        const deathProgress = ent.isDead ? (deathAnimProgress.current[ent.id] || 0) : 0;
+        if (deathProgress > 0) {
+          ctx.globalAlpha = 1 - deathProgress;
+        }
+
         // 1. Shadow underneath
         ctx.beginPath();
-        ctx.ellipse(screenX, screenY + 4, tileWidth / 3, tileHeight / 4, 0, 0, Math.PI * 2);
+        const shadowScale = deathProgress > 0 ? 1 - deathProgress * 0.8 : 1;
+        ctx.ellipse(screenX, screenY + 4, (tileWidth / 3) * shadowScale, (tileHeight / 4) * shadowScale, 0, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
         ctx.fill();
 
@@ -807,6 +853,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         
         const isCurrentTurn = (gameState === 'combat' && (
           (combatTurn === 'player' && ent.type === 'player') ||
+          (localPlayerId && combatTurn === localPlayerId && ent.type === 'player') ||
           (combatTurn === ent.id && (ent.type === 'monster' || ent.type === 'other_player'))
         ));
 
@@ -850,15 +897,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         // Bounce character slightly if active or moving
         let targetX = ent.visualX;
+        let targetY = ent.visualY;
         if (ent.type === 'player') {
           targetX = player.x;
+          targetY = player.y;
         } else if (ent.type === 'monster') {
-          targetX = monsters.find(m => m.id === ent.id)?.x ?? ent.visualX;
+          const foundMon = monsters.find(m => m.id === ent.id);
+          targetX = foundMon?.x ?? ent.visualX;
+          targetY = foundMon?.y ?? ent.visualY;
         } else if (ent.type === 'other_player') {
-          targetX = otherPlayers.find(p => p.id === ent.id)?.x ?? ent.visualX;
+          const foundPlayer = otherPlayers.find(p => p.id === ent.id);
+          targetX = foundPlayer?.x ?? ent.visualX;
+          targetY = foundPlayer?.y ?? ent.visualY;
         }
-        const isMoving = Math.abs(ent.visualX - targetX) > 0.05;
-        const bounce = isMoving ? Math.sin(Date.now() / 100) * 4 : 0;
+        const isMoving = Math.abs(ent.visualX - targetX) > 0.05 || Math.abs(ent.visualY - targetY) > 0.05;
+        
+        // Walking animation: alternating foot-step bounce + slight tilt
+        const isWalkingNow = (ent.type === 'player' && isPlayerWalking) || isMoving;
+        let bounce = 0;
+        let walkTilt = 0;
+        if (isWalkingNow) {
+          const walkCycle = Date.now() / 120;
+          bounce = Math.abs(Math.sin(walkCycle)) * 6; // Up-down hop
+          walkTilt = Math.sin(walkCycle) * 0.06; // Slight left-right lean
+        }
+        
+        // Death animation: fall to the side and shrink
+        let deathRotation = 0;
+        let deathScale = 1;
+        if (deathProgress > 0) {
+          deathRotation = deathProgress * Math.PI / 3; // Fall over 60 degrees
+          deathScale = 1 - deathProgress * 0.5; // Shrink to 50%
+        }
 
         const isLoaded = spriteImg && (
           (spriteImg instanceof HTMLCanvasElement) ||
@@ -877,19 +947,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const phase = ((ent.visualX || 0) * 2 + (ent.visualY || 0) * 3) % 10;
           const breath = Math.sin(Date.now() / freq + phase);
 
-          const scaleX = 1 + breath * amp * 0.3;
-          const scaleY = 1 - breath * amp;
+          let scaleX = 1 + breath * amp * 0.3;
+          let scaleY = 1 - breath * amp;
+          
+          // Apply death shrink
+          scaleX *= deathScale;
+          scaleY *= deathScale;
 
           const drawW = dynamicImgSize * scaleX;
           const drawH = dynamicImgSize * scaleY;
 
-          ctx.drawImage(
+          // Apply walking tilt and death rotation
+          if (walkTilt !== 0 || deathRotation !== 0) {
+            ctx.save();
+            ctx.translate(screenX, screenY - drawH / 2 + 8 + bounce);
+            ctx.rotate(walkTilt + deathRotation);
+            ctx.drawImage(
+              spriteImg,
+              -drawW / 2,
+              -drawH / 2,
+              drawW,
+              drawH
+            );
+            ctx.restore();
+          } else {
+            ctx.drawImage(
               spriteImg,
               screenX - drawW / 2,
               screenY - drawH + 8 + bounce,
               drawW,
               drawH
-          );
+            );
+          }
         } else {
           // Fallback to emoji text if image is still loading or doesn't exist
           ctx.fillStyle = '#ffffff';
@@ -939,109 +1028,124 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // ANIMATE & RENDER SPELL VFXs
       ctx.save();
-      setLocalVFXs(prev => {
-        const next: SpellVFX[] = [];
-        prev.forEach(vfx => {
-          // Interpolate positions in grid (isometric) coordinates
-          const gx = vfx.startX + (vfx.endX - vfx.startX) * vfx.progress;
-          const gy = vfx.startY + (vfx.endY - vfx.startY) * vfx.progress;
+      const nextVFXs: SpellVFX[] = [];
+      localVFXsRef.current.forEach(vfx => {
+        // Interpolate positions in grid (isometric) coordinates
+        const gx = vfx.startX + (vfx.endX - vfx.startX) * vfx.progress;
+        const gy = vfx.startY + (vfx.endY - vfx.startY) * vfx.progress;
 
-          // Convert grid position to screen space
-          const screenPos = isoToScreen(gx, gy, tileWidth, tileHeight, offsetX, offsetY);
-          const x = screenPos.x;
-          const y = screenPos.y - 24; // Projectile altitude (chest height)
+        // Convert grid position to screen space
+        const screenPos = isoToScreen(gx, gy, tileWidth, tileHeight, offsetX, offsetY);
+        const x = screenPos.x;
+        const y = screenPos.y - 24; // Projectile altitude (chest height)
 
-          // Draw active spell projectile / effect
+        // Draw active spell projectile / effect
+        ctx.beginPath();
+        ctx.arc(x, y, vfx.size, 0, Math.PI * 2);
+        ctx.fillStyle = vfx.color;
+        ctx.shadowColor = vfx.color;
+        ctx.shadowBlur = 15;
+        ctx.fill();
+
+        // Particle trail
+        const diffX = vfx.endX - vfx.startX;
+        const diffY = vfx.endY - vfx.startY;
+        for (let i = 0; i < 6; i++) {
+          const trailGx = gx - diffX * 0.04 * i;
+          const trailGy = gy - diffY * 0.04 * i;
+          const trailScreen = isoToScreen(trailGx, trailGy, tileWidth, tileHeight, offsetX, offsetY);
+          const tx = trailScreen.x + (Math.random() - 0.5) * 12;
+          const ty = trailScreen.y - 24 + (Math.random() - 0.5) * 12;
+          
           ctx.beginPath();
-          ctx.arc(x, y, vfx.size, 0, Math.PI * 2);
+          ctx.arc(tx, ty, vfx.size * (1 - i * 0.15), 0, Math.PI * 2);
           ctx.fillStyle = vfx.color;
-          ctx.shadowColor = vfx.color;
-          ctx.shadowBlur = 15;
           ctx.fill();
+        }
 
-          // Particle trail
-          const diffX = vfx.endX - vfx.startX;
-          const diffY = vfx.endY - vfx.startY;
-          for (let i = 0; i < 6; i++) {
-            const trailGx = gx - diffX * 0.04 * i;
-            const trailGy = gy - diffY * 0.04 * i;
-            const trailScreen = isoToScreen(trailGx, trailGy, tileWidth, tileHeight, offsetX, offsetY);
-            const tx = trailScreen.x + (Math.random() - 0.5) * 12;
-            const ty = trailScreen.y - 24 + (Math.random() - 0.5) * 12;
-            
-            ctx.beginPath();
-            ctx.arc(tx, ty, vfx.size * (1 - i * 0.15), 0, Math.PI * 2);
-            ctx.fillStyle = vfx.color;
-            ctx.fill();
-          }
+        // Target cell explosion shockwave at the end
+        if (vfx.progress >= 0.85) {
+          const impactScreen = isoToScreen(vfx.endX, vfx.endY, tileWidth, tileHeight, offsetX, offsetY);
+          const ix = impactScreen.x;
+          const iy = impactScreen.y - 24;
+          
+          // Outer ring
+          const ringRadius = (vfx.progress - 0.85) * 200 * 0.35;
+          ctx.beginPath();
+          ctx.arc(ix, iy, ringRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = vfx.color;
+          ctx.lineWidth = 4 * (1 - (vfx.progress - 0.85) / 0.15);
+          ctx.stroke();
 
-          // Target cell explosion shockwave at the end
-          if (vfx.progress >= 0.85) {
-            const impactScreen = isoToScreen(vfx.endX, vfx.endY, tileWidth, tileHeight, offsetX, offsetY);
-            const ix = impactScreen.x;
-            const iy = impactScreen.y - 24;
-            
-            // Outer ring
-            const ringRadius = (vfx.progress - 0.85) * 200 * 0.35;
+          // Inner sparks
+          ctx.strokeStyle = vfx.color;
+          ctx.lineWidth = 2;
+          const sparkLen = ringRadius * 0.6;
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+            const sx = ix + Math.cos(a) * (ringRadius * 0.2);
+            const sy = iy + Math.sin(a) * (ringRadius * 0.2);
+            const ex = ix + Math.cos(a) * sparkLen;
+            const ey = iy + Math.sin(a) * sparkLen;
             ctx.beginPath();
-            ctx.arc(ix, iy, ringRadius, 0, Math.PI * 2);
-            ctx.strokeStyle = vfx.color;
-            ctx.lineWidth = 4 * (1 - (vfx.progress - 0.85) / 0.15);
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(ex, ey);
             ctx.stroke();
-
-            // Inner sparks
-            ctx.strokeStyle = vfx.color;
-            ctx.lineWidth = 2;
-            const sparkLen = ringRadius * 0.6;
-            for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
-              const sx = ix + Math.cos(a) * (ringRadius * 0.2);
-              const sy = iy + Math.sin(a) * (ringRadius * 0.2);
-              const ex = ix + Math.cos(a) * sparkLen;
-              const ey = iy + Math.sin(a) * sparkLen;
-              ctx.beginPath();
-              ctx.moveTo(sx, sy);
-              ctx.lineTo(ex, ey);
-              ctx.stroke();
-            }
           }
+        }
 
-          if (vfx.progress < 1) {
-            next.push({
-              ...vfx,
-              progress: Math.min(1, vfx.progress + 0.08),
-            });
-          }
-        });
-        return next;
+        if (vfx.progress < 1) {
+          nextVFXs.push({
+            ...vfx,
+            progress: Math.min(1, vfx.progress + 0.08),
+          });
+        }
       });
+      localVFXsRef.current = nextVFXs;
       ctx.restore();
 
       // ANIMATE & RENDER FLOATING TEXTS (damage numbers, heals)
       ctx.save();
-      setLocalTexts(prev => {
-        const next: FloatingText[] = [];
-        prev.forEach(ft => {
-          const screenPos = ft; // Store absolute screen pos
-          screenPos.y += ft.vy;
-          ft.vy += 0.1; // gravity drag
-          
-          ctx.font = 'bold 16px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = ft.color;
-          ctx.strokeStyle = '#000000';
-          ctx.lineWidth = 3;
-          ctx.strokeText(ft.text, ft.x, ft.y);
-          ctx.fillText(ft.text, ft.x, ft.y);
+      const nextTexts: FloatingText[] = [];
+      localTextsRef.current.forEach(ft => {
+        if (ft.dy === undefined) {
+          ft.dy = 0;
+        }
+        
+        const vy = ft.vy !== undefined ? ft.vy : -1.5;
+        ft.dy += vy;
+        ft.vy = vy + 0.08; // gravity drag
 
-          if (ft.age < 1) {
-            next.push({
-              ...ft,
-              age: ft.age + 0.02, // fades over 50 frames
-            });
+        let drawX = ft.x || 0;
+        let drawY = ft.y || 0;
+
+        if (ft.gridX !== undefined && ft.gridY !== undefined) {
+          const screenPos = isoToScreen(ft.gridX, ft.gridY, tileWidth, tileHeight, offsetX, offsetY);
+          drawX = screenPos.x;
+          drawY = screenPos.y + ft.dy - 16; // offset slightly above tile
+        } else {
+          if (ft.y !== undefined) {
+            ft.y += vy;
+            drawY = ft.y;
           }
-        });
-        return next;
+        }
+        
+        ctx.font = 'bold 16px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, drawX, drawY);
+        ctx.fillText(ft.text, drawX, drawY);
+
+        const age = ft.age !== undefined ? ft.age : 0;
+        if (age < 1) {
+          nextTexts.push({
+            ...ft,
+            age: age + 0.02, // fades over 50 frames
+          });
+        }
       });
+      localTextsRef.current = nextTexts;
       ctx.restore();
 
       // Next frame
@@ -1050,7 +1154,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     animationId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animationId);
-  }, [grid, player, monsters, gameState, combatTurn, selectedSpell, hoveredCell, placementCells, activePath, validSpellTargets, offsetX, offsetY]);
+  }, [grid, player, monsters, gameState, combatTurn, selectedSpell, hoveredCell, placementCells, activePath, validSpellTargets, offsetX, offsetY, otherPlayers, wanderingMobs, isPlayerWalking]);
 
   return (
     <div className="canvas-container" style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>

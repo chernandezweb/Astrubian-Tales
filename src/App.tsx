@@ -3,6 +3,7 @@ import { GridCell, Position, generateMapGrid, findPath, getDistance } from './ga
 import { Spell, CHARACTER_CLASSES, getAoECells } from './game/Spells';
 import { Item, ITEMS_DATABASE, MONSTER_LOOT } from './game/Items';
 import { MonsterInstance, MONSTER_TEMPLATES, getMonsterAction } from './game/MonsterAI';
+import { CharacterData, saveCharacter, loadCharacters, serializeEquipment, deserializeEquipment, serializeBag, deserializeBag } from './game/CharacterPersistence';
 import GameCanvas from './components/GameCanvas';
 import BottomBar from './components/BottomBar';
 import ChatWindow, { ChatMessage, useFakeChatBot } from './components/ChatWindow';
@@ -13,8 +14,9 @@ import ShopPanel from './components/ShopPanel';
 import QuestLog from './components/QuestLog';
 import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer, getSupabase } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
-import { Shield, Sparkles, Swords, Play, LogOut, Key, Mail } from 'lucide-react';
+import { Shield, Sparkles, Swords, Play, LogOut, Key, Mail, Volume2, VolumeX, Trash2 } from 'lucide-react';
 import logoImg from './assets/logo.png';
+
 
 // Maps system config
 const MAP_GRID_SIZE = 15; // 15x15 isometric grid
@@ -45,7 +47,11 @@ export default function App() {
   // --- CORE SCREEN STATE ---
   const [screen, setScreen] = useState<'login' | 'creation' | 'game'>('login');
   const [selectedClass, setSelectedClass] = useState<string>('iop');
-  const [playerName, setPlayerName] = useState<string>('Hero');
+  const [playerName, setPlayerName] = useState<string>(() => {
+    const saved = sessionStorage.getItem('dofus_playerName');
+    if (saved) return saved;
+    return `Hero-${Math.floor(Math.random() * 900) + 100}`;
+  });
 
   // --- AUTHENTICATION STATE ---
   const [sessionUser, setSessionUser] = useState<any>(null);
@@ -55,6 +61,17 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [authMessage, setAuthMessage] = useState('');
   const [guestMode, setGuestMode] = useState(false);
+
+  // --- CHARACTER PERSISTENCE ---
+  const [savedCharacters, setSavedCharacters] = useState<CharacterData[]>([]);
+  const [activeCharId, setActiveCharId] = useState<string | null>(null);
+  const [loadingChars, setLoadingChars] = useState(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // --- BACKGROUND MUSIC ---
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(0.25);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // --- RPG PLAYER STATS ---
   const [level, setLevel] = useState(1);
@@ -298,7 +315,7 @@ export default function App() {
   const [activePath, setActivePath] = useState<Position[]>([]);
   const [isWalking, setIsWalking] = useState(false);
   const [validSpellTargets, setValidSpellTargets] = useState<Position[]>([]);
-  const [floatingTexts, setFloatingTexts] = useState<{ id: string; x: number; y: number; text: string; color: string; age: number; vy: number }[]>([]);
+  const [floatingTexts, setFloatingTexts] = useState<{ id: string; gridX: number; gridY: number; text: string; color: string; x?: number; y?: number; age?: number; vy?: number }[]>([]);
   const [spellVFXs, setSpellVFXs] = useState<{ id: string; startX: number; startY: number; endX: number; endY: number; color: string; progress: number; size: number }[]>([]);
 
   // Victory / Defeat modals
@@ -308,7 +325,7 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<'stats' | 'inventory' | 'shop' | 'quests' | null>(null);
 
   // --- MULTIPLAYER & EXPANSION STATES ---
-  const playerIdRef = useRef<string>(localStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
+  const playerIdRef = useRef<string>(sessionStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
   const [otherPlayers, setOtherPlayers] = useState<NetworkPlayer[]>([]);
   const [activeBattles, setActiveBattles] = useState<NetworkBattle[]>([]);
   const [currentBattleLobby, setCurrentBattleLobby] = useState<NetworkBattle | null>(null);
@@ -327,12 +344,22 @@ export default function App() {
   const currentBattleLobbyRef = useRef<NetworkBattle | null>(null);
   const gameStateRef = useRef<'exploration' | 'placement' | 'combat'>('exploration');
   const playerNameRef = useRef<string>('');
+  const mapXRef = useRef(0);
+  const mapYRef = useRef(0);
+  const pendingInteractionRef = useRef<{
+    type: 'battle_lobby' | 'npc' | 'well' | 'dungeon' | 'wheat';
+    x: number;
+    y: number;
+    extra?: any;
+  } | null>(null);
 
   useEffect(() => { otherPlayersRef.current = otherPlayers; }, [otherPlayers]);
   useEffect(() => { monstersCombatRef.current = monstersCombat; }, [monstersCombat]);
   useEffect(() => { currentBattleLobbyRef.current = currentBattleLobby; }, [currentBattleLobby]);
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
+  useEffect(() => { mapXRef.current = mapX; }, [mapX]);
+  useEffect(() => { mapYRef.current = mapY; }, [mapY]);
 
   useEffect(() => {
     if (gameState === 'exploration') {
@@ -341,7 +368,7 @@ export default function App() {
   }, [gameState]);
 
   useEffect(() => {
-    localStorage.setItem('dofus_playerId', playerIdRef.current);
+    sessionStorage.setItem('dofus_playerId', playerIdRef.current);
   }, []);
 
   // --- CHAT WINDOW MESSAGES ---
@@ -368,81 +395,33 @@ export default function App() {
 
   // Trigger floating numbers on canvas
   const triggerFloatingText = useCallback((gridX: number, gridY: number, text: string, color: string) => {
-    const tileWidth = 64;
-    const tileHeight = 32;
-    // We calculate screen coordinates locally to spawn text right on top of characters
-    // Canvas ref calculates centered offset based on grid centers. Let's find absolute coordinates.
-    // Instead of doing offsets manually, the canvas takes global screen positions.
-    // So we translate isometric grid to relative screen coordinate base, and canvas loop animates it.
-    // Let's pass grid coordinate and let the Canvas compute screen values automatically by mapping them inside local render!
-    // Wait, to keep things decoupled, let's store coordinate on grid, and inside GameCanvas we map it to screen.
-    // Yes! Let's pass { x: gridX, y: gridY } to Canvas and let the Canvas calculate screen x/y on creation.
-    // To do this, let's send canvas the raw grid coordinates:
-    const canvas = document.querySelector('canvas');
-    if (canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const centerIso = { x: MAP_GRID_SIZE / 2, y: MAP_GRID_SIZE / 2 };
-      // Canvas offsets can be estimated or cached.
-      // Let's store grid positions and let GameCanvas convert them.
-      // To make it simple: let's pass a custom trigger that the Canvas reads or maps.
-      // Better: we pass raw floating text list with grid coordinates { gridX, gridY }, and the Canvas maps them.
-      // Let's look at GameCanvas.tsx FloatingText interface: { id, x, y, text, color, age, vy }
-      // Wait, in GameCanvas, it renders ft at `ft.x` and `ft.y` in pixels.
-      // So let's calculate screen pixel positions here using the current viewport offset.
-      // Wait! Viewport offset is stored in GameCanvas component state.
-      // Can we calculate it inside GameCanvas? Yes!
-      // Instead of parent calculating screen positions, the parent can just pass:
-      // `floatingTexts: { id: string, gridX: number, gridY: number, text: string, color: string }`
-      // But we already wrote GameCanvas.tsx to accept `x` and `y` in pixels.
-      // Let's calculate the pixel offset!
-      // In GameCanvas.tsx: Center offset = (width/2, height/2).
-      // Let's estimate: if canvas width is e.g. 800 and height is 600, Center is (400, 300).
-      // Since canvas width/height changes, let's let GameCanvas translate coordinates!
-      // Wait, in GameCanvas.tsx, we sync `localTexts` from `parentFloatingTexts`.
-      // Let's inspect GameCanvas.tsx:
-      // it maps `parentFloatingTexts` to `localTexts`.
-      // Let's modify App.tsx to pass a pixel approximation, or just trigger it.
-      // Since canvas centers the grid:
-      // screenX = (x - y) * 32 + offsetX
-      // screenY = (x + y) * 16 + offsetY
-      // Wait! GameCanvas has:
-      // const screenPos = isoToScreen(x, y, tileWidth, tileHeight, offsetX, offsetY);
-      // Let's check how we can inject floating text directly into the canvas pixels.
-      // We can just calculate the center approximate:
-      const screenWidth = window.innerWidth;
-      const screenHeight = window.innerHeight * 0.7; // canvas is 70% height
-      const centerIsoX = MAP_GRID_SIZE / 2;
-      const centerIsoY = MAP_GRID_SIZE / 2;
-      const cScreenX = (centerIsoX - centerIsoY) * 32;
-      const cScreenY = (centerIsoX + centerIsoY) * 16;
-      
-      const localOffsetX = screenWidth / 2 - cScreenX;
-      const localOffsetY = screenHeight / 2 - cScreenY + 20;
+    const id = Math.random().toString();
+    setFloatingTexts(prev => [
+      ...prev,
+      {
+        id,
+        gridX,
+        gridY,
+        text,
+        color,
+        age: 0,
+        vy: -1.5,
+      },
+    ]);
 
-      const screenX = (gridX - gridY) * 32 + localOffsetX;
-      const screenY = (gridX + gridY) * 16 + localOffsetY - 10; // offset slightly above tile
-
-      setFloatingTexts(prev => [
-        ...prev,
-        {
-          id: Math.random().toString(),
-          x: screenX,
-          y: screenY,
-          text,
-          color,
-          age: 0,
-          vy: -1.5,
-        },
-      ]);
-    }
+    // Automatically remove from parent state after 2.5 seconds to prevent accumulation / memory leak
+    setTimeout(() => {
+      setFloatingTexts(prev => prev.filter(t => t.id !== id));
+    }, 2500);
   }, []);
 
   // Trigger Spell VFX lines
   const triggerSpellVFX = useCallback((startX: number, startY: number, endX: number, endY: number, color: string) => {
+    const id = Math.random().toString();
     setSpellVFXs(prev => [
       ...prev,
       {
-        id: Math.random().toString(),
+        id,
         startX,
         startY,
         endX,
@@ -452,6 +431,11 @@ export default function App() {
         size: 8,
       },
     ]);
+
+    // Automatically remove from parent state after 2.5 seconds to prevent accumulation / memory leak
+    setTimeout(() => {
+      setSpellVFXs(prev => prev.filter(v => v.id !== id));
+    }, 2500);
   }, []);
 
   // --- INITIALIZE EXPLORATION MAP ---
@@ -485,12 +469,18 @@ export default function App() {
     // High level zones have Boss royal gobball
     const isBossZone = gx === 1 && gy === 1;
 
+    let seedValue = seed;
+    const seededRandom = () => {
+      const x = Math.sin(seedValue++) * 10000;
+      return x - Math.floor(x);
+    };
+
     const mobs: MobGroup[] = [];
     const mobCount = isBossZone ? 1 : 2;
 
     for (let i = 0; i < mobCount; i++) {
-      let mx = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
-      let my = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+      let mx = 3 + Math.floor(seededRandom() * (MAP_GRID_SIZE - 6));
+      let my = 3 + Math.floor(seededRandom() * (MAP_GRID_SIZE - 6));
       
       // Don't spawn on player or merchant
       if (mx === 5 && my === 5 && gx === 0 && gy === 0) mx += 1;
@@ -505,7 +495,7 @@ export default function App() {
       } else {
         const difficulty = Math.max(1, Math.abs(gx) + Math.abs(gy));
         for (let j = 0; j < Math.min(3, difficulty); j++) {
-          groupMonsters.push(monstersList[Math.floor(Math.random() * monstersList.length)]);
+          groupMonsters.push(monstersList[Math.floor(seededRandom() * monstersList.length)]);
         }
         if (groupMonsters.length === 0) groupMonsters.push('tofu');
       }
@@ -543,7 +533,7 @@ export default function App() {
     
     players.forEach(p => {
       const presencePayload = p as any;
-      if (presencePayload.battleLobby && presencePayload.mapX === mapX && presencePayload.mapY === mapY) {
+      if (presencePayload.battleLobby && presencePayload.mapX === mapXRef.current && presencePayload.mapY === mapYRef.current) {
         const lobby = presencePayload.battleLobby as NetworkBattle;
         if (!seenBattleIds.has(lobby.battleId)) {
           seenBattleIds.add(lobby.battleId);
@@ -553,7 +543,7 @@ export default function App() {
     });
 
     setActiveBattles(lobbies);
-  }, [mapX, mapY]);
+  }, []);
 
 
 
@@ -671,7 +661,7 @@ export default function App() {
   const handleHarvestWheat = (x: number, y: number) => {
     if (harvestingTime) return;
     setHarvestingTime(true);
-    triggerFloatingText(explorationPos.x, explorationPos.y, 'Harvesting... 🌾', '#fbbf24');
+    triggerFloatingText(x, y, 'Harvesting... 🌾', '#fbbf24');
     
     setTimeout(() => {
       setHarvestingTime(false);
@@ -799,15 +789,18 @@ export default function App() {
         handleTogglePanel('quests');
       }
       
-      if (gameState === 'combat' && combatTurn === 'player') {
-        const index = parseInt(e.key) - 1;
-        const classTemplate = CHARACTER_CLASSES[selectedClass];
-        if (index >= 0 && index < (classTemplate?.spells?.length || 0)) {
-          const spell = classTemplate.spells[index];
-          const reqs = [1, 3, 6];
-          const reqLevel = reqs[index] || 1;
-          if (level >= reqLevel) {
-            setSelectedSpell(prev => prev?.id === spell.id ? null : spell);
+      if (gameState === 'combat') {
+        const isMyTurn = combatTurn === 'player' || (playerIdRef.current && combatTurn === playerIdRef.current);
+        if (isMyTurn) {
+          const index = parseInt(e.key) - 1;
+          const classTemplate = CHARACTER_CLASSES[selectedClass];
+          if (index >= 0 && index < (classTemplate?.spells?.length || 0)) {
+            const spell = classTemplate.spells[index];
+            const reqs = [1, 3, 6];
+            const reqLevel = reqs[index] || 1;
+            if (level >= reqLevel) {
+              setSelectedSpell(prev => prev?.id === spell.id ? null : spell);
+            }
           }
         }
       }
@@ -1051,11 +1044,175 @@ export default function App() {
     return false;
   }, [mapX, mapY, loadMap]);
 
+  // --- CHARACTER PERSISTENCE: SAVE/LOAD ---
+  const getUserId = useCallback(() => {
+    if (sessionUser?.id) return sessionUser.id;
+    // Guest mode: use a stable session-based ID
+    let guestId = sessionStorage.getItem('dofus_guestId');
+    if (!guestId) {
+      guestId = 'guest_' + Math.random().toString(36).substring(2, 12);
+      sessionStorage.setItem('dofus_guestId', guestId);
+    }
+    return guestId;
+  }, [sessionUser]);
+
+  // Load saved characters when entering creation screen
+  useEffect(() => {
+    if (screen === 'creation') {
+      setLoadingChars(true);
+      const userId = getUserId();
+      loadCharacters(userId).then(chars => {
+        setSavedCharacters(chars);
+        setLoadingChars(false);
+      });
+    }
+  }, [screen, getUserId]);
+
+  // Auto-save character every 30 seconds while in game
+  const doSaveCharacter = useCallback(async () => {
+    if (screen !== 'game') return;
+    const userId = getUserId();
+    const charData: CharacterData = {
+      id: activeCharId || undefined,
+      user_id: userId,
+      name: playerName,
+      class_name: selectedClass,
+      level,
+      xp,
+      xp_needed: xpNeeded,
+      gold,
+      map_x: mapX,
+      map_y: mapY,
+      base_stats: baseStats,
+      stat_points: statPoints,
+      equipment: serializeEquipment(equipment),
+      bag: serializeBag(bag),
+      completed_quests: completedQuests,
+      active_quests: activeQuests,
+      harvested_wheat: harvestedWheat,
+    };
+    const success = await saveCharacter(charData);
+    if (success && !activeCharId) {
+      // After first save, reload to get the ID
+      const chars = await loadCharacters(userId);
+      const found = chars.find(c => c.name === playerName && c.class_name === selectedClass);
+      if (found?.id) setActiveCharId(found.id);
+    }
+  }, [screen, activeCharId, getUserId, playerName, selectedClass, level, xp, xpNeeded, gold, mapX, mapY, baseStats, statPoints, equipment, bag, completedQuests, activeQuests, harvestedWheat]);
+
+  // Auto-save timer
+  useEffect(() => {
+    if (screen === 'game') {
+      saveTimerRef.current = setInterval(() => {
+        doSaveCharacter();
+      }, 30000); // Save every 30 seconds
+      return () => {
+        if (saveTimerRef.current) clearInterval(saveTimerRef.current);
+      };
+    }
+  }, [screen, doSaveCharacter]);
+
+  // Save on map change or combat end
+  useEffect(() => {
+    if (screen === 'game' && gameState === 'exploration') {
+      // Debounced save on map change
+      const timer = setTimeout(() => doSaveCharacter(), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [mapX, mapY, screen, gameState, doSaveCharacter]);
+
+  // Load a saved character
+  const handleLoadCharacter = (char: CharacterData) => {
+    setActiveCharId(char.id || null);
+    setPlayerName(char.name);
+    setSelectedClass(char.class_name);
+    setLevel(char.level);
+    setXp(char.xp);
+    setXpNeeded(char.xp_needed);
+    setGold(char.gold);
+    setMapX(char.map_x);
+    setMapY(char.map_y);
+    setBaseStats(char.base_stats);
+    setStatPoints(char.stat_points);
+    setEquipment(deserializeEquipment(char.equipment));
+    setBag(deserializeBag(char.bag));
+    setCompletedQuests(char.completed_quests || []);
+    setActiveQuests(char.active_quests || {});
+    setHarvestedWheat(char.harvested_wheat || []);
+    loadMap(char.map_x, char.map_y);
+    sessionStorage.setItem('dofus_playerName', char.name);
+    setScreen('game');
+    addChatMessage('System', `Welcome back, ${char.name}! Your adventure continues.`, 'system');
+  };
+
   // --- CHARACTER CREATION SUBMIT ---
-  const handleCreateHero = () => {
+  const handleCreateHero = async () => {
     if (!playerName.trim()) return;
+    sessionStorage.setItem('dofus_playerName', playerName);
+    setActiveCharId(null); // New character, no ID yet
     setScreen('game');
     addChatMessage('System', `Greetings, ${playerName} the ${selectedClass.toUpperCase()}! Walk around, equip your items in the Bag, and defeat monsters to level up.`, 'system');
+    // Save the new character immediately
+    const userId = getUserId();
+    const charData: CharacterData = {
+      user_id: userId,
+      name: playerName,
+      class_name: selectedClass,
+      level: 1,
+      xp: 0,
+      xp_needed: 100,
+      gold: 100,
+      map_x: 0,
+      map_y: 0,
+      base_stats: { vitality: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0 },
+      stat_points: 0,
+      equipment: serializeEquipment(equipment),
+      bag: serializeBag(bag),
+      completed_quests: [],
+      active_quests: {},
+      harvested_wheat: [],
+    };
+    const success = await saveCharacter(charData);
+    if (success) {
+      const chars = await loadCharacters(userId);
+      const found = chars.find(c => c.name === playerName && c.class_name === selectedClass);
+      if (found?.id) setActiveCharId(found.id);
+    }
+  };
+
+  // --- BACKGROUND MUSIC ---
+  useEffect(() => {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.loop = true;
+      audio.volume = musicVolume;
+      // Use a royalty-free fantasy ambient music URL
+      audio.src = 'https://cdn.pixabay.com/audio/2022/02/23/audio_ea70ad08e0.mp3';
+      audioRef.current = audio;
+    }
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = musicVolume;
+    }
+  }, [musicVolume]);
+
+  const toggleMusic = () => {
+    if (!audioRef.current) return;
+    if (musicPlaying) {
+      audioRef.current.pause();
+      setMusicPlaying(false);
+    } else {
+      audioRef.current.play().catch(() => {});
+      setMusicPlaying(true);
+    }
   };
 
   // --- COMBAT STATS GETTERS ---
@@ -1505,14 +1662,15 @@ export default function App() {
         battleId: currentBattleLobby.battleId,
         nextTurnIndex: nextIdx,
       });
-    } else {
-      advanceTurn(nextIdx);
     }
+    
+    advanceTurn(nextIdx);
   }, [gameState, turnIndex, turnOrder, currentBattleLobby, advanceTurn]);
 
   // Combat turn timer countdown (Task 3.3)
   useEffect(() => {
-    if (gameState !== 'combat' || combatTurn !== 'player') {
+    const isMyTurn = combatTurn === 'player' || (playerIdRef.current && combatTurn === playerIdRef.current);
+    if (gameState !== 'combat' || !isMyTurn) {
       return;
     }
 
@@ -2138,6 +2296,17 @@ export default function App() {
     }
   }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn]);
 
+  const handlePlayersChangeRef = useRef(handlePlayersChange);
+  const handleBroadcastEventRef = useRef(handleBroadcastEvent);
+
+  useEffect(() => {
+    handlePlayersChangeRef.current = handlePlayersChange;
+  }, [handlePlayersChange]);
+
+  useEffect(() => {
+    handleBroadcastEventRef.current = handleBroadcastEvent;
+  }, [handleBroadcastEvent]);
+
   useEffect(() => {
     if (screen === 'game') {
       const classTemplate = CHARACTER_CLASSES[selectedClass];
@@ -2155,7 +2324,11 @@ export default function App() {
         isCombat: gameState !== 'exploration',
       };
 
-      const success = subscribeMultiplayer(selfPlayer, handlePlayersChange, handleBroadcastEvent);
+      const success = subscribeMultiplayer(
+        selfPlayer,
+        (players) => handlePlayersChangeRef.current(players),
+        (event, payload) => handleBroadcastEventRef.current(event, payload)
+      );
       if (success) {
         addChatMessage('System', '🌐 Connected to Astrub Multiplayer Realtime Server!', 'system', '#10b981');
       } else {
@@ -2271,7 +2444,8 @@ export default function App() {
 
   // --- MONSTER AI TURN LOGIC INTERACTION ---
   useEffect(() => {
-    if (gameState !== 'combat' || combatTurn === 'player' || !combatTurn || isWalking) return;
+    const isMonsterTurn = combatTurn && combatTurn.startsWith('mob-inst');
+    if (gameState !== 'combat' || !isMonsterTurn || isWalking) return;
 
     // Isolate AI execution to the host only
     const isHost = !currentBattleLobby || currentBattleLobby.creatorId === playerIdRef.current;
@@ -2487,9 +2661,110 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, isWalking, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, currentBattleLobby, otherPlayers, combatPlayerOverrides, applySpellEffects]);
 
+  const walkToAndInteract = (targetX: number, targetY: number, interaction: {
+    type: 'battle_lobby' | 'npc' | 'well' | 'dungeon' | 'wheat';
+    x: number;
+    y: number;
+    extra?: any;
+  }) => {
+    const adjacent = [
+      { x: targetX + 1, y: targetY },
+      { x: targetX - 1, y: targetY },
+      { x: targetX, y: targetY + 1 },
+      { x: targetX, y: targetY - 1 }
+    ];
+
+    const validNeighbors = adjacent.filter(pos => {
+      if (pos.x < 0 || pos.x >= MAP_GRID_SIZE || pos.y < 0 || pos.y >= MAP_GRID_SIZE) return false;
+      const cell = mapGrid[pos.x][pos.y];
+      return cell.walkable && !cell.isObstacle;
+    });
+
+    if (validNeighbors.length === 0) {
+      addChatMessage('System', 'Cannot find a path to walk closer.', 'system');
+      return;
+    }
+
+    let shortestPath: Position[] | null = null;
+    validNeighbors.forEach(pos => {
+      const path = findPath(explorationPos, pos, mapGrid, []);
+      if (path) {
+        if (!shortestPath || path.length < shortestPath.length) {
+          shortestPath = path;
+        }
+      }
+    });
+
+    if (!shortestPath) {
+      addChatMessage('System', 'No clear path to reach that object.', 'system');
+      return;
+    }
+
+    pendingInteractionRef.current = interaction;
+    const actualPath = shortestPath as Position[];
+    setActivePath(actualPath);
+    
+    setIsWalking(true);
+    let stepIdx = 0;
+    const walkInterval = setInterval(() => {
+      const nextStep = actualPath[stepIdx];
+      setExplorationPos(nextStep);
+
+      const hitMob = wanderingMobs.find(mob => mob.x === nextStep.x && mob.y === nextStep.y);
+      if (hitMob) {
+        clearInterval(walkInterval);
+        setIsWalking(false);
+        pendingInteractionRef.current = null;
+        handleInitiateCombat(hitMob);
+        return;
+      }
+
+      if (activeShopNPC && getDistance(nextStep, activeShopNPC) <= 1) {
+        setActivePanel('shop');
+      }
+
+      if (stepIdx === actualPath.length - 1) {
+        clearInterval(walkInterval);
+        setIsWalking(false);
+
+        const currentInteract = pendingInteractionRef.current;
+        pendingInteractionRef.current = null;
+
+        if (currentInteract) {
+          const finalDistance = getDistance(nextStep, { x: currentInteract.x, y: currentInteract.y });
+          if (finalDistance <= 2) {
+            if (currentInteract.type === 'battle_lobby') {
+              handleJoinBattle(currentInteract.extra);
+            } else if (currentInteract.type === 'npc') {
+              setActiveNPCDialogue(true);
+            } else if (currentInteract.type === 'well') {
+              setCombatPlayer(prev => ({ ...prev, hp: totalMaxHp }));
+              triggerFloatingText(nextStep.x, nextStep.y, 'Full Heal! ❤️', '#22c55e');
+              addChatMessage('System', 'You drank well water and fully recovered your health!', 'system', '#10b981');
+            } else if (currentInteract.type === 'dungeon') {
+              handleEnterDungeon();
+            } else if (currentInteract.type === 'wheat') {
+              if (harvestedWheat.includes(`${currentInteract.x},${currentInteract.y}`)) {
+                addChatMessage('System', 'This wheat stalk is currently regenerating.', 'system');
+              } else {
+                handleHarvestWheat(currentInteract.x, currentInteract.y);
+              }
+            }
+          }
+        }
+        
+        checkMapTransition(nextStep.x, nextStep.y);
+      }
+
+      stepIdx++;
+    }, 120);
+  };
+
   // --- GRID INTERACTION CELL CLICKED (WALK / PLACEMENT / CAST) ---
   const handleCellClick = (x: number, y: number) => {
     if (isWalking) return;
+    const isMyTurn = combatTurn === 'player' || (playerIdRef.current && combatTurn === playerIdRef.current);
+
     // 0. Exploration Interactive Clicks
     if (gameState === 'exploration') {
       const distance = getDistance(explorationPos, { x, y });
@@ -2500,7 +2775,7 @@ export default function App() {
         if (distance <= 2) {
           handleJoinBattle(clickedBattle);
         } else {
-          addChatMessage('System', 'Walk closer to join this fight!', 'system');
+          walkToAndInteract(x, y, { type: 'battle_lobby', x, y, extra: clickedBattle });
         }
         return;
       }
@@ -2511,7 +2786,7 @@ export default function App() {
         if (distance <= 2) {
           setActiveNPCDialogue(true);
         } else {
-          addChatMessage('System', 'Walk closer to speak with the Astrub Citizen.', 'system');
+          walkToAndInteract(x, y, { type: 'npc', x, y });
         }
         return;
       }
@@ -2524,7 +2799,7 @@ export default function App() {
           triggerFloatingText(explorationPos.x, explorationPos.y, 'Full Heal! ❤️', '#22c55e');
           addChatMessage('System', 'You drank well water and fully recovered your health!', 'system', '#10b981');
         } else {
-          addChatMessage('System', 'Walk closer to drink from the Well.', 'system');
+          walkToAndInteract(x, y, { type: 'well', x, y });
         }
         return;
       }
@@ -2535,7 +2810,7 @@ export default function App() {
         if (distance <= 2) {
           handleEnterDungeon();
         } else {
-          addChatMessage('System', 'Walk closer to examine the Gobball Dungeon Gate.', 'system');
+          walkToAndInteract(x, y, { type: 'dungeon', x, y });
         }
         return;
       }
@@ -2552,7 +2827,7 @@ export default function App() {
             handleHarvestWheat(x, y);
           }
         } else {
-          addChatMessage('System', 'Walk closer to harvest this wheat.', 'system');
+          walkToAndInteract(x, y, { type: 'wheat', x, y });
         }
         return;
       }
@@ -2568,7 +2843,7 @@ export default function App() {
     }
 
     // 2. Active Spell target cast
-    if (gameState === 'combat' && combatTurn === 'player' && selectedSpell) {
+    if (gameState === 'combat' && isMyTurn && selectedSpell) {
       const isValidTarget = validSpellTargets.some(p => p.x === x && p.y === y);
       if (isValidTarget) {
         handleCastSpell(selectedSpell, { x, y });
@@ -2588,6 +2863,7 @@ export default function App() {
 
       // Check transitions in exploration
       if (gameState === 'exploration') {
+        pendingInteractionRef.current = null;
         setIsWalking(true);
         let stepIdx = 0;
         const walkInterval = setInterval(() => {
@@ -2617,7 +2893,7 @@ export default function App() {
 
           stepIdx++;
         }, 120); // 120ms per step
-      } else if (gameState === 'combat' && combatTurn === 'player') {
+      } else if (gameState === 'combat' && isMyTurn) {
         // Walk combat check tackle first
         const startPos = { x: combatPlayer.x, y: combatPlayer.y };
         const adjacentMonsters = monstersCombat.filter(m => getDistance(startPos, m) === 1 && m.hp > 0);
@@ -2721,42 +2997,44 @@ export default function App() {
       return;
     }
 
-    setEquipment(prev => {
-      const slot = item.type;
-      const alreadyEquipped = prev[slot];
+    // Don't try to equip resources
+    if (item.type === 'resource') return;
 
-      // Remove equipped item and return to bag
-      setBag(bagPrev => {
-        let nextBag = [...bagPrev];
-        
-        // Remove item equipped from bag
-        const eqIdx = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
-        if (eqIdx !== -1) {
-          if (nextBag[eqIdx].quantity > 1) {
-            nextBag[eqIdx].quantity -= 1;
-          } else {
-            nextBag.splice(eqIdx, 1);
-          }
+    const slot = item.type;
+    const alreadyEquipped = equipment[slot];
+
+    // Update bag: remove equipped item, add back previously equipped item
+    setBag(bagPrev => {
+      let nextBag = [...bagPrev];
+      
+      // Remove item being equipped from bag
+      const eqIdx = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
+      if (eqIdx !== -1) {
+        if (nextBag[eqIdx].quantity > 1) {
+          nextBag[eqIdx] = { ...nextBag[eqIdx], quantity: nextBag[eqIdx].quantity - 1 };
+        } else {
+          nextBag.splice(eqIdx, 1);
         }
+      }
 
-        // Return old equipped item to bag
-        if (alreadyEquipped) {
-          const oldIdx = nextBag.findIndex(slotItem => slotItem.item.id === alreadyEquipped.id);
-          if (oldIdx !== -1) {
-            nextBag[oldIdx].quantity += 1;
-          } else {
-            nextBag.push({ item: alreadyEquipped, quantity: 1 });
-          }
+      // Return old equipped item to bag
+      if (alreadyEquipped) {
+        const oldIdx = nextBag.findIndex(slotItem => slotItem.item.id === alreadyEquipped.id);
+        if (oldIdx !== -1) {
+          nextBag[oldIdx] = { ...nextBag[oldIdx], quantity: nextBag[oldIdx].quantity + 1 };
+        } else {
+          nextBag.push({ item: alreadyEquipped, quantity: 1 });
         }
+      }
 
-        return nextBag;
-      });
-
-      return {
-        ...prev,
-        [slot]: item,
-      };
+      return nextBag;
     });
+
+    // Update equipment slot
+    setEquipment(prev => ({
+      ...prev,
+      [slot]: item,
+    }));
 
     addChatMessage('System', `Equipped ${item.name}.`, 'system');
   };
@@ -2974,6 +3252,69 @@ export default function App() {
               </div>
             )}
 
+            {/* SAVED CHARACTERS SECTION */}
+            {savedCharacters.length > 0 && (
+              <div style={{ marginBottom: '24px', width: '100%' }}>
+                <h3 style={{ color: '#fbbf24', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Shield size={16} /> Your Saved Characters
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {savedCharacters.map(char => {
+                    const cls = CHARACTER_CLASSES[char.class_name];
+                    return (
+                      <button
+                        key={char.id || char.name}
+                        onClick={() => handleLoadCharacter(char)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '14px',
+                          padding: '12px 16px',
+                          background: 'rgba(30, 41, 59, 0.8)',
+                          border: '2px solid #334155',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          color: '#e2e8f0',
+                          textAlign: 'left',
+                          transition: 'all 0.2s',
+                          width: '100%',
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#f59e0b'; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(30, 41, 59, 1)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#334155'; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(30, 41, 59, 0.8)'; }}
+                      >
+                        <div style={{ width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', background: 'rgba(0,0,0,0.3)', border: `2px solid ${cls?.color || '#555'}`, flexShrink: 0 }}>
+                          <img src={`/assets/${char.class_name}.png`} alt={char.class_name} style={{ maxHeight: '40px', maxWidth: '40px', objectFit: 'contain' }} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '1rem', color: '#fff' }}>{char.name}</div>
+                          <div style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                            <span style={{ color: cls?.color || '#ccc' }}>{cls?.name || char.class_name}</span>
+                            <span>⭐ Level {char.level}</span>
+                            <span>💰 {char.gold} Kamas</span>
+                          </div>
+                        </div>
+                        <div style={{ color: '#10b981', fontSize: '0.8rem', fontWeight: 600, flexShrink: 0 }}>
+                          ▶ Continue
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0 12px 0' }}>
+                  <div style={{ flex: 1, height: '1px', background: '#334155' }}></div>
+                  <span style={{ padding: '0 12px', fontSize: '0.75rem', color: '#475569', fontWeight: 'bold', textTransform: 'uppercase' }}>Or Create New</span>
+                  <div style={{ flex: 1, height: '1px', background: '#334155' }}></div>
+                </div>
+              </div>
+            )}
+
+            {loadingChars && (
+              <div style={{ textAlign: 'center', padding: '16px', color: '#94a3b8', fontSize: '0.9rem' }}>
+                Loading saved characters...
+              </div>
+            )}
+
             <div className="input-group">
               <label>Hero Name</label>
               <input
@@ -3003,8 +3344,8 @@ export default function App() {
             </div>
 
             <button className="create-submit-btn" onClick={handleCreateHero}>
-              <Play size={18} />
-              <span>START ADVENTURE</span>
+              <Sparkles size={18} />
+              <span>CREATE NEW CHARACTER</span>
             </button>
           </div>
         </div>
@@ -3013,6 +3354,31 @@ export default function App() {
       {/* SCREEN 2: GAME SCREEN CORE LAYOUT */}
       {screen === 'game' && (
         <div className="game-layout">
+          {/* Floating Music Controls */}
+          <div style={{
+            position: 'fixed', top: '10px', right: '10px', zIndex: 300,
+            display: 'flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(8px)',
+            padding: '6px 12px', borderRadius: '20px', border: '1px solid #334155',
+          }}>
+            <button
+              onClick={toggleMusic}
+              style={{
+                background: 'none', border: 'none', color: musicPlaying ? '#10b981' : '#64748b',
+                cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center',
+              }}
+              title={musicPlaying ? 'Mute music' : 'Play music'}
+            >
+              {musicPlaying ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
+            <input
+              type="range" min="0" max="1" step="0.05"
+              value={musicVolume}
+              onChange={e => setMusicVolume(parseFloat(e.target.value))}
+              style={{ width: '60px', accentColor: '#f59e0b', height: '4px' }}
+            />
+          </div>
+
           {/* Main Visual Arena Grid */}
           <div className="arena-grid">
             <div className="game-canvas-area">
@@ -3027,7 +3393,8 @@ export default function App() {
                   mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
                   color: classTemplate?.color,
                   avatar: classTemplate?.avatar,
-                  className: playerName,
+                  className: selectedClass,
+                  name: playerName,
                 }}
                 monsters={monstersCombat}
                 gameState={gameState}
@@ -3048,6 +3415,8 @@ export default function App() {
                 harvestedWheat={harvestedWheat}
                 completedQuests={completedQuests}
                 wanderingMobs={wanderingMobs}
+                localPlayerId={playerIdRef.current}
+                isWalking={isWalking}
               />
             </div>
 
@@ -3234,6 +3603,7 @@ export default function App() {
                 onToggleQuests={() => handleTogglePanel('quests')}
                 activePanel={activePanel}
                 combatTimer={combatTimer}
+                localPlayerId={playerIdRef.current}
               />
             </div>
           </div>

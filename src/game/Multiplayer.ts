@@ -40,6 +40,22 @@ export function getSupabase(): SupabaseClient | null {
   return supabaseClient;
 }
 
+// All broadcast event names used in the game
+const BROADCAST_EVENTS = [
+  'chat',
+  'battle_init',
+  'battle_start',
+  'battle_turn_end',
+  'battle_action',
+  'battle_spell',
+  'battle_victory',
+  'battle_defeat',
+  'battle_join',
+  'battle_leave',
+  'player_move',
+  'harvest',
+] as const;
+
 export function subscribeMultiplayer(
   player: NetworkPlayer,
   onPlayersChange: (players: NetworkPlayer[]) => void,
@@ -62,7 +78,7 @@ export function subscribeMultiplayer(
 
     realtimeChannel = client.channel(channelName, {
       config: {
-        broadcast: { self: true },
+        broadcast: { self: false }, // Don't receive our own broadcasts
         presence: { key: player.id },
       },
     });
@@ -73,7 +89,7 @@ export function subscribeMultiplayer(
         const state = realtimeChannel!.presenceState();
         const players: NetworkPlayer[] = [];
         
-        Object.entries(state).forEach(([key, presences]) => {
+        Object.entries(state).forEach(([_key, presences]) => {
           if (presences && presences[0]) {
             players.push((presences[0] as unknown) as NetworkPlayer);
           }
@@ -81,16 +97,19 @@ export function subscribeMultiplayer(
 
         onPlayersChange(players);
       })
-      .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-        // Option to track individual joins
+      .on('presence', { event: 'join' }, ({ key: _key, newPresences: _newPresences }) => {
+        // Tracked via sync
       })
-      .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
-        // Option to track individual leaves
+      .on('presence', { event: 'leave' }, ({ key: _key, leftPresences: _leftPresences }) => {
+        // Tracked via sync
       });
 
-    // 2. Broadcast Events (Chat, Moves, Battles)
-    realtimeChannel.on('broadcast', { event: '*' }, ({ event, payload }) => {
-      onEventReceived(event, payload);
+    // 2. Register specific broadcast event listeners for each event type
+    // Supabase Realtime does NOT support wildcard '*' for broadcast events
+    BROADCAST_EVENTS.forEach(eventName => {
+      realtimeChannel!.on('broadcast', { event: eventName }, ({ event, payload }) => {
+        onEventReceived(event || eventName, payload);
+      });
     });
 
     // Subscribe
@@ -108,25 +127,19 @@ export function subscribeMultiplayer(
   }
 }
 
-export function updatePlayerPresence(data: Partial<NetworkPlayer>) {
-  if (realtimeChannel && realtimeChannel.state === 'joined') {
-    // Merge updates with existing presence
-    // In Supabase realtime, tracking again will overwrite/update the presence state
-    const currentPresence = realtimeChannel.presenceState();
-    // Get the first presence under this client's keys or just let App coordinate it
-    // To make it safe, we pass the full updated object from App
-  }
+export function updatePlayerPresence(_data: Partial<NetworkPlayer>) {
+  // No-op: presence is tracked via trackPlayerPresence with full object
 }
 
 // Track full presence object
 export async function trackPlayerPresence(player: NetworkPlayer) {
-  if (realtimeChannel && realtimeChannel.state === 'joined') {
+  if (realtimeChannel) {
     await realtimeChannel.track(player);
   }
 }
 
 export function broadcastEvent(event: string, payload: any) {
-  if (realtimeChannel && realtimeChannel.state === 'joined') {
+  if (realtimeChannel) {
     realtimeChannel.send({
       type: 'broadcast',
       event,
