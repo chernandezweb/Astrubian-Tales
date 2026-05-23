@@ -285,7 +285,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
               ) : (
                 filteredOnline.map(player => {
                   const isFriend = friends.some(f => f.toLowerCase() === player.name.toLowerCase());
-                  const isInGroup = party.some(m => m.toLowerCase() === player.name.toLowerCase());
+                  const isGrouped = (player.party && player.party.length > 0) || party.some(m => m.toLowerCase() === player.name.toLowerCase());
                   
                   return (
                     <div
@@ -353,7 +353,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                             Add Friend
                           </button>
                         )}
-                        {!isInGroup && (
+                        {!isGrouped && (
                           <button
                             onClick={() => onInviteToGroup(player.name)}
                             style={{
@@ -382,7 +382,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                             Invite
                           </button>
                         )}
-                        {isInGroup && (
+                        {isGrouped && (
                           <span style={{ fontSize: '0.75rem', color: '#34d399', background: 'rgba(16, 185, 129, 0.1)', padding: '6px 10px', borderRadius: '4px' }}>
                             Grouped
                           </span>

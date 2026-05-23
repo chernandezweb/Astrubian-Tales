@@ -610,6 +610,7 @@ export default function App() {
         ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
         mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
         isReady: isReady,
+        party: party,
       };
       trackPlayerPresence(selfPlayer);
     }
@@ -622,7 +623,8 @@ export default function App() {
     playerName,
     selectedClass,
     currentBattleLobby,
-    isReady
+    isReady,
+    party
   ]);
 
   // Host battle start sync when all participants in the lobby are ready
@@ -2494,11 +2496,22 @@ export default function App() {
       }
     } else if (event === 'group_accept') {
       if (payload.inviter.toLowerCase() === playerName.toLowerCase() || payload.invitee.toLowerCase() === playerName.toLowerCase()) {
+        const isInviter = payload.inviter.toLowerCase() === playerName.toLowerCase();
         setParty(prev => {
           const next = new Set([...prev, payload.inviter, payload.invitee]);
           return Array.from(next);
         });
+        if (isInviter) {
+          const newParty = Array.from(new Set([...party, payload.inviter, payload.invitee]));
+          broadcastEvent('group_update', { members: newParty });
+        }
         addChatMessage('System', `👥 Group formed: ${payload.inviter} and ${payload.invitee} are now in a group!`, 'system', '#10b981');
+      }
+    } else if (event === 'group_update') {
+      if (payload.members.map((m: string) => m.toLowerCase()).includes(playerName.toLowerCase())) {
+        setParty(payload.members);
+      } else {
+        setParty([]);
       }
     } else if (event === 'group_leave') {
       setParty(prev => {

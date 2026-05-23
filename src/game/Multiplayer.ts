@@ -15,6 +15,8 @@ export interface NetworkPlayer {
   isCombat: boolean;
   combatId?: string;
   onlineAt?: string;
+  party?: string[];
+  isReady?: boolean;
 }
 
 export interface NetworkBattle {
@@ -60,6 +62,7 @@ const BROADCAST_EVENTS = [
   'group_accept',
   'group_leave',
   'group_combat_invite',
+  'group_update',
 ] as const;
 
 export function subscribeMultiplayer(
