@@ -351,6 +351,7 @@ export default function App() {
   const [combatPlayerOverrides, setCombatPlayerOverrides] = useState<Record<string, { hp: number; ap: number; mp: number; x: number; y: number }>>({});
   
   const otherPlayersRef = useRef<NetworkPlayer[]>([]);
+  const realtimePlayerPositionsRef = useRef<Record<string, { mapX: number; mapY: number; x: number; y: number }>>({});
   const monstersCombatRef = useRef<MonsterInstance[]>([]);
   const currentBattleLobbyRef = useRef<NetworkBattle | null>(null);
   const gameStateRef = useRef<'exploration' | 'placement' | 'combat'>('exploration');
@@ -536,7 +537,24 @@ export default function App() {
 
   // --- MULTIPLAYER REALTIME SYNCHRONIZATION ---
   const handlePlayersChange = useCallback((players: NetworkPlayer[]) => {
-    setOtherPlayers(players.filter(p => p.id !== playerIdRef.current));
+    const filtered = players.filter(p => p.id !== playerIdRef.current);
+    const updated = filtered.map(p => {
+      const realtimePos = realtimePlayerPositionsRef.current[p.id];
+      if (realtimePos) {
+        if (realtimePos.mapX !== p.mapX || realtimePos.mapY !== p.mapY) {
+          // Player changed maps, remove real-time override
+          delete realtimePlayerPositionsRef.current[p.id];
+          return p;
+        }
+        return {
+          ...p,
+          x: realtimePos.x,
+          y: realtimePos.y,
+        };
+      }
+      return p;
+    });
+    setOtherPlayers(updated);
 
     // Gather active battles from all players' presences (including self) who have a battleLobby on the same map
     const lobbies: NetworkBattle[] = [];
@@ -2261,6 +2279,48 @@ export default function App() {
 
     if (event === 'chat') {
       addChatMessage(payload.sender, payload.text, 'general', payload.color);
+    } else if (event === 'player_move') {
+      // Record real-time position in ref
+      realtimePlayerPositionsRef.current[payload.playerId] = {
+        mapX: payload.mapX,
+        mapY: payload.mapY,
+        x: payload.x,
+        y: payload.y,
+      };
+
+      setOtherPlayers(prev => {
+        const exists = prev.some(p => p.id === payload.playerId);
+        if (exists) {
+          return prev.map(p => {
+            if (p.id === payload.playerId) {
+              return {
+                ...p,
+                mapX: payload.mapX,
+                mapY: payload.mapY,
+                x: payload.x,
+                y: payload.y,
+                isCombat: payload.isCombat ?? p.isCombat,
+              };
+            }
+            return p;
+          });
+        } else {
+          const newPlayer: NetworkPlayer = {
+            id: payload.playerId,
+            name: payload.name || 'Player',
+            className: payload.className || 'iop',
+            avatar: payload.avatar || '🛡️',
+            color: payload.color || '#ef4444',
+            mapX: payload.mapX,
+            mapY: payload.mapY,
+            x: payload.x,
+            y: payload.y,
+            level: payload.level || 1,
+            isCombat: payload.isCombat || false,
+          };
+          return [...prev, newPlayer];
+        }
+      });
     } else if (event === 'battle_init') {
       setActiveBattles(prev => {
         if (prev.some(b => b.battleId === payload.battleId)) return prev;
@@ -2985,6 +3045,22 @@ export default function App() {
         const walkInterval = setInterval(() => {
           const nextStep = actualPath[stepIdx];
           setExplorationPos(nextStep);
+
+          // Broadcast real-time position update for multiplayer
+          const classTemplate = CHARACTER_CLASSES[selectedClass];
+          broadcastEvent('player_move', {
+            playerId: playerIdRef.current,
+            name: playerName,
+            className: selectedClass,
+            avatar: classTemplate?.avatar || '🛡️',
+            color: classTemplate?.color || '#ef4444',
+            level,
+            mapX,
+            mapY,
+            x: nextStep.x,
+            y: nextStep.y,
+            isCombat: false,
+          });
 
           // Check if player walked into a wandering mob
           const hitMob = wanderingMobs.find(mob => mob.x === nextStep.x && mob.y === nextStep.y);

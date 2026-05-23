@@ -27,6 +27,7 @@ export interface CharacterData {
   completed_quests: string[];
   active_quests: Record<string, number>;
   harvested_wheat: string[];
+  friends?: string[];
 }
 
 // Convert app state equipment (Item objects) to storable format (item IDs)
@@ -154,6 +155,7 @@ export async function loadCharacters(userId: string): Promise<CharacterData[]> {
       completed_quests: row.completed_quests || [],
       active_quests: row.active_quests || {},
       harvested_wheat: row.harvested_wheat || [],
+      friends: row.friends || [],
     }));
   } catch (err) {
     console.error('Load characters exception:', err);

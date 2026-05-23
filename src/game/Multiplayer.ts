@@ -32,6 +32,8 @@ export interface NetworkBattle {
 let supabaseClient: SupabaseClient | null = null;
 let realtimeChannel: RealtimeChannel | null = null;
 let currentLocalPlayerId: string | null = null;
+let isSubscribed = false;
+let pendingPresenceTrack: NetworkPlayer | null = null;
 
 export function getSupabase(): SupabaseClient | null {
   if (!supabaseClient && isSupabaseConfigured()) {
@@ -121,9 +123,13 @@ export function subscribeMultiplayer(
     realtimeChannel.subscribe(async (status) => {
       console.log('[Multiplayer] Channel status:', status);
       if (status === 'SUBSCRIBED') {
-        // Share player presence data
-        await realtimeChannel!.track(player);
-        console.log('[Multiplayer] Tracking presence for:', player.name, player.id);
+        isSubscribed = true;
+        const toTrack = pendingPresenceTrack || player;
+        await realtimeChannel!.track(toTrack);
+        pendingPresenceTrack = null;
+        console.log('[Multiplayer] Tracking presence for:', toTrack.name, toTrack.id);
+      } else {
+        isSubscribed = false;
       }
     });
 
@@ -140,8 +146,10 @@ export function updatePlayerPresence(_data: Partial<NetworkPlayer>) {
 
 // Track full presence object
 export async function trackPlayerPresence(player: NetworkPlayer) {
-  if (realtimeChannel) {
+  if (realtimeChannel && isSubscribed) {
     await realtimeChannel.track(player);
+  } else {
+    pendingPresenceTrack = player;
   }
 }
 
@@ -166,4 +174,6 @@ export function unsubscribeMultiplayer() {
     realtimeChannel.unsubscribe();
     realtimeChannel = null;
   }
+  isSubscribed = false;
+  pendingPresenceTrack = null;
 }

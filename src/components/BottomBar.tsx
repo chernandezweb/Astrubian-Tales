@@ -1,6 +1,6 @@
 import React from 'react';
 import { Spell } from '../game/Spells';
-import { Shield, Compass, Swords, User, Briefcase, ShoppingBag, Award } from 'lucide-react';
+import { Shield, Compass, Swords, User, Briefcase, ShoppingBag, Award, Users } from 'lucide-react';
 
 interface BottomBarProps {
   player: {
@@ -28,7 +28,8 @@ interface BottomBarProps {
   onToggleInventory: () => void;
   onToggleShop: () => void;
   onToggleQuests: () => void;
-  activePanel: 'stats' | 'inventory' | 'shop' | 'quests' | null;
+  onToggleSocial: () => void;
+  activePanel: 'stats' | 'inventory' | 'shop' | 'quests' | 'social' | null;
   combatTimer?: number;
   localPlayerId?: string;
 }
@@ -49,6 +50,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   onToggleInventory,
   onToggleShop,
   onToggleQuests,
+  onToggleSocial,
   activePanel,
   combatTimer = 30,
   localPlayerId,
@@ -193,6 +195,14 @@ export const BottomBar: React.FC<BottomBarProps> = ({
           >
             <ShoppingBag size={18} />
             <span>Merchant</span>
+          </button>
+          <button 
+            className={`panel-toggle-btn ${activePanel === 'social' ? 'active' : ''}`}
+            onClick={onToggleSocial}
+            title="Social & Friends (O)"
+          >
+            <Users size={18} />
+            <span>Social</span>
           </button>
         </div>
 
