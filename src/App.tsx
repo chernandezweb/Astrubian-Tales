@@ -352,6 +352,9 @@ export default function App() {
   const [activeNPCDialogue, setActiveNPCDialogue] = useState<boolean>(false);
   const [harvestingTime, setHarvestingTime] = useState<boolean>(false);
   const [dungeonRoom, setDungeonRoom] = useState<number | null>(null);
+  const [combatReadyPlayers, setCombatReadyPlayers] = useState<Record<string, boolean>>({});
+  const [followedPlayerName, setFollowedPlayerName] = useState<string | null>(null);
+  const [levelUpPopup, setLevelUpPopup] = useState<{ oldLevel: number; newLevel: number; unlockedSpells: Spell[] } | null>(null);
 
   // --- MULTIPLAYER REALTIME SYNCHRONIZATION OVERRIDES & REFS ---
   const [combatPlayerOverrides, setCombatPlayerOverrides] = useState<Record<string, { hp: number; ap: number; mp: number; x: number; y: number }>>({});
@@ -364,6 +367,8 @@ export default function App() {
   const playerNameRef = useRef<string>('');
   const mapXRef = useRef(0);
   const mapYRef = useRef(0);
+  const combatPlayerRef = useRef(combatPlayer);
+  const partyRef = useRef<string[]>([]);
   const pendingInteractionRef = useRef<{
     type: 'battle_lobby' | 'npc' | 'well' | 'dungeon' | 'wheat';
     x: number;
@@ -378,15 +383,37 @@ export default function App() {
   useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
   useEffect(() => { mapXRef.current = mapX; }, [mapX]);
   useEffect(() => { mapYRef.current = mapY; }, [mapY]);
+  useEffect(() => { combatPlayerRef.current = combatPlayer; }, [combatPlayer]);
+  useEffect(() => { partyRef.current = party; }, [party]);
+
+  const screenRef = useRef(screen);
+  useEffect(() => { screenRef.current = screen; }, [screen]);
+  const mapGridRef = useRef(mapGrid);
+  useEffect(() => { mapGridRef.current = mapGrid; }, [mapGrid]);
 
   useEffect(() => {
     if (gameState === 'exploration') {
       setCombatPlayerOverrides({});
+    } else if (gameState === 'placement') {
+      setCombatReadyPlayers({});
     }
   }, [gameState]);
 
   useEffect(() => {
     sessionStorage.setItem('dofus_playerId', playerIdRef.current);
+  }, []);
+
+  // Auto-leave group on tab close / refresh
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (partyRef.current.length > 0) {
+        broadcastEvent('group_leave', { member: playerNameRef.current });
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
   }, []);
 
   // --- CHAT WINDOW MESSAGES ---
@@ -454,6 +481,40 @@ export default function App() {
     setTimeout(() => {
       setSpellVFXs(prev => prev.filter(v => v.id !== id));
     }, 2500);
+  }, []);
+
+  const spawnWanderingMob = useCallback((gx: number, gy: number): MobGroup => {
+    const isBossZone = gx === 1 && gy === 1;
+    const monstersList = ['gobball', 'tofu', 'sunflower'];
+    const rX = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+    const rY = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+    
+    let mx = rX;
+    let my = rY;
+    if (mx === 5 && my === 5 && gx === 0 && gy === 0) mx += 1;
+    
+    const groupMonsters: string[] = [];
+    if (isBossZone) {
+      groupMonsters.push('boss_gobball', 'gobball');
+    } else {
+      const difficulty = Math.max(1, Math.abs(gx) + Math.abs(gy));
+      for (let j = 0; j < Math.min(3, difficulty); j++) {
+        groupMonsters.push(monstersList[Math.floor(Math.random() * monstersList.length)]);
+      }
+      if (groupMonsters.length === 0) groupMonsters.push('tofu');
+    }
+
+    const totalLvl = groupMonsters.reduce((acc, name) => acc + (name === 'boss_gobball' ? 12 : name === 'gobball' ? 5 : 2), 0);
+    const isBoss = groupMonsters.includes('boss_gobball');
+
+    return {
+      id: `mob-${gx}-${gy}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      x: mx,
+      y: my,
+      monsters: groupMonsters,
+      level: totalLvl,
+      avatar: isBoss ? '👑🐑' : groupMonsters.includes('gobball') ? '🐑' : '🐤',
+    };
   }, []);
 
   // --- INITIALIZE EXPLORATION MAP ---
@@ -628,6 +689,18 @@ export default function App() {
     party
   ]);
 
+  // Broadcast our placement coordinates automatically during placement phase
+  useEffect(() => {
+    if (gameState === 'placement' && currentBattleLobby) {
+      broadcastEvent('battle_placement', {
+        battleId: currentBattleLobby.battleId,
+        playerId: playerIdRef.current,
+        x: combatPlayer.x,
+        y: combatPlayer.y,
+      });
+    }
+  }, [gameState, currentBattleLobby?.battleId, combatPlayer.x, combatPlayer.y]);
+
   // Host battle start sync when all participants in the lobby are ready
   useEffect(() => {
     if (gameState === 'placement' && currentBattleLobby && currentBattleLobby.creatorId === playerIdRef.current && isReady) {
@@ -636,7 +709,7 @@ export default function App() {
       const allAlliesJoinedAndReady = 
         !hasPendingInvitees && 
         alliesInLobby.length === currentBattleLobby.playersList.length - 1 && 
-        alliesInLobby.every(p => (p as any).isReady);
+        alliesInLobby.every(p => combatReadyPlayers[p.id] === true);
 
       if (allAlliesJoinedAndReady) {
         // Build timeline using Initiative (AP+HP ratio determines order)
@@ -688,7 +761,8 @@ export default function App() {
     playerName,
     monstersCombat,
     addChatMessage,
-    combatInvitees
+    combatInvitees,
+    combatReadyPlayers
   ]);
 
   // --- HARVESTING, NPC, DUNGEON, AND SHORTCUTS SYSTEM ---
@@ -1051,21 +1125,29 @@ export default function App() {
     let nextY = mapY;
     let side: 'left' | 'right' | 'top' | 'bottom' | undefined;
 
-    // Check X transitions
-    if (x === 0 && mapX > MIN_MAP_X) {
-      nextX = mapX - 1;
-      side = 'right';
-    } else if (x === MAP_GRID_SIZE - 1 && mapX < MAX_MAP_X) {
-      nextX = mapX + 1;
-      side = 'left';
-    }
+    const maxCoord = MAP_GRID_SIZE - 1;
 
-    // Check Y transitions only if X did not transition
-    if (nextX === mapX) {
-      if (y === 0 && mapY > MIN_MAP_Y) {
+    if (x === 0) {
+      // Visual Top-Left edge of the screen: West (Left on minimap)
+      if (mapX > MIN_MAP_X) {
+        nextX = mapX - 1;
+        side = 'right';
+      }
+    } else if (y === 0) {
+      // Visual Top-Right edge of the screen: North (Up on minimap)
+      if (mapY > MIN_MAP_Y) {
         nextY = mapY - 1;
         side = 'bottom';
-      } else if (y === MAP_GRID_SIZE - 1 && mapY < MAX_MAP_Y) {
+      }
+    } else if (x === maxCoord) {
+      // Visual Bottom-Right edge of the screen: East (Right on minimap)
+      if (mapX < MAX_MAP_X) {
+        nextX = mapX + 1;
+        side = 'left';
+      }
+    } else if (y === maxCoord) {
+      // Visual Bottom-Left edge of the screen: South (Down on minimap)
+      if (mapY < MAX_MAP_Y) {
         nextY = mapY + 1;
         side = 'top';
       }
@@ -1105,7 +1187,7 @@ export default function App() {
   }, [screen, getUserId]);
 
   // Auto-save character every 30 seconds while in game
-  const doSaveCharacter = useCallback(async () => {
+  const doSaveCharacter = useCallback(async (overrides?: Partial<CharacterData>) => {
     if (screen !== 'game') return;
     const userId = getUserId();
     const charData: CharacterData = {
@@ -1113,20 +1195,20 @@ export default function App() {
       user_id: userId,
       name: playerName,
       class_name: selectedClass,
-      level,
-      xp,
-      xp_needed: xpNeeded,
-      gold,
-      map_x: mapX,
-      map_y: mapY,
-      base_stats: baseStats,
-      stat_points: statPoints,
-      equipment: serializeEquipment(equipment),
-      bag: serializeBag(bag),
-      completed_quests: completedQuests,
-      active_quests: activeQuests,
-      harvested_wheat: harvestedWheat,
-      friends: friends,
+      level: overrides?.level !== undefined ? overrides.level : level,
+      xp: overrides?.xp !== undefined ? overrides.xp : xp,
+      xp_needed: overrides?.xp_needed !== undefined ? overrides.xp_needed : xpNeeded,
+      gold: overrides?.gold !== undefined ? overrides.gold : gold,
+      map_x: overrides?.map_x !== undefined ? overrides.map_x : mapX,
+      map_y: overrides?.map_y !== undefined ? overrides.map_y : mapY,
+      base_stats: overrides?.base_stats !== undefined ? overrides.base_stats : baseStats,
+      stat_points: overrides?.stat_points !== undefined ? overrides.stat_points : statPoints,
+      equipment: overrides?.equipment !== undefined ? overrides.equipment : serializeEquipment(equipment),
+      bag: overrides?.bag !== undefined ? overrides.bag : serializeBag(bag),
+      completed_quests: overrides?.completed_quests !== undefined ? overrides.completed_quests : completedQuests,
+      active_quests: overrides?.active_quests !== undefined ? overrides.active_quests : activeQuests,
+      harvested_wheat: overrides?.harvested_wheat !== undefined ? overrides.harvested_wheat : harvestedWheat,
+      friends: overrides?.friends !== undefined ? overrides.friends : friends,
     };
     const success = await saveCharacter(charData);
     if (success && !activeCharId) {
@@ -1137,17 +1219,36 @@ export default function App() {
     }
   }, [screen, activeCharId, getUserId, playerName, selectedClass, level, xp, xpNeeded, gold, mapX, mapY, baseStats, statPoints, equipment, bag, completedQuests, activeQuests, harvestedWheat, friends]);
 
+  const doSaveCharacterRef = useRef(doSaveCharacter);
+  useEffect(() => {
+    doSaveCharacterRef.current = doSaveCharacter;
+  }, [doSaveCharacter]);
+
   // Auto-save timer
   useEffect(() => {
     if (screen === 'game') {
-      saveTimerRef.current = setInterval(() => {
-        doSaveCharacter();
-      }, 30000); // Save every 30 seconds
-      return () => {
-        if (saveTimerRef.current) clearInterval(saveTimerRef.current);
-      };
+      const interval = setInterval(() => {
+        doSaveCharacterRef.current();
+      }, 15000); // Save every 15 seconds
+      return () => clearInterval(interval);
     }
-  }, [screen, doSaveCharacter]);
+  }, [screen]);
+
+  // Auto-remove offline group members
+  useEffect(() => {
+    if (party.length > 0) {
+      const onlineNames = new Set([playerName.toLowerCase(), ...otherPlayers.map(p => p.name.toLowerCase())]);
+      const activePartyMembers = party.filter(m => onlineNames.has(m.toLowerCase()));
+      
+      if (activePartyMembers.length !== party.length) {
+        if (activePartyMembers.length <= 1) {
+          setParty([]);
+        } else {
+          setParty(activePartyMembers);
+        }
+      }
+    }
+  }, [otherPlayers, party, playerName]);
 
   // Save on map change or combat end
   useEffect(() => {
@@ -1505,6 +1606,45 @@ export default function App() {
     }
   };
 
+  const playLevelUpSFX = () => {
+    try {
+      const ctx = audioCtxRef.current || new AudioContext();
+      const now = ctx.currentTime;
+      
+      const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // C major arpeggio
+      notes.forEach((freq, index) => {
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + index * 0.08);
+        
+        gainNode.gain.setValueAtTime(0, now);
+        gainNode.gain.linearRampToValueAtTime(0.15, now + index * 0.08 + 0.02);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + index * 0.08 + 0.5);
+        
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        
+        osc.start(now + index * 0.08);
+        osc.stop(now + index * 0.08 + 0.65);
+      });
+      
+      const chimeOsc = ctx.createOscillator();
+      const chimeGain = ctx.createGain();
+      chimeOsc.type = 'triangle';
+      chimeOsc.frequency.setValueAtTime(1318.51, now + 0.56); // E6
+      chimeGain.gain.setValueAtTime(0, now);
+      chimeGain.gain.linearRampToValueAtTime(0.1, now + 0.56 + 0.02);
+      chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.56 + 0.8);
+      chimeOsc.connect(chimeGain);
+      chimeGain.connect(ctx.destination);
+      chimeOsc.start(now + 0.56);
+      chimeOsc.stop(now + 1.4);
+    } catch (e) {
+      console.warn('Level up SFX exception:', e);
+    }
+  };
+
   useEffect(() => {
     if (musicGainRef.current) {
       musicGainRef.current.gain.value = musicVolume * 0.4;
@@ -1751,6 +1891,21 @@ export default function App() {
 
     // Remove wandering mob from exploration map
     setWanderingMobs(prev => prev.filter(m => m.id !== mob.id));
+
+    // Automatically invite group members to combat
+    if (party.length > 1) {
+      const invitees = party.filter(m => m.toLowerCase() !== playerName.toLowerCase());
+      setCombatInvitees(invitees);
+      broadcastEvent('group_combat_invite', {
+        battleId,
+        mapX,
+        mapY,
+        inviter: playerName,
+        mobGroup: mob,
+        invitees,
+      });
+      addChatMessage('Combat', `📢 Automatically invited group members (${invitees.join(', ')}) to join your combat.`, 'combat', '#c084fc');
+    }
   };
 
   // --- JOIN AN EXISTING COMBAT ---
@@ -1812,7 +1967,7 @@ export default function App() {
     setPlacementCells(pCells);
 
     // Set initial player position on one placement cell (staggered if host is already there)
-    const hostPresence = otherPlayers.find(p => p.id === battle.creatorId);
+    const hostPresence = otherPlayersMapped.find(p => p.id === battle.creatorId);
     let chosenCell = pCells[0];
     if (hostPresence) {
       const freeCells = pCells.filter(c => c.x !== hostPresence.x || c.y !== hostPresence.y);
@@ -1855,6 +2010,11 @@ export default function App() {
     setIsReady(true);
 
     if (currentBattleLobby) {
+      broadcastEvent('battle_ready', {
+        battleId: currentBattleLobby.battleId,
+        playerId: playerIdRef.current,
+        isReady: true,
+      });
       addChatMessage('System', 'Ready! Waiting for other players...', 'system');
       return;
     }
@@ -2530,7 +2690,8 @@ export default function App() {
     } else if (event === 'group_leave') {
       setParty(prev => {
         const next = prev.filter(m => m.toLowerCase() !== payload.member.toLowerCase());
-        if (next.length <= 1) {
+        const containsMe = next.map(m => m.toLowerCase()).includes(playerName.toLowerCase());
+        if (next.length <= 1 || !containsMe) {
           return [];
         }
         return next;
@@ -2595,15 +2756,48 @@ export default function App() {
         if (prev.some(b => b.battleId === payload.battleId)) return prev;
         return [...prev, payload];
       });
+      if (payload.mobGroup?.id) {
+        setWanderingMobs(prev => prev.filter(m => m.id !== payload.mobGroup.id));
+      }
     } else if (event === 'battle_join') {
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
         setCurrentBattleLobby(prev => {
           if (!prev) return null;
           const updatedList = Array.from(new Set([...prev.playersList, payload.playerId]));
+          // Host broadcasts the updated playersList to the lobby
+          broadcastEvent('battle_lobby_update', {
+            battleId: prev.battleId,
+            playersList: updatedList,
+          });
+          // Host also broadcasts their own placement position so B has it immediately
+          broadcastEvent('battle_placement', {
+            battleId: prev.battleId,
+            playerId: playerIdRef.current,
+            x: combatPlayerRef.current.x,
+            y: combatPlayerRef.current.y,
+          });
           return { ...prev, playersList: updatedList };
         });
         setCombatInvitees(prev => prev.filter(name => name.toLowerCase() !== payload.playerName.toLowerCase()));
         addChatMessage('Combat', `⚔️ ${payload.playerName} has joined the combat lobby!`, 'combat', '#10b981');
+      }
+    } else if (event === 'battle_lobby_update') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setCurrentBattleLobby(prev => {
+          if (!prev) return null;
+          return { ...prev, playersList: payload.playersList };
+        });
+      }
+    } else if (event === 'battle_placement') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setCombatPlayerOverrides(prev => ({
+          ...prev,
+          [payload.playerId]: {
+            ...prev[payload.playerId],
+            x: payload.x,
+            y: payload.y,
+          }
+        }));
       }
     } else if (event === 'group_combat_decline') {
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
@@ -2740,6 +2934,27 @@ export default function App() {
           }, 300);
         }
       }
+    } else if (event === 'battle_ready') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setCombatReadyPlayers(prev => ({
+          ...prev,
+          [payload.playerId]: payload.isReady,
+        }));
+      }
+    } else if (event === 'mob_spawn') {
+      if (payload.mapX === mapXRef.current && payload.mapY === mapYRef.current) {
+        setWanderingMobs(prev => {
+          if (prev.some(m => m.id === payload.mob.id)) return prev;
+          const limit = (payload.mapX === 1 && payload.mapY === 1) ? 1 : 2;
+          if (prev.length >= limit) return prev;
+          
+          if (mapGridRef.current && mapGridRef.current[payload.mob.x] && mapGridRef.current[payload.mob.x][payload.mob.y]) {
+            mapGridRef.current[payload.mob.x][payload.mob.y].isObstacle = false;
+            mapGridRef.current[payload.mob.x][payload.mob.y].walkable = true;
+          }
+          return [...prev, payload.mob];
+        });
+      }
     } else if (event === 'battle_end') {
       setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
@@ -2755,7 +2970,7 @@ export default function App() {
         setGameState('exploration');
       }
     }
-  }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn, party, gameState, playerName]);
+  }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn, party, gameState, playerName, setCombatReadyPlayers, setWanderingMobs]);
 
   const handlePlayersChangeRef = useRef(handlePlayersChange);
   const handleBroadcastEventRef = useRef(handleBroadcastEvent);
@@ -2804,70 +3019,103 @@ export default function App() {
 
   // Handle Victory screen confirm (adds loot, updates level)
   const confirmCombatResult = () => {
+    const lobby = currentBattleLobby;
+    const isHost = !lobby || lobby.creatorId === playerIdRef.current;
+    const isRegularMapCombat = dungeonRoom === null;
+
     if (combatResult) {
       if (combatResult.type === 'victory') {
-        setGold(prev => prev + combatResult.gold);
+        const nextGold = gold + combatResult.gold;
         
         // Add items to bag
-        setBag(prev => {
-          const nextBag = [...prev];
-          combatResult.loot.forEach(item => {
-            const index = nextBag.findIndex(slot => slot.item.id === item.id);
-            if (index !== -1) {
-              nextBag[index].quantity += 1;
-            } else {
-              nextBag.push({ item, quantity: 1 });
-            }
-          });
-          return nextBag;
+        const nextBag = [...bag];
+        combatResult.loot.forEach(item => {
+          const index = nextBag.findIndex(slot => slot.item.id === item.id);
+          if (index !== -1) {
+            nextBag[index] = { ...nextBag[index], quantity: nextBag[index].quantity + 1 };
+          } else {
+            nextBag.push({ item, quantity: 1 });
+          }
         });
 
         // Quest progress update (Kills)
+        const nextActiveQuests = { ...activeQuests };
         const gobballKills = monstersCombat.filter(m => m.type === 'gobball').length;
-        if (gobballKills > 0) {
-          setActiveQuests(prev => {
-            if (prev.quest_gobballs !== undefined) {
-              return { ...prev, quest_gobballs: prev.quest_gobballs + gobballKills };
-            }
-            return prev;
-          });
+        if (gobballKills > 0 && nextActiveQuests.quest_gobballs !== undefined) {
+          nextActiveQuests.quest_gobballs += gobballKills;
         }
-
         const bossKills = monstersCombat.filter(m => m.type === 'boss_gobball').length;
-        if (bossKills > 0) {
-          setActiveQuests(prev => {
-            if (prev.quest_dungeon !== undefined) {
-              return { ...prev, quest_dungeon: prev.quest_dungeon + bossKills };
-            }
-            return prev;
-          });
+        if (bossKills > 0 && nextActiveQuests.quest_dungeon !== undefined) {
+          nextActiveQuests.quest_dungeon += bossKills;
         }
 
         // XP progression
         let nextXp = xp + combatResult.xp;
         let nextLvl = level;
         let nextXpNeeded = xpNeeded;
+        let leveledUp = false;
+        const oldLvl = level;
 
         while (nextXp >= nextXpNeeded) {
           nextXp -= nextXpNeeded;
           nextLvl += 1;
           nextXpNeeded = Math.round(nextXpNeeded * 1.5);
-          // 5 stat capital points per level
-          setStatPoints(prev => prev + 5);
-          addChatMessage('System', `✨ LEVEL UP! You reached Level ${nextLvl}! Gained 5 stat capital points.`, 'system');
+          leveledUp = true;
         }
 
+        const nextStatPoints = statPoints + (leveledUp ? (nextLvl - oldLvl) * 5 : 0);
+
+        setGold(nextGold);
+        setBag(nextBag);
+        setActiveQuests(nextActiveQuests);
         setXp(nextXp);
         setLevel(nextLvl);
         setXpNeeded(nextXpNeeded);
+        setStatPoints(nextStatPoints);
+
+        if (leveledUp) {
+          addChatMessage('System', `✨ LEVEL UP! You reached Level ${nextLvl}! Gained ${(nextLvl - oldLvl) * 5} stat capital points.`, 'system', '#fbbf24');
+          const classSpells = CHARACTER_CLASSES[selectedClass]?.spells || [];
+          const levelReqs = [1, 3, 6];
+          const unlocked = classSpells.filter((_, idx) => {
+            const req = levelReqs[idx] || 1;
+            return req > oldLvl && req <= nextLvl;
+          });
+          
+          setLevelUpPopup({
+            oldLevel: oldLvl,
+            newLevel: nextLvl,
+            unlockedSpells: unlocked,
+          });
+          playLevelUpSFX();
+        }
+
+        // Save character immediately with overrides
+        doSaveCharacter({
+          level: nextLvl,
+          xp: nextXp,
+          xp_needed: nextXpNeeded,
+          gold: nextGold,
+          bag: serializeBag(nextBag),
+          active_quests: nextActiveQuests,
+          stat_points: nextStatPoints,
+        });
+
       } else {
         // Defeat: lose 10% Gold, restore max HP, return to Astrub Square
-        setGold(prev => Math.max(0, Math.floor(prev * 0.9)));
-        addChatMessage('System', 'You were defeated! Safely returned to Astrub Square and lost 10% Kamas.', 'system');
+        const nextGold = Math.max(0, Math.floor(gold * 0.9));
+        setGold(nextGold);
         setDungeonRoom(null);
         setMapX(0);
         setMapY(0);
         loadMap(0, 0);
+
+        doSaveCharacter({
+          gold: nextGold,
+          map_x: 0,
+          map_y: 0,
+        });
+        addChatMessage('System', 'You were defeated! Safely returned to Astrub Square and lost 10% Kamas.', 'system', '#f87171');
       }
     }
 
@@ -2901,6 +3149,35 @@ export default function App() {
       ap: totalAp,
       mp: totalMp,
     }));
+
+    // Trigger wandering mob respawn after delay if we are host/solo and it's exploration zone
+    if (isHost && isRegularMapCombat && (!lobby || !lobby.battleId.includes('dungeon'))) {
+      const currentMapX = mapX;
+      const currentMapY = mapY;
+      const respawnDelay = 8000 + Math.random() * 7000; // 8-15 seconds
+      
+      setTimeout(() => {
+        setWanderingMobs(prev => {
+          if (mapXRef.current !== currentMapX || mapYRef.current !== currentMapY || screenRef.current !== 'game') {
+            return prev;
+          }
+          const limit = (currentMapX === 1 && currentMapY === 1) ? 1 : 2;
+          if (prev.length >= limit) return prev;
+          
+          const newMob = spawnWanderingMob(currentMapX, currentMapY);
+          
+          if (mapGridRef.current && mapGridRef.current[newMob.x] && mapGridRef.current[newMob.x][newMob.y]) {
+            mapGridRef.current[newMob.x][newMob.y].isObstacle = false;
+            mapGridRef.current[newMob.x][newMob.y].walkable = true;
+          }
+          
+          if (lobby) {
+            broadcastEvent('mob_spawn', { mapX: currentMapX, mapY: currentMapY, mob: newMob });
+          }
+          return [...prev, newMob];
+        });
+      }, respawnDelay);
+    }
   };
 
   // --- MONSTER AI TURN LOGIC INTERACTION ---
@@ -3451,11 +3728,14 @@ export default function App() {
   // --- STAT CAPITAL ALLOCATIONS ---
   const handleAllocateStat = (statName: keyof BaseStats) => {
     if (statPoints <= 0) return;
-    setStatPoints(prev => prev - 1);
-    setBaseStats(prev => ({
-      ...prev,
-      [statName]: prev[statName] + 1,
-    }));
+    const nextStatPoints = statPoints - 1;
+    const nextBaseStats = {
+      ...baseStats,
+      [statName]: baseStats[statName] + 1,
+    };
+
+    setStatPoints(nextStatPoints);
+    setBaseStats(nextBaseStats);
 
     if (statName === 'vitality') {
       // Instant hp increase
@@ -3465,6 +3745,11 @@ export default function App() {
         maxHp: prev.maxHp + 2,
       }));
     }
+
+    doSaveCharacter({
+      stat_points: nextStatPoints,
+      base_stats: nextBaseStats,
+    });
   };
 
   // --- BAG EQUIPMENT INTERACTIONS ---
@@ -3481,63 +3766,68 @@ export default function App() {
     const slot = item.type;
     const alreadyEquipped = equipment[slot];
 
-    // Update bag: remove equipped item, add back previously equipped item
-    setBag(bagPrev => {
-      let nextBag = [...bagPrev];
-      
-      // Remove item being equipped from bag
-      const eqIdx = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
-      if (eqIdx !== -1) {
-        if (nextBag[eqIdx].quantity > 1) {
-          nextBag[eqIdx] = { ...nextBag[eqIdx], quantity: nextBag[eqIdx].quantity - 1 };
-        } else {
-          nextBag.splice(eqIdx, 1);
-        }
+    let nextBag = [...bag];
+    
+    // Remove item being equipped from bag
+    const eqIdx = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
+    if (eqIdx !== -1) {
+      if (nextBag[eqIdx].quantity > 1) {
+        nextBag[eqIdx] = { ...nextBag[eqIdx], quantity: nextBag[eqIdx].quantity - 1 };
+      } else {
+        nextBag.splice(eqIdx, 1);
       }
+    }
 
-      // Return old equipped item to bag
-      if (alreadyEquipped) {
-        const oldIdx = nextBag.findIndex(slotItem => slotItem.item.id === alreadyEquipped.id);
-        if (oldIdx !== -1) {
-          nextBag[oldIdx] = { ...nextBag[oldIdx], quantity: nextBag[oldIdx].quantity + 1 };
-        } else {
-          nextBag.push({ item: alreadyEquipped, quantity: 1 });
-        }
+    // Return old equipped item to bag
+    if (alreadyEquipped) {
+      const oldIdx = nextBag.findIndex(slotItem => slotItem.item.id === alreadyEquipped.id);
+      if (oldIdx !== -1) {
+        nextBag[oldIdx] = { ...nextBag[oldIdx], quantity: nextBag[oldIdx].quantity + 1 };
+      } else {
+        nextBag.push({ item: alreadyEquipped, quantity: 1 });
       }
+    }
 
-      return nextBag;
-    });
-
-    // Update equipment slot
-    setEquipment(prev => ({
-      ...prev,
+    const nextEquipment = {
+      ...equipment,
       [slot]: item,
-    }));
+    };
 
+    setBag(nextBag);
+    setEquipment(nextEquipment);
     addChatMessage('System', `Equipped ${item.name}.`, 'system');
+
+    doSaveCharacter({
+      equipment: serializeEquipment(nextEquipment),
+      bag: serializeBag(nextBag),
+    });
   };
 
   const handleUnequipItem = (type: string) => {
     const item = equipment[type];
     if (!item) return;
 
-    setEquipment(prev => ({
-      ...prev,
+    const nextEquipment = {
+      ...equipment,
       [type]: null,
-    }));
+    };
 
-    setBag(bagPrev => {
-      const nextBag = [...bagPrev];
-      const index = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
-      if (index !== -1) {
-        nextBag[index].quantity += 1;
-      } else {
-        nextBag.push({ item, quantity: 1 });
-      }
-      return nextBag;
-    });
+    const nextBag = [...bag];
+    const index = nextBag.findIndex(slotItem => slotItem.item.id === item.id);
+    if (index !== -1) {
+      nextBag[index] = { ...nextBag[index], quantity: nextBag[index].quantity + 1 };
+    } else {
+      nextBag.push({ item, quantity: 1 });
+    }
 
+    setEquipment(nextEquipment);
+    setBag(nextBag);
     addChatMessage('System', `Unequipped ${item.name}.`, 'system');
+
+    doSaveCharacter({
+      equipment: serializeEquipment(nextEquipment),
+      bag: serializeBag(nextBag),
+    });
   };
 
   // --- MERCHANT SHOP ACTIONS ---
@@ -3588,21 +3878,25 @@ export default function App() {
       return;
     }
 
-    setBaseStats({
+    const resetStats = {
       vitality: 0,
       strength: 0,
       intelligence: 0,
       agility: 0,
       chance: 0,
       wisdom: 0,
-    });
-    setStatPoints(prev => prev + allocatedPoints);
+    };
+    const nextStatPoints = statPoints + allocatedPoints;
+
+    setBaseStats(resetStats);
+    setStatPoints(nextStatPoints);
     addChatMessage('System', `Your stats have been reset! Gained back ${allocatedPoints} stat points.`, 'system', '#10b981');
 
-    setTimeout(() => {
-      doSaveCharacter();
-    }, 100);
-  }, [baseStats, addChatMessage, doSaveCharacter]);
+    doSaveCharacter({
+      base_stats: resetStats,
+      stat_points: nextStatPoints,
+    });
+  }, [baseStats, statPoints, addChatMessage, doSaveCharacter]);
 
   const handleInviteToGroup = useCallback((targetName: string) => {
     broadcastEvent('group_invite', { inviter: playerName, invitee: targetName });
@@ -3620,6 +3914,17 @@ export default function App() {
     setParty([]);
     addChatMessage('System', '👥 You have left the group.', 'system', '#f87171');
   }, [playerName]);
+
+  const handleKickMember = useCallback((memberName: string) => {
+    broadcastEvent('group_leave', { member: memberName });
+    setParty(prev => {
+      const next = prev.filter(m => m.toLowerCase() !== memberName.toLowerCase());
+      if (next.length <= 1) return [];
+      broadcastEvent('group_update', { members: next });
+      return next;
+    });
+    addChatMessage('System', `👥 You kicked ${memberName} from the group.`, 'system', '#f87171');
+  }, [addChatMessage]);
 
   const handleInvitePartyToCombat = useCallback(() => {
     if (!currentBattleLobby || party.length <= 1) return;
@@ -4020,6 +4325,8 @@ export default function App() {
                 wanderingMobs={wanderingMobs}
                 localPlayerId={playerIdRef.current}
                 isWalking={isWalking}
+                party={party}
+                followedPlayerName={followedPlayerName}
               />
             </div>
 
@@ -4238,6 +4545,149 @@ export default function App() {
                     Decline
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Right-Hand Group Overlay Panel */}
+          {gameState === 'exploration' && party.length > 0 && (
+            <div className="group-overlay-panel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '6px' }}>
+                <span style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fbbf24' }}>👥 Group ({party.length})</span>
+                <button
+                  onClick={handleLeaveGroup}
+                  style={{
+                    background: 'rgba(239, 68, 68, 0.2)',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: '#fca5a5',
+                    fontSize: '0.7rem',
+                    padding: '2px 6px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Leave
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '300px', overflowY: 'auto' }}>
+                {party.map(member => {
+                  const presence = otherPlayers.find(p => p.name.toLowerCase() === member.toLowerCase());
+                  const isMe = member.toLowerCase() === playerName.toLowerCase();
+                  const isOnline = isMe || !!presence;
+                  const lvl = isMe ? level : (presence?.level || 1);
+                  const mX = isMe ? mapX : (presence?.mapX ?? null);
+                  const mY = isMe ? mapY : (presence?.mapY ?? null);
+                  const avatar = isMe ? classTemplate?.avatar : (presence?.avatar || '👤');
+                  const isLeader = party[0] === member;
+                  const isFollowing = followedPlayerName === member;
+
+                  return (
+                    <div key={member} className={`group-member-card ${isLeader ? 'leader' : ''}`}>
+                      <div className="group-member-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '1.1rem' }}>{avatar}</span>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span className="group-member-name" title={member} style={{ color: isMe ? '#fbbf24' : '#fff' }}>
+                              {member}
+                            </span>
+                            <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>
+                              Lvl {lvl}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="group-member-actions">
+                          {!isMe && isOnline && (
+                            <button
+                              className="group-action-btn"
+                              onClick={() => setFollowedPlayerName(prev => prev === member ? null : member)}
+                              title={isFollowing ? "Stop following" : "Follow on map"}
+                              style={{ color: isFollowing ? '#fbbf24' : '#64748b', fontSize: '0.75rem' }}
+                            >
+                              🧭
+                            </button>
+                          )}
+                          {!isMe && party[0] === playerName && (
+                            <button
+                              className="group-action-btn"
+                              onClick={() => handleKickMember(member)}
+                              title="Kick member"
+                              style={{ color: '#ef4444', fontSize: '0.75rem' }}
+                            >
+                              ❌
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', fontSize: '0.7rem' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <span style={{
+                            display: 'inline-block',
+                            width: '6px',
+                            height: '6px',
+                            borderRadius: '50%',
+                            background: isOnline ? '#10b981' : '#64748b'
+                          }} />
+                          <span style={{ color: isOnline ? '#10b981' : '#64748b' }}>
+                            {isOnline ? 'Online' : 'Offline'}
+                          </span>
+                        </span>
+                        {isOnline && mX !== null && mY !== null && (
+                          <span style={{ color: '#94a3b8', fontWeight: '500' }}>
+                            [{mX}, {mY}]
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Level Up Popup Overlay */}
+          {levelUpPopup && (
+            <div className="level-up-modal">
+              <div className="level-up-box">
+                <div className="level-up-glow" />
+                <h2 className="level-up-title">Level Up!</h2>
+                <div className="level-up-subtitle">Congratulations! You reached Level {levelUpPopup.newLevel}!</div>
+                
+                <div className="level-up-section">
+                  <div className="level-up-section-title">Statistical Gains</div>
+                  <div className="level-up-stat-item">
+                    <span style={{ color: '#10b981' }}>❤️</span>
+                    <span>Vitality (Max HP): <strong>+5 HP</strong></span>
+                  </div>
+                  <div className="level-up-stat-item">
+                    <span style={{ color: '#fbbf24' }}>⭐</span>
+                    <span>Stat Points: <strong>+5 Points</strong></span>
+                  </div>
+                </div>
+
+                {levelUpPopup.unlockedSpells.length > 0 && (
+                  <div className="level-up-section">
+                    <div className="level-up-section-title">Spells Unlocked</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {levelUpPopup.unlockedSpells.map(spell => (
+                        <div key={spell.id} className="level-up-spell-item">
+                          <span style={{ fontSize: '1.5rem' }}>{spell.icon || '✨'}</span>
+                          <div style={{ textAlign: 'left' }}>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#fff' }}>{spell.name}</div>
+                            <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Cost: {spell.apCost} AP | Range: {spell.maxRange}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <button 
+                  className="confirm-result-btn"
+                  style={{ position: 'relative', zIndex: 10, marginTop: '8px' }}
+                  onClick={() => setLevelUpPopup(null)}
+                >
+                  Fermer
+                </button>
               </div>
             </div>
           )}

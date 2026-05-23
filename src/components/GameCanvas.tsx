@@ -66,6 +66,8 @@ interface GameCanvasProps {
   wanderingMobs: MobGroup[];
   localPlayerId?: string;
   isWalking?: boolean;
+  party?: string[];
+  followedPlayerName?: string | null;
 }
 
 const imageCache: Record<string, HTMLCanvasElement | HTMLImageElement> = {};
@@ -237,6 +239,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   wanderingMobs,
   localPlayerId,
   isWalking: isPlayerWalking,
+  party = [],
+  followedPlayerName = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const width = grid.length;
@@ -1158,14 +1162,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             {WORLD_MAP.map((row, rIdx) => 
               row.map((mapCell, cIdx) => {
                 const isCurrent = mapCell.x === playerMapX && mapCell.y === playerMapY;
+                
+                // Group members online on this cell
+                const membersOnCell = party.filter(memberName => {
+                  if (memberName.toLowerCase() === player.name?.toLowerCase()) return false;
+                  const presence = otherPlayers.find(p => p.name.toLowerCase() === memberName.toLowerCase());
+                  return presence && presence.mapX === mapCell.x && presence.mapY === mapCell.y;
+                });
+                const hasMember = membersOnCell.length > 0;
+                const isFollowedOnCell = followedPlayerName ? membersOnCell.includes(followedPlayerName) : false;
+
                 return (
                   <div
                     key={`${rIdx}-${cIdx}`}
-                    title={mapCell.name}
+                    title={hasMember ? `${mapCell.name} (Group: ${membersOnCell.join(', ')})` : mapCell.name}
+                    className={isFollowedOnCell ? 'followed-minimap-cell' : ''}
                     style={{
                       height: '24px',
                       background: mapCell.color,
-                      border: isCurrent ? '2px solid #fbbf24' : '1px solid #334155',
+                      border: isCurrent ? '2px solid #fbbf24' : isFollowedOnCell ? '2px dashed #fbbf24' : '1px solid #334155',
                       borderRadius: '4px',
                       position: 'relative',
                       display: 'flex',
@@ -1176,6 +1191,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   >
                     {isCurrent && (
                       <span style={{ fontSize: '10px', animation: 'bounce 0.8s infinite alternate' }}>📍</span>
+                    )}
+                    {hasMember && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          bottom: '2px',
+                          right: '2px',
+                          width: '6px',
+                          height: '6px',
+                          borderRadius: '50%',
+                          background: '#10b981',
+                          border: '1px solid #0f172a',
+                        }}
+                      />
                     )}
                   </div>
                 );

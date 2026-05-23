@@ -42,6 +42,7 @@ const BOT_PHRASES = [
 export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage }) => {
   const [activeTab, setActiveTab] = useState<'general' | 'combat' | 'system'>('general');
   const [inputText, setInputText] = useState('');
+  const [isExpanded, setIsExpanded] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Auto scroll to bottom when new messages arrive
@@ -59,8 +60,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage 
   const filteredMessages = messages.filter(msg => msg.channel === activeTab);
 
   return (
-    <div className="chat-window">
-      <div className="chat-tabs">
+    <div className={`chat-window ${isExpanded ? 'expanded' : ''}`}>
+      <div className="chat-tabs" style={{ display: 'flex', alignItems: 'center' }}>
         <button
           className={`chat-tab ${activeTab === 'general' ? 'active' : ''}`}
           onClick={() => setActiveTab('general')}
@@ -78,6 +79,26 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage 
           onClick={() => setActiveTab('system')}
         >
           System
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsExpanded(!isExpanded)}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#94a3b8',
+            padding: '8px 12px',
+            cursor: 'pointer',
+            fontSize: '0.85rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'color 0.2s',
+          }}
+          title={isExpanded ? "Collapse chat" : "Expand chat"}
+          className="chat-expand-toggle"
+        >
+          {isExpanded ? '▼' : '▲'}
         </button>
       </div>
 
