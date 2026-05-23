@@ -12,6 +12,7 @@ import CharacterSheet from './components/CharacterSheet';
 import Inventory from './components/Inventory';
 import ShopPanel from './components/ShopPanel';
 import QuestLog from './components/QuestLog';
+import SocialPanel from './components/SocialPanel';
 import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer, getSupabase } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
 import { Shield, Sparkles, Swords, Play, LogOut, Key, Mail, Volume2, VolumeX, Trash2 } from 'lucide-react';
@@ -333,7 +334,7 @@ export default function App() {
   const [combatResult, setCombatResult] = useState<{ type: 'victory' | 'defeat'; xp: number; gold: number; loot: Item[] } | null>(null);
 
   // --- UI PANELS ---
-  const [activePanel, setActivePanel] = useState<'stats' | 'inventory' | 'shop' | 'quests' | null>(null);
+  const [activePanel, setActivePanel] = useState<'stats' | 'inventory' | 'shop' | 'quests' | 'social' | null>(null);
 
   // --- MULTIPLAYER & EXPANSION STATES ---
   const playerIdRef = useRef<string>(sessionStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
@@ -343,6 +344,7 @@ export default function App() {
   const [harvestedWheat, setHarvestedWheat] = useState<string[]>([]);
   const [activeQuests, setActiveQuests] = useState<Record<string, number>>({});
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
+  const [friends, setFriends] = useState<string[]>([]);
   const [activeNPCDialogue, setActiveNPCDialogue] = useState<boolean>(false);
   const [harvestingTime, setHarvestingTime] = useState<boolean>(false);
   const [dungeonRoom, setDungeonRoom] = useState<number | null>(null);
@@ -816,6 +818,8 @@ export default function App() {
         handleTogglePanel('inventory');
       } else if (key === 'q') {
         handleTogglePanel('quests');
+      } else if (key === 'o') {
+        handleTogglePanel('social');
       }
       
       if (gameState === 'combat') {
@@ -1119,6 +1123,7 @@ export default function App() {
       completed_quests: completedQuests,
       active_quests: activeQuests,
       harvested_wheat: harvestedWheat,
+      friends: friends,
     };
     const success = await saveCharacter(charData);
     if (success && !activeCharId) {
@@ -1127,7 +1132,7 @@ export default function App() {
       const found = chars.find(c => c.name === playerName && c.class_name === selectedClass);
       if (found?.id) setActiveCharId(found.id);
     }
-  }, [screen, activeCharId, getUserId, playerName, selectedClass, level, xp, xpNeeded, gold, mapX, mapY, baseStats, statPoints, equipment, bag, completedQuests, activeQuests, harvestedWheat]);
+  }, [screen, activeCharId, getUserId, playerName, selectedClass, level, xp, xpNeeded, gold, mapX, mapY, baseStats, statPoints, equipment, bag, completedQuests, activeQuests, harvestedWheat, friends]);
 
   // Auto-save timer
   useEffect(() => {
@@ -1168,10 +1173,16 @@ export default function App() {
     setCompletedQuests(char.completed_quests || []);
     setActiveQuests(char.active_quests || {});
     setHarvestedWheat(char.harvested_wheat || []);
+    setFriends(char.friends || []);
     loadMap(char.map_x, char.map_y);
     sessionStorage.setItem('dofus_playerName', char.name);
     setScreen('game');
     addChatMessage('System', `Welcome back, ${char.name}! Your adventure continues.`, 'system');
+    
+    // Auto-start music on load
+    if (musicPlaying) {
+      setTimeout(() => startAmbientMusic(gameState === 'exploration' ? 'exploration' : 'combat'), 500);
+    }
   };
 
   // --- CHARACTER CREATION SUBMIT ---
@@ -1180,6 +1191,7 @@ export default function App() {
     sessionStorage.setItem('dofus_playerName', playerName);
     setActiveCharId(null); // New character, no ID yet
     setScreen('game');
+    setFriends([]);
     addChatMessage('System', `Greetings, ${playerName} the ${selectedClass.toUpperCase()}! Walk around, equip your items in the Bag, and defeat monsters to level up.`, 'system');
     // Save the new character immediately
     const userId = getUserId();
@@ -1200,6 +1212,7 @@ export default function App() {
       completed_quests: [],
       active_quests: {},
       harvested_wheat: [],
+      friends: [],
     };
     const success = await saveCharacter(charData);
     if (success) {
@@ -1207,18 +1220,28 @@ export default function App() {
       const found = chars.find(c => c.name === playerName && c.class_name === selectedClass);
       if (found?.id) setActiveCharId(found.id);
     }
+    
+    // Auto-start music on creation
+    if (musicPlaying) {
+      setTimeout(() => startAmbientMusic('exploration'), 500);
+    }
   };
 
   // --- BACKGROUND MUSIC (Web Audio API procedural ambient) ---
   const audioCtxRef = useRef<AudioContext | null>(null);
   const musicGainRef = useRef<GainNode | null>(null);
   const musicNodesRef = useRef<OscillatorNode[]>([]);
+  const currentThemeRef = useRef<'exploration' | 'combat' | null>(null);
 
-  const startAmbientMusic = useCallback(() => {
-    if (audioCtxRef.current) return; // Already running
+  const startAmbientMusic = useCallback((theme: 'exploration' | 'combat' = 'exploration') => {
+    if (audioCtxRef.current) {
+      if (currentThemeRef.current === theme) return; // Already playing this theme
+      stopAmbientMusic(); // Stop old theme to transition
+    }
     try {
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
+      currentThemeRef.current = theme;
 
       const masterGain = ctx.createGain();
       masterGain.gain.value = musicVolume * 0.4;
@@ -1227,74 +1250,179 @@ export default function App() {
 
       // Create reverb-like effect with delay
       const delay = ctx.createDelay();
-      delay.delayTime.value = 0.3;
+      delay.delayTime.value = theme === 'exploration' ? 0.35 : 0.25;
       const feedback = ctx.createGain();
-      feedback.gain.value = 0.3;
+      feedback.gain.value = theme === 'exploration' ? 0.4 : 0.25;
       const delayFilter = ctx.createBiquadFilter();
       delayFilter.type = 'lowpass';
-      delayFilter.frequency.value = 1200;
+      delayFilter.frequency.value = theme === 'exploration' ? 1500 : 800;
       delay.connect(feedback);
       feedback.connect(delayFilter);
       delayFilter.connect(delay);
       delay.connect(masterGain);
 
-      // Ambient pad layers - ethereal fantasy chords
-      const notes = [
-        [130.81, 164.81, 196.00], // C3, E3, G3 (C major)
-        [146.83, 174.61, 220.00], // D3, F3, A3 (Dm)
-        [130.81, 155.56, 196.00], // C3, Eb3, G3 (Cm)
-        [116.54, 146.83, 174.61], // Bb2, D3, F3 (Bb)
+      const activeOscillators: OscillatorNode[] = [];
+
+      let step = 0;
+      const tempo = theme === 'exploration' ? 110 : 130;
+      const beatDuration = 60 / tempo;
+
+      const explorationChords = [
+        [130.81, 164.81, 196.00, 261.63], // C3, E3, G3, C4
+        [174.61, 220.00, 261.63, 349.23], // F3, A3, C4, F4
+        [196.00, 246.94, 293.66, 392.00], // G3, B3, D4, G4
+        [130.81, 164.81, 196.00, 261.63]  // C3, E3, G3, C4
+      ];
+      
+      const combatChords = [
+        [146.83, 174.61, 220.00, 293.66], // D3, F3, A3, D4
+        [116.54, 146.83, 174.61, 233.08], // Bb2, D3, F3, Bb3
+        [98.00, 146.83, 196.00, 293.66],  // G2, D3, G3, D4
+        [110.00, 138.61, 164.81, 220.00]  // A2, C#3, E3, A3
       ];
 
-      let chordIndex = 0;
-      const oscillators: OscillatorNode[] = [];
+      const chords = theme === 'exploration' ? explorationChords : combatChords;
 
-      const playChord = () => {
-        if (!audioCtxRef.current) return;
-        const chord = notes[chordIndex % notes.length];
-        chordIndex++;
+      const tick = () => {
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') return;
+        const now = ctx.currentTime;
 
-        chord.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = i === 0 ? 'sine' : 'triangle';
-          osc.frequency.value = freq;
-          
-          // Slow fade in/out envelope
-          gain.gain.setValueAtTime(0, ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 2);
-          gain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 6);
-          gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 8);
+        const chordIdx = Math.floor(step / 8) % chords.length;
+        const currentChord = chords[chordIdx];
 
-          osc.connect(gain);
-          gain.connect(masterGain);
-          gain.connect(delay);
-          osc.start(ctx.currentTime);
-          osc.stop(ctx.currentTime + 8);
-          oscillators.push(osc);
+        if (theme === 'exploration') {
+          if (step % 8 === 0) {
+            currentChord.forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gainNode = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
 
-          // Add sub-octave for richness
-          if (i === 0) {
-            const subOsc = ctx.createOscillator();
-            const subGain = ctx.createGain();
-            subOsc.type = 'sine';
-            subOsc.frequency.value = freq / 2;
-            subGain.gain.setValueAtTime(0, ctx.currentTime);
-            subGain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 2);
-            subGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 8);
-            subOsc.connect(subGain);
-            subGain.connect(masterGain);
-            subOsc.start(ctx.currentTime);
-            subOsc.stop(ctx.currentTime + 8);
-            oscillators.push(subOsc);
+              gainNode.gain.setValueAtTime(0, now);
+              gainNode.gain.linearRampToValueAtTime(0.06, now + 1.0);
+              gainNode.gain.linearRampToValueAtTime(0.04, now + 3.0);
+              gainNode.gain.linearRampToValueAtTime(0, now + 4.0);
+
+              osc.connect(gainNode);
+              gainNode.connect(masterGain);
+              gainNode.connect(delay);
+              
+              osc.start(now);
+              osc.stop(now + 4.0);
+              activeOscillators.push(osc);
+            });
           }
-        });
+
+          if (step % 1 === 0) {
+            const arpPattern = [0, 2, 1, 3, 2, 1, 3, 2];
+            const noteIdx = arpPattern[step % arpPattern.length];
+            const baseFreq = currentChord[noteIdx];
+            const freq = baseFreq * (step % 4 === 3 ? 2 : 1);
+
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.07, now + 0.05);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+            osc.connect(gainNode);
+            gainNode.connect(masterGain);
+            gainNode.connect(delay);
+
+            osc.start(now);
+            osc.stop(now + 0.4);
+            activeOscillators.push(osc);
+          }
+        } else {
+          if (step % 2 === 0) {
+            const rootFreq = currentChord[0];
+
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            osc.type = 'sawtooth';
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(250, now);
+
+            osc.frequency.setValueAtTime(rootFreq / 2, now);
+
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.12, now + 0.02);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+            osc.connect(lp);
+            lp.connect(gainNode);
+            gainNode.connect(masterGain);
+
+            osc.start(now);
+            osc.stop(now + 0.5);
+            activeOscillators.push(osc);
+          }
+
+          if (step % 2 === 1) {
+            const melPattern = [2, 1, 3, 2];
+            const noteIdx = melPattern[Math.floor(step / 2) % melPattern.length];
+            const freq = currentChord[noteIdx] * 2;
+
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.05, now + 0.1);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+            osc.connect(gainNode);
+            gainNode.connect(masterGain);
+            gainNode.connect(delay);
+
+            osc.start(now);
+            osc.stop(now + 0.9);
+            activeOscillators.push(osc);
+          }
+
+          if (step % 4 === 2) {
+            const bufferSize = ctx.sampleRate * 0.1;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const noiseFilter = ctx.createBiquadFilter();
+            noiseFilter.type = 'highpass';
+            noiseFilter.frequency.setValueAtTime(6000, now);
+
+            const noiseGain = ctx.createGain();
+            noiseGain.gain.setValueAtTime(0.015, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(masterGain);
+
+            noise.start(now);
+            noise.stop(now + 0.1);
+          }
+        }
+
+        if (activeOscillators.length > 50) {
+          activeOscillators.splice(0, 20);
+        }
+        step++;
       };
 
-      // Play first chord immediately, then cycle every 7 seconds
-      playChord();
-      const intervalId = setInterval(playChord, 7000);
-      musicNodesRef.current = oscillators;
+      const tickIntervalMs = beatDuration * 1000;
+      tick();
+      const intervalId = setInterval(tick, tickIntervalMs);
+
+      musicNodesRef.current = activeOscillators;
       (audioCtxRef.current as any)._intervalId = intervalId;
     } catch (e) {
       console.warn('Web Audio not supported:', e);
@@ -1309,8 +1437,70 @@ export default function App() {
       audioCtxRef.current = null;
       musicGainRef.current = null;
       musicNodesRef.current = [];
+      currentThemeRef.current = null;
     }
   }, []);
+
+  const playSpellHitSFX = (element: string = 'neutral') => {
+    try {
+      const ctx = audioCtxRef.current || new AudioContext();
+      const now = ctx.currentTime;
+      
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      
+      osc.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      
+      if (element === 'fire' || element === 'intelligence') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(450, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
+        filter.frequency.setValueAtTime(2000, now);
+        filter.frequency.exponentialRampToValueAtTime(100, now + 0.15);
+        gainNode.gain.setValueAtTime(0.15, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (element === 'earth' || element === 'strength') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.linearRampToValueAtTime(40, now + 0.2);
+        filter.frequency.setValueAtTime(300, now);
+        filter.frequency.linearRampToValueAtTime(50, now + 0.2);
+        gainNode.gain.setValueAtTime(0.25, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      } else if (element === 'air' || element === 'agility') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.12);
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1000, now);
+        filter.frequency.exponentialRampToValueAtTime(300, now + 0.12);
+        gainNode.gain.setValueAtTime(0.15, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.15);
+        filter.frequency.setValueAtTime(1200, now);
+        filter.frequency.exponentialRampToValueAtTime(200, now + 0.15);
+        gainNode.gain.setValueAtTime(0.2, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+    } catch (e) {
+      console.warn('Hit SFX exception:', e);
+    }
+  };
 
   useEffect(() => {
     if (musicGainRef.current) {
@@ -1327,10 +1517,21 @@ export default function App() {
       stopAmbientMusic();
       setMusicPlaying(false);
     } else {
-      startAmbientMusic();
+      const targetTheme = gameState === 'exploration' ? 'exploration' : 'combat';
+      startAmbientMusic(targetTheme);
       setMusicPlaying(true);
     }
   };
+
+  // Auto-switch themes during gameplay
+  useEffect(() => {
+    if (screen === 'game' && musicPlaying) {
+      const targetTheme = gameState === 'exploration' ? 'exploration' : 'combat';
+      if (currentThemeRef.current !== targetTheme) {
+        startAmbientMusic(targetTheme);
+      }
+    }
+  }, [screen, gameState, musicPlaying, startAmbientMusic]);
 
 
   // --- COMBAT STATS GETTERS ---
@@ -1867,7 +2068,11 @@ export default function App() {
 
   // --- CAST SPELL ACTION (PLAYER ON TARGET CELL) ---
   // --- APPLY SPELL EFFECTS ACTION UPDATES ---
-  const applySpellEffects = useCallback((updates: any[]) => {
+  const applySpellEffects = useCallback((updates: any[], element: string = 'neutral') => {
+    if (updates.some(upd => upd.hpDiff !== undefined && upd.hpDiff < 0)) {
+      playSpellHitSFX(element);
+    }
+
     updates.forEach(upd => {
       const isLocalPlayer = upd.id === 'player' || upd.id === playerIdRef.current;
       
@@ -2251,7 +2456,8 @@ export default function App() {
 
     // Apply updates locally after 300ms delay to align with projectile VFX
     setTimeout(() => {
-      applySpellEffects(updates);
+      const spellElement = spell.effects?.[0]?.element || 'neutral';
+      applySpellEffects(updates, spellElement);
 
       // Broadcast action if multiplayer
       if (currentBattleLobby) {
@@ -2451,7 +2657,8 @@ export default function App() {
           addChatMessage('Combat', `${casterName} casts ${payload.spell.name} on cell [${payload.targetPos.x}, ${payload.targetPos.y}].`, 'combat');
           
           setTimeout(() => {
-            applySpellEffects(payload.updates);
+            const spellElement = payload.spell?.effects?.[0]?.element || 'neutral';
+            applySpellEffects(payload.updates, spellElement);
           }, 300);
         }
       }
@@ -2813,7 +3020,8 @@ export default function App() {
 
         // Apply spell effects locally and broadcast to peers
         setTimeout(() => {
-          applySpellEffects(updates);
+          const spellElement = spell.effects?.[0]?.element || 'neutral';
+          applySpellEffects(updates, spellElement);
 
           if (currentBattleLobby) {
             broadcastEvent('battle_action', {
@@ -3291,9 +3499,39 @@ export default function App() {
   };
 
   // --- CORE UI ACTIONS ---
-  const handleTogglePanel = (panelName: 'stats' | 'inventory' | 'shop' | 'quests') => {
+  const handleTogglePanel = (panelName: 'stats' | 'inventory' | 'shop' | 'quests' | 'social') => {
     setActivePanel(prev => prev === panelName ? null : panelName);
   };
+
+  const handleAddFriend = useCallback((name: string) => {
+    if (name.toLowerCase() === playerName.toLowerCase()) {
+      addChatMessage('System', "You cannot add yourself as a friend.", 'system', '#ef4444');
+      return;
+    }
+    setFriends(prev => {
+      if (prev.some(f => f.toLowerCase() === name.toLowerCase())) {
+        addChatMessage('System', `${name} is already your friend.`, 'system', '#ef4444');
+        return prev;
+      }
+      const updated = [...prev, name];
+      addChatMessage('System', `${name} has been added to your friends list.`, 'system', '#10b981');
+      setTimeout(() => {
+        doSaveCharacter();
+      }, 100);
+      return updated;
+    });
+  }, [playerName, addChatMessage, doSaveCharacter]);
+
+  const handleRemoveFriend = useCallback((name: string) => {
+    setFriends(prev => {
+      const updated = prev.filter(f => f.toLowerCase() !== name.toLowerCase());
+      addChatMessage('System', `${name} has been removed from your friends list.`, 'system', '#f97316');
+      setTimeout(() => {
+        doSaveCharacter();
+      }, 100);
+      return updated;
+    });
+  }, [addChatMessage, doSaveCharacter]);
 
   const handleSendMessage = (text: string) => {
     addChatMessage(playerName, text, 'general', '#a855f7'); // purple user text
@@ -3694,6 +3932,18 @@ export default function App() {
             </div>
           )}
 
+          {activePanel === 'social' && (
+            <div className="panel-overlay">
+              <SocialPanel
+                friends={friends}
+                otherPlayers={otherPlayers}
+                onAddFriend={handleAddFriend}
+                onRemoveFriend={handleRemoveFriend}
+                onClose={() => setActivePanel(null)}
+              />
+            </div>
+          )}
+
           {/* NPC Dialogue Modal */}
           {activeNPCDialogue && (
             <div className="combat-result-modal">
@@ -3793,6 +4043,7 @@ export default function App() {
                 onToggleInventory={() => handleTogglePanel('inventory')}
                 onToggleShop={() => handleTogglePanel('shop')}
                 onToggleQuests={() => handleTogglePanel('quests')}
+                onToggleSocial={() => handleTogglePanel('social')}
                 activePanel={activePanel}
                 combatTimer={combatTimer}
                 localPlayerId={playerIdRef.current}
