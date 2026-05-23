@@ -465,20 +465,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         };
 
         // 1. Determine base color of tile (alternate checkerboard pattern for tactile visual aesthetics)
-        let baseColor = '#4d7c0f'; // Grass 1
         const isAlternate = (cell.x + cell.y) % 2 === 0;
-
-        if (cell.type === 'grass') {
-          baseColor = isAlternate ? '#4d7c0f' : '#3f6212';
-        } else if (cell.type === 'dirt') {
-          baseColor = isAlternate ? '#5c2b0c' : '#4a1e05';
-        } else if (cell.type === 'stone') {
-          baseColor = isAlternate ? '#3f4e5f' : '#2d3b4b';
-        } else if (cell.type === 'water') {
-          baseColor = isAlternate ? '#0369a1' : '#075985';
-        } else {
-          baseColor = isAlternate ? '#4d7c0f' : '#3f6212';
-        }
+        let baseColor = isAlternate ? '#4d7c0f' : '#3f6212'; // All tiles are green grass
 
         beginDiamond();
         ctx.fillStyle = baseColor;
@@ -563,26 +551,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.stroke();
 
         // 2. Draw natural textures (draw last using independent paths to prevent barbell outline artifacts)
-        if (cell.type === 'grass') {
-          ctx.fillStyle = isAlternate ? '#65a30d' : '#4d7c0f';
-          ctx.beginPath();
-          ctx.arc(screenX - 8, screenY - 2, 1.5, 0, Math.PI * 2);
-          ctx.arc(screenX + 6, screenY + 4, 1.2, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (cell.type === 'water') {
-          const shm = Math.sin(Date.now() / 400 + cell.x + cell.y) * 2;
-          ctx.strokeStyle = 'rgba(14, 165, 233, 0.4)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(screenX - 10 + shm, screenY);
-          ctx.lineTo(screenX + 10 + shm, screenY);
-          ctx.stroke();
-        } else if (cell.type === 'dirt') {
-          ctx.fillStyle = '#3f1a01';
-          ctx.beginPath();
-          ctx.fillRect(screenX - 4, screenY - 2, 2, 2);
-          ctx.fillRect(screenX + 4, screenY + 2, 1, 1);
-        }
+        ctx.fillStyle = isAlternate ? '#65a30d' : '#4d7c0f';
+        ctx.beginPath();
+        ctx.arc(screenX - 8, screenY - 2, 1.5, 0, Math.PI * 2);
+        ctx.arc(screenX + 6, screenY + 4, 1.2, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.restore();
 

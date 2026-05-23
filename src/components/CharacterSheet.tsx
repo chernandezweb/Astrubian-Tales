@@ -28,12 +28,14 @@ interface CharacterSheetProps {
   };
   onClose: () => void;
   onAllocateStat: (statName: keyof BaseStats) => void;
+  onResetStats?: () => void;
 }
 
 export const CharacterSheet: React.FC<CharacterSheetProps> = ({
   player,
   onClose,
   onAllocateStat,
+  onResetStats,
 }) => {
   const statsKeys: { key: keyof BaseStats; label: string; desc: string; icon: string }[] = [
     { key: 'vitality', label: 'Vitality', desc: 'Increases Maximum HP (+2 HP per point)', icon: '❤️' },
@@ -104,13 +106,41 @@ export const CharacterSheet: React.FC<CharacterSheetProps> = ({
 
         {/* Characteristics (Base & Gear) */}
         <div className="sheet-characteristics">
-          <div className="char-header-row">
+          <div className="char-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
             <h3>Characteristics</h3>
-            {player.statPoints > 0 && (
-              <span className="points-indicator">
-                ✨ {player.statPoints} Points Available
-              </span>
-            )}
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              {onResetStats && (
+                <button
+                  onClick={onResetStats}
+                  style={{
+                    background: 'rgba(239, 68, 68, 0.15)',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    color: '#f87171',
+                    padding: '3px 8px',
+                    borderRadius: '4px',
+                    fontSize: '0.75rem',
+                    cursor: 'pointer',
+                    fontWeight: 'bold',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = '#ef4444';
+                    e.currentTarget.style.color = '#fff';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)';
+                    e.currentTarget.style.color = '#f87171';
+                  }}
+                >
+                  Reset Stats
+                </button>
+              )}
+              {player.statPoints > 0 && (
+                <span className="points-indicator" style={{ margin: 0 }}>
+                  ✨ {player.statPoints} Points Available
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="stats-list">

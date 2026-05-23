@@ -56,6 +56,10 @@ const BROADCAST_EVENTS = [
   'battle_leave',
   'player_move',
   'harvest',
+  'group_invite',
+  'group_accept',
+  'group_leave',
+  'group_combat_invite',
 ] as const;
 
 export function subscribeMultiplayer(

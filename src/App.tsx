@@ -345,6 +345,9 @@ export default function App() {
   const [activeQuests, setActiveQuests] = useState<Record<string, number>>({});
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [friends, setFriends] = useState<string[]>([]);
+  const [party, setParty] = useState<string[]>([]);
+  const [partyInviteReceivedFrom, setPartyInviteReceivedFrom] = useState<string | null>(null);
+  const [combatInviteReceived, setCombatInviteReceived] = useState<{ battleId: string; mapX: number; mapY: number; inviter: string; mobGroup: any } | null>(null);
   const [activeNPCDialogue, setActiveNPCDialogue] = useState<boolean>(false);
   const [harvestingTime, setHarvestingTime] = useState<boolean>(false);
   const [dungeonRoom, setDungeonRoom] = useState<number | null>(null);
@@ -613,17 +616,8 @@ export default function App() {
   }, [
     mapX,
     mapY,
-    explorationPos,
     level,
     gameState,
-    combatPlayer.x,
-    combatPlayer.y,
-    combatPlayer.hp,
-    combatPlayer.ap,
-    combatPlayer.mp,
-    totalMaxHp,
-    totalAp,
-    totalMp,
     screen,
     playerName,
     selectedClass,
@@ -2012,18 +2006,26 @@ export default function App() {
   // --- KEYBOARD SHORTCUTS ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Space bar = End Turn (only during combat, when it's player's turn)
-      if (e.code === 'Space' && gameState === 'combat') {
-        const isMyTurn = combatTurn === 'player' || combatTurn === playerIdRef.current;
-        if (isMyTurn && !isWalking) {
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      if (e.code === 'Space') {
+        if (gameState === 'combat') {
+          const isMyTurn = combatTurn === 'player' || combatTurn === playerIdRef.current;
+          if (isMyTurn && !isWalking) {
+            e.preventDefault();
+            handleEndTurn();
+          }
+        } else if (gameState === 'placement') {
           e.preventDefault();
-          handleEndTurn();
+          handleReadyToFight();
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState, combatTurn, isWalking, handleEndTurn]);
+  }, [gameState, combatTurn, isWalking, handleEndTurn, handleReadyToFight]);
 
   // --- COMBAT REWARDS & XP CALCULATION ---
   const handleVictory = useCallback((mobs: MonsterInstance[]) => {
@@ -2485,6 +2487,40 @@ export default function App() {
 
     if (event === 'chat') {
       addChatMessage(payload.sender, payload.text, 'general', payload.color);
+    } else if (event === 'group_invite') {
+      if (payload.invitee.toLowerCase() === playerName.toLowerCase()) {
+        setPartyInviteReceivedFrom(payload.inviter);
+        addChatMessage('System', `👥 ${payload.inviter} has invited you to join their group.`, 'system', '#c084fc');
+      }
+    } else if (event === 'group_accept') {
+      if (payload.inviter.toLowerCase() === playerName.toLowerCase() || payload.invitee.toLowerCase() === playerName.toLowerCase()) {
+        setParty(prev => {
+          const next = new Set([...prev, payload.inviter, payload.invitee]);
+          return Array.from(next);
+        });
+        addChatMessage('System', `👥 Group formed: ${payload.inviter} and ${payload.invitee} are now in a group!`, 'system', '#10b981');
+      }
+    } else if (event === 'group_leave') {
+      setParty(prev => {
+        const next = prev.filter(m => m.toLowerCase() !== payload.member.toLowerCase());
+        if (next.length <= 1) {
+          return [];
+        }
+        return next;
+      });
+      addChatMessage('System', `👥 ${payload.member} has left the group.`, 'system', '#f87171');
+    } else if (event === 'group_combat_invite') {
+      const inParty = party.some(m => m.toLowerCase() === playerName.toLowerCase());
+      if (inParty && gameState === 'exploration' && payload.invitees.map((n: string) => n.toLowerCase()).includes(playerName.toLowerCase())) {
+        setCombatInviteReceived({
+          battleId: payload.battleId,
+          mapX: payload.mapX,
+          mapY: payload.mapY,
+          inviter: payload.inviter,
+          mobGroup: payload.mobGroup,
+        });
+        addChatMessage('Combat', `⚔️ Group member ${payload.inviter} invites you to join their combat in zone [${payload.mapX}, ${payload.mapY}]!`, 'combat', '#fbbf24');
+      }
     } else if (event === 'player_move') {
       // Record real-time position in ref
       realtimePlayerPositionsRef.current[payload.playerId] = {
@@ -2677,7 +2713,7 @@ export default function App() {
         setGameState('exploration');
       }
     }
-  }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn]);
+  }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn, party, gameState, playerName]);
 
   const handlePlayersChangeRef = useRef(handlePlayersChange);
   const handleBroadcastEventRef = useRef(handleBroadcastEvent);
@@ -3503,6 +3539,86 @@ export default function App() {
     setActivePanel(prev => prev === panelName ? null : panelName);
   };
 
+  const handleResetStats = useCallback(() => {
+    const allocatedPoints = Object.values(baseStats).reduce((sum, val) => sum + val, 0);
+    if (allocatedPoints === 0) {
+      addChatMessage('System', "No stat points allocated to reset.", 'system', '#fbbf24');
+      return;
+    }
+
+    setBaseStats({
+      vitality: 0,
+      strength: 0,
+      intelligence: 0,
+      agility: 0,
+      chance: 0,
+      wisdom: 0,
+    });
+    setStatPoints(prev => prev + allocatedPoints);
+    addChatMessage('System', `Your stats have been reset! Gained back ${allocatedPoints} stat points.`, 'system', '#10b981');
+
+    setTimeout(() => {
+      doSaveCharacter();
+    }, 100);
+  }, [baseStats, addChatMessage, doSaveCharacter]);
+
+  const handleInviteToGroup = useCallback((targetName: string) => {
+    broadcastEvent('group_invite', { inviter: playerName, invitee: targetName });
+    addChatMessage('System', `👥 Sent group invitation to ${targetName}.`, 'system', '#c084fc');
+  }, [playerName]);
+
+  const handleAcceptGroupInvite = useCallback((inviterName: string) => {
+    setPartyInviteReceivedFrom(null);
+    broadcastEvent('group_accept', { inviter: inviterName, invitee: playerName });
+    setParty(prev => Array.from(new Set([...prev, inviterName, playerName])));
+  }, [playerName]);
+
+  const handleLeaveGroup = useCallback(() => {
+    broadcastEvent('group_leave', { member: playerName });
+    setParty([]);
+    addChatMessage('System', '👥 You have left the group.', 'system', '#f87171');
+  }, [playerName]);
+
+  const handleInvitePartyToCombat = useCallback(() => {
+    if (!currentBattleLobby || party.length <= 1) return;
+    const invitees = party.filter(m => m.toLowerCase() !== playerName.toLowerCase());
+    
+    broadcastEvent('group_combat_invite', {
+      battleId: currentBattleLobby.battleId,
+      mapX,
+      mapY,
+      inviter: playerName,
+      mobGroup: currentBattleLobby.mobGroup,
+      invitees,
+    });
+    
+    addChatMessage('Combat', `📢 Invited group members (${invitees.join(', ')}) to join your combat.`, 'combat', '#c084fc');
+  }, [currentBattleLobby, party, playerName, mapX, mapY]);
+
+  const handleAcceptCombatInvite = useCallback(() => {
+    if (!combatInviteReceived) return;
+    const { mapX: tx, mapY: ty, battleId, mobGroup } = combatInviteReceived;
+    setCombatInviteReceived(null);
+
+    if (mapX !== tx || mapY !== ty) {
+      setMapX(tx);
+      setMapY(ty);
+      loadMap(tx, ty);
+    }
+
+    const activeLobby = (otherPlayers.find(p => p.combatId === battleId) as any)?.battleLobby || {
+      battleId,
+      creatorId: otherPlayers.find(p => p.combatId === battleId)?.id || 'unknown',
+      creatorName: combatInviteReceived.inviter,
+      mapX: tx,
+      mapY: ty,
+      mobGroup,
+      playersList: [playerIdRef.current],
+    };
+
+    handleJoinBattle(activeLobby);
+  }, [combatInviteReceived, mapX, mapY, otherPlayers, loadMap, handleJoinBattle]);
+
   const handleAddFriend = useCallback((name: string) => {
     if (name.toLowerCase() === playerName.toLowerCase()) {
       addChatMessage('System', "You cannot add yourself as a friend.", 'system', '#ef4444');
@@ -3894,6 +4010,7 @@ export default function App() {
                 }}
                 onClose={() => setActivePanel(null)}
                 onAllocateStat={handleAllocateStat}
+                onResetStats={handleResetStats}
               />
             </div>
           )}
@@ -3937,8 +4054,11 @@ export default function App() {
               <SocialPanel
                 friends={friends}
                 otherPlayers={otherPlayers}
+                party={party}
                 onAddFriend={handleAddFriend}
                 onRemoveFriend={handleRemoveFriend}
+                onInviteToGroup={handleInviteToGroup}
+                onLeaveGroup={handleLeaveGroup}
                 onClose={() => setActivePanel(null)}
               />
             </div>
@@ -4010,6 +4130,61 @@ export default function App() {
             </div>
           )}
 
+          {/* Group & Combat Invitations Popups */}
+          {partyInviteReceivedFrom && (
+            <div className="combat-result-modal" style={{ zIndex: 9999 }}>
+              <div className="result-box" style={{ borderColor: '#c084fc', maxWidth: '360px', padding: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#fff', fontSize: '1.1rem', textAlign: 'center' }}>👥 Group Invitation</h3>
+                <p style={{ color: '#cbd5e1', fontSize: '0.85rem', marginBottom: '20px', textAlign: 'center' }}>
+                  <strong>{partyInviteReceivedFrom}</strong> has invited you to join their group!
+                </p>
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  <button
+                    className="confirm-result-btn"
+                    onClick={() => handleAcceptGroupInvite(partyInviteReceivedFrom)}
+                    style={{ background: '#10b981', margin: 0, padding: '8px 20px', height: 'auto', width: 'auto' }}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    className="confirm-result-btn"
+                    onClick={() => setPartyInviteReceivedFrom(null)}
+                    style={{ background: '#ef4444', margin: 0, padding: '8px 20px', height: 'auto', width: 'auto' }}
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {combatInviteReceived && (
+            <div className="combat-result-modal" style={{ zIndex: 9999 }}>
+              <div className="result-box" style={{ borderColor: '#fbbf24', maxWidth: '380px', padding: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#fff', fontSize: '1.1rem', textAlign: 'center' }}>⚔️ Combat Invitation</h3>
+                <p style={{ color: '#cbd5e1', fontSize: '0.85rem', marginBottom: '20px', textAlign: 'center' }}>
+                  Your group member <strong>{combatInviteReceived.inviter}</strong> invites you to join their combat in zone [{combatInviteReceived.mapX}, {combatInviteReceived.mapY}]!
+                </p>
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  <button
+                    className="confirm-result-btn"
+                    onClick={() => handleAcceptCombatInvite()}
+                    style={{ background: '#10b981', margin: 0, padding: '8px 20px', height: 'auto', width: 'auto' }}
+                  >
+                    Join Fight
+                  </button>
+                  <button
+                    className="confirm-result-btn"
+                    onClick={() => setCombatInviteReceived(null)}
+                    style={{ background: '#ef4444', margin: 0, padding: '8px 20px', height: 'auto', width: 'auto' }}
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Layout Bottom Area: Chat on Left, Controls in Middle/Right */}
           <div className="bottom-area">
             <div className="chat-area">
@@ -4044,6 +4219,8 @@ export default function App() {
                 onToggleShop={() => handleTogglePanel('shop')}
                 onToggleQuests={() => handleTogglePanel('quests')}
                 onToggleSocial={() => handleTogglePanel('social')}
+                onGroupInvite={handleInvitePartyToCombat}
+                showGroupInviteButton={party.length > 1}
                 activePanel={activePanel}
                 combatTimer={combatTimer}
                 localPlayerId={playerIdRef.current}

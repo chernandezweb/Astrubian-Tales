@@ -32,6 +32,8 @@ interface BottomBarProps {
   activePanel: 'stats' | 'inventory' | 'shop' | 'quests' | 'social' | null;
   combatTimer?: number;
   localPlayerId?: string;
+  onGroupInvite?: () => void;
+  showGroupInviteButton?: boolean;
 }
 
 export const BottomBar: React.FC<BottomBarProps> = ({
@@ -54,6 +56,8 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   activePanel,
   combatTimer = 30,
   localPlayerId,
+  onGroupInvite,
+  showGroupInviteButton = false,
 }) => {
   const hpPercent = (player.hp / player.maxHp) * 100;
   const xpPercent = (player.xp / player.xpNeeded) * 100;
@@ -127,7 +131,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
                 <span className="spell-cost">{spell.apCost} AP</span>
                 
                 {isLevelLocked && (
-                  <div className="cooldown-overlay" style={{ background: 'rgba(15, 23, 42, 0.9)', color: '#64748b', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', gap: '2px', justifyContent: 'center', alignItems: 'center' }}>
+                  <div className="cooldown-overlay" style={{ background: 'rgba(15, 23, 42, 0.6)', color: '#64748b', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', gap: '2px', justifyContent: 'center', alignItems: 'center' }}>
                     <span>🔒</span>
                     <span style={{ fontSize: '0.55rem', fontWeight: 'bold' }}>Lvl {reqLevel}</span>
                   </div>
@@ -226,6 +230,28 @@ export const BottomBar: React.FC<BottomBarProps> = ({
               }}
             >
               <span>🏁 Abandon</span>
+            </button>
+          )}
+
+          {gameState === 'placement' && showGroupInviteButton && onGroupInvite && (
+            <button 
+              className="action-button"
+              onClick={onGroupInvite}
+              style={{
+                background: '#9333ea',
+                color: '#fff',
+                borderColor: '#7e22ce',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '10px 14px',
+                borderRadius: '4px',
+                fontWeight: 'bold',
+                fontSize: '0.85rem'
+              }}
+            >
+              <span>📢 Invite Group</span>
             </button>
           )}
 
