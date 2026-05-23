@@ -63,6 +63,8 @@ const BROADCAST_EVENTS = [
   'group_leave',
   'group_combat_invite',
   'group_update',
+  'group_combat_decline',
+  'battle_join',
 ] as const;
 
 export function subscribeMultiplayer(
@@ -114,16 +116,10 @@ export function subscribeMultiplayer(
         console.log('[Multiplayer] Player left:', key, leftPresences);
       });
 
-    // 2. Register specific broadcast event listeners for each event type
-    // Supabase Realtime does NOT support wildcard '*' for broadcast events
-    BROADCAST_EVENTS.forEach(eventName => {
-      realtimeChannel!.on('broadcast', { event: eventName }, (message: any) => {
-        // Supabase v2 broadcast callback receives { type, event, payload }
-        // The payload is the data that was sent via .send()
-        const payload = message?.payload || message;
-        console.log(`[Multiplayer] Broadcast received: ${eventName}`, payload);
-        onEventReceived(eventName, payload);
-      });
+    // 2. Register wildcard broadcast event listener
+    realtimeChannel!.on('broadcast', { event: '*' }, (message: any) => {
+      console.log(`[Multiplayer] Broadcast received: ${message.event}`, message.payload);
+      onEventReceived(message.event, message.payload);
     });
 
     // Subscribe

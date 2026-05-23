@@ -348,6 +348,7 @@ export default function App() {
   const [party, setParty] = useState<string[]>([]);
   const [partyInviteReceivedFrom, setPartyInviteReceivedFrom] = useState<string | null>(null);
   const [combatInviteReceived, setCombatInviteReceived] = useState<{ battleId: string; mapX: number; mapY: number; inviter: string; mobGroup: any } | null>(null);
+  const [combatInvitees, setCombatInvitees] = useState<string[]>([]);
   const [activeNPCDialogue, setActiveNPCDialogue] = useState<boolean>(false);
   const [harvestingTime, setHarvestingTime] = useState<boolean>(false);
   const [dungeonRoom, setDungeonRoom] = useState<number | null>(null);
@@ -630,9 +631,14 @@ export default function App() {
   // Host battle start sync when all participants in the lobby are ready
   useEffect(() => {
     if (gameState === 'placement' && currentBattleLobby && currentBattleLobby.creatorId === playerIdRef.current && isReady) {
-      const alliesInLobby = otherPlayers.filter(p => p.combatId === currentBattleLobby.battleId);
-      const allReady = alliesInLobby.every(p => (p as any).isReady);
-      if (allReady) {
+      const alliesInLobby = otherPlayers.filter(p => currentBattleLobby.playersList.includes(p.id));
+      const hasPendingInvitees = combatInvitees.length > 0;
+      const allAlliesJoinedAndReady = 
+        !hasPendingInvitees && 
+        alliesInLobby.length === currentBattleLobby.playersList.length - 1 && 
+        alliesInLobby.every(p => (p as any).isReady);
+
+      if (allAlliesJoinedAndReady) {
         // Build timeline using Initiative (AP+HP ratio determines order)
         const participants = [
           { id: playerIdRef.current, ini: totalAp * 10 + totalMaxHp, name: playerName },
@@ -681,7 +687,8 @@ export default function App() {
     totalMaxHp,
     playerName,
     monstersCombat,
-    addChatMessage
+    addChatMessage,
+    combatInvitees
   ]);
 
   // --- HARVESTING, NPC, DUNGEON, AND SHORTCUTS SYSTEM ---
@@ -1753,6 +1760,13 @@ export default function App() {
     setIsReady(false);
     setCurrentBattleLobby(battle);
 
+    // Broadcast join to other peers
+    broadcastEvent('battle_join', {
+      battleId: battle.battleId,
+      playerId: playerIdRef.current,
+      playerName: playerName,
+    });
+
     addChatMessage('System', `Joining ${battle.creatorName}'s fight! Choose starting spot and press READY.`, 'system');
 
     // Create same deterministic monster instances
@@ -2581,6 +2595,21 @@ export default function App() {
         if (prev.some(b => b.battleId === payload.battleId)) return prev;
         return [...prev, payload];
       });
+    } else if (event === 'battle_join') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setCurrentBattleLobby(prev => {
+          if (!prev) return null;
+          const updatedList = Array.from(new Set([...prev.playersList, payload.playerId]));
+          return { ...prev, playersList: updatedList };
+        });
+        setCombatInvitees(prev => prev.filter(name => name.toLowerCase() !== payload.playerName.toLowerCase()));
+        addChatMessage('Combat', `⚔️ ${payload.playerName} has joined the combat lobby!`, 'combat', '#10b981');
+      }
+    } else if (event === 'group_combat_decline') {
+      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        setCombatInvitees(prev => prev.filter(name => name.toLowerCase() !== payload.playerName.toLowerCase()));
+        addChatMessage('Combat', `❌ Group member ${payload.playerName} declined the combat invitation.`, 'combat', '#ef4444');
+      }
     } else if (event === 'battle_start') {
       setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
@@ -3596,6 +3625,8 @@ export default function App() {
     if (!currentBattleLobby || party.length <= 1) return;
     const invitees = party.filter(m => m.toLowerCase() !== playerName.toLowerCase());
     
+    setCombatInvitees(invitees);
+    
     broadcastEvent('group_combat_invite', {
       battleId: currentBattleLobby.battleId,
       mapX,
@@ -3631,6 +3662,15 @@ export default function App() {
 
     handleJoinBattle(activeLobby);
   }, [combatInviteReceived, mapX, mapY, otherPlayers, loadMap, handleJoinBattle]);
+
+  const handleDeclineCombatInvite = useCallback(() => {
+    if (!combatInviteReceived) return;
+    broadcastEvent('group_combat_decline', {
+      battleId: combatInviteReceived.battleId,
+      playerName: playerName,
+    });
+    setCombatInviteReceived(null);
+  }, [combatInviteReceived, playerName]);
 
   const handleAddFriend = useCallback((name: string) => {
     if (name.toLowerCase() === playerName.toLowerCase()) {
@@ -3967,7 +4007,11 @@ export default function App() {
                 validSpellTargets={validSpellTargets}
                 floatingTexts={floatingTexts}
                 spellVFXs={spellVFXs}
-                otherPlayers={otherPlayersMapped}
+                otherPlayers={
+                  gameState === 'exploration'
+                    ? otherPlayersMapped.filter(p => !p.isCombat)
+                    : otherPlayersMapped.filter(p => p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId)
+                }
                 activeBattles={activeBattles}
                 playerMapX={mapX}
                 playerMapY={mapY}
@@ -4188,7 +4232,7 @@ export default function App() {
                   </button>
                   <button
                     className="confirm-result-btn"
-                    onClick={() => setCombatInviteReceived(null)}
+                    onClick={handleDeclineCombatInvite}
                     style={{ background: '#ef4444', margin: 0, padding: '8px 20px', height: 'auto', width: 'auto' }}
                   >
                     Decline

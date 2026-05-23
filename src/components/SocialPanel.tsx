@@ -162,6 +162,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
               ) : (
                 friends.map(friendName => {
                   const onlinePlayer = getFriendOnlineInfo(friendName);
+                  const isFriendGrouped = onlinePlayer && ((onlinePlayer.party && onlinePlayer.party.length > 0) || party.some(m => m.toLowerCase() === friendName.toLowerCase()));
                   return (
                     <div
                       key={friendName}
@@ -224,6 +225,40 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                             <MapPin size={10} />
                             <span>{`[${onlinePlayer.mapX}, ${onlinePlayer.mapY}]`}</span>
                           </div>
+                        )}
+                        {onlinePlayer && !isFriendGrouped && (
+                          <button
+                            onClick={() => onInviteToGroup(friendName)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '6px 10px',
+                              background: 'rgba(16, 185, 129, 0.2)',
+                              border: '1px solid rgba(16, 185, 129, 0.4)',
+                              borderRadius: '4px',
+                              color: '#34d399',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s',
+                            }}
+                            onMouseEnter={e => {
+                              e.currentTarget.style.background = '#10b981';
+                              e.currentTarget.style.color = '#fff';
+                            }}
+                            onMouseLeave={e => {
+                              e.currentTarget.style.background = 'rgba(16, 185, 129, 0.2)';
+                              e.currentTarget.style.color = '#34d399';
+                            }}
+                          >
+                            Invite
+                          </button>
+                        )}
+                        {onlinePlayer && isFriendGrouped && (
+                          <span style={{ fontSize: '0.75rem', color: '#34d399', background: 'rgba(16, 185, 129, 0.1)', padding: '6px 10px', borderRadius: '4px' }}>
+                            Grouped
+                          </span>
                         )}
                         <button
                           onClick={() => onRemoveFriend(friendName)}
