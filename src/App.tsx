@@ -337,7 +337,7 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<'stats' | 'inventory' | 'shop' | 'quests' | 'social' | null>(null);
 
   // --- MULTIPLAYER & EXPANSION STATES ---
-  const playerIdRef = useRef<string>(sessionStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
+  const playerIdRef = useRef<string>(Math.random().toString(36).substring(2, 9));
   const [playerId] = useState<string>(() => playerIdRef.current);
   const [otherPlayers, setOtherPlayers] = useState<NetworkPlayer[]>([]);
   const [activeBattles, setActiveBattles] = useState<NetworkBattle[]>([]);
@@ -403,7 +403,7 @@ export default function App() {
   }, [gameState]);
 
   useEffect(() => {
-    sessionStorage.setItem('dofus_playerId', playerIdRef.current);
+    // Removed sessionStorage save to prevent cloned tabs from sharing the same player ID
   }, []);
 
   // Auto-leave group on tab close / refresh
@@ -1288,29 +1288,7 @@ export default function App() {
     }
   }, [screen]);
 
-  // Auto-remove offline group members
-  useEffect(() => {
-    if (isPresenceSynced && party.length > 0) {
-      const runCleanup = () => {
-        const activePartyMembers = party.filter(m => {
-          if (m.toLowerCase() === playerName.toLowerCase()) return true;
-          
-          const other = otherPlayers.find(p => p.name.toLowerCase() === m.toLowerCase());
-          return !!other; // Keep if online, remove if offline
-        });
-        
-        if (activePartyMembers.length !== party.length) {
-          if (activePartyMembers.length <= 1) {
-            setParty([]);
-          } else {
-            setParty(activePartyMembers);
-          }
-        }
-      };
-
-      runCleanup();
-    }
-  }, [otherPlayers, party, playerName, isPresenceSynced]);
+  // Auto-remove offline group members feature removed (was causing false positives when presence sync lagged)
 
   // Save on map change or combat end
   useEffect(() => {

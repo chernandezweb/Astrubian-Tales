@@ -32,6 +32,11 @@
   user-select: none;
 }
 
+img {
+  image-rendering: auto;
+  transform: translateZ(0);
+}
+
 body, html, #root {
   width: 100vw;
   height: 100vh;

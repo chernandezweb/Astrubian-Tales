@@ -161,9 +161,15 @@ export function findPath(
       }
 
       const gScore = currentNode.g + 1; // Step cost is always 1 in grid
-      // Tie-breaker: prefer cells that are geometrically closer (straight Euclidean line) to the end
-      const euclideanDist = Math.sqrt(Math.pow(neighborPos.x - end.x, 2) + Math.pow(neighborPos.y - end.y, 2));
-      const hScore = getDistance(neighborPos, end) + euclideanDist * 0.001;
+      
+      // Tie-breaker: Cross product to prefer straight line from start to end
+      const dx1 = neighborPos.x - end.x;
+      const dy1 = neighborPos.y - end.y;
+      const dx2 = start.x - end.x;
+      const dy2 = start.y - end.y;
+      const crossProduct = Math.abs(dx1 * dy2 - dx2 * dy1);
+      
+      const hScore = getDistance(neighborPos, end) + crossProduct * 0.001;
       const fScore = gScore + hScore;
 
       const existingNode = openList.find(n => n.pos.x === neighborPos.x && n.pos.y === neighborPos.y);
