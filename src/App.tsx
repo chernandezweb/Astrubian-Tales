@@ -2769,7 +2769,7 @@ export default function App() {
           return Array.from(next);
         });
         if (isInviter) {
-          const newParty = Array.from(new Set([...party, payload.inviter, payload.invitee]));
+          const newParty = Array.from(new Set([...partyRef.current, payload.inviter, payload.invitee]));
           broadcastEvent('group_update', { members: newParty });
         }
         addChatMessage('System', `👥 Group formed: ${payload.inviter} and ${payload.invitee} are now in a group!`, 'system', '#10b981');
@@ -3266,9 +3266,8 @@ export default function App() {
             mapGridRef.current[newMob.x][newMob.y].walkable = true;
           }
           
-          if (lobby) {
-            broadcastEvent('mob_spawn', { mapX: currentMapX, mapY: currentMapY, mob: newMob });
-          }
+          // Always broadcast to other players on the same map
+          broadcastEvent('mob_spawn', { mapX: currentMapX, mapY: currentMapY, mob: newMob });
           return [...prev, newMob];
         });
       }, respawnDelay);

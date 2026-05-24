@@ -91,7 +91,6 @@ export function subscribeMultiplayer(
       config: {
         broadcast: { self: false }, // Don't receive our own broadcasts
         presence: { key: player.id },
-        private: true,
       },
     });
 
