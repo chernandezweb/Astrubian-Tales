@@ -348,7 +348,7 @@ export default function App() {
   const [friends, setFriends] = useState<string[]>([]);
   const [party, setParty] = useState<string[]>([]);
   const [isPresenceSynced, setIsPresenceSynced] = useState(false);
-  const [groupLastUpdated, setGroupLastUpdated] = useState(0);
+  const groupLastUpdatedRef = useRef<number>(0);
   const [partyInviteReceivedFrom, setPartyInviteReceivedFrom] = useState<string | null>(null);
   const [combatInviteReceived, setCombatInviteReceived] = useState<{ battleId: string; mapX: number; mapY: number; inviter: string; mobGroup: any } | null>(null);
   const [combatInvitees, setCombatInvitees] = useState<string[]>([]);
@@ -1312,11 +1312,6 @@ export default function App() {
     }
   }, [screen]);
 
-  // Update group timestamp when party membership changes
-  useEffect(() => {
-    setGroupLastUpdated(Date.now());
-  }, [party]);
-
   // Auto-remove offline group members (or members who no longer consider us in their group)
   useEffect(() => {
     if (isPresenceSynced && party.length > 0) {
@@ -1328,7 +1323,7 @@ export default function App() {
           if (!other) return false; // Offline
           
           // During 5 seconds grace period, only check if they are online
-          const isGracePeriod = Date.now() - groupLastUpdated < 5000;
+          const isGracePeriod = Date.now() - groupLastUpdatedRef.current < 5000;
           if (isGracePeriod) return true;
           
           const theirParty = other.party || [];
@@ -1348,7 +1343,7 @@ export default function App() {
       runCleanup();
 
       // If we are in the grace period, set a timer to run the cleanup again after the grace period expires
-      const timeElapsed = Date.now() - groupLastUpdated;
+      const timeElapsed = Date.now() - groupLastUpdatedRef.current;
       if (timeElapsed < 5000) {
         const timer = setTimeout(() => {
           runCleanup();
@@ -1356,7 +1351,7 @@ export default function App() {
         return () => clearTimeout(timer);
       }
     }
-  }, [otherPlayers, party, playerName, isPresenceSynced, groupLastUpdated]);
+  }, [otherPlayers, party, playerName, isPresenceSynced]);
 
   // Save on map change or combat end
   useEffect(() => {
@@ -2809,6 +2804,7 @@ export default function App() {
     } else if (event === 'group_accept') {
       if (payload.inviter.toLowerCase() === playerName.toLowerCase() || payload.invitee.toLowerCase() === playerName.toLowerCase()) {
         const isInviter = payload.inviter.toLowerCase() === playerName.toLowerCase();
+        groupLastUpdatedRef.current = Date.now();
         setParty(prev => {
           const next = new Set([...prev, payload.inviter, payload.invitee]);
           return Array.from(next);
@@ -2821,6 +2817,7 @@ export default function App() {
       }
     } else if (event === 'group_update') {
       if (payload.members.map((m: string) => m.toLowerCase()).includes(playerName.toLowerCase())) {
+        groupLastUpdatedRef.current = Date.now();
         setParty(payload.members);
       } else {
         setParty([]);
@@ -4044,6 +4041,7 @@ export default function App() {
 
   const handleAcceptGroupInvite = useCallback((inviterName: string) => {
     setPartyInviteReceivedFrom(null);
+    groupLastUpdatedRef.current = Date.now();
     broadcastEvent('group_accept', { inviter: inviterName, invitee: playerName });
     setParty(prev => Array.from(new Set([...prev, inviterName, playerName])));
   }, [playerName]);
