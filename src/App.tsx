@@ -705,6 +705,62 @@ export default function App() {
     party
   ]);
 
+  // Handle tab visibility changes to instantly restore presence and sync when returning to the game tab
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && screen === 'game') {
+        const classTemplate = CHARACTER_CLASSES[selectedClass];
+        const selfPlayer: NetworkPlayer & {
+          battleLobby: NetworkBattle | null;
+          hp: number;
+          maxHp: number;
+          ap: number;
+          mp: number;
+          isReady: boolean;
+        } = {
+          id: playerIdRef.current,
+          name: playerName,
+          className: selectedClass,
+          avatar: classTemplate?.avatar || '🛡️',
+          color: classTemplate?.color || '#ef4444',
+          mapX,
+          mapY,
+          x: explorationPos.x,
+          y: explorationPos.y,
+          level,
+          isCombat: gameState !== 'exploration',
+          combatId: currentBattleLobby?.battleId || undefined,
+          battleLobby: currentBattleLobby,
+          hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
+          maxHp: totalMaxHp,
+          ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
+          mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
+          isReady: isReady,
+          party: party,
+        };
+        trackPlayerPresence(selfPlayer);
+        // Also broadcast player move to let others know we are back on the map
+        broadcastEvent('player_move', {
+          playerId: playerIdRef.current,
+          name: playerName,
+          className: selectedClass,
+          avatar: classTemplate?.avatar || '🛡️',
+          color: classTemplate?.color || '#ef4444',
+          mapX,
+          mapY,
+          x: explorationPos.x,
+          y: explorationPos.y,
+          isCombat: gameState !== 'exploration',
+        });
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [screen, selectedClass, playerName, mapX, mapY, explorationPos, gameState, currentBattleLobby, isReady, party, combatPlayer, totalMaxHp, totalAp, totalMp]);
+
   // Broadcast our placement coordinates automatically during placement phase
   useEffect(() => {
     if (gameState === 'placement' && currentBattleLobby) {
@@ -1252,11 +1308,22 @@ export default function App() {
     }
   }, [screen]);
 
-  // Auto-remove offline group members
+  // Auto-remove offline group members (or members who no longer consider us in their group)
   useEffect(() => {
     if (party.length > 0) {
-      const onlineNames = new Set([playerName.toLowerCase(), ...otherPlayers.map(p => p.name.toLowerCase())]);
-      const activePartyMembers = party.filter(m => onlineNames.has(m.toLowerCase()));
+      const activePartyMembers = party.filter(m => {
+        // Ourselves is always active
+        if (m.toLowerCase() === playerName.toLowerCase()) return true;
+        
+        // Find other player in online list
+        const other = otherPlayers.find(p => p.name.toLowerCase() === m.toLowerCase());
+        if (!other) return false; // Offline
+        
+        // Check if they also consider us to be in their group
+        const theirParty = other.party || [];
+        const containsUs = theirParty.map((n: string) => n.toLowerCase()).includes(playerName.toLowerCase());
+        return containsUs;
+      });
       
       if (activePartyMembers.length !== party.length) {
         if (activePartyMembers.length <= 1) {
