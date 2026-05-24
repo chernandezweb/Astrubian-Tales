@@ -1962,6 +1962,7 @@ export default function App() {
       playersList: [playerIdRef.current],
     };
     setCurrentBattleLobby(lobby);
+    currentBattleLobbyRef.current = lobby;
 
     // Broadcast battle initiation for immediate responsiveness
     broadcastEvent('battle_init', lobby);
@@ -1991,6 +1992,7 @@ export default function App() {
     setGameState('placement');
     setIsReady(false);
     setCurrentBattleLobby(battle);
+    currentBattleLobbyRef.current = battle;
 
     // Broadcast join to other peers
     broadcastEvent('battle_join', {
@@ -2401,19 +2403,19 @@ export default function App() {
       } else {
         // Other player override update
         setCombatPlayerOverrides(prev => {
+          const baseP = otherPlayersRef.current.find(p => p.id === upd.id) as any;
+          const maxHp = baseP?.maxHp || 100;
           const currentOverride = prev[upd.id] || {
-            hp: 100,
-            ap: 6,
-            mp: 3,
+            hp: maxHp,
+            ap: baseP?.ap || 6,
+            mp: baseP?.mp || 3,
             x: 0,
             y: 0,
           };
-          const baseP = otherPlayersRef.current.find(p => p.id === upd.id) as any;
-          const maxHp = baseP?.maxHp || 100;
 
-          let nextHp = currentOverride.hp;
+          let nextHp = currentOverride.hp ?? maxHp;
           if (upd.hp !== undefined) nextHp = upd.hp;
-          else if (upd.hpDiff !== undefined) nextHp = Math.max(0, Math.min(maxHp, currentOverride.hp + upd.hpDiff));
+          else if (upd.hpDiff !== undefined) nextHp = Math.max(0, Math.min(maxHp, nextHp + upd.hpDiff));
 
           let nextX = currentOverride.x;
           let nextY = currentOverride.y;
@@ -2884,14 +2886,24 @@ export default function App() {
       }
     } else if (event === 'battle_placement') {
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
-        setCombatPlayerOverrides(prev => ({
-          ...prev,
-          [payload.playerId]: {
-            ...prev[payload.playerId],
-            x: payload.x,
-            y: payload.y,
-          }
-        }));
+        setCombatPlayerOverrides(prev => {
+          const baseP = otherPlayersRef.current.find(p => p.id === payload.playerId) as any;
+          const maxHp = baseP?.maxHp || 100;
+          const baseAp = baseP?.ap || 6;
+          const baseMp = baseP?.mp || 3;
+          
+          return {
+            ...prev,
+            [payload.playerId]: {
+              ...prev[payload.playerId],
+              hp: prev[payload.playerId]?.hp ?? maxHp,
+              ap: prev[payload.playerId]?.ap ?? baseAp,
+              mp: prev[payload.playerId]?.mp ?? baseMp,
+              x: payload.x,
+              y: payload.y,
+            }
+          };
+        });
       }
     } else if (event === 'group_combat_decline') {
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
@@ -2965,10 +2977,11 @@ export default function App() {
               const walkInterval = setInterval(() => {
                 const nextStep = path[stepIdx];
                 setCombatPlayerOverrides(prev => {
+                  const baseP = otherPlayersRef.current.find(p => p.id === payload.actorId) as any;
                   const prevVal = prev[payload.actorId] || {
-                    hp: 100,
-                    ap: 6,
-                    mp: 3,
+                    hp: baseP?.maxHp || 100,
+                    ap: baseP?.ap || 6,
+                    mp: baseP?.mp || 3,
                     x: 0,
                     y: 0,
                   };
@@ -2976,9 +2989,10 @@ export default function App() {
                     ...prev,
                     [payload.actorId]: {
                       ...prevVal,
+                      hp: prevVal.hp ?? baseP?.maxHp ?? 100,
                       x: nextStep.x,
                       y: nextStep.y,
-                      mp: Math.max(0, prevVal.mp - 1),
+                      mp: Math.max(0, (prevVal.mp ?? baseP?.mp ?? 3) - 1),
                     }
                   };
                 });
