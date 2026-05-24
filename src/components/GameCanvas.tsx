@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { GridCell, Position, isoToScreen, screenToIso, getDistance } from '../game/Grid';
+import { GridCell, Position, isoToScreen, screenToIso, getDistance, isCellInsideRectangle, isCellWalkableRectangle } from '../game/Grid';
 import { Spell, getAoECells } from '../game/Spells';
 import { MonsterInstance } from '../game/MonsterAI';
 import { NetworkPlayer, NetworkBattle } from '../game/Multiplayer';
@@ -246,9 +246,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const width = grid.length;
   const height = grid[0]?.length || 0;
 
-  // Render sizes
-  const tileWidth = 96;
-  const tileHeight = 48;
+  // Render sizes (dynamic tile sizes based on canvas size)
+  const [tileWidth, setTileWidth] = useState(96);
+  const [tileHeight, setTileHeight] = useState(48);
 
   // Viewport offsets
   const [offsetX, setOffsetX] = useState(0);
@@ -319,12 +319,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         canvas.width = rectWidth;
         canvas.height = rectHeight;
         
-        // Calculate center of grid in screen space
-        const centerIso = { x: width / 2, y: height / 2 };
-        const screenCenter = isoToScreen(centerIso.x, centerIso.y, tileWidth, tileHeight, 0, 0);
+        // Calculate dynamic tile sizes to fill the viewport exactly like Dofus
+        // Horizontal span is 11 * tileWidth. Vertical span is 12 * tileHeight.
+        const tHeight = Math.min(rectWidth / 22, rectHeight / 12);
+        const tWidth = tHeight * 2;
         
-        setOffsetX(canvas.width / 2 - screenCenter.x);
-        setOffsetY(canvas.height / 2 - screenCenter.y + 20);
+        setTileHeight(tHeight);
+        setTileWidth(tWidth);
+
+        // Center of the grid in screen space (relative to 0 offset)
+        const centerIso = { x: 11.5, y: 11.5 };
+        const screenCenter = isoToScreen(centerIso.x, centerIso.y, tWidth, tHeight, 0, 0);
+        
+        setOffsetX(rectWidth / 2 - screenCenter.x);
+        setOffsetY(rectHeight / 2 - screenCenter.y);
       }
     });
 
@@ -347,7 +355,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Track hovered cell
       const iso = screenToIso(clientX, clientY, tileWidth, tileHeight, offsetX, offsetY);
-      if (iso.x >= 0 && iso.x < width && iso.y >= 0 && iso.y < height) {
+      if (iso.x >= 0 && iso.x < width && iso.y >= 0 && iso.y < height && isCellWalkableRectangle(iso.x, iso.y)) {
         setHoveredCell(iso);
       } else {
         setHoveredCell(null);
@@ -374,6 +382,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
+
+      // Enable high-quality image smoothing for anti-aliasing of scaled sprites
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       // Clear Canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -456,6 +468,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Draw ground tiles
       renderCells.forEach(({ cell, screenX, screenY }) => {
+        if (!isCellInsideRectangle(cell.x, cell.y)) return;
         ctx.save();
         
         // Helper to reset current path to isometric diamond
@@ -598,7 +611,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
 
         // Draw transition zone indicator in exploration mode
-        const isMapEdge = cell.x === 0 || cell.x === width - 1 || cell.y === 0 || cell.y === height - 1;
+        const isMapEdge = (cell.x - cell.y === -9) || (cell.x - cell.y === 9) || (cell.x + cell.y === 13) || (cell.x + cell.y === 33);
         if (gameState === 'exploration' && isMapEdge && cell.walkable) {
           ctx.save();
           
@@ -613,7 +626,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.lineTo(screenX - tileWidth / 2, screenY);
           ctx.closePath();
           ctx.fill();
-
+ 
           // Draw arrows on edge tiles
           if (isHovered) {
             ctx.fillStyle = '#ffffff';
@@ -621,25 +634,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             let arrow = '🧭';
-            if (cell.x === 0) arrow = '◀️';
-            if (cell.x === width - 1) arrow = '▶️';
-            if (cell.y === 0) arrow = '▲';
-            if (cell.y === height - 1) arrow = '▼';
+            if (cell.x - cell.y === -9) arrow = '◀️';
+            if (cell.x - cell.y === 9) arrow = '▶️';
+            if (cell.x + cell.y === 13) arrow = '▲';
+            if (cell.x + cell.y === 33) arrow = '▼';
             ctx.fillText(arrow, screenX, screenY);
           }
-          
           ctx.restore();
         }
 
-        // Interactive Objects & Lobbies
-        const isWheat = (playerMapX === 0 && playerMapY === 1 && ((cell.x === 2 && cell.y === 3) || (cell.x === 3 && cell.y === 6) || (cell.x === 7 && cell.y === 4) || (cell.x === 6 && cell.y === 8))) ||
-                        (playerMapX === 0 && playerMapY === 0 && ((cell.x === 8 && cell.y === 2) || (cell.x === 9 && cell.y === 2))) ||
-                        (playerMapX === -1 && playerMapY === 0 && ((cell.x === 4 && cell.y === 4) || (cell.x === 5 && cell.y === 7) || (cell.x === 2 && cell.y === 8)));
+        // Interactive Objects & Lobbies (shifted by +5 coordinates for larger grid compatibility)
+        const isWheat = (playerMapX === 0 && playerMapY === 1 && ((cell.x === 7 && cell.y === 8) || (cell.x === 8 && cell.y === 11) || (cell.x === 12 && cell.y === 9) || (cell.x === 11 && cell.y === 13))) ||
+                        (playerMapX === 0 && playerMapY === 0 && ((cell.x === 13 && cell.y === 7) || (cell.x === 14 && cell.y === 7))) ||
+                        (playerMapX === -1 && playerMapY === 0 && ((cell.x === 9 && cell.y === 9) || (cell.x === 10 && cell.y === 12) || (cell.x === 7 && cell.y === 13)));
 
         const isHarvested = isWheat && harvestedWheat.includes(`${cell.x},${cell.y}`);
-        const isWell = playerMapX === 0 && playerMapY === 0 && cell.x === 5 && cell.y === 5;
-        const isNPC = playerMapX === 0 && playerMapY === 0 && cell.x === 6 && cell.y === 4;
-        const isDungeonGate = playerMapX === 1 && playerMapY === 1 && cell.x === 5 && cell.y === 2;
+        const isWell = playerMapX === 0 && playerMapY === 0 && cell.x === 10 && cell.y === 10;
+        const isNPC = playerMapX === 0 && playerMapY === 0 && cell.x === 11 && cell.y === 9;
+        const isDungeonGate = playerMapX === 1 && playerMapY === 1 && cell.x === 10 && cell.y === 7;
         const battleLobby = activeBattles.find(b => b.mapX === playerMapX && b.mapY === playerMapY && b.x === cell.x && b.y === cell.y);
 
         if (gameState === 'exploration' && (isWell || isNPC || isDungeonGate || isWheat || battleLobby)) {
@@ -1131,7 +1143,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     animationId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animationId);
-  }, [grid, player, monsters, gameState, combatTurn, selectedSpell, hoveredCell, placementCells, activePath, validSpellTargets, offsetX, offsetY, otherPlayers, wanderingMobs, isPlayerWalking]);
+  }, [grid, player, monsters, gameState, combatTurn, selectedSpell, hoveredCell, placementCells, activePath, validSpellTargets, offsetX, offsetY, otherPlayers, wanderingMobs, isPlayerWalking, tileWidth, tileHeight]);
 
   return (
     <div className="canvas-container" style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>

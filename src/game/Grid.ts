@@ -53,6 +53,20 @@ export function isValid(x: number, y: number, width: number, height: number): bo
   return x >= 0 && x < width && y >= 0 && y < height;
 }
 
+// Crop bounds to make the grid rectangular on screen
+export function isCellInsideRectangle(x: number, y: number): boolean {
+  const diff = x - y;
+  const sum = x + y;
+  return diff >= -11 && diff <= 11 && sum >= 11 && sum <= 35;
+}
+
+// Crop bounds for walkable cells inside the rendered rectangle
+export function isCellWalkableRectangle(x: number, y: number): boolean {
+  const diff = x - y;
+  const sum = x + y;
+  return diff >= -9 && diff <= 9 && sum >= 13 && sum <= 33;
+}
+
 // Find neighbors (orthogonal only - North, South, East, West)
 export function getNeighbors(pos: Position, width: number, height: number): Position[] {
   const directions = [
@@ -147,7 +161,9 @@ export function findPath(
       }
 
       const gScore = currentNode.g + 1; // Step cost is always 1 in grid
-      const hScore = getDistance(neighborPos, end);
+      // Tie-breaker: prefer cells that are geometrically closer (straight Euclidean line) to the end
+      const euclideanDist = Math.sqrt(Math.pow(neighborPos.x - end.x, 2) + Math.pow(neighborPos.y - end.y, 2));
+      const hScore = getDistance(neighborPos, end) + euclideanDist * 0.001;
       const fScore = gScore + hScore;
 
       const existingNode = openList.find(n => n.pos.x === neighborPos.x && n.pos.y === neighborPos.y);
@@ -237,15 +253,28 @@ export function generateMapGrid(width: number, height: number, seed: number = 0)
         // Just standard decorations, not walk-blocking
         type = 'dirt';
       } else if (noise > 0.95 && distFromCenter > 4) {
-        // Water patches
-        walkable = false;
+        // Water patches (no longer blocks walking to prevent invisible obstacles)
         type = 'water';
+      }
+
+      // Crop bounds to make the grid rectangular on screen
+      const inside = isCellInsideRectangle(x, y);
+      if (!inside) {
+        isObstacle = true;
+        walkable = false;
+      }
+
+      // Crop bounds for walkable cells inside the rendered rectangle
+      const walkableBound = isCellWalkableRectangle(x, y);
+      if (!walkableBound) {
+        isObstacle = true;
+        walkable = false;
       }
 
       // Ensure cross pathways and the outer perimeter for map transitions are always walkable
       const isPathway = x === Math.floor(width / 2) || y === Math.floor(height / 2);
-      const isBorder = x === 0 || y === 0 || x === width - 1 || y === height - 1;
-      if (isPathway || isBorder) {
+      const isBorder = (x - y === -9) || (x - y === 9) || (x + y === 13) || (x + y === 33);
+      if (walkableBound && (isPathway || isBorder)) {
         isObstacle = false;
         walkable = true;
         type = 'grass';

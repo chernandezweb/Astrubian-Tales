@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { GridCell, Position, generateMapGrid, findPath, getDistance } from './game/Grid';
+import { GridCell, Position, generateMapGrid, findPath, getDistance, isCellWalkableRectangle } from './game/Grid';
 import { Spell, CHARACTER_CLASSES, getAoECells } from './game/Spells';
 import { Item, ITEMS_DATABASE, MONSTER_LOOT } from './game/Items';
 import { MonsterInstance, MONSTER_TEMPLATES, getMonsterAction } from './game/MonsterAI';
@@ -20,7 +20,7 @@ import logoImg from './assets/logo.png';
 
 
 // Maps system config
-const MAP_GRID_SIZE = 15; // 15x15 isometric grid
+const MAP_GRID_SIZE = 24; // 24x24 isometric grid
 const MAX_MAP_X = 2;
 const MIN_MAP_X = -2;
 const MAX_MAP_Y = 2;
@@ -292,7 +292,7 @@ export default function App() {
   const [mapX, setMapX] = useState(0);
   const [mapY, setMapY] = useState(0);
   const [mapGrid, setMapGrid] = useState<GridCell[][]>([]);
-  const [explorationPos, setExplorationPos] = useState<Position>({ x: 7, y: 7 });
+  const [explorationPos, setExplorationPos] = useState<Position>({ x: 12, y: 12 });
   const [wanderingMobs, setWanderingMobs] = useState<MobGroup[]>([]);
   const [activeShopNPC, setActiveShopNPC] = useState<Position | null>(null); // NPC position if present
 
@@ -487,12 +487,17 @@ export default function App() {
   const spawnWanderingMob = useCallback((gx: number, gy: number): MobGroup => {
     const isBossZone = gx === 1 && gy === 1;
     const monstersList = ['gobball', 'tofu', 'sunflower'];
-    const rX = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
-    const rY = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
     
-    let mx = rX;
-    let my = rY;
-    if (mx === 5 && my === 5 && gx === 0 && gy === 0) mx += 1;
+    let mx = 12;
+    let my = 12;
+    let attempts = 0;
+    do {
+      mx = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+      my = 3 + Math.floor(Math.random() * (MAP_GRID_SIZE - 6));
+      attempts++;
+    } while (!isCellWalkableRectangle(mx, my) && attempts < 100);
+    
+    if (mx === 10 && my === 10 && gx === 0 && gy === 0) mx += 1;
     
     const groupMonsters: string[] = [];
     if (isBossZone) {
@@ -520,16 +525,20 @@ export default function App() {
 
   // --- INITIALIZE EXPLORATION MAP ---
   const loadMap = useCallback((gx: number, gy: number, entrySide?: 'left' | 'right' | 'top' | 'bottom') => {
+    // Close overlays/dialogues on map transition
+    setActivePanel(null);
+    setActiveNPCDialogue(false);
+
     // Generate seeded grid
     const seed = gx * 100 + gy * 7;
     const grid = generateMapGrid(MAP_GRID_SIZE, MAP_GRID_SIZE, seed);
     
-    // NPC Albert only appears in Astrub Center (0, 0) at cell (5, 5)
+    // NPC Albert only appears in Astrub Center (0, 0) at cell (10, 10)
     if (gx === 0 && gy === 0) {
-      grid[5][5].isObstacle = true;
-      grid[5][5].walkable = false;
-      grid[5][5].type = 'wood';
-      setActiveShopNPC({ x: 5, y: 5 });
+      grid[10][10].isObstacle = true;
+      grid[10][10].walkable = false;
+      grid[10][10].type = 'wood';
+      setActiveShopNPC({ x: 10, y: 10 });
     } else {
       setActiveShopNPC(null);
     }
@@ -538,10 +547,10 @@ export default function App() {
 
     // Set player coordinate entering the map
     if (entrySide) {
-      if (entrySide === 'left') setExplorationPos({ x: 1, y: Math.floor(MAP_GRID_SIZE / 2) });
-      if (entrySide === 'right') setExplorationPos({ x: MAP_GRID_SIZE - 2, y: Math.floor(MAP_GRID_SIZE / 2) });
-      if (entrySide === 'top') setExplorationPos({ x: Math.floor(MAP_GRID_SIZE / 2), y: 1 });
-      if (entrySide === 'bottom') setExplorationPos({ x: Math.floor(MAP_GRID_SIZE / 2), y: MAP_GRID_SIZE - 2 });
+      if (entrySide === 'left') setExplorationPos({ x: 7, y: 15 });
+      if (entrySide === 'right') setExplorationPos({ x: 15, y: 7 });
+      if (entrySide === 'top') setExplorationPos({ x: 7, y: 7 });
+      if (entrySide === 'bottom') setExplorationPos({ x: 16, y: 16 });
     }
 
     // Spawn wandering monster mobs
@@ -559,11 +568,17 @@ export default function App() {
     const mobCount = isBossZone ? 1 : 2;
 
     for (let i = 0; i < mobCount; i++) {
-      let mx = 3 + Math.floor(seededRandom() * (MAP_GRID_SIZE - 6));
-      let my = 3 + Math.floor(seededRandom() * (MAP_GRID_SIZE - 6));
+      let mx = 12;
+      let my = 12;
+      let attempts = 0;
+      do {
+        mx = 3 + Math.floor(seededRandom() * (MAP_GRID_SIZE - 6));
+        my = 3 + Math.floor(seededRandom() * (MAP_GRID_SIZE - 6));
+        attempts++;
+      } while (!isCellWalkableRectangle(mx, my) && attempts < 100);
       
       // Don't spawn on player or merchant
-      if (mx === 5 && my === 5 && gx === 0 && gy === 0) mx += 1;
+      if (mx === 10 && my === 10 && gx === 0 && gy === 0) mx += 1;
       
       // Make cell walkable if it wasn't
       grid[mx][my].isObstacle = false;
@@ -1126,42 +1141,33 @@ export default function App() {
     let nextY = mapY;
     let side: 'left' | 'right' | 'top' | 'bottom' | undefined;
 
-    const maxCoord = MAP_GRID_SIZE - 1;
+    const diff = x - y;
+    const sum = x + y;
 
-    // Check if player is on any grid boundary cell
-    if (x === 0 || y === 0 || x === maxCoord || y === maxCoord) {
-      // Find distance to the four visual corners of the isometric diamond
-      const distTop = x + y; // top corner (0, 0)
-      const distBottom = (maxCoord - x) + (maxCoord - y); // bottom corner (maxCoord, maxCoord)
-      const distLeft = x + (maxCoord - y); // left corner (0, maxCoord)
-      const distRight = (maxCoord - x) + y; // right corner (maxCoord, 0)
-
-      const minDist = Math.min(distTop, distBottom, distLeft, distRight);
-
-      if (minDist === distTop) {
-        // Visual Top -> North (Up on minimap)
-        if (mapY > MIN_MAP_Y) {
-          nextY = mapY - 1;
-          side = 'bottom';
-        }
-      } else if (minDist === distBottom) {
-        // Visual Bottom -> South (Down on minimap)
-        if (mapY < MAX_MAP_Y) {
-          nextY = mapY + 1;
-          side = 'top';
-        }
-      } else if (minDist === distLeft) {
-        // Visual Left -> West (Left on minimap)
-        if (mapX > MIN_MAP_X) {
-          nextX = mapX - 1;
-          side = 'right';
-        }
-      } else {
-        // Visual Right -> East (Right on minimap)
-        if (mapX < MAX_MAP_X) {
-          nextX = mapX + 1;
-          side = 'left';
-        }
+    // Check if player is on any rectangular boundary cell
+    if (sum <= 13) {
+      // Visual Top -> North (Up on minimap)
+      if (mapY > MIN_MAP_Y) {
+        nextY = mapY - 1;
+        side = 'bottom';
+      }
+    } else if (sum >= 33) {
+      // Visual Bottom -> South (Down on minimap)
+      if (mapY < MAX_MAP_Y) {
+        nextY = mapY + 1;
+        side = 'top';
+      }
+    } else if (diff <= -9) {
+      // Visual Left -> West (Left on minimap)
+      if (mapX > MIN_MAP_X) {
+        nextX = mapX - 1;
+        side = 'right';
+      }
+    } else if (diff >= 9) {
+      // Visual Right -> East (Right on minimap)
+      if (mapX < MAX_MAP_X) {
+        nextX = mapX + 1;
+        side = 'left';
       }
     }
 
@@ -1828,13 +1834,24 @@ export default function App() {
 
     addChatMessage('System', `Initiating combat with Level ${mob.level} group! Choose your starting spot and press READY.`, 'system');
 
+    // Get valid monster positions (left side of rectangle, diff in [-9, -5])
+    const mCells: Position[] = [];
+    for (let x = 0; x < MAP_GRID_SIZE; x++) {
+      for (let y = 0; y < MAP_GRID_SIZE; y++) {
+        const diff = x - y;
+        const sum = x + y;
+        if (diff >= -9 && diff <= -5 && sum >= 14 && sum <= 32) {
+          if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
+            mCells.push({ x, y });
+          }
+        }
+      }
+    }
+
     // Create monster instances on grid with deterministic ID based on battleId
     const placedMonsters: MonsterInstance[] = mob.monsters.map((mKey, index) => {
       const template = MONSTER_TEMPLATES[mKey];
-      const mPos = {
-        x: Math.floor(index / 3),
-        y: MAP_GRID_SIZE - 2 - (index % 3) * 2,
-      };
+      const mPos = mCells[index % mCells.length] || { x: 2, y: 7 };
 
       // Set cell walkable if it was blocked
       mapGrid[mPos.x][mPos.y].isObstacle = false;
@@ -1861,12 +1878,16 @@ export default function App() {
 
     setMonstersCombat(placedMonsters);
 
-    // Setup player placements: blue cells (columns x = 11..14)
+    // Setup player placements: cells on the right side of the rectangle (diff in [5, 9])
     const pCells: Position[] = [];
-    for (let x = MAP_GRID_SIZE - 3; x < MAP_GRID_SIZE; x++) {
-      for (let y = 1; y < MAP_GRID_SIZE - 1; y += 2) {
-        if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
-          pCells.push({ x, y });
+    for (let x = 0; x < MAP_GRID_SIZE; x++) {
+      for (let y = 0; y < MAP_GRID_SIZE; y++) {
+        const diff = x - y;
+        const sum = x + y;
+        if (diff >= 5 && diff <= 9 && sum >= 14 && sum <= 32) {
+          if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
+            pCells.push({ x, y });
+          }
         }
       }
     }
@@ -1936,13 +1957,24 @@ export default function App() {
 
     addChatMessage('System', `Joining ${battle.creatorName}'s fight! Choose starting spot and press READY.`, 'system');
 
+    // Get valid monster positions (left side of rectangle, diff in [-9, -5])
+    const mCells: Position[] = [];
+    for (let x = 0; x < MAP_GRID_SIZE; x++) {
+      for (let y = 0; y < MAP_GRID_SIZE; y++) {
+        const diff = x - y;
+        const sum = x + y;
+        if (diff >= -9 && diff <= -5 && sum >= 14 && sum <= 32) {
+          if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
+            mCells.push({ x, y });
+          }
+        }
+      }
+    }
+
     // Create same deterministic monster instances
     const placedMonsters: MonsterInstance[] = battle.mobGroup.monsters.map((mKey: string, index: number) => {
       const template = MONSTER_TEMPLATES[mKey];
-      const mPos = {
-        x: Math.floor(index / 3),
-        y: MAP_GRID_SIZE - 2 - (index % 3) * 2,
-      };
+      const mPos = mCells[index % mCells.length] || { x: 2, y: 7 };
 
       mapGrid[mPos.x][mPos.y].isObstacle = false;
       mapGrid[mPos.x][mPos.y].walkable = true;
@@ -1967,12 +1999,16 @@ export default function App() {
     });
     setMonstersCombat(placedMonsters);
 
-    // Setup player placements: blue cells (columns x = 11..14)
+    // Setup player placements: cells on the right side of the rectangle (diff in [5, 9])
     const pCells: Position[] = [];
-    for (let x = MAP_GRID_SIZE - 3; x < MAP_GRID_SIZE; x++) {
-      for (let y = 1; y < MAP_GRID_SIZE - 1; y += 2) {
-        if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
-          pCells.push({ x, y });
+    for (let x = 0; x < MAP_GRID_SIZE; x++) {
+      for (let y = 0; y < MAP_GRID_SIZE; y++) {
+        const diff = x - y;
+        const sum = x + y;
+        if (diff >= 5 && diff <= 9 && sum >= 14 && sum <= 32) {
+          if (mapGrid[x] && mapGrid[x][y] && mapGrid[x][y].walkable && !mapGrid[x][y].isObstacle) {
+            pCells.push({ x, y });
+          }
         }
       }
     }
@@ -3531,8 +3567,8 @@ export default function App() {
         return;
       }
 
-      // Check NPC
-      const isNPC = mapX === 0 && mapY === 0 && x === 6 && y === 4;
+      // Check NPC (shifted by +5)
+      const isNPC = mapX === 0 && mapY === 0 && x === 11 && y === 9;
       if (isNPC) {
         if (distance <= 2) {
           setActiveNPCDialogue(true);
@@ -3542,8 +3578,8 @@ export default function App() {
         return;
       }
 
-      // Check Well
-      const isWell = mapX === 0 && mapY === 0 && x === 5 && y === 5;
+      // Check Well (shifted by +5)
+      const isWell = mapX === 0 && mapY === 0 && x === 10 && y === 10;
       if (isWell) {
         if (distance <= 2) {
           setCombatPlayer(prev => ({ ...prev, hp: totalMaxHp }));
@@ -3555,8 +3591,8 @@ export default function App() {
         return;
       }
 
-      // Check Dungeon Gate
-      const isDungeonGate = mapX === 1 && mapY === 1 && x === 5 && y === 2;
+      // Check Dungeon Gate (shifted by +5)
+      const isDungeonGate = mapX === 1 && mapY === 1 && x === 10 && y === 7;
       if (isDungeonGate) {
         if (distance <= 2) {
           handleEnterDungeon();
@@ -3566,10 +3602,10 @@ export default function App() {
         return;
       }
 
-      // Check Wheat
-      const isWheat = (mapX === 0 && mapY === 1 && ((x === 2 && y === 3) || (x === 3 && y === 6) || (x === 7 && y === 4) || (x === 6 && y === 8))) ||
-                      (mapX === 0 && mapY === 0 && ((x === 8 && y === 2) || (x === 9 && y === 2))) ||
-                      (mapX === -1 && mapY === 0 && ((x === 4 && y === 4) || (x === 5 && y === 7) || (x === 2 && y === 8)));
+      // Check Wheat (shifted by +5)
+      const isWheat = (mapX === 0 && mapY === 1 && ((x === 7 && y === 8) || (x === 8 && y === 11) || (x === 12 && y === 9) || (x === 11 && y === 13))) ||
+                      (mapX === 0 && mapY === 0 && ((x === 13 && y === 7) || (x === 14 && y === 7))) ||
+                      (mapX === -1 && mapY === 0 && ((x === 9 && y === 9) || (x === 10 && y === 12) || (x === 7 && y === 13)));
       if (isWheat) {
         if (distance <= 2) {
           if (harvestedWheat.includes(`${x},${y}`)) {
