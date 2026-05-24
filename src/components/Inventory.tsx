@@ -1,6 +1,6 @@
 import React from 'react';
-import { X, Shield } from 'lucide-react';
-import { Item, ItemType, ITEMS_DATABASE } from '../game/Items';
+import { X } from 'lucide-react';
+import { Item, ItemType } from '../game/Items';
 
 interface InventoryProps {
   bag: { item: Item; quantity: number }[];

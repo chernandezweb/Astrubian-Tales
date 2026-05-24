@@ -338,6 +338,7 @@ export default function App() {
 
   // --- MULTIPLAYER & EXPANSION STATES ---
   const playerIdRef = useRef<string>(sessionStorage.getItem('dofus_playerId') || Math.random().toString(36).substring(2, 9));
+  const [playerId] = useState<string>(() => playerIdRef.current);
   const [otherPlayers, setOtherPlayers] = useState<NetworkPlayer[]>([]);
   const [activeBattles, setActiveBattles] = useState<NetworkBattle[]>([]);
   const [currentBattleLobby, setCurrentBattleLobby] = useState<NetworkBattle | null>(null);
@@ -4323,7 +4324,7 @@ export default function App() {
                 harvestedWheat={harvestedWheat}
                 completedQuests={completedQuests}
                 wanderingMobs={wanderingMobs}
-                localPlayerId={playerIdRef.current}
+                localPlayerId={playerId}
                 isWalking={isWalking}
                 party={party}
                 followedPlayerName={followedPlayerName}
@@ -4347,7 +4348,7 @@ export default function App() {
                   combatTurn={combatTurn}
                   turnOrder={turnOrder}
                   otherPlayersInBattle={otherPlayersInBattle}
-                  localPlayerId={playerIdRef.current}
+                  localPlayerId={playerId}
                 />
               </div>
             )}
@@ -4730,7 +4731,7 @@ export default function App() {
                 showGroupInviteButton={party.length > 1}
                 activePanel={activePanel}
                 combatTimer={combatTimer}
-                localPlayerId={playerIdRef.current}
+                localPlayerId={playerId}
               />
             </div>
           </div>

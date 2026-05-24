@@ -1,6 +1,6 @@
 import React from 'react';
 import { Spell } from '../game/Spells';
-import { Shield, Compass, Swords, User, Briefcase, ShoppingBag, Award, Users } from 'lucide-react';
+import { Compass, Swords, User, Briefcase, ShoppingBag, Award, Users } from 'lucide-react';
 
 interface BottomBarProps {
   player: {

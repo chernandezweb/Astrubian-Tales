@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Shield, Star, Footprints, Eye, Award } from 'lucide-react';
+import { X, Shield, Star, Footprints, Eye } from 'lucide-react';
 
 interface BaseStats {
   vitality: number;
