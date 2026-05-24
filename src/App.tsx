@@ -347,6 +347,8 @@ export default function App() {
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [friends, setFriends] = useState<string[]>([]);
   const [party, setParty] = useState<string[]>([]);
+  const [isPresenceSynced, setIsPresenceSynced] = useState(false);
+  const [groupLastUpdated, setGroupLastUpdated] = useState(0);
   const [partyInviteReceivedFrom, setPartyInviteReceivedFrom] = useState<string | null>(null);
   const [combatInviteReceived, setCombatInviteReceived] = useState<{ battleId: string; mapX: number; mapY: number; inviter: string; mobGroup: any } | null>(null);
   const [combatInvitees, setCombatInvitees] = useState<string[]>([]);
@@ -620,6 +622,7 @@ export default function App() {
 
   // --- MULTIPLAYER REALTIME SYNCHRONIZATION ---
   const handlePlayersChange = useCallback((players: NetworkPlayer[]) => {
+    setIsPresenceSynced(true);
     const filtered = players.filter(p => p.id !== playerIdRef.current);
     const updated = filtered.map(p => {
       const realtimePos = realtimePlayerPositionsRef.current[p.id];
@@ -709,6 +712,7 @@ export default function App() {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && screen === 'game') {
+        setIsPresenceSynced(false); // Reset presence synced state before tracking again
         const classTemplate = CHARACTER_CLASSES[selectedClass];
         const selfPlayer: NetworkPlayer & {
           battleLobby: NetworkBattle | null;
@@ -1308,32 +1312,51 @@ export default function App() {
     }
   }, [screen]);
 
+  // Update group timestamp when party membership changes
+  useEffect(() => {
+    setGroupLastUpdated(Date.now());
+  }, [party]);
+
   // Auto-remove offline group members (or members who no longer consider us in their group)
   useEffect(() => {
-    if (party.length > 0) {
-      const activePartyMembers = party.filter(m => {
-        // Ourselves is always active
-        if (m.toLowerCase() === playerName.toLowerCase()) return true;
+    if (isPresenceSynced && party.length > 0) {
+      const runCleanup = () => {
+        const activePartyMembers = party.filter(m => {
+          if (m.toLowerCase() === playerName.toLowerCase()) return true;
+          
+          const other = otherPlayers.find(p => p.name.toLowerCase() === m.toLowerCase());
+          if (!other) return false; // Offline
+          
+          // During 5 seconds grace period, only check if they are online
+          const isGracePeriod = Date.now() - groupLastUpdated < 5000;
+          if (isGracePeriod) return true;
+          
+          const theirParty = other.party || [];
+          const containsUs = theirParty.map((n: string) => n.toLowerCase()).includes(playerName.toLowerCase());
+          return containsUs;
+        });
         
-        // Find other player in online list
-        const other = otherPlayers.find(p => p.name.toLowerCase() === m.toLowerCase());
-        if (!other) return false; // Offline
-        
-        // Check if they also consider us to be in their group
-        const theirParty = other.party || [];
-        const containsUs = theirParty.map((n: string) => n.toLowerCase()).includes(playerName.toLowerCase());
-        return containsUs;
-      });
-      
-      if (activePartyMembers.length !== party.length) {
-        if (activePartyMembers.length <= 1) {
-          setParty([]);
-        } else {
-          setParty(activePartyMembers);
+        if (activePartyMembers.length !== party.length) {
+          if (activePartyMembers.length <= 1) {
+            setParty([]);
+          } else {
+            setParty(activePartyMembers);
+          }
         }
+      };
+
+      runCleanup();
+
+      // If we are in the grace period, set a timer to run the cleanup again after the grace period expires
+      const timeElapsed = Date.now() - groupLastUpdated;
+      if (timeElapsed < 5000) {
+        const timer = setTimeout(() => {
+          runCleanup();
+        }, 5005 - timeElapsed);
+        return () => clearTimeout(timer);
       }
     }
-  }, [otherPlayers, party, playerName]);
+  }, [otherPlayers, party, playerName, isPresenceSynced, groupLastUpdated]);
 
   // Save on map change or combat end
   useEffect(() => {
@@ -3128,6 +3151,7 @@ export default function App() {
 
       return () => {
         unsubscribeMultiplayer();
+        setIsPresenceSynced(false);
       };
     }
   }, [screen]);
