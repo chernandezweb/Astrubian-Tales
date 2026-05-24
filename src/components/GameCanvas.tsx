@@ -427,16 +427,26 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Smooth interpolation for visual entities
       // Interpolate Player visual position
-      visualPlayer.current.x += (player.x - visualPlayer.current.x) * 0.12;
-      visualPlayer.current.y += (player.y - visualPlayer.current.y) * 0.12;
+      if (Math.abs(player.x - visualPlayer.current.x) > 2 || Math.abs(player.y - visualPlayer.current.y) > 2) {
+        visualPlayer.current.x = player.x;
+        visualPlayer.current.y = player.y;
+      } else {
+        visualPlayer.current.x += (player.x - visualPlayer.current.x) * 0.12;
+        visualPlayer.current.y += (player.y - visualPlayer.current.y) * 0.12;
+      }
 
       // Interpolate Monsters visual positions
       monsters.forEach(m => {
         if (!visualMonsters.current[m.id]) {
           visualMonsters.current[m.id] = { x: m.x, y: m.y };
         } else {
-          visualMonsters.current[m.id].x += (m.x - visualMonsters.current[m.id].x) * 0.12;
-          visualMonsters.current[m.id].y += (m.y - visualMonsters.current[m.id].y) * 0.12;
+          if (Math.abs(m.x - visualMonsters.current[m.id].x) > 2 || Math.abs(m.y - visualMonsters.current[m.id].y) > 2) {
+            visualMonsters.current[m.id].x = m.x;
+            visualMonsters.current[m.id].y = m.y;
+          } else {
+            visualMonsters.current[m.id].x += (m.x - visualMonsters.current[m.id].x) * 0.12;
+            visualMonsters.current[m.id].y += (m.y - visualMonsters.current[m.id].y) * 0.12;
+          }
         }
       });
 
@@ -445,8 +455,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         if (!visualOtherPlayers.current[p.id]) {
           visualOtherPlayers.current[p.id] = { x: p.x, y: p.y };
         } else {
-          visualOtherPlayers.current[p.id].x += (p.x - visualOtherPlayers.current[p.id].x) * 0.12;
-          visualOtherPlayers.current[p.id].y += (p.y - visualOtherPlayers.current[p.id].y) * 0.12;
+          if (Math.abs(p.x - visualOtherPlayers.current[p.id].x) > 2 || Math.abs(p.y - visualOtherPlayers.current[p.id].y) > 2) {
+            visualOtherPlayers.current[p.id].x = p.x;
+            visualOtherPlayers.current[p.id].y = p.y;
+          } else {
+            visualOtherPlayers.current[p.id].x += (p.x - visualOtherPlayers.current[p.id].x) * 0.12;
+            visualOtherPlayers.current[p.id].y += (p.y - visualOtherPlayers.current[p.id].y) * 0.12;
+          }
         }
       });
 
@@ -577,7 +592,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.restore();
 
         // 2. Draw 3D-like obstacle objects on top of tiles
-        if (cell.isObstacle) {
+        let shouldDrawObstacle = cell.isObstacle;
+        if (cell.isObstacle && !cell.walkable) {
+          const diff = cell.x - cell.y;
+          const sum = cell.x + cell.y;
+          // Check if this is a boundary cell (outside walkable rectangle bounds)
+          const isBoundaryCell = diff < -9 || diff > 9 || sum < 13 || sum > 33;
+          if (isBoundaryCell) {
+            // Hide boundary walls where player can move to adjacent map
+            if (diff > 9 && playerMapX < 2) shouldDrawObstacle = false;   // Right edge → can go right
+            if (diff < -9 && playerMapX > -2) shouldDrawObstacle = false;  // Left edge → can go left
+            if (sum < 13 && playerMapY > -2) shouldDrawObstacle = false;   // Top edge → can go up
+            if (sum > 33 && playerMapY < 2) shouldDrawObstacle = false;    // Bottom edge → can go down
+          }
+        }
+
+        if (shouldDrawObstacle) {
           ctx.save();
           // Draw a stylized cartoon rock or column on cell
           ctx.shadowColor = 'rgba(0,0,0,0.4)';
@@ -715,7 +745,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // RENDER ENTITIES (Depth sorted relative to their visual position)
       const entities: {
-        type: 'player' | 'monster' | 'other_player';
+        type: 'player' | 'monster' | 'other_player' | 'battle';
         id: string;
         visualX: number;
         visualY: number;
@@ -761,7 +791,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           isDead: m.hp <= 0,
         })),
         ...otherPlayers
-          .filter(p => p.mapX === playerMapX && p.mapY === playerMapY)
+          .filter(p => p.mapX === playerMapX && p.mapY === playerMapY && !p.isCombat)
           .map(p => {
             const vis = visualOtherPlayers.current[p.id] || { x: p.x, y: p.y };
             return {
@@ -799,6 +829,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             mp: 0,
           };
         }) : []),
+        ...(gameState === 'exploration' ? activeBattles.filter(b => b.mapX === playerMapX && b.mapY === playerMapY).map(b => ({
+          type: 'battle' as const,
+          id: b.battleId,
+          visualX: b.x,
+          visualY: b.y,
+          avatar: '⚔️',
+          color: '#ef4444',
+          name: `${b.creatorName}'s Fight`,
+          className: undefined,
+          hp: 1,
+          maxHp: 1,
+          ap: 0,
+          mp: 0,
+          level: 0,
+          isCombat: false,
+        })) : []),
       ];
 
       // Depth sort by sum of visual x and y
@@ -880,6 +926,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           } else if (ent.name.toLowerCase().includes('sunflower')) {
             key = 'sunflower';
           }
+        } else if (ent.type === 'battle') {
+          key = 'none'; // Fallback to emoji
         }
 
         const spriteImg = getSpriteImage(key);
@@ -1006,6 +1054,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.fillStyle = '#c084fc'; // Purple for other players
             const combatLabel = ent.isCombat ? ' ⚔️ [Fight]' : '';
             ctx.fillText(`${ent.name} (Lvl ${ent.level})${combatLabel}`, screenX, screenY - dynamicImgSize - 4 + bounce);
+          } else if (ent.type === 'battle') {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillText(`${ent.name} (Click to Join)`, screenX, screenY - dynamicImgSize - 4 + bounce);
           } else {
             ctx.fillStyle = '#94a3b8';
             ctx.fillText(ent.name, screenX, screenY - dynamicImgSize - 4 + bounce);

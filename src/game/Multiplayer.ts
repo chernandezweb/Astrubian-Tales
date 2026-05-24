@@ -14,6 +14,7 @@ export interface NetworkPlayer {
   level: number;
   isCombat: boolean;
   combatId?: string;
+  battleLobby?: NetworkBattle | null;
   onlineAt?: string;
   party?: string[];
   isReady?: boolean;
@@ -29,6 +30,7 @@ export interface NetworkBattle {
   creatorName: string;
   mobGroup: any;
   playersList: string[]; // ids of players joined
+  monsters?: any[];
 }
 
 let supabaseClient: SupabaseClient | null = null;
@@ -128,7 +130,12 @@ export function subscribeMultiplayer(
       if (status === 'SUBSCRIBED') {
         isSubscribed = true;
         const toTrack = pendingPresenceTrack || player;
-        await realtimeChannel!.track(toTrack);
+        try {
+          const cleanPlayer = JSON.parse(JSON.stringify(toTrack));
+          await realtimeChannel!.track(cleanPlayer);
+        } catch (e) {
+          console.error('Supabase initial track error:', e);
+        }
         pendingPresenceTrack = null;
         console.log('[Multiplayer] Tracking presence for:', toTrack.name, toTrack.id);
       } else {
@@ -150,7 +157,12 @@ export function updatePlayerPresence(_data: Partial<NetworkPlayer>) {
 // Track full presence object
 export async function trackPlayerPresence(player: NetworkPlayer) {
   if (realtimeChannel && isSubscribed) {
-    await realtimeChannel.track(player);
+    try {
+      const cleanPlayer = JSON.parse(JSON.stringify(player));
+      await realtimeChannel.track(cleanPlayer);
+    } catch (e) {
+      console.error('Supabase track error:', e);
+    }
   } else {
     pendingPresenceTrack = player;
   }

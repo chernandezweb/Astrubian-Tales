@@ -11,6 +11,7 @@ interface TimelineParticipant {
   maxHp: number;
   ap: number;
   mp: number;
+  className?: string;
 }
 
 interface TimelineProps {
@@ -50,11 +51,11 @@ export const Timeline: React.FC<TimelineProps> = ({
 }) => {
   // Map turnOrder list of IDs to actual participant details
   const participants: TimelineParticipant[] = turnOrder
-    .map(id => {
+    .map((id): TimelineParticipant | null => {
       if (id === 'player' || id === localPlayerId) {
         return {
           id: 'player', // represented locally as 'player'
-          type: 'player' as const,
+          type: 'player',
           name: player.className,
           avatar: player.avatar,
           color: player.color,
@@ -62,6 +63,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           maxHp: player.maxHp,
           ap: player.ap,
           mp: player.mp,
+          className: player.className,
         };
       }
       
@@ -69,14 +71,15 @@ export const Timeline: React.FC<TimelineProps> = ({
       if (otherP) {
         return {
           id: otherP.id,
-          type: 'player' as const,
-          name: otherP.className,
+          type: 'player',
+          name: otherP.name,
           avatar: otherP.avatar,
           color: otherP.color,
           hp: otherP.hp,
           maxHp: otherP.maxHp,
           ap: otherP.ap,
           mp: otherP.mp,
+          className: otherP.className,
         };
       }
 
@@ -84,7 +87,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       if (!monster) return null;
       return {
         id: monster.id,
-        type: 'monster' as const,
+        type: 'monster',
         name: monster.name,
         avatar: monster.avatar,
         color: monster.color,
@@ -107,11 +110,15 @@ export const Timeline: React.FC<TimelineProps> = ({
 
           let spriteKey = '';
           if (p.type === 'player') {
-            spriteKey = p.name.toLowerCase();
+            spriteKey = (p.className || '').toLowerCase();
             if (spriteKey !== 'iop' && spriteKey !== 'cra' && spriteKey !== 'eniripsa') {
-              if (p.avatar === '🛡️') spriteKey = 'iop';
-              else if (p.avatar === '🏹') spriteKey = 'cra';
-              else if (p.avatar === '🧚') spriteKey = 'eniripsa';
+              spriteKey = p.name.toLowerCase();
+              if (spriteKey !== 'iop' && spriteKey !== 'cra' && spriteKey !== 'eniripsa') {
+                if (p.avatar === '🛡️') spriteKey = 'iop';
+                else if (p.avatar === '🏹') spriteKey = 'cra';
+                else if (p.avatar === '🧚') spriteKey = 'eniripsa';
+                else spriteKey = ''; // No valid sprite found
+              }
             }
           } else {
             if (p.name.toLowerCase().includes('royal')) spriteKey = 'boss_gobball';

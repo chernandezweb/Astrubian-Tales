@@ -162,11 +162,12 @@ export function getMonsterAction(
   monster: MonsterInstance,
   player: { x: number; y: number },
   grid: any[][],
-  otherMonsters: Position[]
+  otherMonsters: Position[],
+  allPlayers: Position[]
 ): AIActionResult {
   const monsterPos: Position = { x: monster.x, y: monster.y };
   const playerPos: Position = { x: player.x, y: player.y };
-  const occupiedPositions = [playerPos, ...otherMonsters.filter(m => m.x !== monster.x || m.y !== monster.y)];
+  const occupiedPositions = [...allPlayers, ...otherMonsters.filter(m => m.x !== monster.x || m.y !== monster.y)];
 
   // 1. Try to cast spells if in range
   for (const spell of monster.spells) {

@@ -15,7 +15,7 @@ import QuestLog from './components/QuestLog';
 import SocialPanel from './components/SocialPanel';
 import { NetworkPlayer, NetworkBattle, subscribeMultiplayer, trackPlayerPresence, broadcastEvent, unsubscribeMultiplayer, getSupabase } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
-import { Shield, Sparkles, Swords, Play, LogOut, Key, Mail, Volume2, VolumeX, Trash2 } from 'lucide-react';
+import { Shield, Sparkles, Swords, Play, LogOut, Key, Mail, Volume2, VolumeX, Trash2, Settings } from 'lucide-react';
 import logoImg from './assets/logo.png';
 
 
@@ -316,6 +316,7 @@ export default function App() {
   const [combatTurn, setCombatTurn] = useState<'player' | string | null>(null); // 'player' or monsterInstanceId
   const [combatCooldowns, setCombatCooldowns] = useState<Record<string, number>>({});
   const [combatTimer, setCombatTimer] = useState<number>(30);
+  const [placementTimer, setPlacementTimer] = useState<number>(30);
   
   // Spell active buffs
   const [playerBuffs, setPlayerBuffs] = useState<{ name: string; statName?: string; type: string; value: number; duration: number }[]>([]);
@@ -358,6 +359,7 @@ export default function App() {
   const [combatReadyPlayers, setCombatReadyPlayers] = useState<Record<string, boolean>>({});
   const [followedPlayerName, setFollowedPlayerName] = useState<string | null>(null);
   const [levelUpPopup, setLevelUpPopup] = useState<{ oldLevel: number; newLevel: number; unlockedSpells: Spell[] } | null>(null);
+  const [showSettingsPanel, setShowSettingsPanel] = useState(false);
 
   // --- MULTIPLAYER REALTIME SYNCHRONIZATION OVERRIDES & REFS ---
   const [combatPlayerOverrides, setCombatPlayerOverrides] = useState<Record<string, { hp: number; ap: number; mp: number; x: number; y: number }>>({});
@@ -367,7 +369,8 @@ export default function App() {
   const monstersCombatRef = useRef<MonsterInstance[]>([]);
   const currentBattleLobbyRef = useRef<NetworkBattle | null>(null);
   const gameStateRef = useRef<'exploration' | 'placement' | 'combat'>('exploration');
-  const playerNameRef = useRef<string>('');
+  const playerNameRef = useRef<string>(playerName);
+  useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
   const mapXRef = useRef(0);
   const mapYRef = useRef(0);
   const combatPlayerRef = useRef(combatPlayer);
@@ -627,8 +630,8 @@ export default function App() {
     const updated = filtered.map(p => {
       const realtimePos = realtimePlayerPositionsRef.current[p.id];
       if (realtimePos) {
-        if (realtimePos.mapX !== p.mapX || realtimePos.mapY !== p.mapY) {
-          // Player changed maps, remove real-time override
+        if (realtimePos.mapX !== p.mapX || realtimePos.mapY !== p.mapY || p.isCombat) {
+          // Player changed maps or entered combat, remove real-time override
           delete realtimePlayerPositionsRef.current[p.id];
           return p;
         }
@@ -657,13 +660,20 @@ export default function App() {
       }
     });
 
-    setActiveBattles(lobbies);
+    setActiveBattles(prev => {
+      const newBattles = [...prev];
+      lobbies.forEach(lobby => {
+        if (!newBattles.some(b => b.battleId === lobby.battleId)) {
+          newBattles.push(lobby);
+        }
+      });
+      return newBattles;
+    });
   }, []);
 
   // Construct latest self player presence object on every render to ensure always up-to-date refs
   const classTemplateForPresence = CHARACTER_CLASSES[selectedClass];
   const currentSelfPlayer: NetworkPlayer & {
-    battleLobby: NetworkBattle | null;
     hp: number;
     maxHp: number;
     ap: number;
@@ -682,7 +692,6 @@ export default function App() {
     level,
     isCombat: gameState !== 'exploration',
     combatId: currentBattleLobby?.battleId || undefined,
-    battleLobby: currentBattleLobby,
     hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
     maxHp: totalMaxHp,
     ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
@@ -756,15 +765,18 @@ export default function App() {
   // Host battle start sync when all participants in the lobby are ready
   useEffect(() => {
     if (gameState === 'placement' && currentBattleLobby && currentBattleLobby.creatorId === playerIdRef.current && isReady) {
-      const alliesInLobby = otherPlayers.filter(p => currentBattleLobby.playersList.includes(p.id));
       const hasPendingInvitees = combatInvitees.length > 0;
-      const allAlliesJoinedAndReady = 
-        !hasPendingInvitees && 
-        alliesInLobby.length === currentBattleLobby.playersList.length - 1 && 
-        alliesInLobby.every(p => combatReadyPlayers[p.id] === true);
+      // Check all other players in playersList are ready (host readiness is checked by isReady above)
+      const otherPlayerIds = currentBattleLobby.playersList.filter(id => id !== playerIdRef.current);
+      const allOthersReady = otherPlayerIds.length > 0 
+        ? otherPlayerIds.every(id => combatReadyPlayers[id] === true)
+        : true; // Solo fight, just host needs to be ready
 
-      if (allAlliesJoinedAndReady) {
+      const shouldStart = !hasPendingInvitees && allOthersReady;
+
+      if (shouldStart) {
         // Build timeline using Initiative (AP+HP ratio determines order)
+        const alliesInLobby = otherPlayers.filter(p => currentBattleLobby.playersList.includes(p.id));
         const participants = [
           { id: playerIdRef.current, ini: totalAp * 10 + totalMaxHp, name: playerName },
           ...alliesInLobby.map(p => ({
@@ -772,6 +784,10 @@ export default function App() {
             ini: ((p as any).ap || 10) * 10 + ((p as any).maxHp || 100),
             name: p.name
           })),
+          // Also add any players in playersList not found in otherPlayers (fallback)
+          ...otherPlayerIds
+            .filter(id => !alliesInLobby.some(a => a.id === id))
+            .map(id => ({ id, ini: 100, name: combatReadyPlayers[id] ? 'Ally' : 'Player' })),
           ...monstersCombat.map(m => ({ id: m.id, ini: m.ap * 10 + m.maxHp, name: m.name })),
         ];
 
@@ -1965,12 +1981,18 @@ export default function App() {
   };
 
   // --- JOIN AN EXISTING COMBAT ---
-  const handleJoinBattle = (battle: NetworkBattle) => {
-    setActivePanel(null);
-    setGameState('placement');
+  const handleJoinBattle = useCallback((battle: NetworkBattle) => {
     setIsReady(false);
+    setGameState('placement');
     setCurrentBattleLobby(battle);
     currentBattleLobbyRef.current = battle;
+
+    // Ensure guest loads monster data from battle_init cache
+    const battleData = activeBattles.find(b => b.battleId === battle.battleId);
+    if (battleData && battleData.monsters) {
+      setMonstersCombat(battleData.monsters);
+      monstersCombatRef.current = battleData.monsters;
+    }
 
     // Broadcast join to other peers
     broadcastEvent('battle_join', {
@@ -2054,7 +2076,7 @@ export default function App() {
       ap: totalAp,
       mp: totalMp,
     });
-  };
+  }, [activeBattles, totalMaxHp, totalAp, totalMp, otherPlayers]);
 
   // --- ABANDON COMBAT ---
   const handleAbandonCombat = () => {
@@ -2075,6 +2097,15 @@ export default function App() {
     addChatMessage('System', 'You abandoned the fight!', 'system', '#f87171');
     setCurrentBattleLobby(null);
     setIsReady(false);
+
+    // Force presence update immediately so others see we left
+    trackPlayerPresence({
+      ...currentSelfPlayer,
+      x: explorationPos.x,
+      y: explorationPos.y,
+      isCombat: false,
+      combatId: undefined,
+    });
   };
 
   // --- READY TO FIGHT START ---
@@ -2250,6 +2281,33 @@ export default function App() {
 
     return () => clearInterval(timer);
   }, [gameState, combatTurn, handleEndTurn, combatPlayer.x, combatPlayer.y, addChatMessage, triggerFloatingText]);
+
+  // Placement phase timer countdown
+  useEffect(() => {
+    let timer: any;
+    if (gameState === 'placement') {
+      timer = setInterval(() => {
+        setPlacementTimer(prev => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      setPlacementTimer(30);
+    }
+    return () => clearInterval(timer);
+  }, [gameState]);
+
+  // Auto-ready when placement timer reaches 0
+  useEffect(() => {
+    if (gameState === 'placement' && placementTimer === 0 && !isReady) {
+      addChatMessage('System', '⏳ Placement time is up! Auto-readying.', 'system', '#fbbf24');
+      handleReadyToFight();
+    }
+  }, [gameState, placementTimer, isReady, handleReadyToFight]);
 
   // --- KEYBOARD SHORTCUTS ---
   useEffect(() => {
@@ -2890,9 +2948,9 @@ export default function App() {
       }
     } else if (event === 'battle_start') {
       setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
-      if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+      if (currentBattleLobbyRef.current?.battleId === payload.battleId || payload.turnOrder?.includes(playerIdRef.current)) {
         setGameState('combat');
-        setTurnOrder(payload.turnOrder);
+        setTurnOrder(payload.turnOrder || []);
         setTurnIndex(0);
         setCombatTurn(payload.turnOrder[0]);
         setCombatCooldowns({});
@@ -3053,7 +3111,17 @@ export default function App() {
         addChatMessage('System', 'The battle has ended or was disbanded by the host/player.', 'system', '#ef4444');
         setCurrentBattleLobby(null);
         setIsReady(false);
+        setCombatPlayerOverrides({});
         setGameState('exploration');
+
+        // Force presence update immediately so others see we returned
+        trackPlayerPresence({
+          ...currentSelfPlayer,
+          x: explorationPos.x,
+          y: explorationPos.y,
+          isCombat: false,
+          combatId: undefined,
+        });
       }
     }
   }, [addChatMessage, triggerSpellVFX, applySpellEffects, totalAp, totalMp, advanceTurn, party, gameState, playerName, setCombatReadyPlayers, setWanderingMobs]);
@@ -3212,6 +3280,7 @@ export default function App() {
     setMonstersCombat([]);
     setTurnOrder([]);
     setSelectedSpell(null);
+    setCombatPlayerOverrides({});
 
     if (dungeonRoom !== null && isVictorious) {
       if (dungeonRoom === 3) {
@@ -3228,6 +3297,15 @@ export default function App() {
     } else {
       setGameState('exploration');
     }
+
+    if (isHost && currentBattleLobby) {
+      broadcastEvent('battle_end', {
+        battleId: currentBattleLobby.battleId,
+      });
+    }
+
+    setCurrentBattleLobby(null);
+    setIsReady(false);
 
     setCombatPlayer(prev => ({
       ...prev,
@@ -3331,7 +3409,8 @@ export default function App() {
         monster,
         targetPos,
         mapGrid,
-        otherMonsters
+        otherMonsters,
+        activePlayers.map(p => ({ x: p.x, y: p.y }))
       );
 
       if (action.type === 'move' && action.path && action.path.length > 0) {
@@ -4117,7 +4196,11 @@ export default function App() {
     };
   });
 
-  const otherPlayersInBattle = otherPlayersMapped.filter(p => p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId);
+  const otherPlayersInBattle = otherPlayersMapped.filter(p => 
+    p.combatId === currentBattleLobby?.battleId || 
+    (p as any).battleLobby?.battleId === currentBattleLobby?.battleId ||
+    (currentBattleLobby?.playersList || []).includes(p.id)
+  );
 
   return (
     <div className="game-container">
@@ -4338,6 +4421,30 @@ export default function App() {
               <Sparkles size={18} />
               <span>CREATE NEW CHARACTER</span>
             </button>
+
+            {/* Background Music Control */}
+            <div style={{
+              position: 'fixed', bottom: '20px', left: '20px', zIndex: 10000,
+              display: 'flex', alignItems: 'center', background: 'rgba(15, 23, 42, 0.9)',
+              padding: '8px 16px', borderRadius: '24px', border: '1px solid #334155', gap: '10px'
+            }}>
+              <button
+                onClick={toggleMusic}
+                style={{
+                  background: 'none', border: 'none', color: musicPlaying ? '#10b981' : '#64748b',
+                  cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center',
+                }}
+                title={musicPlaying ? 'Mute music' : 'Play music'}
+              >
+                {musicPlaying ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </button>
+              <input
+                type="range" min="0" max="1" step="0.05"
+                value={musicVolume}
+                onChange={e => setMusicVolume(parseFloat(e.target.value))}
+                style={{ width: '80px', accentColor: '#f59e0b', height: '4px', cursor: 'pointer' }}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -4345,29 +4452,49 @@ export default function App() {
       {/* SCREEN 2: GAME SCREEN CORE LAYOUT */}
       {screen === 'game' && (
         <div className="game-layout">
-          {/* Floating Music Controls */}
-          <div style={{
-            position: 'fixed', top: '10px', right: '10px', zIndex: 300,
-            display: 'flex', alignItems: 'center', gap: '8px',
-            background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(8px)',
-            padding: '6px 12px', borderRadius: '20px', border: '1px solid #334155',
-          }}>
+          {/* Settings gear button with toggleable music controls */}
+          <div style={{ position: 'fixed', bottom: '110px', right: '10px', zIndex: 300 }}>
+            {showSettingsPanel && (
+              <div style={{
+                position: 'absolute', bottom: '40px', right: '0',
+                display: 'flex', alignItems: 'center', gap: '8px',
+                background: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(8px)',
+                padding: '8px 14px', borderRadius: '12px', border: '1px solid #334155',
+                whiteSpace: 'nowrap' as const,
+              }}>
+                <button
+                  onClick={toggleMusic}
+                  style={{
+                    background: 'none', border: 'none', color: musicPlaying ? '#10b981' : '#64748b',
+                    cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center',
+                  }}
+                  title={musicPlaying ? 'Mute music' : 'Play music'}
+                >
+                  {musicPlaying ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                </button>
+                <input
+                  type="range" min="0" max="1" step="0.05"
+                  value={musicVolume}
+                  onChange={e => setMusicVolume(parseFloat(e.target.value))}
+                  style={{ width: '60px', accentColor: '#f59e0b', height: '4px' }}
+                />
+              </div>
+            )}
             <button
-              onClick={toggleMusic}
+              onClick={() => setShowSettingsPanel(s => !s)}
               style={{
-                background: 'none', border: 'none', color: musicPlaying ? '#10b981' : '#64748b',
-                cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center',
+                background: showSettingsPanel ? 'rgba(99, 102, 241, 0.8)' : 'rgba(15, 23, 42, 0.85)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid #334155', borderRadius: '50%',
+                width: '36px', height: '36px',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', color: '#e2e8f0',
+                transition: 'background 0.2s',
               }}
-              title={musicPlaying ? 'Mute music' : 'Play music'}
+              title="Settings"
             >
-              {musicPlaying ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              <Settings size={18} />
             </button>
-            <input
-              type="range" min="0" max="1" step="0.05"
-              value={musicVolume}
-              onChange={e => setMusicVolume(parseFloat(e.target.value))}
-              style={{ width: '60px', accentColor: '#f59e0b', height: '4px' }}
-            />
           </div>
 
           {/* Main Visual Arena Grid */}
@@ -4401,8 +4528,12 @@ export default function App() {
                 spellVFXs={spellVFXs}
                 otherPlayers={
                   gameState === 'exploration'
-                    ? otherPlayersMapped.filter(p => !p.isCombat)
-                    : otherPlayersMapped.filter(p => p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId)
+                    ? otherPlayersMapped.filter(p => !p.isCombat && !(currentBattleLobby?.playersList || []).includes(p.id))
+                    : otherPlayersMapped.filter(p => 
+                        p.combatId === currentBattleLobby?.battleId || 
+                        (p as any).battleLobby?.battleId === currentBattleLobby?.battleId ||
+                        (currentBattleLobby?.playersList || []).includes(p.id)
+                      )
                 }
                 activeBattles={activeBattles}
                 playerMapX={mapX}
@@ -4817,6 +4948,7 @@ export default function App() {
                 showGroupInviteButton={party.length > 1}
                 activePanel={activePanel}
                 combatTimer={combatTimer}
+                placementTimer={placementTimer}
                 localPlayerId={playerId}
               />
             </div>

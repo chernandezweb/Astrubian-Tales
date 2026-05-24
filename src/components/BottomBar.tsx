@@ -31,6 +31,7 @@ interface BottomBarProps {
   onToggleSocial: () => void;
   activePanel: 'stats' | 'inventory' | 'shop' | 'quests' | 'social' | null;
   combatTimer?: number;
+  placementTimer?: number;
   localPlayerId?: string;
   onGroupInvite?: () => void;
   showGroupInviteButton?: boolean;
@@ -55,6 +56,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   onToggleSocial,
   activePanel,
   combatTimer = 30,
+  placementTimer = 30,
   localPlayerId,
   onGroupInvite,
   showGroupInviteButton = false,
@@ -261,7 +263,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
               onClick={onReady}
             >
               <Swords size={18} />
-              <span>{isReady ? 'READY!' : 'START FIGHT'}</span>
+              <span>{isReady ? 'READY!' : `READY UP (${placementTimer}s)`}</span>
             </button>
           )}
 
