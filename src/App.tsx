@@ -1128,29 +1128,40 @@ export default function App() {
 
     const maxCoord = MAP_GRID_SIZE - 1;
 
-    if (x === 0) {
-      // Visual Top-Left edge of the screen: West (Left on minimap)
-      if (mapX > MIN_MAP_X) {
-        nextX = mapX - 1;
-        side = 'right';
-      }
-    } else if (y === 0) {
-      // Visual Top-Right edge of the screen: North (Up on minimap)
-      if (mapY > MIN_MAP_Y) {
-        nextY = mapY - 1;
-        side = 'bottom';
-      }
-    } else if (x === maxCoord) {
-      // Visual Bottom-Right edge of the screen: East (Right on minimap)
-      if (mapX < MAX_MAP_X) {
-        nextX = mapX + 1;
-        side = 'left';
-      }
-    } else if (y === maxCoord) {
-      // Visual Bottom-Left edge of the screen: South (Down on minimap)
-      if (mapY < MAX_MAP_Y) {
-        nextY = mapY + 1;
-        side = 'top';
+    // Check if player is on any grid boundary cell
+    if (x === 0 || y === 0 || x === maxCoord || y === maxCoord) {
+      // Find distance to the four visual corners of the isometric diamond
+      const distTop = x + y; // top corner (0, 0)
+      const distBottom = (maxCoord - x) + (maxCoord - y); // bottom corner (maxCoord, maxCoord)
+      const distLeft = x + (maxCoord - y); // left corner (0, maxCoord)
+      const distRight = (maxCoord - x) + y; // right corner (maxCoord, 0)
+
+      const minDist = Math.min(distTop, distBottom, distLeft, distRight);
+
+      if (minDist === distTop) {
+        // Visual Top -> North (Up on minimap)
+        if (mapY > MIN_MAP_Y) {
+          nextY = mapY - 1;
+          side = 'bottom';
+        }
+      } else if (minDist === distBottom) {
+        // Visual Bottom -> South (Down on minimap)
+        if (mapY < MAX_MAP_Y) {
+          nextY = mapY + 1;
+          side = 'top';
+        }
+      } else if (minDist === distLeft) {
+        // Visual Left -> West (Left on minimap)
+        if (mapX > MIN_MAP_X) {
+          nextX = mapX - 1;
+          side = 'right';
+        }
+      } else {
+        // Visual Right -> East (Right on minimap)
+        if (mapX < MAX_MAP_X) {
+          nextX = mapX + 1;
+          side = 'left';
+        }
       }
     }
 

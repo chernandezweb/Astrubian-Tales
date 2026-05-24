@@ -664,22 +664,35 @@ body, html, #root {
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   background: #0f172a;
-  transition: height 0.25s ease, border-top 0.25s ease;
   z-index: 15;
 }
 
 .chat-window.expanded {
-  height: 350px;
   border-top: 2px solid var(--c-gold);
   box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.5);
 }
 
 .chat-expand-toggle:hover {
   color: var(--c-gold) !important;
+}
+
+.chat-resizer-handle {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  cursor: ns-resize;
+  background: transparent;
+  z-index: 100;
+  transition: background 0.2s;
+}
+
+.chat-resizer-handle:hover {
+  background: rgba(251, 191, 36, 0.35);
 }
 
 .chat-tabs {

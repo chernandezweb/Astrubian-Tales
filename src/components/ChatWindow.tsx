@@ -42,7 +42,8 @@ const BOT_PHRASES = [
 export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage }) => {
   const [activeTab, setActiveTab] = useState<'general' | 'combat' | 'system'>('general');
   const [inputText, setInputText] = useState('');
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [chatHeight, setChatHeight] = useState(138);
+  const [isDragging, setIsDragging] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Auto scroll to bottom when new messages arrive
@@ -57,10 +58,53 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage 
     setInputText('');
   };
 
+  const handleResizerMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+    const startY = e.clientY;
+    const startHeight = chatHeight;
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const deltaY = startY - moveEvent.clientY;
+      const newHeight = Math.max(100, Math.min(500, startHeight + deltaY));
+      setChatHeight(newHeight);
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+  };
+
+  const handleToggleExpand = () => {
+    if (chatHeight >= 300) {
+      setChatHeight(138);
+    } else {
+      setChatHeight(350);
+    }
+  };
+
   const filteredMessages = messages.filter(msg => msg.channel === activeTab);
+  const isCurrentlyExpanded = chatHeight >= 300;
 
   return (
-    <div className={`chat-window ${isExpanded ? 'expanded' : ''}`}>
+    <div 
+      className={`chat-window ${isCurrentlyExpanded ? 'expanded' : ''}`}
+      style={{
+        height: `${chatHeight}px`,
+        transition: isDragging ? 'none' : 'height 0.2s ease, border-top 0.2s ease',
+      }}
+    >
+      {/* Resizer Handle */}
+      <div 
+        className="chat-resizer-handle" 
+        onMouseDown={handleResizerMouseDown}
+      />
+
       <div className="chat-tabs" style={{ display: 'flex', alignItems: 'center' }}>
         <button
           className={`chat-tab ${activeTab === 'general' ? 'active' : ''}`}
@@ -82,7 +126,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage 
         </button>
         <button
           type="button"
-          onClick={() => setIsExpanded(!isExpanded)}
+          onClick={handleToggleExpand}
           style={{
             background: 'none',
             border: 'none',
@@ -95,10 +139,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, onSendMessage 
             justifyContent: 'center',
             transition: 'color 0.2s',
           }}
-          title={isExpanded ? "Collapse chat" : "Expand chat"}
+          title={isCurrentlyExpanded ? "Collapse chat" : "Expand chat"}
           className="chat-expand-toggle"
         >
-          {isExpanded ? '▼' : '▲'}
+          {isCurrentlyExpanded ? '▼' : '▲'}
         </button>
       </div>
 
