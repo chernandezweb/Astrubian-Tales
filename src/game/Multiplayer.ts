@@ -103,8 +103,14 @@ export function subscribeMultiplayer(
         const players: NetworkPlayer[] = [];
         
         Object.entries(state).forEach(([_key, presences]) => {
-          if (presences && presences[0]) {
-            players.push((presences[0] as unknown) as NetworkPlayer);
+          if (presences && presences.length > 0) {
+            // Sort presences by onlineAt descending (latest first) to avoid stale states
+            const sorted = [...presences].sort((a: any, b: any) => {
+              const tA = a.onlineAt ? new Date(a.onlineAt).getTime() : 0;
+              const tB = b.onlineAt ? new Date(b.onlineAt).getTime() : 0;
+              return tB - tA;
+            });
+            players.push((sorted[0] as unknown) as NetworkPlayer);
           }
         });
 

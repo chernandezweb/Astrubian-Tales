@@ -645,17 +645,34 @@ export default function App() {
     });
     setOtherPlayers(updated);
 
-    // Gather active battles from all players' presences (including self) who have a battleLobby on the same map
+    // Gather active battles from all players' presences (including self) who have a battleInfo on the same map
     const lobbies: NetworkBattle[] = [];
     const seenBattleIds = new Set<string>();
     
     players.forEach(p => {
       const presencePayload = p as any;
-      if (presencePayload.battleLobby && presencePayload.mapX === mapXRef.current && presencePayload.mapY === mapYRef.current) {
-        const lobby = presencePayload.battleLobby as NetworkBattle;
-        if (!seenBattleIds.has(lobby.battleId)) {
-          seenBattleIds.add(lobby.battleId);
-          lobbies.push(lobby);
+      if (presencePayload.battleInfo && presencePayload.mapX === mapXRef.current && presencePayload.mapY === mapYRef.current) {
+        const info = presencePayload.battleInfo;
+        if (!seenBattleIds.has(info.battleId)) {
+          seenBattleIds.add(info.battleId);
+          lobbies.push({
+            battleId: info.battleId,
+            mapX: presencePayload.mapX,
+            mapY: presencePayload.mapY,
+            x: info.x,
+            y: info.y,
+            creatorId: info.creatorId,
+            creatorName: info.creatorName,
+            mobGroup: {
+              id: `mob-${info.battleId}`,
+              x: info.x,
+              y: info.y,
+              monsters: info.monsterKeys,
+              level: info.monsterKeys.reduce((acc: number, name: string) => acc + (name === 'boss_gobball' ? 12 : name === 'gobball' ? 5 : 2), 0),
+              avatar: info.monsterKeys.includes('boss_gobball') ? '👑🐑' : info.monsterKeys.includes('gobball') ? '🐑' : '🐤',
+            },
+            playersList: [info.creatorId],
+          });
         }
       }
     });
@@ -679,6 +696,8 @@ export default function App() {
     ap: number;
     mp: number;
     isReady: boolean;
+    onlineAt: string;
+    battleInfo?: any;
   } = {
     id: playerIdRef.current,
     name: playerName,
@@ -698,6 +717,15 @@ export default function App() {
     mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
     isReady: isReady,
     party: party,
+    onlineAt: new Date().toISOString(),
+    battleInfo: currentBattleLobby ? {
+      battleId: currentBattleLobby.battleId,
+      x: currentBattleLobby.x,
+      y: currentBattleLobby.y,
+      creatorId: currentBattleLobby.creatorId,
+      creatorName: currentBattleLobby.creatorName,
+      monsterKeys: currentBattleLobby.mobGroup?.monsters || [],
+    } : undefined,
   };
   const latestSelfPlayerRef = useRef<any>(null);
   latestSelfPlayerRef.current = currentSelfPlayer;
@@ -2861,7 +2889,7 @@ export default function App() {
                 mapY: payload.mapY,
                 x: payload.x,
                 y: payload.y,
-                isCombat: payload.isCombat ?? p.isCombat,
+                isCombat: p.isCombat || (payload.isCombat ?? false),
               };
             }
             return p;
@@ -2947,7 +2975,7 @@ export default function App() {
         addChatMessage('Combat', `❌ Group member ${payload.playerName} declined the combat invitation.`, 'combat', '#ef4444');
       }
     } else if (event === 'battle_start') {
-      setActiveBattles(prev => prev.filter(b => b.battleId !== payload.battleId));
+      // Note: Keep battle in activeBattles so the sword icon remains visible on exploration map for other players
       if (currentBattleLobbyRef.current?.battleId === payload.battleId || payload.turnOrder?.includes(playerIdRef.current)) {
         setGameState('combat');
         setTurnOrder(payload.turnOrder || []);
