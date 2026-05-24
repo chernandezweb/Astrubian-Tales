@@ -49,8 +49,12 @@ export const Timeline: React.FC<TimelineProps> = ({
   otherPlayersInBattle,
   localPlayerId,
 }) => {
-  // Map turnOrder list of IDs to actual participant details
-  const participants: TimelineParticipant[] = turnOrder
+  const effectiveTurnOrder = (turnOrder && turnOrder.length > 0)
+    ? turnOrder
+    : [localPlayerId || 'player', ...(otherPlayersInBattle || []).map(p => p.id), ...monsters.map(m => m.id)];
+
+  // Map effectiveTurnOrder list of IDs to actual participant details
+  const participants: TimelineParticipant[] = effectiveTurnOrder
     .map((id): TimelineParticipant | null => {
       if (id === 'player' || id === localPlayerId) {
         return {
@@ -80,6 +84,20 @@ export const Timeline: React.FC<TimelineProps> = ({
           ap: otherP.ap,
           mp: otherP.mp,
           className: otherP.className,
+        };
+      } else if (id !== 'player' && !id.startsWith('mob-inst')) {
+        // Fallback for players whose presence hasn't fully propagated yet
+        return {
+          id: id,
+          type: 'player',
+          name: 'Connecting...',
+          avatar: '👤',
+          color: '#94a3b8',
+          hp: 100,
+          maxHp: 100,
+          ap: 6,
+          mp: 3,
+          className: 'iop',
         };
       }
 

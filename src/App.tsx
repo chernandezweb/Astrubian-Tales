@@ -397,6 +397,22 @@ export default function App() {
   const mapGridRef = useRef(mapGrid);
   useEffect(() => { mapGridRef.current = mapGrid; }, [mapGrid]);
 
+  const turnIndexRef = useRef(turnIndex);
+  const combatTurnRef = useRef(combatTurn);
+  const turnOrderRef = useRef(turnOrder);
+  const playerBuffsRef = useRef(playerBuffs);
+  const monsterBuffsRef = useRef(monsterBuffs);
+  const totalApRef = useRef(totalAp);
+  const totalMpRef = useRef(totalMp);
+
+  useEffect(() => { turnIndexRef.current = turnIndex; }, [turnIndex]);
+  useEffect(() => { combatTurnRef.current = combatTurn; }, [combatTurn]);
+  useEffect(() => { turnOrderRef.current = turnOrder; }, [turnOrder]);
+  useEffect(() => { playerBuffsRef.current = playerBuffs; }, [playerBuffs]);
+  useEffect(() => { monsterBuffsRef.current = monsterBuffs; }, [monsterBuffs]);
+  useEffect(() => { totalApRef.current = totalAp; }, [totalAp]);
+  useEffect(() => { totalMpRef.current = totalMp; }, [totalMp]);
+
   useEffect(() => {
     if (gameState === 'exploration') {
       setCombatPlayerOverrides({});
@@ -655,6 +671,30 @@ export default function App() {
         const info = presencePayload.battleInfo;
         if (!seenBattleIds.has(info.battleId)) {
           seenBattleIds.add(info.battleId);
+          
+          // Reconstruct monsters using the host's exact starting positions to prevent out-of-sync bugs
+          const infoMonsters = info.monsterKeys.map((mKey: string, index: number) => {
+            const template = MONSTER_TEMPLATES[mKey];
+            const mPos = info.monsterPositions?.[index] || { x: 2, y: 7 };
+            return {
+              id: `mob-inst-${index}-${info.battleId}`,
+              type: template.type,
+              name: template.name,
+              hp: template.maxHp,
+              maxHp: template.maxHp,
+              ap: template.baseAp,
+              mp: template.baseMp,
+              x: mPos.x,
+              y: mPos.y,
+              avatar: template.avatar,
+              color: template.color,
+              spells: template.spells,
+              xpReward: template.xpReward,
+              goldReward: template.goldReward,
+              cooldowns: {},
+            };
+          });
+
           lobbies.push({
             battleId: info.battleId,
             mapX: presencePayload.mapX,
@@ -672,10 +712,115 @@ export default function App() {
               avatar: info.monsterKeys.includes('boss_gobball') ? '👑🐑' : info.monsterKeys.includes('gobball') ? '🐑' : '🐤',
             },
             playersList: [info.creatorId],
+            monsters: infoMonsters,
           });
         }
       }
     });
+
+    // Sync combat turn state from host presence if we are guest in a co-op battle
+    if (gameStateRef.current === 'combat' && currentBattleLobbyRef.current) {
+      const isHost = currentBattleLobbyRef.current.creatorId === playerIdRef.current;
+      if (!isHost) {
+        const creatorId = currentBattleLobbyRef.current.creatorId;
+        const host = players.find(p => p.id === creatorId);
+        const hostInfo = (host as any)?.battleInfo;
+        console.log('[Multiplayer] Guest presence check. creatorId:', creatorId, 'host found:', !!host, 'hostInfo:', hostInfo);
+        if (hostInfo && hostInfo.battleId === currentBattleLobbyRef.current.battleId) {
+          if (hostInfo.turnOrder && JSON.stringify(hostInfo.turnOrder) !== JSON.stringify(turnOrderRef.current)) {
+            console.log('[Multiplayer] Guest syncing turnOrder to:', hostInfo.turnOrder);
+            setTurnOrder(hostInfo.turnOrder);
+            turnOrderRef.current = hostInfo.turnOrder;
+          }
+          
+          if (hostInfo.turnIndex !== undefined && hostInfo.turnIndex !== turnIndexRef.current) {
+            const nextIdx = hostInfo.turnIndex;
+            console.log('[Multiplayer] Guest syncing turnIndex from', turnIndexRef.current, 'to', nextIdx);
+            setTurnIndex(nextIdx);
+            turnIndexRef.current = nextIdx;
+            
+            const nextActor = hostInfo.combatTurn || (turnOrderRef.current && turnOrderRef.current[nextIdx]);
+            if (nextActor) {
+              setCombatTurn(nextActor);
+              setCombatTimer(30);
+
+              // Apply the same turn transition side-effects as advanceTurn
+              if (nextActor === playerIdRef.current) {
+                setPlayerBuffs(prev => prev.map(b => ({ ...b, duration: b.duration - 1 })).filter(b => b.duration > 0));
+
+                setCombatCooldowns(prev => {
+                  const nextCd: Record<string, number> = {};
+                  Object.entries(prev).forEach(([key, val]) => {
+                    if (val > 1) nextCd[key] = val - 1;
+                  });
+                  return nextCd;
+                });
+
+                const updatedBuffs = playerBuffsRef.current
+                  .map(b => ({ ...b, duration: b.duration - 1 }))
+                  .filter(b => b.duration > 0);
+                const extraApBuff = updatedBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+                const extraMpBuff = updatedBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+
+                setCombatPlayer(prev => ({
+                  ...prev,
+                  ap: totalApRef.current + extraApBuff,
+                  mp: totalMpRef.current + extraMpBuff,
+                }));
+
+                setSelectedSpell(null);
+                addChatMessage('Combat', `Your turn started! AP: ${totalApRef.current + extraApBuff}, MP: ${totalMpRef.current + extraMpBuff}.`, 'combat');
+              } else if (nextActor.startsWith('mob-inst')) {
+                setMonsterBuffs(prev => {
+                  const nextBuffs = { ...prev };
+                  if (nextBuffs[nextActor]) {
+                    nextBuffs[nextActor] = nextBuffs[nextActor]
+                      .map(b => ({ ...b, duration: b.duration - 1 }))
+                      .filter(b => b.duration > 0);
+                  }
+                  return nextBuffs;
+                });
+
+                setMonstersCombat(prev => prev.map(m => {
+                  if (m.id === nextActor) {
+                    const nextCd: Record<string, number> = {};
+                    Object.entries(m.cooldowns).forEach(([key, val]) => {
+                      if (val > 1) nextCd[key] = val - 1;
+                    });
+                    
+                    const activeBuffs = (monsterBuffsRef.current[nextActor] || [])
+                      .map(b => ({ ...b, duration: b.duration - 1 }))
+                      .filter(b => b.duration > 0);
+
+                    const mApBuff = activeBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
+                    const mMpBuff = activeBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
+                    
+                    const template = MONSTER_TEMPLATES[m.type];
+                    return {
+                      ...m,
+                      ap: template.baseAp + mApBuff,
+                      mp: template.baseMp + mMpBuff,
+                      cooldowns: nextCd,
+                    };
+                  }
+                  return m;
+                }));
+
+                const monster = monstersCombatRef.current.find(m => m.id === nextActor);
+                if (monster) {
+                  addChatMessage('Combat', `${monster.name}'s turn.`, 'combat');
+                }
+              } else {
+                const otherP = players.find(p => p.id === nextActor);
+                if (otherP) {
+                  addChatMessage('Combat', `${otherP.name}'s turn.`, 'combat');
+                }
+              }
+            }
+          }
+        }
+      }
+    }
 
     setActiveBattles(prev => {
       const newBattles = [...prev];
@@ -725,6 +870,10 @@ export default function App() {
       creatorId: currentBattleLobby.creatorId,
       creatorName: currentBattleLobby.creatorName,
       monsterKeys: currentBattleLobby.mobGroup?.monsters || [],
+      monsterPositions: monstersCombat.map(m => ({ x: m.x, y: m.y })),
+      turnIndex: currentBattleLobby.creatorId === playerIdRef.current ? turnIndex : undefined,
+      combatTurn: currentBattleLobby.creatorId === playerIdRef.current ? combatTurn : undefined,
+      turnOrder: currentBattleLobby.creatorId === playerIdRef.current ? turnOrder : undefined,
     } : undefined,
   };
   const latestSelfPlayerRef = useRef<any>(null);
@@ -744,7 +893,10 @@ export default function App() {
     selectedClass,
     currentBattleLobby,
     isReady,
-    party
+    party,
+    turnIndex,
+    combatTurn,
+    turnOrder
   ]);
 
   // Handle tab visibility changes to instantly restore presence and sync when returning to the game tab
@@ -826,6 +978,7 @@ export default function App() {
         // Broadcast battle_start
         broadcastEvent('battle_start', {
           battleId: currentBattleLobby.battleId,
+          creatorId: currentBattleLobby.creatorId,
           turnOrder: order,
         });
 
@@ -1982,6 +2135,7 @@ export default function App() {
       creatorName: playerName,
       mobGroup: mob,
       playersList: [playerIdRef.current],
+      monsters: placedMonsters,
     };
     setCurrentBattleLobby(lobby);
     currentBattleLobbyRef.current = lobby;
@@ -2977,6 +3131,23 @@ export default function App() {
     } else if (event === 'battle_start') {
       // Note: Keep battle in activeBattles so the sword icon remains visible on exploration map for other players
       if (currentBattleLobbyRef.current?.battleId === payload.battleId || payload.turnOrder?.includes(playerIdRef.current)) {
+        const creatorId = payload.creatorId || payload.senderId || 'unknown';
+        if (!currentBattleLobbyRef.current || currentBattleLobbyRef.current.battleId !== payload.battleId || currentBattleLobbyRef.current.creatorId !== creatorId) {
+          const newLobby: NetworkBattle = {
+            battleId: payload.battleId,
+            mapX: mapXRef.current,
+            mapY: mapYRef.current,
+            x: explorationPos.x,
+            y: explorationPos.y,
+            creatorId: creatorId,
+            creatorName: 'Host',
+            mobGroup: { monsters: [] },
+            playersList: payload.turnOrder || [],
+          };
+          setCurrentBattleLobby(newLobby);
+          currentBattleLobbyRef.current = newLobby;
+        }
+
         setGameState('combat');
         setTurnOrder(payload.turnOrder || []);
         setTurnIndex(0);
@@ -3001,8 +3172,12 @@ export default function App() {
         }
       }
     } else if (event === 'battle_turn_end') {
+      console.log('[Multiplayer] Received battle_turn_end payload:', payload, 'currentBattleLobby:', currentBattleLobbyRef.current);
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        console.log('[Multiplayer] Battle ID match! Advancing turn to index:', payload.nextTurnIndex);
         advanceTurn(payload.nextTurnIndex);
+      } else {
+        console.warn('[Multiplayer] Battle ID mismatch or lobby null in battle_turn_end. Lobby battleId:', currentBattleLobbyRef.current?.battleId, 'Payload battleId:', payload.battleId);
       }
     } else if (event === 'battle_action') {
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
@@ -4149,9 +4324,10 @@ export default function App() {
       loadMap(tx, ty);
     }
 
-    const activeLobby = (otherPlayers.find(p => p.combatId === battleId) as any)?.battleLobby || {
+    const hostPlayer = otherPlayers.find(p => p.name.toLowerCase() === combatInviteReceived.inviter.toLowerCase());
+    const activeLobby = (hostPlayer as any)?.battleLobby || {
       battleId,
-      creatorId: otherPlayers.find(p => p.combatId === battleId)?.id || 'unknown',
+      creatorId: hostPlayer?.id || 'unknown',
       creatorName: combatInviteReceived.inviter,
       mapX: tx,
       mapY: ty,

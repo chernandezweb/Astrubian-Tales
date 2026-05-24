@@ -729,8 +729,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               ctx.fillText('Harvest (Click)', screenX, screenY - 22);
             }
           } else if (battleLobby) {
-            const flash = Math.floor(Date.now() / 250) % 2 === 0;
-            ctx.fillText(flash ? '⚔️' : '🛡️', screenX, screenY + 4);
+            ctx.fillText('⚔️', screenX, screenY + 4);
             ctx.fillStyle = '#ef4444';
             ctx.font = 'bold 9px sans-serif';
             ctx.fillText(`${battleLobby.creatorName}'s fight`, screenX, screenY - 26);
@@ -791,7 +790,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           isDead: m.hp <= 0,
         })),
         ...otherPlayers
-          .filter(p => p.mapX === playerMapX && p.mapY === playerMapY && !p.isCombat)
+          .filter(p => p.mapX === playerMapX && p.mapY === playerMapY)
           .map(p => {
             const vis = visualOtherPlayers.current[p.id] || { x: p.x, y: p.y };
             return {
@@ -829,22 +828,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             mp: 0,
           };
         }) : []),
-        ...(gameState === 'exploration' ? activeBattles.filter(b => b.mapX === playerMapX && b.mapY === playerMapY).map(b => ({
-          type: 'battle' as const,
-          id: b.battleId,
-          visualX: b.x,
-          visualY: b.y,
-          avatar: '⚔️',
-          color: '#ef4444',
-          name: `${b.creatorName}'s Fight`,
-          className: undefined,
-          hp: 1,
-          maxHp: 1,
-          ap: 0,
-          mp: 0,
-          level: 0,
-          isCombat: false,
-        })) : []),
+        // Removed dynamic battle entity rendering to avoid double drawing with the static cell icon
       ];
 
       // Depth sort by sum of visual x and y
