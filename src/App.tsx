@@ -660,40 +660,42 @@ export default function App() {
     setActiveBattles(lobbies);
   }, []);
 
-
+  // Construct latest self player presence object on every render to ensure always up-to-date refs
+  const classTemplateForPresence = CHARACTER_CLASSES[selectedClass];
+  const currentSelfPlayer: NetworkPlayer & {
+    battleLobby: NetworkBattle | null;
+    hp: number;
+    maxHp: number;
+    ap: number;
+    mp: number;
+    isReady: boolean;
+  } = {
+    id: playerIdRef.current,
+    name: playerName,
+    className: selectedClass,
+    avatar: classTemplateForPresence?.avatar || '🛡️',
+    color: classTemplateForPresence?.color || '#ef4444',
+    mapX,
+    mapY,
+    x: gameState === 'combat' || gameState === 'placement' ? combatPlayer.x : explorationPos.x,
+    y: gameState === 'combat' || gameState === 'placement' ? combatPlayer.y : explorationPos.y,
+    level,
+    isCombat: gameState !== 'exploration',
+    combatId: currentBattleLobby?.battleId || undefined,
+    battleLobby: currentBattleLobby,
+    hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
+    maxHp: totalMaxHp,
+    ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
+    mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
+    isReady: isReady,
+    party: party,
+  };
+  const latestSelfPlayerRef = useRef<any>(null);
+  latestSelfPlayerRef.current = currentSelfPlayer;
 
   useEffect(() => {
     if (screen === 'game') {
-      const classTemplate = CHARACTER_CLASSES[selectedClass];
-      const selfPlayer: NetworkPlayer & {
-        battleLobby: NetworkBattle | null;
-        hp: number;
-        maxHp: number;
-        ap: number;
-        mp: number;
-        isReady: boolean;
-      } = {
-        id: playerIdRef.current,
-        name: playerName,
-        className: selectedClass,
-        avatar: classTemplate?.avatar || '🛡️',
-        color: classTemplate?.color || '#ef4444',
-        mapX,
-        mapY,
-        x: gameState === 'combat' || gameState === 'placement' ? combatPlayer.x : explorationPos.x,
-        y: gameState === 'combat' || gameState === 'placement' ? combatPlayer.y : explorationPos.y,
-        level,
-        isCombat: gameState !== 'exploration',
-        combatId: currentBattleLobby?.battleId || undefined,
-        battleLobby: currentBattleLobby,
-        hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
-        maxHp: totalMaxHp,
-        ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
-        mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
-        isReady: isReady,
-        party: party,
-      };
-      trackPlayerPresence(selfPlayer);
+      trackPlayerPresence(latestSelfPlayerRef.current);
     }
   }, [
     mapX,
@@ -711,51 +713,25 @@ export default function App() {
   // Handle tab visibility changes to instantly restore presence and sync when returning to the game tab
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && screen === 'game') {
+      if (document.visibilityState === 'visible' && screenRef.current === 'game') {
         setIsPresenceSynced(false); // Reset presence synced state before tracking again
-        const classTemplate = CHARACTER_CLASSES[selectedClass];
-        const selfPlayer: NetworkPlayer & {
-          battleLobby: NetworkBattle | null;
-          hp: number;
-          maxHp: number;
-          ap: number;
-          mp: number;
-          isReady: boolean;
-        } = {
-          id: playerIdRef.current,
-          name: playerName,
-          className: selectedClass,
-          avatar: classTemplate?.avatar || '🛡️',
-          color: classTemplate?.color || '#ef4444',
-          mapX,
-          mapY,
-          x: explorationPos.x,
-          y: explorationPos.y,
-          level,
-          isCombat: gameState !== 'exploration',
-          combatId: currentBattleLobby?.battleId || undefined,
-          battleLobby: currentBattleLobby,
-          hp: gameState === 'combat' ? combatPlayer.hp : totalMaxHp,
-          maxHp: totalMaxHp,
-          ap: gameState === 'combat' ? combatPlayer.ap : totalAp,
-          mp: gameState === 'combat' ? combatPlayer.mp : totalMp,
-          isReady: isReady,
-          party: party,
-        };
-        trackPlayerPresence(selfPlayer);
-        // Also broadcast player move to let others know we are back on the map
-        broadcastEvent('player_move', {
-          playerId: playerIdRef.current,
-          name: playerName,
-          className: selectedClass,
-          avatar: classTemplate?.avatar || '🛡️',
-          color: classTemplate?.color || '#ef4444',
-          mapX,
-          mapY,
-          x: explorationPos.x,
-          y: explorationPos.y,
-          isCombat: gameState !== 'exploration',
-        });
+        const playerObj = latestSelfPlayerRef.current;
+        if (playerObj) {
+          trackPlayerPresence(playerObj);
+          // Also broadcast player move to let others know we are back on the map
+          broadcastEvent('player_move', {
+            playerId: playerObj.id,
+            name: playerObj.name,
+            className: playerObj.className,
+            avatar: playerObj.avatar,
+            color: playerObj.color,
+            mapX: playerObj.mapX,
+            mapY: playerObj.mapY,
+            x: playerObj.x,
+            y: playerObj.y,
+            isCombat: playerObj.isCombat,
+          });
+        }
       }
     };
 
@@ -763,7 +739,7 @@ export default function App() {
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [screen, selectedClass, playerName, mapX, mapY, explorationPos, gameState, currentBattleLobby, isReady, party, combatPlayer, totalMaxHp, totalAp, totalMp]);
+  }, []);
 
   // Broadcast our placement coordinates automatically during placement phase
   useEffect(() => {
@@ -1312,7 +1288,7 @@ export default function App() {
     }
   }, [screen]);
 
-  // Auto-remove offline group members (or members who no longer consider us in their group)
+  // Auto-remove offline group members
   useEffect(() => {
     if (isPresenceSynced && party.length > 0) {
       const runCleanup = () => {
@@ -1320,15 +1296,7 @@ export default function App() {
           if (m.toLowerCase() === playerName.toLowerCase()) return true;
           
           const other = otherPlayers.find(p => p.name.toLowerCase() === m.toLowerCase());
-          if (!other) return false; // Offline
-          
-          // During 5 seconds grace period, only check if they are online
-          const isGracePeriod = Date.now() - groupLastUpdatedRef.current < 5000;
-          if (isGracePeriod) return true;
-          
-          const theirParty = other.party || [];
-          const containsUs = theirParty.map((n: string) => n.toLowerCase()).includes(playerName.toLowerCase());
-          return containsUs;
+          return !!other; // Keep if online, remove if offline
         });
         
         if (activePartyMembers.length !== party.length) {
@@ -1341,15 +1309,6 @@ export default function App() {
       };
 
       runCleanup();
-
-      // If we are in the grace period, set a timer to run the cleanup again after the grace period expires
-      const timeElapsed = Date.now() - groupLastUpdatedRef.current;
-      if (timeElapsed < 5000) {
-        const timer = setTimeout(() => {
-          runCleanup();
-        }, 5005 - timeElapsed);
-        return () => clearTimeout(timer);
-      }
     }
   }, [otherPlayers, party, playerName, isPresenceSynced]);
 
