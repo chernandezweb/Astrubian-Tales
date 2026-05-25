@@ -1,4 +1,4 @@
-const CACHE_NAME = 'astrubian-tales-cache-v2';
+const CACHE_NAME = 'astrubian-tales-cache-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -33,12 +33,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin === self.location.origin) {
+    // Use Network-First strategy so clients always get the newest build and changes immediately
     event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-        return fetch(event.request).then((networkResponse) => {
+      fetch(event.request)
+        .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseToCache = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
@@ -46,10 +44,14 @@ self.addEventListener('fetch', (event) => {
             });
           }
           return networkResponse;
-        });
-      }).catch(() => {
-        return fetch(event.request);
-      })
+        })
+        .catch(() => {
+          return caches.match(event.request).then((cachedResponse) => {
+            if (cachedResponse) {
+              return cachedResponse;
+            }
+          });
+        })
     );
   }
 });
