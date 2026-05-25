@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { GridCell, Position, generateMapGrid, findPath, getDistance, isCellWalkableRectangle } from './game/Grid';
 import { Spell, CHARACTER_CLASSES, getAoECells } from './game/Spells';
 import { Item, ITEMS_DATABASE, MONSTER_LOOT } from './game/Items';
@@ -327,6 +327,7 @@ export default function App() {
   const [selectedSpell, setSelectedSpell] = useState<Spell | null>(null);
   const [activePath, setActivePath] = useState<Position[]>([]);
   const [isWalking, setIsWalking] = useState(false);
+  const [aiTrigger, setAiTrigger] = useState(0);
   const [validSpellTargets, setValidSpellTargets] = useState<Position[]>([]);
   const [floatingTexts, setFloatingTexts] = useState<{ id: string; gridX: number; gridY: number; text: string; color: string; x?: number; y?: number; age?: number; vy?: number }[]>([]);
   const [spellVFXs, setSpellVFXs] = useState<{ id: string; startX: number; startY: number; endX: number; endY: number; color: string; progress: number; size: number }[]>([]);
@@ -363,6 +364,10 @@ export default function App() {
 
   // --- MULTIPLAYER REALTIME SYNCHRONIZATION OVERRIDES & REFS ---
   const [combatPlayerOverrides, setCombatPlayerOverrides] = useState<Record<string, { hp: number; ap: number; mp: number; x: number; y: number }>>({});
+  const combatPlayerOverridesRef = useRef(combatPlayerOverrides);
+  useEffect(() => {
+    combatPlayerOverridesRef.current = combatPlayerOverrides;
+  }, [combatPlayerOverrides]);
   
   const otherPlayersRef = useRef<NetworkPlayer[]>([]);
   const realtimePlayerPositionsRef = useRef<Record<string, { mapX: number; mapY: number; x: number; y: number }>>({});
@@ -373,6 +378,7 @@ export default function App() {
   useEffect(() => { playerNameRef.current = playerName; }, [playerName]);
   const mapXRef = useRef(0);
   const mapYRef = useRef(0);
+  const lastTurnTransitionTimeRef = useRef<number>(0);
   const combatPlayerRef = useRef(combatPlayer);
   const partyRef = useRef<string[]>([]);
   const pendingInteractionRef = useRef<{
@@ -713,6 +719,7 @@ export default function App() {
             },
             playersList: [info.creatorId],
             monsters: infoMonsters,
+            hasStarted: info.turnIndex !== undefined,
           });
         }
       }
@@ -722,103 +729,7 @@ export default function App() {
     if (gameStateRef.current === 'combat' && currentBattleLobbyRef.current) {
       const isHost = currentBattleLobbyRef.current.creatorId === playerIdRef.current;
       if (!isHost) {
-        const creatorId = currentBattleLobbyRef.current.creatorId;
-        const host = players.find(p => p.id === creatorId);
-        const hostInfo = (host as any)?.battleInfo;
-        console.log('[Multiplayer] Guest presence check. creatorId:', creatorId, 'host found:', !!host, 'hostInfo:', hostInfo);
-        if (hostInfo && hostInfo.battleId === currentBattleLobbyRef.current.battleId) {
-          if (hostInfo.turnOrder && JSON.stringify(hostInfo.turnOrder) !== JSON.stringify(turnOrderRef.current)) {
-            console.log('[Multiplayer] Guest syncing turnOrder to:', hostInfo.turnOrder);
-            setTurnOrder(hostInfo.turnOrder);
-            turnOrderRef.current = hostInfo.turnOrder;
-          }
-          
-          if (hostInfo.turnIndex !== undefined && hostInfo.turnIndex !== turnIndexRef.current) {
-            const nextIdx = hostInfo.turnIndex;
-            console.log('[Multiplayer] Guest syncing turnIndex from', turnIndexRef.current, 'to', nextIdx);
-            setTurnIndex(nextIdx);
-            turnIndexRef.current = nextIdx;
-            
-            const nextActor = hostInfo.combatTurn || (turnOrderRef.current && turnOrderRef.current[nextIdx]);
-            if (nextActor) {
-              setCombatTurn(nextActor);
-              setCombatTimer(30);
-
-              // Apply the same turn transition side-effects as advanceTurn
-              if (nextActor === playerIdRef.current) {
-                setPlayerBuffs(prev => prev.map(b => ({ ...b, duration: b.duration - 1 })).filter(b => b.duration > 0));
-
-                setCombatCooldowns(prev => {
-                  const nextCd: Record<string, number> = {};
-                  Object.entries(prev).forEach(([key, val]) => {
-                    if (val > 1) nextCd[key] = val - 1;
-                  });
-                  return nextCd;
-                });
-
-                const updatedBuffs = playerBuffsRef.current
-                  .map(b => ({ ...b, duration: b.duration - 1 }))
-                  .filter(b => b.duration > 0);
-                const extraApBuff = updatedBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
-                const extraMpBuff = updatedBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
-
-                setCombatPlayer(prev => ({
-                  ...prev,
-                  ap: totalApRef.current + extraApBuff,
-                  mp: totalMpRef.current + extraMpBuff,
-                }));
-
-                setSelectedSpell(null);
-                addChatMessage('Combat', `Your turn started! AP: ${totalApRef.current + extraApBuff}, MP: ${totalMpRef.current + extraMpBuff}.`, 'combat');
-              } else if (nextActor.startsWith('mob-inst')) {
-                setMonsterBuffs(prev => {
-                  const nextBuffs = { ...prev };
-                  if (nextBuffs[nextActor]) {
-                    nextBuffs[nextActor] = nextBuffs[nextActor]
-                      .map(b => ({ ...b, duration: b.duration - 1 }))
-                      .filter(b => b.duration > 0);
-                  }
-                  return nextBuffs;
-                });
-
-                setMonstersCombat(prev => prev.map(m => {
-                  if (m.id === nextActor) {
-                    const nextCd: Record<string, number> = {};
-                    Object.entries(m.cooldowns).forEach(([key, val]) => {
-                      if (val > 1) nextCd[key] = val - 1;
-                    });
-                    
-                    const activeBuffs = (monsterBuffsRef.current[nextActor] || [])
-                      .map(b => ({ ...b, duration: b.duration - 1 }))
-                      .filter(b => b.duration > 0);
-
-                    const mApBuff = activeBuffs.filter(b => b.type === 'buff_ap').reduce((acc, b) => acc + b.value, 0);
-                    const mMpBuff = activeBuffs.filter(b => b.type === 'buff_mp').reduce((acc, b) => acc + b.value, 0);
-                    
-                    const template = MONSTER_TEMPLATES[m.type];
-                    return {
-                      ...m,
-                      ap: template.baseAp + mApBuff,
-                      mp: template.baseMp + mMpBuff,
-                      cooldowns: nextCd,
-                    };
-                  }
-                  return m;
-                }));
-
-                const monster = monstersCombatRef.current.find(m => m.id === nextActor);
-                if (monster) {
-                  addChatMessage('Combat', `${monster.name}'s turn.`, 'combat');
-                }
-              } else {
-                const otherP = players.find(p => p.id === nextActor);
-                if (otherP) {
-                  addChatMessage('Combat', `${otherP.name}'s turn.`, 'combat');
-                }
-              }
-            }
-          }
-        }
+        // Rely strictly on instant realtime WebSocket broadcasts for active turn progression to prevent stale presence rollbacks!
       }
     }
 
@@ -873,7 +784,8 @@ export default function App() {
       monsterPositions: monstersCombat.map(m => ({ x: m.x, y: m.y })),
       turnIndex: currentBattleLobby.creatorId === playerIdRef.current ? turnIndex : undefined,
       combatTurn: currentBattleLobby.creatorId === playerIdRef.current ? combatTurn : undefined,
-      turnOrder: currentBattleLobby.creatorId === playerIdRef.current ? turnOrder : undefined,
+      // Only include turnOrder if it's non-empty to prevent intermediate state updates from broadcasting empty arrays
+      turnOrder: (currentBattleLobby.creatorId === playerIdRef.current && turnOrder && turnOrder.length > 0) ? turnOrder : undefined,
     } : undefined,
   };
   const latestSelfPlayerRef = useRef<any>(null);
@@ -931,6 +843,7 @@ export default function App() {
   }, []);
 
   // Broadcast our placement coordinates automatically during placement phase
+  // Re-broadcasts when other players join/leave the playersList so newcomer clients immediately get coords
   useEffect(() => {
     if (gameState === 'placement' && currentBattleLobby) {
       broadcastEvent('battle_placement', {
@@ -940,7 +853,7 @@ export default function App() {
         y: combatPlayer.y,
       });
     }
-  }, [gameState, currentBattleLobby?.battleId, combatPlayer.x, combatPlayer.y]);
+  }, [gameState, currentBattleLobby?.battleId, combatPlayer.x, combatPlayer.y, currentBattleLobby?.playersList?.join(',')]);
 
   // Host battle start sync when all participants in the lobby are ready
   useEffect(() => {
@@ -956,18 +869,16 @@ export default function App() {
 
       if (shouldStart) {
         // Build timeline using Initiative (AP+HP ratio determines order)
-        const alliesInLobby = otherPlayers.filter(p => currentBattleLobby.playersList.includes(p.id));
         const participants = [
           { id: playerIdRef.current, ini: totalAp * 10 + totalMaxHp, name: playerName },
-          ...alliesInLobby.map(p => ({
-            id: p.id,
-            ini: ((p as any).ap || 10) * 10 + ((p as any).maxHp || 100),
-            name: p.name
-          })),
-          // Also add any players in playersList not found in otherPlayers (fallback)
-          ...otherPlayerIds
-            .filter(id => !alliesInLobby.some(a => a.id === id))
-            .map(id => ({ id, ini: 100, name: combatReadyPlayers[id] ? 'Ally' : 'Player' })),
+          ...otherPlayerIds.map(id => {
+            const p = otherPlayers.find(op => op.id === id);
+            return {
+              id,
+              ini: ((p as any)?.ap || 6) * 10 + ((p as any)?.maxHp || 100),
+              name: p?.name || 'Player'
+            };
+          }),
           ...monstersCombat.map(m => ({ id: m.id, ini: m.ap * 10 + m.maxHp, name: m.name })),
         ];
 
@@ -2166,8 +2077,21 @@ export default function App() {
   const handleJoinBattle = useCallback((battle: NetworkBattle) => {
     setIsReady(false);
     setGameState('placement');
-    setCurrentBattleLobby(battle);
-    currentBattleLobbyRef.current = battle;
+
+    // Ensure the host/creator and local player are in the playersList from the beginning
+    const updatedPlayersList = Array.from(new Set([
+      ...(battle.playersList || []),
+      battle.creatorId,
+      playerIdRef.current
+    ]));
+
+    const joinedBattle = {
+      ...battle,
+      playersList: updatedPlayersList
+    };
+
+    setCurrentBattleLobby(joinedBattle);
+    currentBattleLobbyRef.current = joinedBattle;
 
     // Ensure guest loads monster data from battle_init cache
     const battleData = activeBattles.find(b => b.battleId === battle.battleId);
@@ -2200,32 +2124,34 @@ export default function App() {
     }
 
     // Create same deterministic monster instances
-    const placedMonsters: MonsterInstance[] = battle.mobGroup.monsters.map((mKey: string, index: number) => {
-      const template = MONSTER_TEMPLATES[mKey];
-      const mPos = mCells[index % mCells.length] || { x: 2, y: 7 };
+    if (battle.mobGroup && battle.mobGroup.monsters) {
+      const placedMonsters: MonsterInstance[] = battle.mobGroup.monsters.map((mKey: string, index: number) => {
+        const template = MONSTER_TEMPLATES[mKey];
+        const mPos = mCells[index % mCells.length] || { x: 2, y: 7 };
 
-      mapGrid[mPos.x][mPos.y].isObstacle = false;
-      mapGrid[mPos.x][mPos.y].walkable = true;
+        mapGrid[mPos.x][mPos.y].isObstacle = false;
+        mapGrid[mPos.x][mPos.y].walkable = true;
 
-      return {
-        id: `mob-inst-${index}-${battle.battleId}`,
-        type: template.type,
-        name: template.name,
-        hp: template.maxHp,
-        maxHp: template.maxHp,
-        ap: template.baseAp,
-        mp: template.baseMp,
-        x: mPos.x,
-        y: mPos.y,
-        avatar: template.avatar,
-        color: template.color,
-        spells: template.spells,
-        xpReward: template.xpReward,
-        goldReward: template.goldReward,
-        cooldowns: {},
-      };
-    });
-    setMonstersCombat(placedMonsters);
+        return {
+          id: `mob-inst-${index}-${battle.battleId}`,
+          type: template.type,
+          name: template.name,
+          hp: template.maxHp,
+          maxHp: template.maxHp,
+          ap: template.baseAp,
+          mp: template.baseMp,
+          x: mPos.x,
+          y: mPos.y,
+          avatar: template.avatar,
+          color: template.color,
+          spells: template.spells,
+          xpReward: template.xpReward,
+          goldReward: template.goldReward,
+          cooldowns: {},
+        };
+      });
+      setMonstersCombat(placedMonsters);
+    }
 
     // Setup player placements: cells on the right side of the rectangle (diff in [5, 9])
     const pCells: Position[] = [];
@@ -2334,8 +2260,14 @@ export default function App() {
 
   // --- ADVANCE COMBAT TURN ORCHESTRATION ---
   const advanceTurn = useCallback((nextIdx: number) => {
-    setTurnIndex(nextIdx);
-    const nextActor = turnOrder[nextIdx];
+    if (!turnOrder || turnOrder.length === 0) {
+      console.warn('[Multiplayer] Cannot advance turn, turnOrder is empty!');
+      return;
+    }
+    const safeIdx = isNaN(nextIdx) ? 0 : nextIdx;
+    lastTurnTransitionTimeRef.current = Date.now();
+    setTurnIndex(safeIdx);
+    const nextActor = turnOrder[safeIdx];
     setCombatTurn(nextActor);
     setCombatTimer(30);
 
@@ -2412,22 +2344,47 @@ export default function App() {
         return m;
       }));
 
-      const monster = monstersCombat.find(m => m.id === nextActor);
+      const monster = monstersCombatRef.current.find(m => m.id === nextActor);
       if (monster) {
         addChatMessage('Combat', `${monster.name}'s turn.`, 'combat');
       }
     } else {
       // It is another player's turn
-      const otherP = otherPlayers.find(p => p.id === nextActor);
+      setCombatPlayerOverrides(prev => {
+        const prevVal = prev[nextActor] || { hp: 100, ap: 6, mp: 3, x: 0, y: 0 };
+        const baseP = otherPlayersRef.current.find(p => p.id === nextActor) as any;
+        return {
+          ...prev,
+          [nextActor]: {
+            ...prevVal,
+            ap: baseP?.ap || 6,
+            mp: baseP?.mp || 3,
+          }
+        };
+      });
+
+      const otherP = otherPlayersRef.current.find(p => p.id === nextActor);
       if (otherP) {
         addChatMessage('Combat', `${otherP.name}'s turn.`, 'combat');
       }
     }
-  }, [turnOrder, totalAp, totalMp, playerBuffs, monsterBuffs, otherPlayers, monstersCombat, addChatMessage]);
+  }, [turnOrder, totalAp, totalMp, playerBuffs, monsterBuffs, addChatMessage]);
 
   // --- PASS TURN ACTION ---
-  const handleEndTurn = useCallback(() => {
+  const handleEndTurn = useCallback((isManual: boolean = false) => {
     if (gameState !== 'combat') return;
+    if (!turnOrder || turnOrder.length === 0) {
+      console.warn('[Multiplayer] Cannot handle end turn, turnOrder is empty!');
+      return;
+    }
+
+    if (isManual) {
+      const isMyTurn = combatTurn === 'player' || (playerIdRef.current && combatTurn === playerIdRef.current);
+      if (!isMyTurn) {
+        console.warn('[Multiplayer] Prevented manual turn end because it is not our turn!', { combatTurn, playerId: playerIdRef.current });
+        return;
+      }
+    }
 
     const nextIdx = (turnIndex + 1) % turnOrder.length;
 
@@ -2439,7 +2396,7 @@ export default function App() {
     }
     
     advanceTurn(nextIdx);
-  }, [gameState, turnIndex, turnOrder, currentBattleLobby, advanceTurn]);
+  }, [gameState, turnIndex, turnOrder, currentBattleLobby, advanceTurn, combatTurn]);
 
   // Combat turn timer countdown (Task 3.3)
   useEffect(() => {
@@ -2503,7 +2460,7 @@ export default function App() {
           const isMyTurn = combatTurn === 'player' || combatTurn === playerIdRef.current;
           if (isMyTurn && !isWalking) {
             e.preventDefault();
-            handleEndTurn();
+            handleEndTurn(true);
           }
         } else if (gameState === 'placement') {
           e.preventDefault();
@@ -2666,6 +2623,28 @@ export default function App() {
               ty = m.y;
             }
           } else {
+            // Update peer player HP in overrides
+            setCombatPlayerOverrides(prev => {
+              const prevVal = prev[upd.id] || { hp: 100, ap: 6, mp: 3, x: 0, y: 0 };
+              let nextHp = prevVal.hp;
+              if (upd.hp !== undefined) nextHp = upd.hp;
+              else if (upd.hpDiff !== undefined) nextHp = Math.max(0, nextHp + upd.hpDiff);
+              
+              let nextX = prevVal.x;
+              let nextY = prevVal.y;
+              if (upd.x !== undefined) nextX = upd.x;
+              if (upd.y !== undefined) nextY = upd.y;
+              return {
+                ...prev,
+                [upd.id]: {
+                  ...prevVal,
+                  hp: nextHp,
+                  x: nextX,
+                  y: nextY,
+                }
+              };
+            });
+
             const op = otherPlayersRef.current.find(p => p.id === upd.id);
             if (op) {
               tx = op.x;
@@ -3068,30 +3047,37 @@ export default function App() {
     } else if (event === 'battle_init') {
       setActiveBattles(prev => {
         if (prev.some(b => b.battleId === payload.battleId)) return prev;
-        return [...prev, payload];
+        return [...prev, { ...payload, hasStarted: false }];
       });
       if (payload.mobGroup?.id) {
         setWanderingMobs(prev => prev.filter(m => m.id !== payload.mobGroup.id));
       }
     } else if (event === 'battle_join') {
       if (currentBattleLobbyRef.current && currentBattleLobbyRef.current.battleId === payload.battleId) {
+        const isHost = currentBattleLobbyRef.current.creatorId === playerIdRef.current;
+        const updatedList = Array.from(new Set([...currentBattleLobbyRef.current.playersList, payload.playerId]));
+        
         setCurrentBattleLobby(prev => {
           if (!prev) return null;
-          const updatedList = Array.from(new Set([...prev.playersList, payload.playerId]));
+          return { ...prev, playersList: updatedList };
+        });
+
+        // Perform side-effects outside React state updater to avoid stale refs or double invokes in strict mode
+        if (isHost) {
           // Host broadcasts the updated playersList to the lobby
           broadcastEvent('battle_lobby_update', {
-            battleId: prev.battleId,
+            battleId: payload.battleId,
             playersList: updatedList,
           });
           // Host also broadcasts their own placement position so B has it immediately
           broadcastEvent('battle_placement', {
-            battleId: prev.battleId,
+            battleId: payload.battleId,
             playerId: playerIdRef.current,
             x: combatPlayerRef.current.x,
             y: combatPlayerRef.current.y,
           });
-          return { ...prev, playersList: updatedList };
-        });
+        }
+        
         setCombatInvitees(prev => prev.filter(name => name.toLowerCase() !== payload.playerName.toLowerCase()));
         addChatMessage('Combat', `⚔️ ${payload.playerName} has joined the combat lobby!`, 'combat', '#10b981');
       }
@@ -3130,6 +3116,7 @@ export default function App() {
       }
     } else if (event === 'battle_start') {
       // Note: Keep battle in activeBattles so the sword icon remains visible on exploration map for other players
+      setActiveBattles(prev => prev.map(b => b.battleId === payload.battleId ? { ...b, hasStarted: true } : b));
       if (currentBattleLobbyRef.current?.battleId === payload.battleId || payload.turnOrder?.includes(playerIdRef.current)) {
         const creatorId = payload.creatorId || payload.senderId || 'unknown';
         if (!currentBattleLobbyRef.current || currentBattleLobbyRef.current.battleId !== payload.battleId || currentBattleLobbyRef.current.creatorId !== creatorId) {
@@ -3557,7 +3544,7 @@ export default function App() {
     if (!isHost) return;
 
     // AI is running
-    const monster = monstersCombat.find(m => m.id === combatTurn);
+    const monster = monstersCombatRef.current.find(m => m.id === combatTurn);
     if (!monster || monster.hp <= 0) {
       // Monster is dead, end its turn
       handleEndTurn();
@@ -3566,25 +3553,27 @@ export default function App() {
 
     const timer = setTimeout(() => {
       // Get AI command
-      const otherMonsters = monstersCombat
+      const otherMonsters = monstersCombatRef.current
         .filter(m => m.id !== monster.id && m.hp > 0)
         .map(m => ({ x: m.x, y: m.y }));
 
       // Find all active target players in this battle (host and peers)
       const activePlayers: { id: string; x: number; y: number; hp: number }[] = [];
-      if (combatPlayer.hp > 0) {
+      if (combatPlayerRef.current.hp > 0) {
         activePlayers.push({
           id: playerIdRef.current,
-          x: combatPlayer.x,
-          y: combatPlayer.y,
-          hp: combatPlayer.hp,
+          x: combatPlayerRef.current.x,
+          y: combatPlayerRef.current.y,
+          hp: combatPlayerRef.current.hp,
         });
       }
       if (currentBattleLobby) {
-        otherPlayers.forEach(p => {
-          const isInBattle = p.combatId === currentBattleLobby.battleId || (p as any).battleLobby?.battleId === currentBattleLobby.battleId;
+        otherPlayersRef.current.forEach(p => {
+          const isInBattle = currentBattleLobby.playersList?.includes(p.id) || 
+                             p.combatId === currentBattleLobby.battleId || 
+                             (p as any).battleLobby?.battleId === currentBattleLobby.battleId;
           if (isInBattle) {
-            const override = combatPlayerOverrides[p.id];
+            const override = combatPlayerOverridesRef.current[p.id];
             const hp = override ? override.hp : (p as any).hp || 100;
             const x = override ? override.x : p.x;
             const y = override ? override.y : p.y;
@@ -3606,12 +3595,12 @@ export default function App() {
         }
       }
 
-      const targetPos = closestPlayer ? { x: closestPlayer.x, y: closestPlayer.y } : { x: combatPlayer.x, y: combatPlayer.y };
+      const targetPos = closestPlayer ? { x: closestPlayer.x, y: closestPlayer.y } : { x: combatPlayerRef.current.x, y: combatPlayerRef.current.y };
 
       const action = getMonsterAction(
         monster,
         targetPos,
-        mapGrid,
+        mapGridRef.current,
         otherMonsters,
         activePlayers.map(p => ({ x: p.x, y: p.y }))
       );
@@ -3654,6 +3643,8 @@ export default function App() {
           if (stepIdx === path.length - 1) {
             clearInterval(walkInterval);
             setIsWalking(false);
+            // Step finished: schedule next AI action
+            setAiTrigger(prev => prev + 1);
           }
 
           stepIdx++;
@@ -3689,7 +3680,7 @@ export default function App() {
         const aoeCells = getAoECells(targetPos, { x: monster.x, y: monster.y }, spell.aoeType, spell.aoeSize);
 
         // A. Host player
-        if (aoeCells.some(cell => cell.x === combatPlayer.x && cell.y === combatPlayer.y)) {
+        if (aoeCells.some(cell => cell.x === combatPlayerRef.current.x && cell.y === combatPlayerRef.current.y)) {
           const selfUpdates: any = { id: playerIdRef.current, type: 'player' };
           spell.effects.forEach(eff => {
             if (eff.type === 'damage') {
@@ -3706,7 +3697,9 @@ export default function App() {
 
         // B. Peer players
         otherPlayers.forEach(p => {
-          const isInBattle = p.combatId === currentBattleLobby?.battleId || (p as any).battleLobby?.battleId === currentBattleLobby?.battleId;
+          const isInBattle = currentBattleLobby?.playersList?.includes(p.id) || 
+                             p.combatId === currentBattleLobby?.battleId || 
+                             (p as any).battleLobby?.battleId === currentBattleLobby?.battleId;
           if (isInBattle && aoeCells.some(cell => cell.x === p.x && cell.y === p.y)) {
             const peerUpdates: any = { id: p.id, type: 'other_player' };
             spell.effects.forEach(eff => {
@@ -3724,7 +3717,7 @@ export default function App() {
         });
 
         // C. Monsters in combat
-        monstersCombat.forEach(m => {
+        monstersCombatRef.current.forEach(m => {
           if (m.hp > 0 && aoeCells.some(cell => cell.x === m.x && cell.y === m.y)) {
             const mobUpdates: any = { id: m.id, type: 'monster' };
             spell.effects.forEach(eff => {
@@ -3757,6 +3750,8 @@ export default function App() {
               updates,
             });
           }
+          // Spell cast complete: schedule next AI action
+          setAiTrigger(prev => prev + 1);
         }, 300);
       } else {
         // AI ends turn
@@ -3766,7 +3761,7 @@ export default function App() {
     }, 1200); // 1.2s delay for AI steps to make tactical flow readable and polished
 
     return () => clearTimeout(timer);
-  }, [gameState, combatTurn, monstersCombat, combatPlayer, mapGrid, isWalking, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, currentBattleLobby, otherPlayers, combatPlayerOverrides, applySpellEffects]);
+  }, [gameState, combatTurn, isWalking, aiTrigger, handleEndTurn, addChatMessage, triggerFloatingText, triggerSpellVFX, currentBattleLobby, applySpellEffects, otherPlayers]);
 
   const walkToAndInteract = (targetX: number, targetY: number, interaction: {
     type: 'battle_lobby' | 'npc' | 'well' | 'dungeon' | 'wheat';
@@ -3879,6 +3874,10 @@ export default function App() {
       // Check battle lobby click first
       const clickedBattle = activeBattles.find(b => b.mapX === mapX && b.mapY === mapY && b.x === x && b.y === y);
       if (clickedBattle) {
+        if (clickedBattle.hasStarted) {
+          addChatMessage('System', 'This fight has already started, you cannot join it anymore.', 'system', '#ef4444');
+          return;
+        }
         if (distance <= 2) {
           handleJoinBattle(clickedBattle);
         } else {
@@ -4325,15 +4324,41 @@ export default function App() {
     }
 
     const hostPlayer = otherPlayers.find(p => p.name.toLowerCase() === combatInviteReceived.inviter.toLowerCase());
-    const activeLobby = (hostPlayer as any)?.battleLobby || {
-      battleId,
-      creatorId: hostPlayer?.id || 'unknown',
-      creatorName: combatInviteReceived.inviter,
-      mapX: tx,
-      mapY: ty,
-      mobGroup,
-      playersList: [playerIdRef.current],
-    };
+    const info = (hostPlayer as any)?.battleInfo || (hostPlayer as any)?.battleLobby;
+
+    let activeLobby: NetworkBattle;
+    if (info) {
+      activeLobby = {
+        battleId: info.battleId,
+        creatorId: info.creatorId,
+        creatorName: info.creatorName || combatInviteReceived.inviter,
+        mapX: tx,
+        mapY: ty,
+        x: info.x,
+        y: info.y,
+        mobGroup: {
+          id: `mob-${info.battleId}`,
+          x: info.x,
+          y: info.y,
+          monsters: info.monsterKeys || [],
+          level: (info.monsterKeys || []).reduce((acc: number, name: string) => acc + (name === 'boss_gobball' ? 12 : name === 'gobball' ? 5 : 2), 0),
+          avatar: (info.monsterKeys || []).includes('boss_gobball') ? '👑🐑' : (info.monsterKeys || []).includes('gobball') ? '🐑' : '🐤',
+        },
+        playersList: [info.creatorId, playerIdRef.current],
+      };
+    } else {
+      activeLobby = {
+        battleId,
+        creatorId: hostPlayer?.id || 'unknown',
+        creatorName: combatInviteReceived.inviter,
+        mapX: tx,
+        mapY: ty,
+        x: mobGroup.x,
+        y: mobGroup.y,
+        mobGroup,
+        playersList: hostPlayer?.id ? [hostPlayer.id, playerIdRef.current] : [playerIdRef.current],
+      };
+    }
 
     handleJoinBattle(activeLobby);
   }, [combatInviteReceived, mapX, mapY, otherPlayers, loadMap, handleJoinBattle]);
@@ -4400,11 +4425,13 @@ export default function App() {
     };
   });
 
-  const otherPlayersInBattle = otherPlayersMapped.filter(p => 
-    p.combatId === currentBattleLobby?.battleId || 
-    (p as any).battleLobby?.battleId === currentBattleLobby?.battleId ||
-    (currentBattleLobby?.playersList || []).includes(p.id)
-  );
+  const otherPlayersInBattle = useMemo(() => {
+    return otherPlayersMapped.filter(p => {
+      if (currentBattleLobby?.playersList?.includes(p.id)) return true;
+      return p.combatId === currentBattleLobby?.battleId || 
+             (p as any).battleLobby?.battleId === currentBattleLobby?.battleId;
+    });
+  }, [otherPlayersMapped, currentBattleLobby]);
 
   return (
     <div className="game-container">
@@ -4732,7 +4759,11 @@ export default function App() {
                 spellVFXs={spellVFXs}
                 otherPlayers={
                   gameState === 'exploration'
-                    ? otherPlayersMapped.filter(p => !p.isCombat && !(currentBattleLobby?.playersList || []).includes(p.id))
+                    ? otherPlayersMapped.filter(p => 
+                        !p.isCombat && 
+                        !(currentBattleLobby?.playersList || []).includes(p.id) &&
+                        !activeBattles.some(b => (b.playersList || []).includes(p.id) && b.mapX === mapX && b.mapY === mapY)
+                      )
                     : otherPlayersMapped.filter(p => 
                         p.combatId === currentBattleLobby?.battleId || 
                         (p as any).battleLobby?.battleId === currentBattleLobby?.battleId ||
@@ -4761,9 +4792,10 @@ export default function App() {
                     maxHp: totalMaxHp,
                     ap: combatPlayer.ap,
                     mp: combatPlayer.mp,
-                    className: playerName,
-                    avatar: classTemplate?.avatar,
-                    color: classTemplate?.color,
+                    className: selectedClass || 'player',
+                    name: playerName,
+                    avatar: classTemplate?.avatar || '👤',
+                    color: classTemplate?.color || '#3b82f6',
                   }}
                   monsters={monstersCombat}
                   combatTurn={combatTurn}
@@ -5140,7 +5172,7 @@ export default function App() {
                 combatTurn={combatTurn}
                 cooldowns={combatCooldowns}
                 onReady={handleReadyToFight}
-                onEndTurn={handleEndTurn}
+                onEndTurn={() => handleEndTurn(true)}
                 onAbandon={handleAbandonCombat}
                 isReady={isReady}
                 onToggleStats={() => handleTogglePanel('stats')}

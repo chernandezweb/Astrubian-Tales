@@ -684,61 +684,69 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const isDungeonGate = playerMapX === 1 && playerMapY === 1 && cell.x === 10 && cell.y === 7;
         const battleLobby = activeBattles.find(b => b.mapX === playerMapX && b.mapY === playerMapY && b.x === cell.x && b.y === cell.y);
 
-        if (gameState === 'exploration' && (isWell || isNPC || isDungeonGate || isWheat || battleLobby)) {
-          ctx.save();
-          ctx.font = '26px Arial';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          
-          if (isWell) {
-            ctx.fillText('⛲', screenX, screenY + 4);
-            ctx.fillStyle = '#60a5fa';
-            ctx.font = 'bold 9px sans-serif';
-            ctx.fillText('Astrub Well', screenX, screenY - 26);
-            if (isHovered && gameState === 'exploration') {
-              ctx.fillStyle = '#facc15';
-              ctx.fillText('(Click to Heal)', screenX, screenY - 36);
-            }
-          } else if (isNPC) {
-            ctx.fillText('🧙', screenX, screenY + 4);
-            ctx.fillStyle = '#a7f3d0';
-            ctx.font = 'bold 9px sans-serif';
-            ctx.fillText('Astrub Citizen', screenX, screenY - 26);
+        if (gameState === 'exploration') {
+          if (isWell || isNPC || isDungeonGate || isWheat) {
+            ctx.save();
+            ctx.font = '26px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
             
-            // Draw exclamation mark if quests are not completed
-            if (completedQuests.length < 3) {
-              const bounce = Math.sin(Date.now() / 150) * 3;
-              ctx.fillStyle = '#fbbf24';
-              ctx.font = 'bold 18px Arial';
-              ctx.fillText('!', screenX, screenY - 38 + bounce);
+            if (isWell) {
+              ctx.fillText('⛲', screenX, screenY + 4);
+              ctx.fillStyle = '#60a5fa';
+              ctx.font = 'bold 9px sans-serif';
+              ctx.fillText('Astrub Well', screenX, screenY - 26);
+              if (isHovered && gameState === 'exploration') {
+                ctx.fillStyle = '#facc15';
+                ctx.fillText('(Click to Heal)', screenX, screenY - 36);
+              }
+            } else if (isNPC) {
+              ctx.fillText('🧙', screenX, screenY + 4);
+              ctx.fillStyle = '#a7f3d0';
+              ctx.font = 'bold 9px sans-serif';
+              ctx.fillText('Astrub Citizen', screenX, screenY - 26);
+              
+              if (completedQuests.length < 3) {
+                const bounce = Math.sin(Date.now() / 150) * 3;
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText('!', screenX, screenY - 38 + bounce);
+              }
+            } else if (isDungeonGate) {
+              ctx.fillText('⛩️', screenX, screenY + 4);
+              ctx.fillStyle = '#f87171';
+              ctx.font = 'bold 9px sans-serif';
+              ctx.fillText('Gobball Dungeon', screenX, screenY - 26);
+              if (isHovered && gameState === 'exploration') {
+                ctx.fillStyle = '#facc15';
+                ctx.fillText('(Req. Key)', screenX, screenY - 36);
+              }
+            } else if (isWheat) {
+              ctx.fillText(isHarvested ? '🍂' : '🌾', screenX, screenY + 4);
+              if (isHovered && !isHarvested && gameState === 'exploration') {
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 8px sans-serif';
+                ctx.fillText('Harvest (Click)', screenX, screenY - 22);
+              }
             }
-          } else if (isDungeonGate) {
-            ctx.fillText('⛩️', screenX, screenY + 4);
-            ctx.fillStyle = '#f87171';
-            ctx.font = 'bold 9px sans-serif';
-            ctx.fillText('Gobball Dungeon', screenX, screenY - 26);
-            if (isHovered && gameState === 'exploration') {
-              ctx.fillStyle = '#facc15';
-              ctx.fillText('(Req. Key)', screenX, screenY - 36);
-            }
-          } else if (isWheat) {
-            ctx.fillText(isHarvested ? '🍂' : '🌾', screenX, screenY + 4);
-            if (isHovered && !isHarvested && gameState === 'exploration') {
-              ctx.fillStyle = '#fbbf24';
-              ctx.font = 'bold 8px sans-serif';
-              ctx.fillText('Harvest (Click)', screenX, screenY - 22);
-            }
-          } else if (battleLobby) {
+            ctx.restore();
+          }
+
+          if (battleLobby) {
+            ctx.save();
+            ctx.font = '26px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
             ctx.fillText('⚔️', screenX, screenY + 4);
             ctx.fillStyle = '#ef4444';
             ctx.font = 'bold 9px sans-serif';
             ctx.fillText(`${battleLobby.creatorName}'s fight`, screenX, screenY - 26);
-            if (isHovered && gameState === 'exploration') {
+            if (isHovered) {
               ctx.fillStyle = '#facc15';
               ctx.fillText('(Click to Join)', screenX, screenY - 36);
             }
+            ctx.restore();
           }
-          ctx.restore();
         }
       });
 

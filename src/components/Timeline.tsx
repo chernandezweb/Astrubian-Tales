@@ -21,6 +21,7 @@ interface TimelineProps {
     ap: number;
     mp: number;
     className: string;
+    name?: string;
     avatar: string;
     color: string;
   };
@@ -60,7 +61,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         return {
           id: 'player', // represented locally as 'player'
           type: 'player',
-          name: player.className,
+          name: player.name || player.className,
           avatar: player.avatar,
           color: player.color,
           hp: player.hp,

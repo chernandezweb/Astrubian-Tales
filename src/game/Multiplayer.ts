@@ -31,6 +31,7 @@ export interface NetworkBattle {
   mobGroup: any;
   playersList: string[]; // ids of players joined
   monsters?: any[];
+  hasStarted?: boolean;
 }
 
 let supabaseClient: SupabaseClient | null = null;
