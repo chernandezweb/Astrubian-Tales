@@ -465,6 +465,14 @@ const RECIPES: EquipmentItem[] = [
     rarity: 'epic',
     stats: { hp: 40, mp: 1, agility: 5 },
     cost: { gobball_leather: 22, tofu_feather: 25 }
+  },
+  {
+    id: 'bread',
+    name: 'Astrubian Bread',
+    slot: 'key',
+    rarity: 'common',
+    stats: {},
+    cost: { wheat: 10 }
   }
 ];
 
@@ -525,6 +533,7 @@ export const App: React.FC = () => {
   // Inventories (materials + crafted gear items)
   const [inventory, setInventory] = useState<Record<string, number>>({
     wheat: 0,
+    bread: 0,
     wood: 0,
     iron: 0,
     sunflower_seed: 0,
@@ -886,7 +895,7 @@ export const App: React.FC = () => {
     setStatPoints(0);
     setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
     setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
-    setInventory({ wheat: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0 });
+    setInventory({ wheat: 0, bread: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 });
     setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -1548,11 +1557,11 @@ export const App: React.FC = () => {
     // Auto-heal bread check
     let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
 
-    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.wheat >= 5) {
+    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.bread >= 1) {
       const healQty = Math.round(computedStats.maxHp * 0.35);
       nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
-      setInventory(prev => ({ ...prev, wheat: Math.max(0, prev.wheat - 5) }));
-      addLog(`🍞 Auto-consumed 5 Wheat to heal ${healQty} HP!`, 'success');
+      setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
+      addLog(`🍞 Auto-consumed 1 Bread to heal ${healQty} HP!`, 'success');
       addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
     }
 
@@ -1647,8 +1656,8 @@ export const App: React.FC = () => {
     setCombatProgress(0);
     setIsRecovering(true);
     setRecoveryProgress(0);
-    setSelectedZone(0); // Safely retreat to Astrub Fields
-    addLog(`💀 Defeated by ${monster.name}! Retreating to Astrub to recover...`, 'defeat');
+    // Stay in the current zone instead of resetting to zone 0
+    addLog(`💀 Defeated by ${monster.name}! Recovering health to fight again...`, 'defeat');
     addFloatingText('KNOCKED OUT 💀', '#ef4444', 'player', true);
   };
 
@@ -1873,7 +1882,7 @@ export const App: React.FC = () => {
       bag: [],
       map_x: 0,
       friends: {
-        inventory: { wheat: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0 },
+        inventory: { wheat: 0, bread: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
         toolsUpgrade: { wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 },
         purchasedStatsCount: 0
@@ -1911,7 +1920,7 @@ export const App: React.FC = () => {
       setStatPoints(0);
       setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
-      setInventory({ wheat: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0 });
+      setInventory({ wheat: 0, bread: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -3148,7 +3157,7 @@ export const App: React.FC = () => {
                       <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
                         <div>
                           <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Bread Heal</h4>
-                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 5 Golden Wheat to heal +35% HP whenever your health falls below 30%.</p>
+                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%.</p>
                           <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px', color: shopUpgrades.autoHealBread ? 'var(--c-green)' : 'var(--c-red)' }}>
                             {shopUpgrades.autoHealBread ? '✓ Unlocked' : '✕ Locked'}
                           </div>
@@ -3230,9 +3239,10 @@ export const App: React.FC = () => {
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Gathered Materials</h3>
                       
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
                         {[
                           { id: 'wheat', name: 'Golden Wheat', emoji: '🌾' },
+                          { id: 'bread', name: 'Astrubian Bread', emoji: '🍞' },
                           { id: 'wood', name: 'Ash Wood', emoji: '🪓' },
                           { id: 'iron', name: 'Iron Ore', emoji: '⛏️' },
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻' },

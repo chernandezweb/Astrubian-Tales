@@ -242,6 +242,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🌾',
     levelRequired: 1,
   },
+  bread: {
+    id: 'bread',
+    name: 'Astrubian Bread',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'Delicious baked bread. Restores health during active combat.',
+    price: 15,
+    icon: '🍞',
+    levelRequired: 1,
+  },
   dungeon_key: {
     id: 'dungeon_key',
     name: 'Gobball Dungeon Key',
