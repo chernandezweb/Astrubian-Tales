@@ -213,6 +213,7 @@ export interface IdleCharacterData {
     toolsUpgrade: Record<string, number>;
     purchasedStatsCount?: number;
     prestige?: number;
+    lifetimeXp?: number;
     activeGatherId?: string | null;
     adventurePaused?: boolean;
   };
@@ -374,12 +375,22 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
       console.error('Fetch leaderboard error:', error);
       return [];
     }
+    // XP required for one full prestige cycle (levels 1 → 50)
+    const xpPerPrestigeCycle = (() => {
+      let t = 0;
+      for (let i = 1; i < 50; i++) t += Math.round(50 * Math.pow(i, 1.5));
+      return t;
+    })();
+    const computeTotalXp = (lvl: number, xp: number, lifetimeXp: number = 0, prestige: number = 0) => {
+      const prestigeFloor = prestige * xpPerPrestigeCycle;
+      let total = Math.max(lifetimeXp, prestigeFloor);
+      for (let i = 1; i < lvl; i++) total += Math.round(50 * Math.pow(i, 1.5));
+      return total + xp;
+    };
     const sorted = (data || []).sort((a: any, b: any) => {
-      const prestigeA = a.friends?.prestige || 0;
-      const prestigeB = b.friends?.prestige || 0;
-      if (prestigeB !== prestigeA) return prestigeB - prestigeA;
-      if (b.level !== a.level) return b.level - a.level;
-      return b.xp - a.xp;
+      const totalXpA = computeTotalXp(a.level, a.xp, a.friends?.lifetimeXp || 0, a.friends?.prestige || 0);
+      const totalXpB = computeTotalXp(b.level, b.xp, b.friends?.lifetimeXp || 0, b.friends?.prestige || 0);
+      return totalXpB - totalXpA;
     });
     return sorted;
   } catch (err) {

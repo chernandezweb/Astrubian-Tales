@@ -615,6 +615,7 @@ export const App: React.FC = () => {
   const [showInstallBanner, setShowInstallBanner] = useState(true);
   const [isKicked, setIsKicked] = useState(false);
   const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
+  const [lifetimeXp, setLifetimeXp] = useState<number>(0);
   const [offlineReport, setOfflineReport] = useState<any>(null);
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -781,6 +782,26 @@ export const App: React.FC = () => {
   const xpNeeded = useMemo(() => {
     return Math.round(50 * Math.pow(level, 1.5));
   }, [level]);
+
+  // XP required to go from level 1 all the way to level 50 (one full prestige cycle)
+  const xpPerPrestigeCycle = (() => {
+    let total = 0;
+    for (let i = 1; i < 50; i++) total += Math.round(50 * Math.pow(i, 1.5));
+    return total;
+  })();
+
+  // Compute the cumulative total XP a player has earned across all levels and all prestiges.
+  // Uses max(lifetimeXp, prestige * xpPerPrestigeCycle) as the base so that players who
+  // prestiged before lifetimeXp tracking was added still get a realistic floor.
+  const computeTotalXP = (lvl: number, currentXp: number, baseLifetimeXp: number = 0, prestige: number = 0): number => {
+    const prestigeFloor = prestige * xpPerPrestigeCycle;
+    let total = Math.max(baseLifetimeXp, prestigeFloor);
+    for (let i = 1; i < lvl; i++) {
+      total += Math.round(50 * Math.pow(i, 1.5));
+    }
+    return total + currentXp;
+  };
+
 
   // Sync current HP with changes to max HP
   useEffect(() => {
@@ -1087,8 +1108,10 @@ export const App: React.FC = () => {
       } else {
         setPrestigeLevel(0);
       }
+      setLifetimeXp(char.friends.lifetimeXp || 0);
     } else {
       setPrestigeLevel(0);
+      setLifetimeXp(0);
     }
 
     // Offline progress check
@@ -1183,6 +1206,13 @@ export const App: React.FC = () => {
       if (item && item.stats && item.stats.hp) equipHp += item.stats.hp;
     });
     setCurrentHp(baseHp + hpBoost + equipHp);
+
+    // Restore gathering and adventure state so AFK modal claim doesn't reset them
+    const restoredGatherId = char.friends?.activeGatherId || null;
+    const restoredAdventurePaused = char.friends?.adventurePaused !== undefined ? char.friends.adventurePaused : false;
+    setActiveGatherId(restoredGatherId);
+    setAdventurePaused(restoredAdventurePaused);
+
     setScreen('game');
     addLog(`✨ Loaded character ${char.name}! Welcome back.`, 'success');
   };
@@ -1224,6 +1254,7 @@ export const App: React.FC = () => {
         toolsUpgrade,
         purchasedStatsCount,
         prestige: prestigeLevel,
+        lifetimeXp,
         activeGatherId,
         adventurePaused
       }
@@ -1233,7 +1264,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, activeGatherId, adventurePaused]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1375,8 +1406,10 @@ export const App: React.FC = () => {
     let tempXp = currentXp;
     let leveled = false;
     let levelsGained = 0;
+    let xpConsumed = 0;
 
     while (tempXp >= nextXp) {
+      xpConsumed += nextXp;
       tempXp -= nextXp;
       currentLvl += 1;
       levelsGained += 1;
@@ -1387,6 +1420,8 @@ export const App: React.FC = () => {
     if (leveled) {
       setLevel(currentLvl);
       setXp(tempXp);
+      // Track all XP consumed by leveling up (not the remainder kept for next level)
+      setLifetimeXp(prev => prev + xpConsumed);
       const pointsGained = 5 * levelsGained;
       setStatPoints(prev => prev + pointsGained);
       setCurrentHp(computedStats.maxHp);
@@ -1969,6 +2004,9 @@ export const App: React.FC = () => {
     if (level < 50) return;
     if (window.confirm('Are you sure you want to perform a Prestige Rebirth? Your level will be reset to 1 and your attribute points will clear, but you will permanently gain +10% Damage, +10% XP, and +10% Prospecting!')) {
       const nextPrestige = prestigeLevel + 1;
+      // Bank the full XP accumulated this prestige cycle before resetting
+      const xpThisPrestige = computeTotalXP(level, xp, 0);
+      setLifetimeXp(prev => prev + xpThisPrestige);
       setPrestigeLevel(nextPrestige);
       setPurchasedStatsCount(0);
       setLevel(1);
@@ -3838,7 +3876,7 @@ export const App: React.FC = () => {
                                   <th style={{ padding: '8px' }}>Name</th>
                                   <th style={{ padding: '8px' }}>Class</th>
                                   <th style={{ padding: '8px' }}>Level</th>
-                                  <th style={{ padding: '8px' }}>XP</th>
+                                  <th style={{ padding: '8px' }}>Total XP</th>
                                   <th style={{ padding: '8px' }}>🪙 Gold</th>
                                 </tr>
                               </thead>
@@ -3847,6 +3885,7 @@ export const App: React.FC = () => {
                                   leaderboardData.map((row, idx) => {
                                     const rank = idx + 1;
                                     const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                    const totalXp = computeTotalXP(row.level, row.xp, row.friends?.lifetimeXp || 0, row.friends?.prestige || 0);
                                     return (
                                       <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
                                         <td style={{ padding: '8px', fontWeight: 'bold' }}>
@@ -3862,7 +3901,7 @@ export const App: React.FC = () => {
                                           {row.level}
                                         </td>
                                         <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
-                                          {row.xp?.toLocaleString()}
+                                          {totalXp.toLocaleString()}
                                         </td>
                                         <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold' }}>
                                           {(row.gold ?? 0).toLocaleString()}g

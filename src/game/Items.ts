@@ -238,7 +238,7 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     rarity: 'common',
     stats: {},
     description: 'Freshly harvested Astrub golden wheat.',
-    price: 3,
+    price: 1,
     icon: '🌾',
     levelRequired: 1,
   },
