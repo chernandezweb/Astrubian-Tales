@@ -66,6 +66,7 @@ interface Spell {
   critChance: number; // 0 to 1
   color: string;
   levelRequired: number; // Unlocks at this level
+  scalingStat?: 'strength' | 'intelligence' | 'agility' | 'chance' | 'wisdom';
 }
 
 interface ClassTemplate {
@@ -119,6 +120,8 @@ interface EquipmentItem {
     critChance?: number; // extra crit
     ap?: number;
     mp?: number;
+    chance?: number;
+    range?: number;
   };
   cost: { [key: string]: number };
 }
@@ -147,10 +150,15 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseMp: 3,
     scalingAttribute: 'Strength (Earth Dmg)',
     spells: [
-      { name: 'Pressure', emoji: '⚔️', damageMin: 8, damageMax: 14, critChance: 0.15, color: '#f87171', levelRequired: 1 },
-      { name: 'Divine Sword', emoji: '🗡️', damageMin: 11, damageMax: 18, critChance: 0.20, color: '#fbbf24', levelRequired: 6 },
-      { name: "Iop's Wrath", emoji: '🔥', damageMin: 22, damageMax: 35, critChance: 0.25, color: '#ef4444', levelRequired: 12 },
-      { name: 'Sword of Iop', emoji: '⚔️', damageMin: 30, damageMax: 48, critChance: 0.30, color: '#b91c1c', levelRequired: 18 }
+      { name: 'Pressure', emoji: '⚔️', damageMin: 8, damageMax: 14, critChance: 0.15, color: '#f87171', levelRequired: 1, scalingStat: 'strength' },
+      { name: 'Divine Sword', emoji: '🗡️', damageMin: 11, damageMax: 18, critChance: 0.20, color: '#fbbf24', levelRequired: 6, scalingStat: 'strength' },
+      { name: "Iop's Wrath", emoji: '🔥', damageMin: 22, damageMax: 35, critChance: 0.25, color: '#ef4444', levelRequired: 12, scalingStat: 'intelligence' },
+      { name: 'Sword of Iop', emoji: '⚔️', damageMin: 30, damageMax: 48, critChance: 0.30, color: '#b91c1c', levelRequired: 18, scalingStat: 'strength' },
+      { name: 'Sword of Fate', emoji: '💥', damageMin: 45, damageMax: 70, critChance: 0.30, color: '#dc2626', levelRequired: 30, scalingStat: 'intelligence' },
+      { name: 'Celestial Sword', emoji: '🌪️', damageMin: 55, damageMax: 85, critChance: 0.35, color: '#a78bfa', levelRequired: 60, scalingStat: 'agility' },
+      { name: 'Concentration', emoji: '✊', damageMin: 80, damageMax: 120, critChance: 0.30, color: '#b45309', levelRequired: 100, scalingStat: 'strength' },
+      { name: 'Destructive Sword', emoji: '⚡', damageMin: 110, damageMax: 170, critChance: 0.35, color: '#ef4444', levelRequired: 140, scalingStat: 'intelligence' },
+      { name: 'Wrath of the Gods', emoji: '👑', damageMin: 210, damageMax: 320, critChance: 0.40, color: '#fbbf24', levelRequired: 200, scalingStat: 'strength' }
     ],
     statBonuses: { vitality: 15, strength: 5 }
   },
@@ -166,10 +174,15 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseMp: 4,
     scalingAttribute: 'Agility (Air Dmg)',
     spells: [
-      { name: 'Magic Arrow', emoji: '🏹', damageMin: 7, damageMax: 12, critChance: 0.30, color: '#60a5fa', levelRequired: 1 },
-      { name: 'Retreat Arrow', emoji: '💨', damageMin: 10, damageMax: 16, critChance: 0.35, color: '#a78bfa', levelRequired: 6 },
-      { name: 'Explosive Arrow', emoji: '💥', damageMin: 15, damageMax: 26, critChance: 0.40, color: '#3b82f6', levelRequired: 12 },
-      { name: 'Destructive Arrow', emoji: '🎯', damageMin: 25, damageMax: 42, critChance: 0.45, color: '#1d4ed8', levelRequired: 18 }
+      { name: 'Magic Arrow', emoji: '🏹', damageMin: 7, damageMax: 12, critChance: 0.30, color: '#60a5fa', levelRequired: 1, scalingStat: 'agility' },
+      { name: 'Retreat Arrow', emoji: '💨', damageMin: 10, damageMax: 16, critChance: 0.35, color: '#a78bfa', levelRequired: 6, scalingStat: 'agility' },
+      { name: 'Explosive Arrow', emoji: '💥', damageMin: 15, damageMax: 26, critChance: 0.40, color: '#ef4444', levelRequired: 12, scalingStat: 'intelligence' },
+      { name: 'Destructive Arrow', emoji: '🎯', damageMin: 25, damageMax: 42, critChance: 0.45, color: '#b45309', levelRequired: 18, scalingStat: 'strength' },
+      { name: 'Punitive Arrow', emoji: '🏹', damageMin: 40, damageMax: 62, critChance: 0.50, color: '#2563eb', levelRequired: 30, scalingStat: 'agility' },
+      { name: 'Burning Arrow', emoji: '🔥', damageMin: 55, damageMax: 82, critChance: 0.40, color: '#f97316', levelRequired: 60, scalingStat: 'intelligence' },
+      { name: 'Lashing Arrow', emoji: '🏹', damageMin: 75, damageMax: 115, critChance: 0.45, color: '#78350f', levelRequired: 100, scalingStat: 'strength' },
+      { name: 'Absorptive Arrow', emoji: '🍃', damageMin: 110, damageMax: 160, healMin: 25, healMax: 45, critChance: 0.50, color: '#10b981', levelRequired: 140, scalingStat: 'agility' },
+      { name: 'Atonement Arrow', emoji: '🌀', damageMin: 190, damageMax: 290, critChance: 0.55, color: '#0284c7', levelRequired: 200, scalingStat: 'agility' }
     ],
     statBonuses: { agility: 8, wisdom: 2 }
   },
@@ -185,10 +198,15 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseMp: 3,
     scalingAttribute: 'Intelligence (Fire Dmg & Heals)',
     spells: [
-      { name: 'Forbidden Word', emoji: '✨', damageMin: 6, damageMax: 10, critChance: 0.10, color: '#34d399', levelRequired: 1 },
-      { name: 'Revitalizing Word', emoji: '💖', damageMin: 4, damageMax: 8, healMin: 6, healMax: 12, critChance: 0.15, color: '#10b981', levelRequired: 6 },
-      { name: 'Wounding Word', emoji: '🔮', damageMin: 12, damageMax: 20, critChance: 0.20, color: '#059669', levelRequired: 12 },
-      { name: 'Word of Youth', emoji: '🌟', damageMin: 8, damageMax: 15, healMin: 15, healMax: 25, critChance: 0.25, color: '#047857', levelRequired: 18 }
+      { name: 'Forbidden Word', emoji: '✨', damageMin: 6, damageMax: 10, critChance: 0.10, color: '#34d399', levelRequired: 1, scalingStat: 'intelligence' },
+      { name: 'Revitalizing Word', emoji: '💖', damageMin: 4, damageMax: 8, healMin: 6, healMax: 12, critChance: 0.15, color: '#10b981', levelRequired: 6, scalingStat: 'intelligence' },
+      { name: 'Wounding Word', emoji: '🔮', damageMin: 12, damageMax: 20, critChance: 0.20, color: '#a78bfa', levelRequired: 12, scalingStat: 'agility' },
+      { name: 'Word of Youth', emoji: '🌟', damageMin: 8, damageMax: 15, healMin: 15, healMax: 25, critChance: 0.25, color: '#047857', levelRequired: 18, scalingStat: 'intelligence' },
+      { name: 'Vampiric Word', emoji: '🩸', damageMin: 20, damageMax: 32, healMin: 8, healMax: 15, critChance: 0.20, color: '#3b82f6', levelRequired: 30, scalingStat: 'chance' },
+      { name: 'Regenerating Word', emoji: '🌺', damageMin: 15, damageMax: 25, healMin: 30, healMax: 50, critChance: 0.25, color: '#059669', levelRequired: 60, scalingStat: 'intelligence' },
+      { name: 'Draining Word', emoji: '💧', damageMin: 60, damageMax: 95, healMin: 20, healMax: 40, critChance: 0.20, color: '#2563eb', levelRequired: 100, scalingStat: 'chance' },
+      { name: 'Turbulent Word', emoji: '💨', damageMin: 90, damageMax: 145, critChance: 0.25, color: '#8b5cf6', levelRequired: 140, scalingStat: 'agility' },
+      { name: 'Healing Word', emoji: '🌈', damageMin: 130, damageMax: 200, healMin: 90, healMax: 150, critChance: 0.30, color: '#3b82f6', levelRequired: 200, scalingStat: 'intelligence' }
     ],
     statBonuses: { intelligence: 6, wisdom: 6 }
   },
@@ -204,10 +222,15 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseMp: 3,
     scalingAttribute: 'Strength (Earth Dmg)',
     spells: [
-      { name: "Sacrier's Foot", emoji: '🩸', damageMin: 8, damageMax: 13, critChance: 0.15, color: '#fb7185', levelRequired: 1 },
-      { name: 'Attraction', emoji: '🧲', damageMin: 11, damageMax: 17, critChance: 0.20, color: '#fda4af', levelRequired: 6 },
-      { name: 'Punishment', emoji: '💥', damageMin: 18, damageMax: 30, critChance: 0.25, color: '#f43f5e', levelRequired: 12 },
-      { name: 'Fury', emoji: '😡', damageMin: 25, damageMax: 40, critChance: 0.30, color: '#e11d48', levelRequired: 18 }
+      { name: "Sacrier's Foot", emoji: '🦶', damageMin: 8, damageMax: 13, critChance: 0.15, color: '#fb7185', levelRequired: 1, scalingStat: 'strength' },
+      { name: 'Attraction', emoji: '🧲', damageMin: 11, damageMax: 17, critChance: 0.20, color: '#fda4af', levelRequired: 6, scalingStat: 'strength' },
+      { name: 'Assault', emoji: '💨', damageMin: 14, damageMax: 22, critChance: 0.25, color: '#a78bfa', levelRequired: 12, scalingStat: 'agility' },
+      { name: 'Punishment', emoji: '💥', damageMin: 18, damageMax: 30, critChance: 0.25, color: '#f43f5e', levelRequired: 18, scalingStat: 'strength' },
+      { name: 'Fury', emoji: '😡', damageMin: 25, damageMax: 40, critChance: 0.30, color: '#e11d48', levelRequired: 30, scalingStat: 'strength' },
+      { name: 'Blood Bath', emoji: '🔥', damageMin: 45, damageMax: 70, critChance: 0.30, color: '#ef4444', levelRequired: 60, scalingStat: 'intelligence' },
+      { name: 'Decimation', emoji: '⚔️', damageMin: 75, damageMax: 120, critChance: 0.30, color: '#9f1239', levelRequired: 100, scalingStat: 'strength' },
+      { name: 'Sacrifice Punishment', emoji: '💀', damageMin: 120, damageMax: 185, critChance: 0.35, color: '#be123c', levelRequired: 140, scalingStat: 'strength' },
+      { name: 'Bloodlust Fury', emoji: '🌪️', damageMin: 170, damageMax: 260, critChance: 0.35, color: '#ec4899', levelRequired: 200, scalingStat: 'agility' }
     ],
     statBonuses: { vitality: 15, strength: 5 }
   }
@@ -478,6 +501,7 @@ const RECIPES: EquipmentItem[] = [
 
 const GATHER_RESOURCES = [
   { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', duration: 3.5, levelReq: 1, color: '#fbbf24' },
+  { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', duration: 4.5, levelReq: 5, color: '#60a5fa' },
   { id: 'wood', name: 'Ash Wood', emoji: '🪓', duration: 5.0, levelReq: 3, color: '#a16207' },
   { id: 'iron', name: 'Iron Ore', emoji: '⛏️', duration: 7.5, levelReq: 8, color: '#94a3b8' },
   { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', duration: 10.0, levelReq: 12, color: '#22c55e' }
@@ -534,6 +558,7 @@ export const App: React.FC = () => {
   const [inventory, setInventory] = useState<Record<string, number>>({
     wheat: 0,
     bread: 0,
+    fish: 0,
     wood: 0,
     iron: 0,
     sunflower_seed: 0,
@@ -547,6 +572,8 @@ export const App: React.FC = () => {
 
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social'>('adventure');
+  const [craftingSearch, setCraftingSearch] = useState('');
+  const [craftingFilter, setCraftingFilter] = useState('all');
 
   // Dungeon gauntlet state
   const [activeDungeon, setActiveDungeon] = useState<'tofu' | 'gobball' | null>(null);
@@ -613,8 +640,11 @@ export const App: React.FC = () => {
 
   // Gathering
   const [activeGatherId, setActiveGatherId] = useState<string | null>(null);
+  const [selectedInventoryItem, setSelectedInventoryItem] = useState<string | null>(null);
+
   const [gatherProgress, setGatherProgress] = useState<Record<string, number>>({
     wheat: 0,
+    fish: 0,
     wood: 0,
     iron: 0,
     sunflower_seed: 0
@@ -623,6 +653,7 @@ export const App: React.FC = () => {
   // Upgrades
   const [toolsUpgrade, setToolsUpgrade] = useState<Record<string, number>>({
     wheat: 1,
+    fish: 1,
     wood: 1,
     iron: 1,
     sunflower_seed: 1
@@ -702,6 +733,24 @@ export const App: React.FC = () => {
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002) // 5% base + agility scaling + gear
     };
   }, [selectedClassId, baseStats, equipped]);
+
+  const totalEquipStats = useMemo(() => {
+    const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
+    Object.values(equipped).forEach(item => {
+      if (item && typeof item === 'object' && item.stats) {
+        totals.hp += item.stats.hp || 0;
+        totals.strength += item.stats.strength || 0;
+        totals.intelligence += item.stats.intelligence || 0;
+        totals.agility += item.stats.agility || 0;
+        totals.chance += item.stats.chance || 0;
+        totals.wisdom += item.stats.wisdom || 0;
+        totals.ap += item.stats.ap || 0;
+        totals.mp += item.stats.mp || 0;
+        totals.range += item.stats.range || 0;
+      }
+    });
+    return totals;
+  }, [equipped]);
 
   const xpNeeded = useMemo(() => {
     return Math.round(50 * Math.pow(level, 1.5));
@@ -895,9 +944,9 @@ export const App: React.FC = () => {
     setStatPoints(0);
     setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
     setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
-    setInventory({ wheat: 0, bread: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
+    setInventory({ wheat: 0, bread: 0, fish: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
     setCraftedInventory([]);
-    setToolsUpgrade({ wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 });
+    setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
     setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
     setActiveGatherId(null);
     setActiveMonster(null);
@@ -951,11 +1000,16 @@ export const App: React.FC = () => {
 
     // Resolve bag items
     const resolvedBag: EquipmentItem[] = [];
+    let migratedBreadCount = 0;
     if (char.bag) {
       char.bag.forEach((item: any) => {
         if (!item) return;
         if (typeof item === 'string') {
           const recipeId = item.split('-')[0];
+          if (recipeId === 'bread') {
+            migratedBreadCount += 1;
+            return;
+          }
           const recipe = RECIPES.find(r => r.id === recipeId);
           if (recipe) {
             resolvedBag.push({ ...recipe, id: item });
@@ -963,11 +1017,21 @@ export const App: React.FC = () => {
         } else if (typeof item === 'object' && !item.stats) {
           const itemId = item.id || '';
           const recipeId = itemId.split('-')[0];
+          if (recipeId === 'bread') {
+            migratedBreadCount += 1;
+            return;
+          }
           const recipe = RECIPES.find(r => r.id === recipeId);
           if (recipe) {
             resolvedBag.push({ ...recipe, id: itemId });
           }
         } else if (typeof item === 'object' && item.stats) {
+          const itemId = item.id || '';
+          const recipeId = itemId.split('-')[0];
+          if (recipeId === 'bread') {
+            migratedBreadCount += 1;
+            return;
+          }
           resolvedBag.push(item);
         }
       });
@@ -978,7 +1042,15 @@ export const App: React.FC = () => {
 
     let charPrestige = 0;
     if (char.friends) {
-      if (char.friends.inventory) setInventory(char.friends.inventory);
+      if (char.friends.inventory) {
+        const loadedInv = { ...char.friends.inventory };
+        if (migratedBreadCount > 0) {
+          loadedInv.bread = (loadedInv.bread || 0) + migratedBreadCount;
+        }
+        setInventory(loadedInv);
+      } else if (migratedBreadCount > 0) {
+        setInventory(prev => ({ ...prev, bread: (prev.bread || 0) + migratedBreadCount }));
+      }
       if (char.friends.shopUpgrades) setShopUpgrades(char.friends.shopUpgrades);
       if (char.friends.toolsUpgrade) setToolsUpgrade(char.friends.toolsUpgrade);
       if (char.friends.purchasedStatsCount !== undefined) setPurchasedStatsCount(char.friends.purchasedStatsCount);
@@ -1148,7 +1220,7 @@ export const App: React.FC = () => {
   const loadLeaderboardData = useCallback(async () => {
     setLoadingLeaderboard(true);
     const data = await fetchLeaderboard();
-    setLeaderboardData(data);
+    setLeaderboardData(data.slice(0, 10));
     setLoadingLeaderboard(false);
   }, []);
 
@@ -1276,10 +1348,12 @@ export const App: React.FC = () => {
     let nextXp = Math.round(50 * Math.pow(currentLvl, 1.5));
     let tempXp = currentXp;
     let leveled = false;
+    let levelsGained = 0;
 
     while (tempXp >= nextXp) {
       tempXp -= nextXp;
       currentLvl += 1;
+      levelsGained += 1;
       nextXp = Math.round(50 * Math.pow(currentLvl, 1.5));
       leveled = true;
     }
@@ -1287,9 +1361,10 @@ export const App: React.FC = () => {
     if (leveled) {
       setLevel(currentLvl);
       setXp(tempXp);
-      setStatPoints(prev => prev + 5);
+      const pointsGained = 5 * levelsGained;
+      setStatPoints(prev => prev + pointsGained);
       setCurrentHp(computedStats.maxHp);
-      addLog(`✨ LEVEL UP! You reached Level ${currentLvl}! Gained 5 Stat Points.`, 'success');
+      addLog(`✨ LEVEL UP! You reached Level ${currentLvl}! Gained ${pointsGained} Stat Points.`, 'success');
       addFloatingText('LEVEL UP! ✨', '#eab308', 'player', true);
     } else {
       setXp(currentXp);
@@ -1422,12 +1497,15 @@ export const App: React.FC = () => {
       const isCrit = Math.random() < computedStats.critChance;
       const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
       
-      // Scale damage with primary stat
+      // Scale damage with spell's specific scaling stat (falling back to class template primary)
       let statScale = 1;
-      if (selectedClassId === 'iop') statScale = 1 + computedStats.strength / 100;
-      else if (selectedClassId === 'cra') statScale = 1 + computedStats.agility / 100;
-      else if (selectedClassId === 'eniripsa') statScale = 1 + computedStats.intelligence / 100;
-      else if (selectedClassId === 'sacrier') statScale = 1 + computedStats.strength / 100;
+      const primaryStat = spell.scalingStat || (
+        selectedClassId === 'iop' ? 'strength' :
+        selectedClassId === 'cra' ? 'agility' :
+        selectedClassId === 'eniripsa' ? 'intelligence' :
+        'strength' // sacrier
+      );
+      statScale = 1 + (computedStats[primaryStat as keyof typeof computedStats] || 0) / 100;
 
       // Berserker Rage passive scaling for Sacrier (up to +100% damage as HP approaches 0)
       let berserkerMult = 1;
@@ -1724,6 +1802,28 @@ export const App: React.FC = () => {
     return Object.entries(recipe.cost).every(([mat, qty]) => (inventory[mat] || 0) >= qty);
   };
 
+  const handleResetAttributes = () => {
+    if (window.confirm("Are you sure you want to reset your attribute points?")) {
+      const allocatedPoints = baseStats.vitality + baseStats.strength + baseStats.intelligence + baseStats.agility + baseStats.wisdom;
+      setStatPoints(prev => prev + allocatedPoints);
+      setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
+      addLog("🔄 Reset all attribute points successfully!", 'info');
+    }
+  };
+
+  const handleUseBread = () => {
+    if ((inventory.bread || 0) <= 0) return;
+    if (currentHp >= computedStats.maxHp) {
+      addLog("💖 You are already at full health!", 'info');
+      return;
+    }
+    const healQty = Math.round(computedStats.maxHp * 0.35);
+    setCurrentHp(prev => Math.min(computedStats.maxHp, prev + healQty));
+    setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
+    addLog(`🍞 Consumed 1 Bread and healed ${healQty} HP!`, 'success');
+    addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
+  };
+
   const handleCraft = (recipe: EquipmentItem) => {
     if (!canCraft(recipe)) return;
 
@@ -1735,6 +1835,14 @@ export const App: React.FC = () => {
       });
       return nextInv;
     });
+
+    if (recipe.id === 'bread') {
+      // Bread is a consumable, add to materials inventory
+      setInventory(prev => ({ ...prev, bread: (prev.bread || 0) + 1 }));
+      addLog(`🔨 Successfully baked ${recipe.name}!`, 'success');
+      addFloatingText('BAKED! 🍞', '#10b981', 'player');
+      return;
+    }
 
     // Add unique ID
     const craftedItem: EquipmentItem = {
@@ -1826,6 +1934,7 @@ export const App: React.FC = () => {
     if (window.confirm('Are you sure you want to perform a Prestige Rebirth? Your level will be reset to 1 and your attribute points will clear, but you will permanently gain +10% Damage, +10% XP, and +10% Prospecting!')) {
       const nextPrestige = prestigeLevel + 1;
       setPrestigeLevel(nextPrestige);
+      setPurchasedStatsCount(0);
       setLevel(1);
       setXp(0);
       setStatPoints(0);
@@ -1882,9 +1991,9 @@ export const App: React.FC = () => {
       bag: [],
       map_x: 0,
       friends: {
-        inventory: { wheat: 0, bread: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 },
+        inventory: { wheat: 0, bread: 0, fish: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
-        toolsUpgrade: { wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 },
+        toolsUpgrade: { wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 },
         purchasedStatsCount: 0
       }
     };
@@ -1920,9 +2029,9 @@ export const App: React.FC = () => {
       setStatPoints(0);
       setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
-      setInventory({ wheat: 0, bread: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
+      setInventory({ wheat: 0, bread: 0, fish: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
       setCraftedInventory([]);
-      setToolsUpgrade({ wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 });
+      setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
       setPurchasedStatsCount(0);
       setActiveGatherId(null);
@@ -2448,6 +2557,16 @@ export const App: React.FC = () => {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Zap size={20} color="#f59e0b" />
+                <div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>AP / MP</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 'bold' }} title="AP gives extra attacks in combat. MP grants +5% Dodge & +10% Drop Rate per point.">
+                    {computedStats.ap} / {computedStats.mp}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Award size={20} color="var(--c-blue)" />
                 <div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>STATS POINTS</div>
@@ -2775,7 +2894,20 @@ export const App: React.FC = () => {
                       {GATHER_RESOURCES.map(res => {
                         const lvl = toolsUpgrade[res.id] || 1;
                         const cost = Math.round(50 * Math.pow(1.8, lvl));
-                        const toolName = res.id === 'wheat' ? 'Scythe' : res.id === 'wood' ? 'Lumberjack Axe' : res.id === 'iron' ? 'Mining Pickaxe' : 'Alchemist Gloves';
+                        const toolName = 
+                          res.id === 'wheat' ? 'Scythe' : 
+                          res.id === 'wood' ? 'Lumberjack Axe' : 
+                          res.id === 'iron' ? 'Mining Pickaxe' : 
+                          res.id === 'sunflower_seed' ? 'Alchemist Gloves' :
+                          res.id === 'fish' ? 'Fishing Rod' : 'Gathering Tool';
+                        
+                        const toolEmoji = 
+                          res.id === 'wheat' ? '🌾' : 
+                          res.id === 'wood' ? '🪓' : 
+                          res.id === 'iron' ? '⛏️' : 
+                          res.id === 'sunflower_seed' ? '🌻' : 
+                          res.id === 'fish' ? '🎣' : '🛠️';
+
                         const isLocked = level < res.levelReq;
 
                         return (
@@ -2790,7 +2922,7 @@ export const App: React.FC = () => {
                               opacity: isLocked ? 0.4 : 1
                             }}
                           >
-                            <span style={{ fontSize: '1.25rem' }}>🛠️</span>
+                            <span style={{ fontSize: '1.25rem' }}>{toolEmoji}</span>
                             <div style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: '4px 0' }}>{toolName}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '8px' }}>Lvl {lvl} (+{lvl * 15}% Speed)</div>
                             <button
@@ -2823,8 +2955,55 @@ export const App: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
                   
+                  {/* Search and Filters */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
+                    <div style={{ flex: 1, minWidth: '200px' }}>
+                      <input 
+                        type="text" 
+                        placeholder="Search recipes..." 
+                        value={craftingSearch}
+                        onChange={e => setCraftingSearch(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '10px 14px',
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid var(--c-border)',
+                          borderRadius: '6px',
+                          color: '#fff',
+                          outline: 'none',
+                          fontSize: '0.85rem'
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {['all', 'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'key'].map(slot => (
+                        <button
+                          key={slot}
+                          onClick={() => setCraftingFilter(slot)}
+                          style={{
+                            padding: '8px 12px',
+                            background: craftingFilter === slot ? 'var(--c-gold)' : 'rgba(255,255,255,0.03)',
+                            border: `1px solid ${craftingFilter === slot ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                            color: craftingFilter === slot ? '#020617' : 'var(--c-text-muted)',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontSize: '0.75rem',
+                            fontWeight: 'bold',
+                            textTransform: 'uppercase'
+                          }}
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="responsive-grid-2">
-                    {RECIPES.map(recipe => {
+                    {RECIPES.filter(recipe => {
+                      const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
+                      const matchesFilter = craftingFilter === 'all' || recipe.slot === craftingFilter;
+                      return matchesSearch && matchesFilter;
+                    }).map(recipe => {
                       const craftable = canCraft(recipe);
                       const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                       const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
@@ -2928,7 +3107,27 @@ export const App: React.FC = () => {
                   {/* Stats Point Allocator */}
                   <div className="shop-grid">
                     <div className="glass-panel" style={{ padding: '20px' }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
+                        <button
+                          onClick={handleResetAttributes}
+                          style={{
+                            padding: '4px 10px',
+                            background: 'rgba(239, 68, 68, 0.15)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            borderRadius: '4px',
+                            color: 'var(--c-red)',
+                            fontSize: '0.7rem',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            transition: 'background 0.2s'
+                          }}
+                          onMouseOver={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)'}
+                          onMouseOut={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)'}
+                        >
+                          Reset Stats 🔄
+                        </button>
+                      </div>
                       
                       <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'center', marginBottom: '16px' }}>
                         <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>Unallocated Points:</span>
@@ -2946,7 +3145,15 @@ export const App: React.FC = () => {
                           <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
                             <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                              <strong style={{ fontSize: '0.9rem', color: stat.color }}>{baseStats[stat.key as keyof typeof baseStats]}</strong>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <strong style={{ fontSize: '0.9rem', color: stat.color }}>{baseStats[stat.key as keyof typeof baseStats]}</strong>
+                                {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
+                                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
+                                )}
+                                {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
+                                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
+                                )}
+                              </div>
                               <button
                                 disabled={statPoints <= 0}
                                 onClick={() => handleAssignStat(stat.key as keyof typeof baseStats)}
@@ -3086,11 +3293,9 @@ export const App: React.FC = () => {
                                 Damage: {spell.damageMin}-{spell.damageMax}
                                 {spell.healMin && ` | Heal: ${spell.healMin}-${spell.healMax}`}
                               </p>
-                              {isUnlocked && (
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px', fontWeight: 'bold' }}>
-                                  ⚡ Scales with {classTemplate.scalingAttribute.split(' ')[0]}
-                                </div>
-                              )}
+                              <div style={{ fontSize: '0.65rem', color: isUnlocked ? 'var(--c-gold)' : 'var(--c-text-muted)', marginTop: '2px', fontWeight: 'bold' }}>
+                                ⚡ Scales with {spell.scalingStat ? spell.scalingStat.charAt(0).toUpperCase() + spell.scalingStat.slice(1) : classTemplate.scalingAttribute.split(' ')[0]}
+                              </div>
                             </div>
                           </div>
                         );
@@ -3233,30 +3438,188 @@ export const App: React.FC = () => {
                           </div>
                         </div>
                       </div>
+
+                      {/* Equipment Stat Bonuses */}
+                      <div style={{ marginTop: '16px', borderTop: '1px solid var(--c-border)', paddingTop: '16px' }}>
+                        <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Equipment Stat Bonuses</h4>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', background: 'rgba(0,0,0,0.15)', padding: '12px', borderRadius: '8px' }}>
+                          {[
+                            { name: 'Health Points', value: totalEquipStats.hp, label: 'HP', emoji: '❤️' },
+                            { name: 'Strength', value: totalEquipStats.strength, label: 'Strength', emoji: '🪨' },
+                            { name: 'Intelligence', value: totalEquipStats.intelligence, label: 'Intelligence', emoji: '🔥' },
+                            { name: 'Agility', value: totalEquipStats.agility, label: 'Agility', emoji: '💨' },
+                            { name: 'Chance', value: totalEquipStats.chance, label: 'Chance', emoji: '💧' },
+                            { name: 'Wisdom', value: totalEquipStats.wisdom, label: 'Wisdom', emoji: '🎓' },
+                            { name: 'AP', value: totalEquipStats.ap, label: 'AP', emoji: '⚡' },
+                            { name: 'MP', value: totalEquipStats.mp, label: 'MP', emoji: '👟' },
+                            { name: 'Range', value: totalEquipStats.range, label: 'Range', emoji: '🎯' },
+                          ].filter(stat => stat.value !== 0).map(stat => (
+                            <div key={stat.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                              <span style={{ color: 'var(--c-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span>{stat.emoji}</span>
+                                <span>{stat.label}:</span>
+                              </span>
+                              <strong style={{ color: stat.value > 0 ? '#10b981' : '#ef4444' }}>
+                                {stat.value > 0 ? `+${stat.value}` : stat.value}
+                              </strong>
+                            </div>
+                          ))}
+                          {Object.values(totalEquipStats).every(v => v === 0) && (
+                            <div style={{ gridColumn: 'span 2', textAlign: 'center', fontSize: '0.8rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                              No active equipment stat bonuses
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     {/* Materials Inventory */}
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Gathered Materials</h3>
                       
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                         {[
                           { id: 'wheat', name: 'Golden Wheat', emoji: '🌾' },
                           { id: 'bread', name: 'Astrubian Bread', emoji: '🍞' },
+                          { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟' },
                           { id: 'wood', name: 'Ash Wood', emoji: '🪓' },
                           { id: 'iron', name: 'Iron Ore', emoji: '⛏️' },
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻' },
                           { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶' },
                           { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑' },
                           { id: 'royal_horn', name: 'Royal Horn', emoji: '👑' }
-                        ].map(mat => (
-                          <div key={mat.id} className="inv-cell">
-                            <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
-                            <div className="inv-badge">{inventory[mat.id] || 0}</div>
-                          </div>
-                        ))}
+                        ].map(mat => {
+                          const isEdible = mat.id === 'bread' && (inventory[mat.id] || 0) > 0;
+                          const isSelected = selectedInventoryItem === mat.id;
+                          return (
+                            <div 
+                              key={mat.id} 
+                              className="inv-cell"
+                              onClick={() => {
+                                setSelectedInventoryItem(isSelected ? null : mat.id);
+                              }}
+                              style={{
+                                cursor: 'pointer',
+                                border: isSelected ? '1px solid var(--c-gold)' : isEdible ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--c-border)',
+                                background: isSelected ? 'rgba(251, 191, 36, 0.05)' : isEdible ? 'rgba(16, 185, 129, 0.05)' : 'rgba(0,0,0,0.15)',
+                                transition: 'all 0.2s',
+                                position: 'relative'
+                              }}
+                              title={isEdible ? 'Click to Eat / Sell' : 'Click to Sell'}
+                            >
+                              <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
+                              <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
+                              <div className="inv-badge">{inventory[mat.id] || 0}</div>
+                            </div>
+                          );
+                        })}
                       </div>
+
+                      {/* Interactive Material Action Panel */}
+                      {selectedInventoryItem && (() => {
+                        const matList = [
+                          { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', price: 3 },
+                          { id: 'bread', name: 'Astrubian Bread', emoji: '🍞', price: 15 },
+                          { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', price: 4 },
+                          { id: 'wood', name: 'Ash Wood', emoji: '🪓', price: 5 },
+                          { id: 'iron', name: 'Iron Ore', emoji: '⛏️', price: 10 },
+                          { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', price: 8 },
+                          { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶', price: 4 },
+                          { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑', price: 8 },
+                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑', price: 50 }
+                        ];
+                        const mat = matList.find(m => m.id === selectedInventoryItem);
+                        if (!mat) return null;
+                        const count = inventory[mat.id] || 0;
+
+                        return (
+                          <div style={{
+                            marginTop: '12px',
+                            background: 'rgba(251, 191, 36, 0.05)',
+                            border: '1px solid var(--c-gold)',
+                            borderRadius: '8px',
+                            padding: '12px',
+                            animation: 'fadeIn 0.2s ease-out'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                              <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                                {mat.emoji} {mat.name} (x{count})
+                              </span>
+                              <button
+                                onClick={() => setSelectedInventoryItem(null)}
+                                style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', fontSize: '0.75rem', cursor: 'pointer' }}
+                              >
+                                Close ✕
+                              </button>
+                            </div>
+                            
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              {mat.id === 'bread' && count > 0 && (
+                                <button
+                                  onClick={handleUseBread}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px',
+                                    background: 'var(--c-green)',
+                                    color: '#000',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Eat (+35% HP)
+                                </button>
+                              )}
+                              <button
+                                disabled={count <= 0}
+                                onClick={() => {
+                                  setGold(prev => prev + mat.price);
+                                  setInventory(prev => ({ ...prev, [mat.id]: Math.max(0, (prev[mat.id] || 0) - 1) }));
+                                  addLog(`🪙 Sold 1 ${mat.name} for ${mat.price} Gold!`, 'success');
+                                }}
+                                style={{
+                                  flex: 1,
+                                  padding: '8px',
+                                  background: count > 0 ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.02)',
+                                  border: '1px solid var(--c-gold)',
+                                  color: count > 0 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                  borderRadius: '4px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 'bold',
+                                  cursor: count > 0 ? 'pointer' : 'not-allowed'
+                                }}
+                              >
+                                Sell 1 (+{mat.price}g)
+                              </button>
+                              <button
+                                disabled={count <= 0}
+                                onClick={() => {
+                                  const totalVal = count * mat.price;
+                                  setGold(prev => prev + totalVal);
+                                  setInventory(prev => ({ ...prev, [mat.id]: 0 }));
+                                  addLog(`🪙 Sold all ${count} ${mat.name} for ${totalVal} Gold!`, 'success');
+                                  setSelectedInventoryItem(null);
+                                }}
+                                style={{
+                                  flex: 1,
+                                  padding: '8px',
+                                  background: count > 0 ? 'var(--c-gold)' : 'rgba(255,255,255,0.02)',
+                                  color: count > 0 ? '#000' : 'var(--c-text-muted)',
+                                  border: 'none',
+                                  borderRadius: '4px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 'bold',
+                                  cursor: count > 0 ? 'pointer' : 'not-allowed'
+                                }}
+                              >
+                                Sell All (+{count * mat.price}g)
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -3264,72 +3627,103 @@ export const App: React.FC = () => {
                   <div className="glass-panel" style={{ padding: '20px' }}>
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Crafted Bag Items (Click to Equip)</h3>
                     
-                    {craftedInventory.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-                        {craftedInventory.map(item => {
-                          const rarityColor = item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                          return (
-                            <div 
-                              key={item.id}
-                              className="gear-item-card"
-                            >
-                              <div>
-                                <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor }}>
-                                  {item.name}
-                                </h4>
-                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
-                                  Slot: {item.slot.toUpperCase()} • Rarity: {item.rarity.toUpperCase()}
+                    {(() => {
+                      const stackedBag: { item: EquipmentItem; count: number; instances: EquipmentItem[] }[] = [];
+                      craftedInventory.forEach(instance => {
+                        const baseId = instance.id.split('-')[0];
+                        const existing = stackedBag.find(group => group.item.id.split('-')[0] === baseId);
+                        if (existing) {
+                          existing.count += 1;
+                          existing.instances.push(instance);
+                        } else {
+                          stackedBag.push({
+                            item: instance,
+                            count: 1,
+                            instances: [instance]
+                          });
+                        }
+                      });
+
+                      return stackedBag.length > 0 ? (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                          {stackedBag.map(({ item, count, instances }) => {
+                            const rarityColor = item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                            return (
+                              <div 
+                                key={item.id}
+                                className="gear-item-card"
+                              >
+                                <div style={{ flex: 1, position: 'relative' }}>
+                                  <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    {item.name}
+                                    {count > 1 && (
+                                      <span style={{
+                                        background: 'var(--c-gold)',
+                                        color: '#000',
+                                        fontSize: '0.65rem',
+                                        padding: '1px 6px',
+                                        borderRadius: '10px',
+                                        fontWeight: 'bold'
+                                      }}>
+                                        x{count}
+                                      </span>
+                                    )}
+                                  </h4>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                    Slot: {item.slot.toUpperCase()} • Rarity: {item.rarity.toUpperCase()}
+                                  </div>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', fontWeight: 'bold', marginTop: '4px' }}>
+                                    Stats:{' '}
+                                    {Object.entries(item.stats).map(([stat, val]) => (
+                                      <span key={stat} style={{ marginRight: '6px' }}>+{val} {stat.toUpperCase()}</span>
+                                    ))}
+                                    {Object.keys(item.stats).length === 0 && <span style={{ color: 'var(--c-text-muted)', fontStyle: 'italic' }}>None</span>}
+                                  </div>
                                 </div>
-                                <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', fontWeight: 'bold', marginTop: '4px' }}>
-                                  Stats:{' '}
-                                  {Object.entries(item.stats).map(([stat, val]) => (
-                                    <span key={stat} style={{ marginRight: '6px' }}>+{val} {stat.toUpperCase()}</span>
-                                  ))}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                  <button
+                                    onClick={() => handleEquip(instances[0])}
+                                    style={{
+                                      padding: '6px 12px',
+                                      borderRadius: '4px',
+                                      border: 'none',
+                                      background: 'var(--c-gold)',
+                                      color: '#000',
+                                      fontSize: '0.7rem',
+                                      fontWeight: 'bold',
+                                      cursor: 'pointer',
+                                      width: '80px'
+                                    }}
+                                  >
+                                    Equip
+                                  </button>
+                                  <button
+                                    onClick={() => handleSellItem(instances[0])}
+                                    style={{
+                                      padding: '6px 12px',
+                                      borderRadius: '4px',
+                                      border: 'none',
+                                      background: 'rgba(239, 68, 68, 0.15)',
+                                      color: 'var(--c-red)',
+                                      fontSize: '0.7rem',
+                                      fontWeight: 'bold',
+                                      cursor: 'pointer',
+                                      width: '80px'
+                                    }}
+                                  >
+                                    Sell ({sellValue(item)}g)
+                                  </button>
                                 </div>
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                <button
-                                  onClick={() => handleEquip(item)}
-                                  style={{
-                                    padding: '6px 12px',
-                                    borderRadius: '4px',
-                                    border: 'none',
-                                    background: 'var(--c-gold)',
-                                    color: '#000',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 'bold',
-                                    cursor: 'pointer',
-                                    width: '80px'
-                                  }}
-                                >
-                                  Equip
-                                </button>
-                                <button
-                                  onClick={() => handleSellItem(item)}
-                                  style={{
-                                    padding: '6px 12px',
-                                    borderRadius: '4px',
-                                    border: 'none',
-                                    background: 'rgba(239, 68, 68, 0.15)',
-                                    color: 'var(--c-red)',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 'bold',
-                                    cursor: 'pointer',
-                                    width: '80px'
-                                  }}
-                                >
-                                  Sell ({sellValue(item)}g)
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div style={{ textAlign: 'center', padding: '24px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                        No crafted equipment in your bag yet. Go to the Crafting Workshop to build some gear!
-                      </div>
-                    )}
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div style={{ textAlign: 'center', padding: '24px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                          No crafted equipment in your bag yet. Go to the Crafting Workshop to build some gear!
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}

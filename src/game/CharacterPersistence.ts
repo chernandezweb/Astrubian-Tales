@@ -368,14 +368,19 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     const { data, error } = await client
       .from('characters')
       .select('name, class_name, level, xp, friends')
-      .order('level', { ascending: false })
-      .order('xp', { ascending: false })
-      .limit(10);
+      .limit(100);
     if (error) {
       console.error('Fetch leaderboard error:', error);
       return [];
     }
-    return data || [];
+    const sorted = (data || []).sort((a: any, b: any) => {
+      const prestigeA = a.friends?.prestige || 0;
+      const prestigeB = b.friends?.prestige || 0;
+      if (prestigeB !== prestigeA) return prestigeB - prestigeA;
+      if (b.level !== a.level) return b.level - a.level;
+      return b.xp - a.xp;
+    });
+    return sorted;
   } catch (err) {
     console.error('Fetch leaderboard exception:', err);
     return [];

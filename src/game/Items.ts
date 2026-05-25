@@ -242,6 +242,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🌾',
     levelRequired: 1,
   },
+  fish: {
+    id: 'fish',
+    name: 'Astrub Gudgeon',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'A fresh gudgeon caught in the rivers of Astrub.',
+    price: 4,
+    icon: '🐟',
+    levelRequired: 5,
+  },
   bread: {
     id: 'bread',
     name: 'Astrubian Bread',
