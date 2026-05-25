@@ -3803,76 +3803,141 @@ export const App: React.FC = () => {
                       </div>
 
                       {/* Right Column: Global Leaderboard */}
-                      <div className="glass-panel" style={{ padding: '20px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                          <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                            🏆 Global Leaderboard (Top 10)
-                          </h3>
-                          <button 
-                            onClick={loadLeaderboardData} 
-                            disabled={loadingLeaderboard}
-                            style={{
-                              padding: '6px 12px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: 'rgba(255,255,255,0.05)',
-                              color: 'var(--c-gold)',
-                              fontSize: '0.75rem',
-                              fontWeight: 'bold',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
-                          </button>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                        {/* Rank Leaderboard */}
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                            <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                              🏆 Global Leaderboard (Top 10)
+                            </h3>
+                            <button 
+                              onClick={loadLeaderboardData} 
+                              disabled={loadingLeaderboard}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: 'var(--c-gold)',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
+                            </button>
+                          </div>
+
+                          {/* Leaderboard Table */}
+                          <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                              <thead>
+                                <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                  <th style={{ padding: '8px' }}>Rank</th>
+                                  <th style={{ padding: '8px' }}>Name</th>
+                                  <th style={{ padding: '8px' }}>Class</th>
+                                  <th style={{ padding: '8px' }}>Level</th>
+                                  <th style={{ padding: '8px' }}>XP</th>
+                                  <th style={{ padding: '8px' }}>🪙 Gold</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {leaderboardData.length > 0 ? (
+                                  leaderboardData.map((row, idx) => {
+                                    const rank = idx + 1;
+                                    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                    return (
+                                      <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
+                                        <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                          {medal || rank}
+                                        </td>
+                                        <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                          {row.name}{row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''} {row.name === charName && '(You)'}
+                                        </td>
+                                        <td style={{ padding: '8px', textTransform: 'capitalize' }}>
+                                          {row.class_name}
+                                        </td>
+                                        <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                          {row.level}
+                                        </td>
+                                        <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
+                                          {row.xp?.toLocaleString()}
+                                        </td>
+                                        <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                                          {(row.gold ?? 0).toLocaleString()}g
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                ) : (
+                                  <tr>
+                                    <td colSpan={6} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                      No leaderboard data found.
+                                    </td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
 
-                        {/* Leaderboard Table */}
-                        <div style={{ overflowX: 'auto' }}>
-                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-                            <thead>
-                              <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
-                                <th style={{ padding: '8px' }}>Rank</th>
-                                <th style={{ padding: '8px' }}>Name</th>
-                                <th style={{ padding: '8px' }}>Class</th>
-                                <th style={{ padding: '8px' }}>Level</th>
-                                <th style={{ padding: '8px' }}>XP</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {leaderboardData.length > 0 ? (
-                                leaderboardData.map((row, idx) => {
-                                  const rank = idx + 1;
-                                  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                                  return (
-                                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
-                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
-                                        {medal || rank}
-                                      </td>
-                                      <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                        {row.name}{row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''} {row.name === charName && '(You)'}
-                                      </td>
-                                      <td style={{ padding: '8px', textTransform: 'capitalize' }}>
-                                        {row.class_name}
-                                      </td>
-                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
-                                        {row.level}
-                                      </td>
-                                      <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
-                                        {row.xp}
-                                      </td>
-                                    </tr>
-                                  );
-                                })
-                              ) : (
-                                <tr>
-                                  <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
-                                    No leaderboard data found.
-                                  </td>
+                        {/* Gold Leaderboard */}
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                            🪙 Gold Leaderboard (Top 10)
+                          </h3>
+                          <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                              <thead>
+                                <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                  <th style={{ padding: '8px' }}>Rank</th>
+                                  <th style={{ padding: '8px' }}>Name</th>
+                                  <th style={{ padding: '8px' }}>Class</th>
+                                  <th style={{ padding: '8px' }}>Level</th>
+                                  <th style={{ padding: '8px' }}>🪙 Gold</th>
                                 </tr>
-                              )}
-                            </tbody>
-                          </table>
+                              </thead>
+                              <tbody>
+                                {leaderboardData.length > 0 ? (
+                                  [...leaderboardData]
+                                    .sort((a, b) => (b.gold ?? 0) - (a.gold ?? 0))
+                                    .slice(0, 10)
+                                    .map((row, idx) => {
+                                      const rank = idx + 1;
+                                      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                      return (
+                                        <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
+                                          <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                            {medal || rank}
+                                          </td>
+                                          <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                            {row.name}{row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''} {row.name === charName && '(You)'}
+                                          </td>
+                                          <td style={{ padding: '8px', textTransform: 'capitalize' }}>
+                                            {row.class_name}
+                                          </td>
+                                          <td style={{ padding: '8px' }}>
+                                            {row.level}
+                                          </td>
+                                          <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                                            {(row.gold ?? 0).toLocaleString()}g
+                                          </td>
+                                        </tr>
+                                      );
+                                    })
+                                ) : (
+                                  <tr>
+                                    <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                      No leaderboard data found.
+                                    </td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
+
                       </div>
                     </div>
               )}
