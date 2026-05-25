@@ -306,3 +306,175 @@ body {
 .glow-green {
   text-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
 }
+
+/* Responsive Layout Classes */
+.game-layout-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 20px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.active-focus-container {
+  margin-top: 20px;
+  border-top: 1px solid var(--c-border);
+  padding-top: 16px;
+  padding-left: 8px;
+}
+
+.class-select-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.zones-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.responsive-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr;
+  gap: 20px;
+}
+
+.upgrades-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 20px;
+}
+
+.social-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 20px;
+}
+
+/* Media Queries for Tablet and Mobile Responsiveness */
+@media (max-width: 992px) {
+  .upgrades-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .idle-container {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .idle-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 16px;
+    text-align: center;
+  }
+
+  .idle-header > div {
+    justify-content: center;
+  }
+
+  .game-layout-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 8px;
+    padding-bottom: 8px;
+    scrollbar-width: none; /* Hide scrollbar for Firefox */
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    display: none; /* Hide scrollbar for Chrome/Safari */
+  }
+
+  .tab-btn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    justify-content: center;
+  }
+
+  .active-focus-container {
+    display: none;
+  }
+
+  .class-select-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .zones-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .responsive-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .shop-grid {
+    flex-direction: column;
+    display: flex;
+    gap: 16px;
+  }
+
+  .upgrades-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .inventory-grid {
+    flex-direction: column;
+    display: flex;
+    gap: 16px;
+  }
+
+  .social-grid {
+    flex-direction: column;
+    display: flex;
+    gap: 16px;
+  }
+
+  .arena-card {
+    flex-direction: column !important;
+    gap: 20px;
+    padding: 16px !important;
+  }
+
+  .floating-combat-text {
+    font-size: 1.15rem;
+  }
+
+  .floating-combat-text.crit {
+    font-size: 1.35rem;
+  }
+}

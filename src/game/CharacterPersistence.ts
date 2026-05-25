@@ -214,7 +214,7 @@ export interface IdleCharacterData {
 }
 
 // Save Idle character to Supabase
-export async function saveIdleCharacter(data: IdleCharacterData): Promise<boolean> {
+export async function saveIdleCharacter(data: IdleCharacterData): Promise<string | null> {
   const xpNeeded = Math.round(50 * Math.pow(data.level, 1.5));
   const fullData = {
     ...data,
@@ -223,16 +223,18 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<boolea
 
   if (!isSupabaseConfigured()) {
     try {
-      localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(fullData));
-      return true;
+      const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
+      const toSave = { ...fullData, id: charId };
+      localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(toSave));
+      return charId;
     } catch {
-      return false;
+      return null;
     }
   }
 
   try {
     const client = getSupabase();
-    if (!client) return false;
+    if (!client) return null;
 
     const { id, ...rest } = fullData;
 
@@ -243,21 +245,24 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<boolea
         .eq('id', id);
       if (error) {
         console.error('Save idle character error:', error);
-        return false;
+        return null;
       }
+      return id;
     } else {
-      const { error } = await client
+      const { data: inserted, error } = await client
         .from('characters')
-        .insert(rest);
+        .insert(rest)
+        .select('id')
+        .single();
       if (error) {
         console.error('Create idle character error:', error);
-        return false;
+        return null;
       }
+      return inserted?.id || null;
     }
-    return true;
   } catch (err) {
     console.error('Save idle character exception:', err);
-    return false;
+    return null;
   }
 }
 
@@ -330,3 +335,35 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
     return [];
   }
 }
+
+export interface LeaderboardEntry {
+  name: string;
+  class_name: string;
+  level: number;
+  xp: number;
+}
+
+export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
+  if (!isSupabaseConfigured()) {
+    return [];
+  }
+  try {
+    const client = getSupabase();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('characters')
+      .select('name, class_name, level, xp')
+      .order('level', { ascending: false })
+      .order('xp', { ascending: false })
+      .limit(10);
+    if (error) {
+      console.error('Fetch leaderboard error:', error);
+      return [];
+    }
+    return data || [];
+  } catch (err) {
+    console.error('Fetch leaderboard exception:', err);
+    return [];
+  }
+}
+

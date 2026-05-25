@@ -27,15 +27,16 @@ import {
 import './App.css';
 
 // Import Supabase configuration and database persistence
-import { getSupabase } from './game/Multiplayer';
+import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
-import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter } from './game/CharacterPersistence';
+import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard } from './game/CharacterPersistence';
 
 // Import local PNG assets
 import logoImg from './assets/logo.png';
 import iopImg from './assets/iop.png';
 import craImg from './assets/cra.png';
 import eniripsaImg from './assets/eniripsa.png';
+import sacrierImg from './assets/sacrier.png';
 import gobballImg from './assets/gobball.png';
 import tofuImg from './assets/tofu.png';
 import sunflowerImg from './assets/sunflower.png';
@@ -64,10 +65,11 @@ interface Spell {
   healMax?: number;
   critChance: number; // 0 to 1
   color: string;
+  levelRequired: number; // Unlocks at this level
 }
 
 interface ClassTemplate {
-  id: 'iop' | 'cra' | 'eniripsa';
+  id: 'iop' | 'cra' | 'eniripsa' | 'sacrier';
   name: string;
   description: string;
   avatar: string;
@@ -104,7 +106,7 @@ interface MonsterTemplate {
 interface EquipmentItem {
   id: string;
   name: string;
-  slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots';
+  slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'key';
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
   stats: {
     hp?: number;
@@ -143,8 +145,10 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseAp: 6,
     baseMp: 3,
     spells: [
-      { name: 'Pressure', emoji: '⚔️', damageMin: 8, damageMax: 14, critChance: 0.15, color: '#f87171' },
-      { name: "Iop's Wrath", emoji: '🔥', damageMin: 22, damageMax: 35, critChance: 0.25, color: '#ef4444' }
+      { name: 'Pressure', emoji: '⚔️', damageMin: 8, damageMax: 14, critChance: 0.15, color: '#f87171', levelRequired: 1 },
+      { name: 'Divine Sword', emoji: '🗡️', damageMin: 11, damageMax: 18, critChance: 0.20, color: '#fbbf24', levelRequired: 6 },
+      { name: "Iop's Wrath", emoji: '🔥', damageMin: 22, damageMax: 35, critChance: 0.25, color: '#ef4444', levelRequired: 12 },
+      { name: 'Sword of Iop', emoji: '⚔️', damageMin: 30, damageMax: 48, critChance: 0.30, color: '#b91c1c', levelRequired: 18 }
     ],
     statBonuses: { vitality: 15, strength: 5 }
   },
@@ -159,8 +163,10 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseAp: 6,
     baseMp: 4,
     spells: [
-      { name: 'Magic Arrow', emoji: '🏹', damageMin: 7, damageMax: 12, critChance: 0.30, color: '#60a5fa' },
-      { name: 'Explosive Arrow', emoji: '💥', damageMin: 15, damageMax: 26, critChance: 0.40, color: '#3b82f6' }
+      { name: 'Magic Arrow', emoji: '🏹', damageMin: 7, damageMax: 12, critChance: 0.30, color: '#60a5fa', levelRequired: 1 },
+      { name: 'Retreat Arrow', emoji: '💨', damageMin: 10, damageMax: 16, critChance: 0.35, color: '#a78bfa', levelRequired: 6 },
+      { name: 'Explosive Arrow', emoji: '💥', damageMin: 15, damageMax: 26, critChance: 0.40, color: '#3b82f6', levelRequired: 12 },
+      { name: 'Destructive Arrow', emoji: '🎯', damageMin: 25, damageMax: 42, critChance: 0.45, color: '#1d4ed8', levelRequired: 18 }
     ],
     statBonuses: { agility: 8, wisdom: 2 }
   },
@@ -175,10 +181,30 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseAp: 6,
     baseMp: 3,
     spells: [
-      { name: 'Forbidden Word', emoji: '✨', damageMin: 6, damageMax: 10, critChance: 0.10, color: '#34d399' },
-      { name: 'Revitalizing Word', emoji: '💖', damageMin: 4, damageMax: 8, healMin: 6, healMax: 12, critChance: 0.15, color: '#10b981' }
+      { name: 'Forbidden Word', emoji: '✨', damageMin: 6, damageMax: 10, critChance: 0.10, color: '#34d399', levelRequired: 1 },
+      { name: 'Revitalizing Word', emoji: '💖', damageMin: 4, damageMax: 8, healMin: 6, healMax: 12, critChance: 0.15, color: '#10b981', levelRequired: 6 },
+      { name: 'Wounding Word', emoji: '🔮', damageMin: 12, damageMax: 20, critChance: 0.20, color: '#059669', levelRequired: 12 },
+      { name: 'Word of Youth', emoji: '🌟', damageMin: 8, damageMax: 15, healMin: 15, healMax: 25, critChance: 0.25, color: '#047857', levelRequired: 18 }
     ],
     statBonuses: { intelligence: 6, wisdom: 6 }
+  },
+  sacrier: {
+    id: 'sacrier',
+    name: 'Sacrier',
+    description: 'Berserker tank. Becomes extremely powerful as health drops, using life-steal and punishment spells.',
+    avatar: '🩸',
+    img: sacrierImg,
+    color: '#f43f5e',
+    baseHp: 160,
+    baseAp: 6,
+    baseMp: 3,
+    spells: [
+      { name: "Sacrier's Foot", emoji: '🩸', damageMin: 8, damageMax: 13, critChance: 0.15, color: '#fb7185', levelRequired: 1 },
+      { name: 'Attraction', emoji: '🧲', damageMin: 11, damageMax: 17, critChance: 0.20, color: '#fda4af', levelRequired: 6 },
+      { name: 'Punishment', emoji: '💥', damageMin: 18, damageMax: 30, critChance: 0.25, color: '#f43f5e', levelRequired: 12 },
+      { name: 'Fury', emoji: '😡', damageMin: 25, damageMax: 40, critChance: 0.30, color: '#e11d48', levelRequired: 18 }
+    ],
+    statBonuses: { vitality: 15, strength: 5 }
   }
 };
 
@@ -386,7 +412,7 @@ export const App: React.FC = () => {
   const [activeCharId, setActiveCharId] = useState<string | null>(null);
 
   const characterCreated = screen === 'game';
-  const [selectedClassId, setSelectedClassId] = useState<'iop' | 'cra' | 'eniripsa'>('iop');
+  const [selectedClassId, setSelectedClassId] = useState<'iop' | 'cra' | 'eniripsa' | 'sacrier'>('iop');
   const [charName, setCharName] = useState('');
   
   // Character stats
@@ -422,12 +448,44 @@ export const App: React.FC = () => {
     sunflower_seed: 0,
     tofu_feather: 0,
     gobball_leather: 0,
-    royal_horn: 0
+    royal_horn: 0,
+    tofu_key: 0,
+    gobball_key: 0
   });
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social'>('adventure');
+
+  // Dungeon gauntlet state
+  const [activeDungeon, setActiveDungeon] = useState<'tofu' | 'gobball' | null>(null);
+  const [dungeonWave, setDungeonWave] = useState<number>(1);
+
+  // Leaderboard and presence state
+  const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
+  const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
+  const [onlinePlayers, setOnlinePlayers] = useState<any[]>([]);
+
+  // PWA Download/Install prompt state & listener
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    console.log(`PWA install outcome: ${outcome}`);
+    setDeferredPrompt(null);
+  };
 
   // Idle loops toggles
   const [adventurePaused, setAdventurePaused] = useState(false);
@@ -860,11 +918,9 @@ export const App: React.FC = () => {
       }
     };
 
-    const success = await saveIdleCharacter(charData);
-    if (success && !activeCharId && isSupabaseConfigured()) {
-      const chars = await loadIdleCharacters(getUserId());
-      const found = chars.find(c => c.name === charName && c.class_name === selectedClassId);
-      if (found?.id) setActiveCharId(found.id);
+    const savedId = await saveIdleCharacter(charData);
+    if (savedId && !activeCharId) {
+      setActiveCharId(savedId);
     }
   }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade]);
 
@@ -874,6 +930,68 @@ export const App: React.FC = () => {
     }, 10000); // Auto-save every 10 seconds
     return () => clearInterval(timer);
   }, [saveGame]);
+
+  // Load global leaderboard data
+  const loadLeaderboardData = useCallback(async () => {
+    setLoadingLeaderboard(true);
+    const data = await fetchLeaderboard();
+    setLeaderboardData(data);
+    setLoadingLeaderboard(false);
+  }, []);
+
+  // Save game reference for async sidebar usage
+  const saveGameRef = useRef(saveGame);
+  useEffect(() => {
+    saveGameRef.current = saveGame;
+  }, [saveGame]);
+
+  // Tab change handler that triggers autosave first
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social') => {
+    if (screen === 'game') {
+      await saveGameRef.current();
+    }
+    setActiveTab(tab);
+    if (tab === 'social') {
+      loadLeaderboardData();
+    }
+  };
+
+  // Multiplayer Presence subscription
+  useEffect(() => {
+    if (screen !== 'game' || !charName) {
+      unsubscribeMultiplayer();
+      return;
+    }
+
+    const localPlayer = {
+      id: activeCharId || 'guest-' + Date.now(),
+      name: charName,
+      className: selectedClassId,
+      avatar: CLASSES[selectedClassId]?.avatar || '👤',
+      color: CLASSES[selectedClassId]?.color || '#fff',
+      mapX: selectedZone,
+      mapY: 0,
+      x: 0,
+      y: 0,
+      level,
+      isCombat: !adventurePaused && !isRecovering,
+      onlineAt: new Date().toISOString()
+    };
+
+    subscribeMultiplayer(
+      localPlayer,
+      (players) => {
+        setOnlinePlayers(players);
+      },
+      (event, payload) => {
+        console.log('Multiplayer event:', event, payload);
+      }
+    );
+
+    return () => {
+      unsubscribeMultiplayer();
+    };
+  }, [screen, activeCharId, charName, selectedClassId, selectedZone, level, adventurePaused, isRecovering]);
 
   // Add message helper
   const addLog = (message: string, type: 'info' | 'success' | 'damage' | 'heal' | 'defeat' = 'info') => {
@@ -1071,66 +1189,153 @@ export const App: React.FC = () => {
     if (!currentMonster) return;
 
     // A. Player attacks Monster
-    // Select class spell randomly
-    const spell = classTemplate.spells[Math.floor(Math.random() * classTemplate.spells.length)];
-    
-    // Check Crit
-    const isCrit = Math.random() < computedStats.critChance;
-    const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
-    
-    // Scale damage with primary stat
-    let statScale = 1;
-    if (selectedClassId === 'iop') statScale = 1 + computedStats.strength / 100;
-    else if (selectedClassId === 'cra') statScale = 1 + computedStats.agility / 100;
-    else if (selectedClassId === 'eniripsa') statScale = 1 + computedStats.intelligence / 100;
+    const castSpell = (isDouble: boolean) => {
+      // Select class spell randomly from unlocked ones
+      const availableSpells = classTemplate.spells.filter(s => !s.levelRequired || level >= s.levelRequired);
+      const spell = availableSpells.length > 0 ? availableSpells[Math.floor(Math.random() * availableSpells.length)] : classTemplate.spells[0];
+      
+      // Check Crit
+      const isCrit = Math.random() < computedStats.critChance;
+      const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
+      
+      // Scale damage with primary stat
+      let statScale = 1;
+      if (selectedClassId === 'iop') statScale = 1 + computedStats.strength / 100;
+      else if (selectedClassId === 'cra') statScale = 1 + computedStats.agility / 100;
+      else if (selectedClassId === 'eniripsa') statScale = 1 + computedStats.intelligence / 100;
+      else if (selectedClassId === 'sacrier') statScale = 1 + computedStats.strength / 100;
 
-    let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale);
-    if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
+      // Berserker Rage passive scaling for Sacrier (up to +100% damage as HP approaches 0)
+      let berserkerMult = 1;
+      if (selectedClassId === 'sacrier') {
+        berserkerMult = 1 + (1 - currentHp / computedStats.maxHp);
+      }
 
-    // Apply healing if spell supports it
-    let healText = '';
-    if (spell.healMin && spell.healMax) {
-      const baseHeal = Math.floor(Math.random() * (spell.healMax - spell.healMin + 1)) + spell.healMin;
-      const finalHeal = Math.round(baseHeal * (1 + computedStats.intelligence / 100));
-      setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
-      addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
-      setPlayerFlashHeal(true);
-      setTimeout(() => setPlayerFlashHeal(false), 300);
-      healText = ` and healed ${finalHeal} HP`;
+      // Punishment sweet-spot logic (2.0x damage if HP is between 40% and 60% of Max HP)
+      let isEmpoweredPunishment = false;
+      let punishmentMult = 1;
+      if (selectedClassId === 'sacrier' && spell.name === 'Punishment') {
+        const hpPercent = currentHp / computedStats.maxHp;
+        if (hpPercent >= 0.4 && hpPercent <= 0.6) {
+          isEmpoweredPunishment = true;
+          punishmentMult = 2;
+        }
+      }
+
+      // Sacrier's Fury bonus damage (+30% if current HP is below 30% of Max HP)
+      let furyMult = 1;
+      let isEmpoweredFury = false;
+      if (selectedClassId === 'sacrier' && spell.name === 'Fury') {
+        const hpPercent = currentHp / computedStats.maxHp;
+        if (hpPercent < 0.3) {
+          isEmpoweredFury = true;
+          furyMult = 1.3;
+        }
+      }
+
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult);
+      if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
+
+      // Apply healing if spell supports it
+      let healText = '';
+      if (spell.healMin && spell.healMax) {
+        const baseHeal = Math.floor(Math.random() * (spell.healMax - spell.healMin + 1)) + spell.healMin;
+        const finalHeal = Math.round(baseHeal * (1 + computedStats.intelligence / 100));
+        setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
+        addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
+        setPlayerFlashHeal(true);
+        setTimeout(() => setPlayerFlashHeal(false), 300);
+        healText = ` and healed ${finalHeal} HP`;
+      }
+
+      // Sacrier's Foot life-steal (heals 30% of damage dealt)
+      if (selectedClassId === 'sacrier' && spell.name === "Sacrier's Foot") {
+        const stealAmt = Math.round(finalDamage * 0.3);
+        setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
+        addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
+        setPlayerFlashHeal(true);
+        setTimeout(() => setPlayerFlashHeal(false), 300);
+        healText = ` and stole ${stealAmt} HP`;
+      }
+
+      // Sacrier's Attraction life-steal (heals 15% of damage dealt)
+      if (selectedClassId === 'sacrier' && spell.name === "Attraction") {
+        const stealAmt = Math.round(finalDamage * 0.15);
+        setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
+        addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
+        setPlayerFlashHeal(true);
+        setTimeout(() => setPlayerFlashHeal(false), 300);
+        healText = ` and stole ${stealAmt} HP`;
+      }
+
+      // Trigger hit animation
+      setMonsterHitShake(true);
+      setMonsterFlashDamage(true);
+      setTimeout(() => {
+        setMonsterHitShake(false);
+        setMonsterFlashDamage(false);
+      }, 350);
+
+      const doubleText = isDouble ? '⚡ Double Cast: ' : '';
+      const empoweredText = isEmpoweredPunishment ? ' (🩸 EMPOWERED PUNISHMENT!)' : isEmpoweredFury ? ' (🔥 EMPOWERED FURY!)' : '';
+
+      addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText} on ${currentMonster.name} for ${finalDamage} damage${healText}!`, 'heal');
+      addFloatingText(`-${finalDamage} HP`, isCrit ? '#f59e0b' : '#ef4444', 'monster', isCrit);
+
+      return finalDamage;
+    };
+
+    // AP double-cast calculation (+15% chance per AP above base of 6)
+    const extraAp = Math.max(0, computedStats.ap - 6);
+    const doubleCastChance = extraAp * 0.15;
+    const triggerDouble = Math.random() < doubleCastChance;
+
+    const firstDmg = castSpell(false);
+    let nextMonsterHp = Math.max(0, currentMonster.hp - firstDmg);
+    let monsterDead = nextMonsterHp <= 0;
+
+    if (!monsterDead && triggerDouble) {
+      const secondDmg = castSpell(true);
+      nextMonsterHp = Math.max(0, nextMonsterHp - secondDmg);
+      monsterDead = nextMonsterHp <= 0;
     }
 
-    // Trigger hit animation
-    setMonsterHitShake(true);
-    setMonsterFlashDamage(true);
-    setTimeout(() => {
-      setMonsterHitShake(false);
-      setMonsterFlashDamage(false);
-    }, 350);
-
-    const nextMonsterHp = Math.max(0, currentMonster.hp - finalDamage);
-    addLog(`✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''} on ${currentMonster.name} for ${finalDamage} damage${healText}!`, 'heal');
-    addFloatingText(`-${finalDamage} HP`, isCrit ? '#f59e0b' : '#ef4444', 'monster', isCrit);
-
     // B. Check if Monster is dead
-    if (nextMonsterHp <= 0) {
+    if (monsterDead) {
       handleMonsterDefeated(currentMonster);
+      return;
+    }
+
+    // MP dodge check (+5% dodge chance per point of MP)
+    const dodgeChance = computedStats.mp * 0.05;
+    if (Math.random() < dodgeChance) {
+      addLog(`🛡️ Dodged! You completely avoided ${currentMonster.name}'s hit.`, 'info');
+      addFloatingText('DODGED 🛡️', '#3b82f6', 'player');
+      
+      // Update monster HP state even on dodge
+      setActiveMonster((prev: any) => {
+        if (!prev || !prev.drops) {
+          activeMonsterRef.current = null;
+          return prev;
+        }
+        const updated = { ...prev, hp: nextMonsterHp };
+        activeMonsterRef.current = updated;
+        return updated;
+      });
       return;
     }
 
     // Monster hits player back
     const mobDamage = Math.floor(Math.random() * (currentMonster.damageMax - currentMonster.damageMin + 1)) + currentMonster.damageMin;
-    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - (computedStats.strength * 0.15) / 100))); // strength provides slight mitigation
+    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - (computedStats.strength * 0.15) / 100)));
     
     // Auto-heal bread check
-    let autoHealed = false;
     let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
 
     if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.wheat >= 5) {
-      // Consume 5 wheat to heal 35% of max HP
       const healQty = Math.round(computedStats.maxHp * 0.35);
       nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
       setInventory(prev => ({ ...prev, wheat: Math.max(0, prev.wheat - 5) }));
-      autoHealed = true;
       addLog(`🍞 Auto-consumed 5 Wheat to heal ${healQty} HP!`, 'success');
       addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
     }
@@ -1175,7 +1380,7 @@ export const App: React.FC = () => {
 
     // Loot drop calculation
     const itemsLooted: { item: string; qty: number }[] = [];
-    const baseProspecting = 1 + shopUpgrades.prospectingMultiplier * 0.15; // +15% per upgrade level
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10);
 
     monster.drops.forEach((drop: any) => {
       const finalChance = drop.chance * baseProspecting;
@@ -1660,7 +1865,7 @@ export const App: React.FC = () => {
             </div>
 
             <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Select Class</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '24px' }}>
+            <div className="class-select-grid">
               {Object.values(CLASSES).map(cls => (
                 <div 
                   key={cls.id}
@@ -1797,11 +2002,11 @@ export const App: React.FC = () => {
           </div>
 
           {/* Main Grid: Sidebar & Body */}
-          <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '20px' }}>
+          <div className="game-layout-grid">
             
             {/* Sidebar Navigation */}
             <div className="glass-panel" style={{ padding: '12px', height: 'fit-content' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div className="sidebar-nav">
                 <button className={`tab-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => setActiveTab('adventure')}>
                   <Swords size={18} />
                   <span>Adventure ⚔️</span>
@@ -1828,7 +2033,7 @@ export const App: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ marginTop: '20px', borderTop: '1px solid var(--c-border)', paddingTop: '16px', paddingLeft: '8px' }}>
+              <div className="active-focus-container">
                 <h4 style={{ fontSize: '0.75rem', color: 'var(--c-gold)', textTransform: 'uppercase', marginBottom: '8px' }}>Active Focus</h4>
                 <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -1855,7 +2060,7 @@ export const App: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   
                   {/* Zone Selector Bar */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                  <div className="zones-grid">
                     {MONSTERS.map((mob, idx) => (
                       <button
                         key={mob.type}
@@ -2013,7 +2218,7 @@ export const App: React.FC = () => {
               {/* TAB 2: GATHERING (RESOURCES) */}
               {activeTab === 'gathering' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                  <div className="responsive-grid-2">
                     {GATHER_RESOURCES.map(res => {
                       const toolLvl = toolsUpgrade[res.id] || 1;
                       const speedMultiplier = Math.max(0.12, 1 - (toolLvl - 1) * 0.12);
@@ -2133,7 +2338,7 @@ export const App: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
                   
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                  <div className="responsive-grid-2">
                     {RECIPES.map(recipe => {
                       const craftable = canCraft(recipe);
                       const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
@@ -2226,7 +2431,7 @@ export const App: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   
                   {/* Stats Point Allocator */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                  <div className="shop-grid">
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
                       
@@ -2304,7 +2509,7 @@ export const App: React.FC = () => {
                   <div className="glass-panel" style={{ padding: '20px' }}>
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🪙 Academy Permanent Upgrades</h3>
                     
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+                    <div className="upgrades-grid">
                       {/* Wisdom scroll */}
                       <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
                         <div>
@@ -2391,7 +2596,7 @@ export const App: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   
                   {/* Left Column: Equipment Slots representation | Right Column: Materials list */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
+                  <div className="inventory-grid">
                     
                     {/* Equipment Sheet */}
                     <div className="glass-panel" style={{ padding: '20px' }}>
@@ -2514,6 +2719,113 @@ export const App: React.FC = () => {
                     )}
                   </div>
                 </div>
+              )}
+
+              {/* TAB 6: SOCIAL & RANK */}
+              {activeTab === 'social' && (
+                    <div className="social-grid">
+                      {/* Left Column: Online Players */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          👥 Online Players ({onlinePlayers.length})
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
+                          {onlinePlayers.length > 0 ? (
+                            onlinePlayers.map(player => (
+                              <div key={player.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
+                                  <span style={{ fontSize: '1.25rem' }}>{player.avatar || '👤'}</span>
+                                  <div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: player.color }}>{player.name}</div>
+                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>{player.className ? player.className.toUpperCase() : ''} • Level {player.level}</div>
+                                  </div>
+                                </div>
+                                <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: player.isCombat ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)', color: player.isCombat ? 'var(--c-red)' : 'var(--c-green)', fontWeight: 'bold' }}>
+                                  {player.isCombat ? '⚔️ In Combat' : '💤 Idle'}
+                                </span>
+                              </div>
+                            ))
+                          ) : (
+                            <div style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '24px' }}>
+                              No other players currently online in Astrub.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right Column: Global Leaderboard */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                          <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                            🏆 Global Leaderboard (Top 10)
+                          </h3>
+                          <button 
+                            onClick={loadLeaderboardData} 
+                            disabled={loadingLeaderboard}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '4px',
+                              border: 'none',
+                              background: 'rgba(255,255,255,0.05)',
+                              color: 'var(--c-gold)',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
+                          </button>
+                        </div>
+
+                        {/* Leaderboard Table */}
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                            <thead>
+                              <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                <th style={{ padding: '8px' }}>Rank</th>
+                                <th style={{ padding: '8px' }}>Name</th>
+                                <th style={{ padding: '8px' }}>Class</th>
+                                <th style={{ padding: '8px' }}>Level</th>
+                                <th style={{ padding: '8px' }}>XP</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {leaderboardData.length > 0 ? (
+                                leaderboardData.map((row, idx) => {
+                                  const rank = idx + 1;
+                                  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                  return (
+                                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
+                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                        {medal || rank}
+                                      </td>
+                                      <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                        {row.name} {row.name === charName && '(You)'}
+                                      </td>
+                                      <td style={{ padding: '8px', textTransform: 'capitalize' }}>
+                                        {row.class_name}
+                                      </td>
+                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                        {row.level}
+                                      </td>
+                                      <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
+                                        {row.xp}
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              ) : (
+                                <tr>
+                                  <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                    No leaderboard data found.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
               )}
             </div>
           </div>
