@@ -181,3 +181,152 @@ export async function deleteCharacter(charId: string): Promise<boolean> {
     return false;
   }
 }
+
+export interface IdleCharacterData {
+  id?: string;
+  user_id: string;
+  name: string;
+  class_name: string;
+  level: number;
+  xp: number;
+  xp_needed?: number;
+  gold: number;
+  stat_points: number;
+  base_stats: {
+    vitality: number;
+    strength: number;
+    intelligence: number;
+    agility: number;
+    wisdom: number;
+  };
+  equipment: any;
+  bag: any[];
+  map_x: number;
+  friends: {
+    inventory: Record<string, number>;
+    shopUpgrades: {
+      wisdomMultiplier: number;
+      prospectingMultiplier: number;
+      autoHealBread: boolean;
+    };
+    toolsUpgrade: Record<string, number>;
+  };
+}
+
+// Save Idle character to Supabase
+export async function saveIdleCharacter(data: IdleCharacterData): Promise<boolean> {
+  const xpNeeded = Math.round(50 * Math.pow(data.level, 1.5));
+  const fullData = {
+    ...data,
+    xp_needed: xpNeeded
+  };
+
+  if (!isSupabaseConfigured()) {
+    try {
+      localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(fullData));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  try {
+    const client = getSupabase();
+    if (!client) return false;
+
+    const { id, ...rest } = fullData;
+
+    if (id) {
+      const { error } = await client
+        .from('characters')
+        .update(rest)
+        .eq('id', id);
+      if (error) {
+        console.error('Save idle character error:', error);
+        return false;
+      }
+    } else {
+      const { error } = await client
+        .from('characters')
+        .insert(rest);
+      if (error) {
+        console.error('Create idle character error:', error);
+        return false;
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error('Save idle character exception:', err);
+    return false;
+  }
+}
+
+// Load all Idle characters for a user
+export async function loadIdleCharacters(userId: string): Promise<IdleCharacterData[]> {
+  if (!isSupabaseConfigured()) {
+    try {
+      const stored = localStorage.getItem(`dofus_idle_char_${userId}`);
+      if (stored) {
+        return [JSON.parse(stored)];
+      }
+    } catch {}
+    return [];
+  }
+
+  try {
+    const client = getSupabase();
+    if (!client) return [];
+
+    const { data, error } = await client
+      .from('characters')
+      .select('*')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      console.error('Load idle characters error:', error);
+      return [];
+    }
+
+    return (data || []).map(row => {
+      // Parse friends field, ensuring fallback values if empty/new
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {} };
+      if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
+        parsedFriends = {
+          inventory: row.friends.inventory || {},
+          shopUpgrades: row.friends.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
+          toolsUpgrade: row.friends.toolsUpgrade || {}
+        };
+      } else if (typeof row.friends === 'string') {
+        try {
+          const parsed = JSON.parse(row.friends);
+          parsedFriends = {
+            inventory: parsed.inventory || {},
+            shopUpgrades: parsed.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
+            toolsUpgrade: parsed.toolsUpgrade || {}
+          };
+        } catch {}
+      }
+
+      return {
+        id: row.id,
+        user_id: row.user_id,
+        name: row.name,
+        class_name: row.class_name,
+        level: row.level,
+        xp: row.xp,
+        xp_needed: row.xp_needed,
+        gold: row.gold,
+        stat_points: row.stat_points,
+        base_stats: row.base_stats || { vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 },
+        equipment: row.equipment || { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null },
+        bag: Array.isArray(row.bag) ? row.bag : [],
+        map_x: row.map_x || 0,
+        friends: parsedFriends
+      };
+    });
+  } catch (err) {
+    console.error('Load idle characters exception:', err);
+    return [];
+  }
+}
