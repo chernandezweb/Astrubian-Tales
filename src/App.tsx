@@ -967,6 +967,13 @@ export const App: React.FC = () => {
     }
   };
 
+  // Automatically fetch leaderboard when activeTab is social
+  useEffect(() => {
+    if (activeTab === 'social') {
+      loadLeaderboardData();
+    }
+  }, [activeTab, loadLeaderboardData]);
+
   // Multiplayer Presence subscription
   useEffect(() => {
     if (screen !== 'game' || !charName) {
@@ -2039,29 +2046,34 @@ export const App: React.FC = () => {
             {/* Sidebar Navigation */}
             <div className="glass-panel" style={{ padding: '12px', height: 'fit-content' }}>
               <div className="sidebar-nav">
-                <button className={`tab-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => setActiveTab('adventure')}>
+                <button className={`tab-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => handleTabChange('adventure')}>
                   <Swords size={18} />
                   <span>Adventure ⚔️</span>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'gathering' ? 'active' : ''}`} onClick={() => setActiveTab('gathering')}>
+                <button className={`tab-btn ${activeTab === 'gathering' ? 'active' : ''}`} onClick={() => handleTabChange('gathering')}>
                   <Sparkles size={18} />
                   <span>Farming 🌾</span>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'crafting' ? 'active' : ''}`} onClick={() => setActiveTab('crafting')}>
+                <button className={`tab-btn ${activeTab === 'crafting' ? 'active' : ''}`} onClick={() => handleTabChange('crafting')}>
                   <Hammer size={18} />
                   <span>Crafting 🔨</span>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => setActiveTab('shop')}>
+                <button className={`tab-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => handleTabChange('shop')}>
                   <ShoppingBag size={18} />
                   <span>Shop & Stats 🪙</span>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'inventory' ? 'active' : ''}`} onClick={() => setActiveTab('inventory')}>
+                <button className={`tab-btn ${activeTab === 'inventory' ? 'active' : ''}`} onClick={() => handleTabChange('inventory')}>
                   <Backpack size={18} />
                   <span>Inventory 🎒</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
+                  <Award size={18} />
+                  <span>Social & Rank 🏆</span>
                 </button>
               </div>
 
