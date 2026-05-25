@@ -202,6 +202,7 @@ export interface IdleCharacterData {
   equipment: any;
   bag: any[];
   map_x: number;
+  updated_at?: string;
   friends: {
     inventory: Record<string, number>;
     shopUpgrades: {
@@ -211,6 +212,9 @@ export interface IdleCharacterData {
     };
     toolsUpgrade: Record<string, number>;
     purchasedStatsCount?: number;
+    prestige?: number;
+    activeGatherId?: string | null;
+    adventurePaused?: boolean;
   };
 }
 
@@ -225,7 +229,7 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<string
   if (!isSupabaseConfigured()) {
     try {
       const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
-      const toSave = { ...fullData, id: charId };
+      const toSave = { ...fullData, id: charId, updated_at: new Date().toISOString() };
       localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(toSave));
       return charId;
     } catch {
@@ -296,13 +300,16 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0 };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
           shopUpgrades: row.friends.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
           toolsUpgrade: row.friends.toolsUpgrade || {},
-          purchasedStatsCount: row.friends.purchasedStatsCount || 0
+          purchasedStatsCount: row.friends.purchasedStatsCount || 0,
+          prestige: row.friends.prestige || 0,
+          activeGatherId: row.friends.activeGatherId || null,
+          adventurePaused: row.friends.adventurePaused !== undefined ? row.friends.adventurePaused : false
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -311,7 +318,10 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             inventory: parsed.inventory || {},
             shopUpgrades: parsed.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
             toolsUpgrade: parsed.toolsUpgrade || {},
-            purchasedStatsCount: parsed.purchasedStatsCount || 0
+            purchasedStatsCount: parsed.purchasedStatsCount || 0,
+            prestige: parsed.prestige || 0,
+            activeGatherId: parsed.activeGatherId || null,
+            adventurePaused: parsed.adventurePaused !== undefined ? parsed.adventurePaused : false
           };
         } catch {}
       }
@@ -330,7 +340,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         equipment: row.equipment || { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null },
         bag: Array.isArray(row.bag) ? row.bag : [],
         map_x: row.map_x || 0,
-        friends: parsedFriends
+        friends: parsedFriends,
+        updated_at: row.updated_at
       };
     });
   } catch (err) {
@@ -344,6 +355,7 @@ export interface LeaderboardEntry {
   class_name: string;
   level: number;
   xp: number;
+  friends?: any;
 }
 
 export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
@@ -355,7 +367,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     if (!client) return [];
     const { data, error } = await client
       .from('characters')
-      .select('name, class_name, level, xp')
+      .select('name, class_name, level, xp, friends')
       .order('level', { ascending: false })
       .order('xp', { ascending: false })
       .limit(10);

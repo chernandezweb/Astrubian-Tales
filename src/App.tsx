@@ -282,6 +282,58 @@ const MONSTERS: MonsterTemplate[] = [
       { item: 'gobball_leather', chance: 0.80, qty: [2, 4] },
       { item: 'iron', chance: 0.35, qty: [1, 3] }
     ]
+  },
+  {
+    type: 'crackler',
+    name: 'Stone Crackler',
+    level: 35,
+    maxHp: 550,
+    img: gobballImg,
+    avatar: '🗿',
+    color: '#94a3b8',
+    damageMin: 25,
+    damageMax: 35,
+    xpReward: 550,
+    goldReward: 80,
+    drops: [
+      { item: 'iron', chance: 0.60, qty: [1, 3] },
+      { item: 'wood', chance: 0.20, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'royal_crackler',
+    name: 'Royal Crackler (Boss)',
+    level: 50,
+    maxHp: 1200,
+    img: gobballImg,
+    avatar: '👑🗿',
+    color: '#fbbf24',
+    damageMin: 45,
+    damageMax: 60,
+    xpReward: 1600,
+    goldReward: 250,
+    drops: [
+      { item: 'royal_horn', chance: 0.50, qty: [1, 2] },
+      { item: 'iron', chance: 0.80, qty: [2, 5] }
+    ]
+  },
+  {
+    type: 'dark_vlad',
+    name: 'Dark Vlad (Ultimate Boss)',
+    level: 100,
+    maxHp: 5000,
+    img: sacrierImg,
+    avatar: '🔥💀',
+    color: '#ef4444',
+    damageMin: 150,
+    damageMax: 220,
+    xpReward: 15000,
+    goldReward: 1500,
+    drops: [
+      { item: 'royal_horn', chance: 0.80, qty: [3, 6] },
+      { item: 'sunflower_seed', chance: 0.90, qty: [5, 10] },
+      { item: 'gobball_leather', chance: 0.90, qty: [5, 10] }
+    ]
   }
 ];
 
@@ -367,6 +419,14 @@ const RECIPES: EquipmentItem[] = [
     cost: { royal_horn: 4, gobball_leather: 35, iron: 20 }
   },
   {
+    id: 'crackler_blade',
+    name: 'Crackler Stone Blade',
+    slot: 'weapon',
+    rarity: 'epic',
+    stats: { hp: 50, strength: 35, wisdom: 10 },
+    cost: { iron: 40, wood: 30 }
+  },
+  {
     id: 'ring_brave',
     name: 'Ring of the Brave',
     slot: 'ring',
@@ -381,6 +441,22 @@ const RECIPES: EquipmentItem[] = [
     rarity: 'rare',
     stats: { hp: 20, wisdom: 10 },
     cost: { iron: 12, wheat: 20 }
+  },
+  {
+    id: 'crackler_amulet',
+    name: 'Royal Crackler Amulet',
+    slot: 'amulet',
+    rarity: 'epic',
+    stats: { hp: 80, wisdom: 15 },
+    cost: { royal_horn: 5, iron: 30 }
+  },
+  {
+    id: 'dark_vlad_cape',
+    name: 'Dark Vlad Cape',
+    slot: 'cloak',
+    rarity: 'legendary',
+    stats: { hp: 120, strength: 20, agility: 20, wisdom: 15 },
+    cost: { royal_horn: 10, sunflower_seed: 50, gobball_leather: 50 }
   },
   {
     id: 'boots_speed',
@@ -476,6 +552,8 @@ export const App: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallBanner, setShowInstallBanner] = useState(true);
   const [isKicked, setIsKicked] = useState(false);
+  const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
+  const [offlineReport, setOfflineReport] = useState<any>(null);
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -888,13 +966,109 @@ export const App: React.FC = () => {
     setCraftedInventory(resolvedBag);
 
     if (char.map_x !== undefined) setSelectedZone(char.map_x);
+
+    let charPrestige = 0;
     if (char.friends) {
       if (char.friends.inventory) setInventory(char.friends.inventory);
       if (char.friends.shopUpgrades) setShopUpgrades(char.friends.shopUpgrades);
       if (char.friends.toolsUpgrade) setToolsUpgrade(char.friends.toolsUpgrade);
       if (char.friends.purchasedStatsCount !== undefined) setPurchasedStatsCount(char.friends.purchasedStatsCount);
       else setPurchasedStatsCount(0);
+      if (char.friends.prestige !== undefined) {
+        setPrestigeLevel(char.friends.prestige);
+        charPrestige = char.friends.prestige;
+      } else {
+        setPrestigeLevel(0);
+      }
+    } else {
+      setPrestigeLevel(0);
     }
+
+    // Offline progress check
+    if (char.updated_at) {
+      const lastSaved = new Date(char.updated_at).getTime();
+      const elapsedSeconds = (Date.now() - lastSaved) / 1000;
+      if (elapsedSeconds > 60) {
+        const cappedSeconds = Math.min(elapsedSeconds, 43200); // 12h max
+        const minutes = Math.floor(cappedSeconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const remainingMinutes = minutes % 60;
+        let durationText = `${minutes} minute(s)`;
+        if (hours > 0) durationText = `${hours} hour(s) and ${remainingMinutes} minute(s)`;
+
+        let xpGained = 0;
+        let goldGained = 0;
+        const itemsLooted: Record<string, number> = {};
+        const resourcesGathered: Record<string, number> = {};
+
+        const prestigeXpMult = 1 + (charPrestige * 0.1);
+        const prestigeProspectingMult = 1 + (charPrestige * 0.1);
+
+        const activeGatherIdVal = char.friends?.activeGatherId || null;
+        const adventurePausedVal = char.friends?.adventurePaused !== undefined ? char.friends.adventurePaused : false;
+
+        let focusName = 'Resting';
+        let isGathering = false;
+
+        if (activeGatherIdVal) {
+          isGathering = true;
+          focusName = `Gathering ${activeGatherIdVal.replace('_', ' ')}`;
+          const toolLvl = char.friends?.toolsUpgrade?.[activeGatherIdVal] || 1;
+          const gatherInterval = Math.max(1, 3.5 / toolLvl);
+          const quantity = Math.floor(cappedSeconds / gatherInterval);
+          if (quantity > 0) {
+            resourcesGathered[activeGatherIdVal] = quantity;
+          }
+        } else if (!adventurePausedVal) {
+          const zoneIdx = char.map_x !== undefined ? char.map_x : 0;
+          const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+          focusName = `Fighting ${monster.name}`;
+
+          const combatCycles = Math.floor(cappedSeconds / 12);
+          const wins = Math.floor(combatCycles * 0.95);
+
+          if (wins > 0) {
+            const wisdomVal = char.base_stats?.wisdom || 0;
+            const wisdomMultiplier = char.friends?.shopUpgrades?.wisdomMultiplier || 0;
+            const wisdomXpScale = 1 + wisdomMultiplier * 0.20 + (wisdomVal * 0.02);
+            xpGained = Math.round(wins * monster.xpReward * wisdomXpScale * prestigeXpMult);
+
+            const prospectingMultiplier = char.friends?.shopUpgrades?.prospectingMultiplier || 0;
+            const prospectingScale = 1 + prospectingMultiplier * 0.15;
+            goldGained = Math.round(wins * monster.goldReward * prospectingScale * prestigeProspectingMult);
+
+            if (monster.drops) {
+              monster.drops.forEach((drop: any) => {
+                const finalChance = drop.chance * prospectingScale * prestigeProspectingMult;
+                let dropQty = 0;
+                for (let w = 0; w < wins; w++) {
+                  if (Math.random() < finalChance) {
+                    const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
+                    dropQty += qty;
+                  }
+                }
+                if (dropQty > 0) {
+                  itemsLooted[drop.item] = dropQty;
+                }
+              });
+            }
+          }
+        }
+
+        if (xpGained > 0 || goldGained > 0 || Object.keys(resourcesGathered).length > 0 || Object.keys(itemsLooted).length > 0) {
+          setOfflineReport({
+            durationText,
+            xp: xpGained,
+            gold: goldGained,
+            resources: resourcesGathered,
+            items: itemsLooted,
+            isGathering,
+            focusName
+          });
+        }
+      }
+    }
+
     const baseHp = CLASSES[char.class_name]?.baseHp || 50;
     const hpBoost = (char.base_stats?.vitality || 0) * 5;
     let equipHp = 0;
@@ -941,7 +1115,10 @@ export const App: React.FC = () => {
         inventory,
         shopUpgrades,
         toolsUpgrade,
-        purchasedStatsCount
+        purchasedStatsCount,
+        prestige: prestigeLevel,
+        activeGatherId,
+        adventurePaused
       }
     };
 
@@ -949,7 +1126,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, activeGatherId, adventurePaused]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1271,7 +1448,8 @@ export const App: React.FC = () => {
         }
       }
 
-      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult);
+      const prestigeDmgMult = 1 + (prestigeLevel * 0.1);
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
 
       // Apply healing if spell supports it
@@ -1418,7 +1596,8 @@ export const App: React.FC = () => {
 
     // Loot drop calculation
     const itemsLooted: { item: string; qty: number }[] = [];
-    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10);
+    const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult;
 
     monster.drops.forEach((drop: any) => {
       const finalChance = drop.chance * baseProspecting;
@@ -1443,7 +1622,8 @@ export const App: React.FC = () => {
     });
 
     // XP and Gold scaling with Wisdom
-    const xpScale = 1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02); // +20% per upgrade, +2% per wisdom point
+    const prestigeXpMult = 1 + (prestigeLevel * 0.1);
+    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult;
     const finalXp = Math.round(monster.xpReward * xpScale);
     const finalGold = monster.goldReward;
 
@@ -1598,6 +1778,56 @@ export const App: React.FC = () => {
     if (item.rarity === 'epic') return 80;
     if (item.rarity === 'rare') return 40;
     return 15;
+  };
+
+  const handleClaimOfflineReport = () => {
+    if (!offlineReport) return;
+    
+    if (offlineReport.xp > 0) {
+      checkLevelUp(xp + offlineReport.xp);
+    }
+    if (offlineReport.gold > 0) {
+      setGold(prev => prev + offlineReport.gold);
+    }
+    if (Object.keys(offlineReport.resources).length > 0) {
+      setInventory(prev => {
+        const nextInv = { ...prev };
+        Object.entries(offlineReport.resources).forEach(([item, qty]) => {
+          nextInv[item] = (nextInv[item] || 0) + (qty as number);
+        });
+        return nextInv;
+      });
+    }
+    if (Object.keys(offlineReport.items).length > 0) {
+      setInventory(prev => {
+        const nextInv = { ...prev };
+        Object.entries(offlineReport.items).forEach(([item, qty]) => {
+          nextInv[item] = (nextInv[item] || 0) + (qty as number);
+        });
+        return nextInv;
+      });
+    }
+    
+    addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
+    setOfflineReport(null);
+  };
+
+  const handlePrestigeRebirth = async () => {
+    if (level < 50) return;
+    if (window.confirm('Are you sure you want to perform a Prestige Rebirth? Your level will be reset to 1 and your attribute points will clear, but you will permanently gain +10% Damage, +10% XP, and +10% Prospecting!')) {
+      const nextPrestige = prestigeLevel + 1;
+      setPrestigeLevel(nextPrestige);
+      setLevel(1);
+      setXp(0);
+      setStatPoints(0);
+      setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
+      setCurrentHp(CLASSES[selectedClassId].baseHp);
+      
+      setTimeout(async () => {
+        await saveGame();
+        addLog(`⭐ REBIRTH SUCCESSFUL! You are now Prestige ${nextPrestige}!`, 'success');
+      }, 500);
+    }
   };
 
   const handleSellItem = (item: EquipmentItem) => {
@@ -2012,6 +2242,97 @@ export const App: React.FC = () => {
       ) : (
         /* SCREEN 2: GAMEPLAY DASHBOARD */
         <>
+          {/* Offline Report Modal */}
+          {offlineReport && (
+            <div style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(2, 6, 23, 0.85)',
+              backdropFilter: 'blur(8px)',
+              zIndex: 9999,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+              animation: 'fadeIn 0.3s ease-out'
+            }}>
+              <div className="glass-panel" style={{
+                maxWidth: '500px',
+                width: '100%',
+                padding: '28px',
+                border: '1px solid var(--c-gold)',
+                background: 'rgba(15, 23, 42, 0.95)',
+                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.7), 0 10px 10px -5px rgba(0, 0, 0, 0.7)',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '3rem', marginBottom: '12px' }}>🛌</div>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '1px' }}>
+                  Welcome Back!
+                </h2>
+                <p style={{ color: 'var(--c-text-muted)', fontSize: '0.9rem', margin: '0 0 20px 0' }}>
+                  While you were away for <strong>{offlineReport.durationText}</strong>, your character focused on farming <span style={{ color: '#60a5fa', fontWeight: 'bold' }}>{offlineReport.focusName}</span> and gained:
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                  <div style={{ background: 'rgba(0,0,0,0.3)', padding: '12px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>XP Gained</div>
+                    <strong style={{ fontSize: '1.2rem', color: 'var(--c-gold)' }}>+{offlineReport.xp}</strong>
+                  </div>
+                  <div style={{ background: 'rgba(0,0,0,0.3)', padding: '12px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>Gold Earned</div>
+                    <strong style={{ fontSize: '1.2rem', color: 'var(--c-gold)' }}>+{offlineReport.gold}🪙</strong>
+                  </div>
+                </div>
+
+                {((offlineReport.resources && Object.keys(offlineReport.resources).length > 0) || 
+                  (offlineReport.items && Object.keys(offlineReport.items).length > 0)) && (
+                  <div style={{ textAlign: 'left', marginBottom: '24px' }}>
+                    <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', marginBottom: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '4px' }}>
+                      Loot & Resources Harvested
+                    </h3>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '160px', overflowY: 'auto', paddingRight: '4px' }}>
+                      {Object.entries(offlineReport.resources || {}).map(([resource, qty]) => (
+                        <div key={resource} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span>📦 {resource}:</span>
+                          <strong style={{ color: 'var(--c-green)' }}>+{qty as number}</strong>
+                        </div>
+                      ))}
+                      {Object.entries(offlineReport.items || {}).map(([item, qty]) => (
+                        <div key={item} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span>⚔️ {item}:</span>
+                          <strong style={{ color: 'var(--c-blue)' }}>+{qty as number}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  onClick={handleClaimOfflineReport}
+                  style={{
+                    width: '100%',
+                    padding: '14px',
+                    background: 'var(--c-gold)',
+                    border: 'none',
+                    borderRadius: '6px',
+                    color: '#020617',
+                    fontWeight: 'bold',
+                    fontSize: '0.95rem',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s'
+                  }}
+                  onMouseOver={e => e.currentTarget.style.background = 'var(--c-gold-hover)'}
+                  onMouseOut={e => e.currentTarget.style.background = 'var(--c-gold)'}
+                >
+                  Claim Rewards & Continue 🎒
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* PWA Download Banner */}
           {deferredPrompt && showInstallBanner && (
             <div className="glass-panel" style={{
@@ -2668,7 +2989,51 @@ export const App: React.FC = () => {
                         Buy Stat Point ({statPointCost} Gold)
                       </button>
                     </div>
+
+                    {/* Prestige Rebirth Panel */}
+                    <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>⭐ Prestige Rebirth</h3>
+                      <div style={{ textAlign: 'center', margin: '20px 0' }}>
+                        <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>⭐</div>
+                        <h4 style={{ fontSize: '1.1rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Current Prestige: {prestigeLevel}</h4>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
+                          Unlock Rebirth at level 50. Resets your level and stats back to 1.
+                        </p>
+                        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Permanent Damage:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 10}%</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Permanent XP Gain:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 10}%</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Permanent Prospecting:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 10}%</strong>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        disabled={level < 50}
+                        onClick={handlePrestigeRebirth}
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          background: level >= 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                          color: level >= 50 ? '#020617' : 'var(--c-text-muted)',
+                          fontWeight: 'bold',
+                          cursor: level >= 50 ? 'pointer' : 'not-allowed',
+                          fontSize: '0.85rem'
+                        }}
+                      >
+                        {level >= 50 ? 'Rebirth Now!' : 'Requires Level 50'}
+                      </button>
+                    </div>
                   </div>
+
 
                   {/* Class Spellbook & Unlocks */}
                   <div className="glass-panel" style={{ padding: '20px' }}>
@@ -3038,7 +3403,7 @@ export const App: React.FC = () => {
                                         {medal || rank}
                                       </td>
                                       <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                        {row.name} {row.name === charName && '(You)'}
+                                        {row.name}{row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''} {row.name === charName && '(You)'}
                                       </td>
                                       <td style={{ padding: '8px', textTransform: 'capitalize' }}>
                                         {row.class_name}
