@@ -78,6 +78,7 @@ interface ClassTemplate {
   baseHp: number;
   baseAp: number;
   baseMp: number;
+  scalingAttribute: string;
   spells: Spell[];
   statBonuses: {
     vitality?: number;
@@ -144,6 +145,7 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseHp: 120,
     baseAp: 6,
     baseMp: 3,
+    scalingAttribute: 'Strength (Earth Dmg)',
     spells: [
       { name: 'Pressure', emoji: '⚔️', damageMin: 8, damageMax: 14, critChance: 0.15, color: '#f87171', levelRequired: 1 },
       { name: 'Divine Sword', emoji: '🗡️', damageMin: 11, damageMax: 18, critChance: 0.20, color: '#fbbf24', levelRequired: 6 },
@@ -162,6 +164,7 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseHp: 95,
     baseAp: 6,
     baseMp: 4,
+    scalingAttribute: 'Agility (Air Dmg)',
     spells: [
       { name: 'Magic Arrow', emoji: '🏹', damageMin: 7, damageMax: 12, critChance: 0.30, color: '#60a5fa', levelRequired: 1 },
       { name: 'Retreat Arrow', emoji: '💨', damageMin: 10, damageMax: 16, critChance: 0.35, color: '#a78bfa', levelRequired: 6 },
@@ -180,6 +183,7 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseHp: 105,
     baseAp: 6,
     baseMp: 3,
+    scalingAttribute: 'Intelligence (Fire Dmg & Heals)',
     spells: [
       { name: 'Forbidden Word', emoji: '✨', damageMin: 6, damageMax: 10, critChance: 0.10, color: '#34d399', levelRequired: 1 },
       { name: 'Revitalizing Word', emoji: '💖', damageMin: 4, damageMax: 8, healMin: 6, healMax: 12, critChance: 0.15, color: '#10b981', levelRequired: 6 },
@@ -198,6 +202,7 @@ const CLASSES: Record<string, ClassTemplate> = {
     baseHp: 160,
     baseAp: 6,
     baseMp: 3,
+    scalingAttribute: 'Strength (Earth Dmg)',
     spells: [
       { name: "Sacrier's Foot", emoji: '🩸', damageMin: 8, damageMax: 13, critChance: 0.15, color: '#fb7185', levelRequired: 1 },
       { name: 'Attraction', emoji: '🧲', damageMin: 11, damageMax: 17, critChance: 0.20, color: '#fda4af', levelRequired: 6 },
@@ -420,6 +425,7 @@ export const App: React.FC = () => {
   const [xp, setXp] = useState(0);
   const [gold, setGold] = useState(100);
   const [statPoints, setStatPoints] = useState(0);
+  const [purchasedStatsCount, setPurchasedStatsCount] = useState(0);
   const [baseStats, setBaseStats] = useState({
     vitality: 0,
     strength: 0,
@@ -636,6 +642,8 @@ export const App: React.FC = () => {
           if (data.craftedInventory) setCraftedInventory(data.craftedInventory);
           if (data.toolsUpgrade) setToolsUpgrade(data.toolsUpgrade);
           if (data.shopUpgrades) setShopUpgrades(data.shopUpgrades);
+          if (data.purchasedStatsCount !== undefined) setPurchasedStatsCount(data.purchasedStatsCount);
+          else if (data.friends && data.friends.purchasedStatsCount !== undefined) setPurchasedStatsCount(data.friends.purchasedStatsCount);
           if (data.currentHp) setCurrentHp(data.currentHp);
           setScreen('game');
         } catch {}
@@ -868,6 +876,8 @@ export const App: React.FC = () => {
       if (char.friends.inventory) setInventory(char.friends.inventory);
       if (char.friends.shopUpgrades) setShopUpgrades(char.friends.shopUpgrades);
       if (char.friends.toolsUpgrade) setToolsUpgrade(char.friends.toolsUpgrade);
+      if (char.friends.purchasedStatsCount !== undefined) setPurchasedStatsCount(char.friends.purchasedStatsCount);
+      else setPurchasedStatsCount(0);
     }
     const baseHp = CLASSES[char.class_name]?.baseHp || 50;
     const hpBoost = (char.base_stats?.vitality || 0) * 5;
@@ -914,7 +924,8 @@ export const App: React.FC = () => {
       friends: {
         inventory,
         shopUpgrades,
-        toolsUpgrade
+        toolsUpgrade,
+        purchasedStatsCount
       }
     };
 
@@ -922,7 +933,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1482,11 +1493,12 @@ export const App: React.FC = () => {
   };
 
   // Stat point buyer
-  const statPointCost = Math.round(80 * Math.pow(1.15, (baseStats.vitality + baseStats.strength + baseStats.intelligence + baseStats.agility + baseStats.wisdom)));
+  const statPointCost = Math.round(80 * Math.pow(1.15, purchasedStatsCount));
   const handleBuyStatPoint = () => {
     if (gold >= statPointCost) {
       setGold(prev => prev - statPointCost);
       setStatPoints(prev => prev + 1);
+      setPurchasedStatsCount(prev => prev + 1);
       addLog('🪙 Purchased 1 Stat Point!', 'success');
     }
   };
@@ -1554,9 +1566,24 @@ export const App: React.FC = () => {
     addLog(`🎒 Unequipped ${item.name} from ${slot.toUpperCase()} slot.`, 'info');
   };
 
+  const sellValue = (item: any) => {
+    if (item.rarity === 'legendary') return 150;
+    if (item.rarity === 'epic') return 80;
+    if (item.rarity === 'rare') return 40;
+    return 15;
+  };
+
+  const handleSellItem = (item: EquipmentItem) => {
+    const value = sellValue(item);
+    setGold(prev => prev + value);
+    setCraftedInventory(prev => prev.filter(i => i.id !== item.id));
+    addLog(`🪙 Sold ${item.name} for ${value} Gold pieces!`, 'success');
+  };
+
   // Initialize character creator handler
   const handleCreateCharacter = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPurchasedStatsCount(0);
     if (!charName.trim()) return;
 
     // Check if name is taken in our saved characters list
@@ -1583,7 +1610,8 @@ export const App: React.FC = () => {
       friends: {
         inventory: { wheat: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
-        toolsUpgrade: { wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 }
+        toolsUpgrade: { wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 },
+        purchasedStatsCount: 0
       }
     };
 
@@ -1618,6 +1646,7 @@ export const App: React.FC = () => {
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
+      setPurchasedStatsCount(0);
       setActiveGatherId(null);
       setActiveMonster(null);
       activeMonsterRef.current = null;
@@ -1889,7 +1918,10 @@ export const App: React.FC = () => {
 
             <div style={{ background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '8px', marginBottom: '24px', fontSize: '0.8rem', lineHeight: '1.4', color: 'var(--c-text-muted)', borderLeft: `3px solid ${CLASSES[selectedClassId].color}` }}>
               <strong style={{ color: '#fff', fontSize: '0.85rem' }}>{CLASSES[selectedClassId].name} Description:</strong>
-              <p style={{ margin: '4px 0 0 0' }}>{CLASSES[selectedClassId].description}</p>
+              <p style={{ margin: '4px 0 8px 0' }}>{CLASSES[selectedClassId].description}</p>
+              <div style={{ color: 'var(--c-gold)', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                ⭐ Main Scaling Attribute: {CLASSES[selectedClassId].scalingAttribute}
+              </div>
             </div>
 
             <button 
@@ -1950,7 +1982,7 @@ export const App: React.FC = () => {
             </div>
 
             {/* Middle Stats Summary */}
-            <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="header-stats-summary">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Heart size={20} color="var(--c-red)" />
                 <div>
@@ -2053,7 +2085,7 @@ export const App: React.FC = () => {
             </div>
 
             {/* Main Tab Panel Display */}
-            <div className="glass-panel" style={{ padding: '24px', minHeight: '420px' }}>
+            <div className="glass-panel tab-display-panel" style={{ minHeight: '420px' }}>
               
               {/* TAB 1: ADVENTURE (FIGHT ARENA) */}
               {activeTab === 'adventure' && (
@@ -2342,6 +2374,9 @@ export const App: React.FC = () => {
                     {RECIPES.map(recipe => {
                       const craftable = canCraft(recipe);
                       const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                      const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
+                      const bagCount = craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+                      const totalOwned = (isEquipped ? 1 : 0) + bagCount;
                       
                       return (
                         <div 
@@ -2358,10 +2393,17 @@ export const App: React.FC = () => {
                         >
                           <div>
                             <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                              <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                {recipe.name}
-                              </h4>
-                              <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)' }}>
+                              <div>
+                                <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
+                                  {recipe.name}
+                                </h4>
+                                {totalOwned > 0 && (
+                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
+                                    Owned in Inventory: {totalOwned}
+                                  </div>
+                                )}
+                              </div>
+                              <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
                                 {recipe.slot}
                               </span>
                             </div>
@@ -2502,6 +2544,60 @@ export const App: React.FC = () => {
                       >
                         Buy Stat Point ({statPointCost} Gold)
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Class Spellbook & Unlocks */}
+                  <div className="glass-panel" style={{ padding: '20px' }}>
+                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                      🔮 {classTemplate.name} Spellbook & Unlocks
+                    </h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                      {classTemplate.spells.map((spell) => {
+                        const isUnlocked = level >= (spell.levelRequired || 1);
+                        return (
+                          <div 
+                            key={spell.name} 
+                            style={{ 
+                              background: 'rgba(0,0,0,0.25)', 
+                              border: `1px solid ${isUnlocked ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.02)'}`, 
+                              borderRadius: '8px', 
+                              padding: '14px 12px', 
+                              opacity: isUnlocked ? 1 : 0.45,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              gap: '8px'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ fontSize: '1.25rem' }}>{spell.emoji}</span>
+                              <span style={{ 
+                                fontSize: '0.65rem', 
+                                padding: '2px 6px', 
+                                borderRadius: '4px', 
+                                background: isUnlocked ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                color: isUnlocked ? 'var(--c-green)' : 'var(--c-red)',
+                                fontWeight: 'bold'
+                              }}>
+                                {isUnlocked ? 'Unlocked' : `Lvl ${spell.levelRequired}`}
+                              </span>
+                            </div>
+                            <div>
+                              <h4 style={{ margin: '4px 0', fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? spell.color : 'var(--c-text-muted)' }}>{spell.name}</h4>
+                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                Damage: {spell.damageMin}-{spell.damageMax}
+                                {spell.healMin && ` | Heal: ${spell.healMin}-${spell.healMax}`}
+                              </p>
+                              {isUnlocked && (
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px', fontWeight: 'bold' }}>
+                                  ⚡ Scales with {classTemplate.scalingAttribute.split(' ')[0]}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -2693,21 +2789,40 @@ export const App: React.FC = () => {
                                   ))}
                                 </div>
                               </div>
-                              <button
-                                onClick={() => handleEquip(item)}
-                                style={{
-                                  padding: '6px 12px',
-                                  borderRadius: '4px',
-                                  border: 'none',
-                                  background: 'var(--c-gold)',
-                                  color: '#000',
-                                  fontSize: '0.7rem',
-                                  fontWeight: 'bold',
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                Equip
-                              </button>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                <button
+                                  onClick={() => handleEquip(item)}
+                                  style={{
+                                    padding: '6px 12px',
+                                    borderRadius: '4px',
+                                    border: 'none',
+                                    background: 'var(--c-gold)',
+                                    color: '#000',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer',
+                                    width: '80px'
+                                  }}
+                                >
+                                  Equip
+                                </button>
+                                <button
+                                  onClick={() => handleSellItem(item)}
+                                  style={{
+                                    padding: '6px 12px',
+                                    borderRadius: '4px',
+                                    border: 'none',
+                                    background: 'rgba(239, 68, 68, 0.15)',
+                                    color: 'var(--c-red)',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer',
+                                    width: '80px'
+                                  }}
+                                >
+                                  Sell ({sellValue(item)}g)
+                                </button>
+                              </div>
                             </div>
                           );
                         })}

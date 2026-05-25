@@ -210,6 +210,7 @@ export interface IdleCharacterData {
       autoHealBread: boolean;
     };
     toolsUpgrade: Record<string, number>;
+    purchasedStatsCount?: number;
   };
 }
 
@@ -295,12 +296,13 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {} };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0 };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
           shopUpgrades: row.friends.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
-          toolsUpgrade: row.friends.toolsUpgrade || {}
+          toolsUpgrade: row.friends.toolsUpgrade || {},
+          purchasedStatsCount: row.friends.purchasedStatsCount || 0
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -308,7 +310,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           parsedFriends = {
             inventory: parsed.inventory || {},
             shopUpgrades: parsed.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
-            toolsUpgrade: parsed.toolsUpgrade || {}
+            toolsUpgrade: parsed.toolsUpgrade || {},
+            purchasedStatsCount: parsed.purchasedStatsCount || 0
           };
         } catch {}
       }
