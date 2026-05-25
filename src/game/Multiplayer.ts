@@ -18,6 +18,7 @@ export interface NetworkPlayer {
   onlineAt?: string;
   party?: string[];
   isReady?: boolean;
+  sessionId?: string;
 }
 
 export interface NetworkBattle {
@@ -33,6 +34,9 @@ export interface NetworkBattle {
   monsters?: any[];
   hasStarted?: boolean;
 }
+
+export const clientSessionId = Math.random().toString(36).substring(2, 15) + '-' + Date.now();
+export const sessionStartTimestamp = new Date().toISOString();
 
 let supabaseClient: SupabaseClient | null = null;
 let realtimeChannel: RealtimeChannel | null = null;
@@ -115,6 +119,23 @@ export function subscribeMultiplayer(
           }
         });
 
+        // Check for duplicate logins under the same character ID
+        const myPresences = state[player.id] as any[] | undefined;
+        if (myPresences && myPresences.length > 1) {
+          const myCurrentPresence = myPresences.find((p: any) => p.sessionId === clientSessionId);
+          if (myCurrentPresence) {
+            const newerPresence = myPresences.find((p: any) => 
+              p.sessionId !== clientSessionId && 
+              new Date(p.onlineAt || 0).getTime() > new Date(myCurrentPresence.onlineAt || 0).getTime()
+            );
+            if (newerPresence) {
+              console.log('[Multiplayer] Kicked by newer session:', newerPresence);
+              onEventReceived('duplicate_login_kick', {});
+              return;
+            }
+          }
+        }
+
         console.log('[Multiplayer] Presence sync:', players.length, 'players online', players.map(p => `${p.name}(${p.id})`));
         onPlayersChange(players);
       })
@@ -139,6 +160,8 @@ export function subscribeMultiplayer(
         const toTrack = pendingPresenceTrack || player;
         try {
           const cleanPlayer = JSON.parse(JSON.stringify(toTrack));
+          cleanPlayer.sessionId = clientSessionId;
+          cleanPlayer.onlineAt = sessionStartTimestamp;
           await realtimeChannel!.track(cleanPlayer);
         } catch (e) {
           console.error('Supabase initial track error:', e);
@@ -166,6 +189,8 @@ export async function trackPlayerPresence(player: NetworkPlayer) {
   if (realtimeChannel && isSubscribed) {
     try {
       const cleanPlayer = JSON.parse(JSON.stringify(player));
+      cleanPlayer.sessionId = clientSessionId;
+      cleanPlayer.onlineAt = sessionStartTimestamp;
       await realtimeChannel.track(cleanPlayer);
     } catch (e) {
       console.error('Supabase track error:', e);

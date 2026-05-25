@@ -29,7 +29,7 @@ import './App.css';
 // Import Supabase configuration and database persistence
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
-import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard } from './game/CharacterPersistence';
+import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
 
 // Import local PNG assets
 import logoImg from './assets/logo.png';
@@ -474,6 +474,7 @@ export const App: React.FC = () => {
 
   // PWA Download/Install prompt state & listener
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallBanner, setShowInstallBanner] = useState(true);
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -1003,6 +1004,10 @@ export const App: React.FC = () => {
       },
       (event, payload) => {
         console.log('Multiplayer event:', event, payload);
+        if (event === 'duplicate_login_kick') {
+          alert('You have been disconnected because your account was logged in from another device/tab.');
+          handleLogout();
+        }
       }
     );
 
@@ -1591,11 +1596,19 @@ export const App: React.FC = () => {
   const handleCreateCharacter = async (e: React.FormEvent) => {
     e.preventDefault();
     setPurchasedStatsCount(0);
-    if (!charName.trim()) return;
+    const trimmedName = charName.trim();
+    if (!trimmedName) return;
 
     // Check if name is taken in our saved characters list
-    if (savedCharacters.some(c => c.name.toLowerCase() === charName.trim().toLowerCase())) {
+    if (savedCharacters.some(c => c.name.toLowerCase() === trimmedName.toLowerCase())) {
       alert('A character with this name already exists!');
+      return;
+    }
+
+    // Check global database name conflict
+    const nameExistsGlobally = await checkCharacterNameExists(trimmedName);
+    if (nameExistsGlobally) {
+      alert('This character name is already taken by another user!');
       return;
     }
 
@@ -1604,7 +1617,7 @@ export const App: React.FC = () => {
 
     const initialChar: IdleCharacterData = {
       user_id: getUserId(),
-      name: charName.trim(),
+      name: trimmedName,
       class_name: selectedClassId,
       level: 1,
       xp: 0,
@@ -1627,11 +1640,15 @@ export const App: React.FC = () => {
     if (success) {
       const chars = await loadIdleCharacters(getUserId());
       const found = chars.find(c => c.name === initialChar.name && c.class_name === initialChar.class_name);
-      if (found?.id) setActiveCharId(found.id);
+      if (found?.id) {
+        initialChar.id = found.id;
+        setActiveCharId(found.id);
+      }
+      handleLoadCharacter(initialChar);
     }
 
     setScreen('game');
-    addLog(`✨ Character ${charName} (${CLASSES[selectedClassId].name}) created! Adventure begins.`, 'success');
+    addLog(`✨ Character ${trimmedName} (${CLASSES[selectedClassId].name}) created! Adventure begins.`, 'success');
   };
 
   // Reset/Restart Game (Deletes the active character and goes back to selection)
@@ -1955,6 +1972,60 @@ export const App: React.FC = () => {
       ) : (
         /* SCREEN 2: GAMEPLAY DASHBOARD */
         <>
+          {/* PWA Download Banner */}
+          {deferredPrompt && showInstallBanner && (
+            <div className="glass-panel" style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '12px 16px',
+              marginBottom: '16px',
+              border: '1px solid var(--c-gold)',
+              background: 'rgba(251, 191, 36, 0.05)',
+              borderRadius: '8px',
+              gap: '12px',
+              animation: 'fadeIn 0.3s ease-out'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '1.2rem' }}>📱</span>
+                <span style={{ fontSize: '0.85rem', color: '#fff', textAlign: 'left' }}>
+                  Install <strong>Astrubian Tales</strong> on your device for a faster, offline-friendly fullscreen experience!
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexShrink: 0 }}>
+                <button
+                  onClick={handleInstallApp}
+                  style={{
+                    padding: '6px 12px',
+                    background: 'var(--c-gold)',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: '#020617',
+                    fontWeight: 'bold',
+                    fontSize: '0.75rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Download App
+                </button>
+                <button
+                  onClick={() => setShowInstallBanner(false)}
+                  style={{
+                    padding: '6px 10px',
+                    background: 'transparent',
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    borderRadius: '4px',
+                    color: 'var(--c-text-muted)',
+                    fontSize: '0.75rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Main Header Bar */}
           <div className="glass-panel idle-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>

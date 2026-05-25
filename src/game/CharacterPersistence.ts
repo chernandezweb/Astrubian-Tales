@@ -370,3 +370,24 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
   }
 }
 
+export async function checkCharacterNameExists(name: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const client = getSupabase();
+    if (!client) return false;
+    const { data, error } = await client
+      .from('characters')
+      .select('id')
+      .ilike('name', name.trim())
+      .limit(1);
+    if (error) {
+      console.error('Check character name exists error:', error);
+      return false;
+    }
+    return data && data.length > 0;
+  } catch (err) {
+    console.error('Check character name exists exception:', err);
+    return false;
+  }
+}
+
