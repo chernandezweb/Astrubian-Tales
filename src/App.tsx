@@ -496,6 +496,30 @@ const RECIPES: EquipmentItem[] = [
     rarity: 'common',
     stats: {},
     cost: { wheat: 10 }
+  },
+  {
+    id: 'gudgeon_soup',
+    name: 'Astrubian Gudgeon Soup',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { fish: 5, wheat: 5 }
+  },
+  {
+    id: 'fried_gudgeon',
+    name: 'Fried Gudgeon',
+    slot: 'key',
+    rarity: 'common',
+    stats: {},
+    cost: { fish: 3 }
+  },
+  {
+    id: 'fish_scale_ring',
+    name: 'Gudgeon Scale Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { chance: 8, wisdom: 3 },
+    cost: { fish: 12, iron: 5 }
   }
 ];
 
@@ -559,6 +583,8 @@ export const App: React.FC = () => {
     wheat: 0,
     bread: 0,
     fish: 0,
+    gudgeon_soup: 0,
+    fried_gudgeon: 0,
     wood: 0,
     iron: 0,
     sunflower_seed: 0,
@@ -944,7 +970,7 @@ export const App: React.FC = () => {
     setStatPoints(0);
     setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
     setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
-    setInventory({ wheat: 0, bread: 0, fish: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
+    setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
     setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -1811,17 +1837,25 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleUseBread = () => {
-    if ((inventory.bread || 0) <= 0) return;
+  const handleUseFood = (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon') => {
+    if ((inventory[foodId] || 0) <= 0) return;
     if (currentHp >= computedStats.maxHp) {
       addLog("💖 You are already at full health!", 'info');
       return;
     }
-    const healQty = Math.round(computedStats.maxHp * 0.35);
+    const percent = foodId === 'gudgeon_soup' ? 0.45 : foodId === 'fried_gudgeon' ? 0.25 : 0.35;
+    const emoji = foodId === 'gudgeon_soup' ? '🥣' : foodId === 'fried_gudgeon' ? '🍤' : '🍞';
+    const name = foodId === 'gudgeon_soup' ? 'Astrubian Gudgeon Soup' : foodId === 'fried_gudgeon' ? 'Fried Gudgeon' : 'Astrubian Bread';
+    
+    const healQty = Math.round(computedStats.maxHp * percent);
     setCurrentHp(prev => Math.min(computedStats.maxHp, prev + healQty));
-    setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
-    addLog(`🍞 Consumed 1 Bread and healed ${healQty} HP!`, 'success');
-    addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
+    setInventory(prev => ({ ...prev, [foodId]: Math.max(0, (prev[foodId] || 0) - 1) }));
+    addLog(`${emoji} Consumed 1 ${name} and healed ${healQty} HP!`, 'success');
+    addFloatingText(`+${healQty} HP ${emoji}`, '#10b981', 'player', true);
+  };
+
+  const handleUseBread = () => {
+    handleUseFood('bread');
   };
 
   const handleCraft = (recipe: EquipmentItem) => {
@@ -1836,11 +1870,13 @@ export const App: React.FC = () => {
       return nextInv;
     });
 
-    if (recipe.id === 'bread') {
-      // Bread is a consumable, add to materials inventory
-      setInventory(prev => ({ ...prev, bread: (prev.bread || 0) + 1 }));
-      addLog(`🔨 Successfully baked ${recipe.name}!`, 'success');
-      addFloatingText('BAKED! 🍞', '#10b981', 'player');
+    if (recipe.slot === 'key') {
+      // Consumables are added directly to the raw materials inventory
+      setInventory(prev => ({ ...prev, [recipe.id]: (prev[recipe.id] || 0) + 1 }));
+      const emoji = recipe.id === 'gudgeon_soup' ? '🥣' : recipe.id === 'fried_gudgeon' ? '🍤' : '🍞';
+      const actionText = recipe.id === 'bread' ? 'baked' : 'cooked';
+      addLog(`🔨 Successfully ${actionText} ${recipe.name}!`, 'success');
+      addFloatingText(`${actionText.toUpperCase()}! ${emoji}`, '#10b981', 'player');
       return;
     }
 
@@ -1991,7 +2027,7 @@ export const App: React.FC = () => {
       bag: [],
       map_x: 0,
       friends: {
-        inventory: { wheat: 0, bread: 0, fish: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 },
+        inventory: { wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
         toolsUpgrade: { wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 },
         purchasedStatsCount: 0
@@ -2029,7 +2065,7 @@ export const App: React.FC = () => {
       setStatPoints(0);
       setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
-      setInventory({ wheat: 0, bread: 0, fish: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -3007,7 +3043,9 @@ export const App: React.FC = () => {
                       const craftable = canCraft(recipe);
                       const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                       const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
-                      const bagCount = craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+                      const bagCount = recipe.slot === 'key'
+                        ? (inventory[recipe.id] || 0)
+                        : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
                       const totalOwned = (isEquipped ? 1 : 0) + bagCount;
                       
                       return (
@@ -3482,6 +3520,8 @@ export const App: React.FC = () => {
                           { id: 'wheat', name: 'Golden Wheat', emoji: '🌾' },
                           { id: 'bread', name: 'Astrubian Bread', emoji: '🍞' },
                           { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟' },
+                          { id: 'gudgeon_soup', name: 'Gudgeon Soup', emoji: '🥣' },
+                          { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤' },
                           { id: 'wood', name: 'Ash Wood', emoji: '🪓' },
                           { id: 'iron', name: 'Iron Ore', emoji: '⛏️' },
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻' },
@@ -3489,7 +3529,7 @@ export const App: React.FC = () => {
                           { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑' },
                           { id: 'royal_horn', name: 'Royal Horn', emoji: '👑' }
                         ].map(mat => {
-                          const isEdible = mat.id === 'bread' && (inventory[mat.id] || 0) > 0;
+                          const isEdible = ['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           return (
                             <div 
@@ -3521,6 +3561,8 @@ export const App: React.FC = () => {
                           { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', price: 3 },
                           { id: 'bread', name: 'Astrubian Bread', emoji: '🍞', price: 15 },
                           { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', price: 4 },
+                          { id: 'gudgeon_soup', name: 'Astrubian Gudgeon Soup', emoji: '🥣', price: 35 },
+                          { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤', price: 15 },
                           { id: 'wood', name: 'Ash Wood', emoji: '🪓', price: 5 },
                           { id: 'iron', name: 'Iron Ore', emoji: '⛏️', price: 10 },
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', price: 8 },
@@ -3554,9 +3596,9 @@ export const App: React.FC = () => {
                             </div>
                             
                             <div style={{ display: 'flex', gap: '8px' }}>
-                              {mat.id === 'bread' && count > 0 && (
+                              {['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && count > 0 && (
                                 <button
-                                  onClick={handleUseBread}
+                                  onClick={() => handleUseFood(mat.id as 'bread' | 'gudgeon_soup' | 'fried_gudgeon')}
                                   style={{
                                     flex: 1,
                                     padding: '8px',
@@ -3569,7 +3611,7 @@ export const App: React.FC = () => {
                                     cursor: 'pointer'
                                   }}
                                 >
-                                  Eat (+35% HP)
+                                  Eat ({mat.id === 'gudgeon_soup' ? '+45% HP' : mat.id === 'fried_gudgeon' ? '+25% HP' : '+35% HP'})
                                 </button>
                               )}
                               <button
