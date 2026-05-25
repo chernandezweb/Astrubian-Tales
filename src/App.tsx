@@ -27,7 +27,7 @@ import {
 import './App.css';
 
 // Import Supabase configuration and database persistence
-import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer } from './game/Multiplayer';
+import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession } from './game/Multiplayer';
 import { isSupabaseConfigured } from './supabaseConfig';
 import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
 
@@ -475,6 +475,7 @@ export const App: React.FC = () => {
   // PWA Download/Install prompt state & listener
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallBanner, setShowInstallBanner] = useState(true);
+  const [isKicked, setIsKicked] = useState(false);
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -485,6 +486,20 @@ export const App: React.FC = () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
+
+  // User Session Lock (Anti-Dual Login)
+  useEffect(() => {
+    if (!sessionUser) return;
+    
+    const unsubscribe = subscribeUserSession(sessionUser.id, () => {
+      setIsKicked(true);
+      unsubscribeMultiplayer();
+    });
+    
+    return () => {
+      unsubscribe();
+    };
+  }, [sessionUser]);
 
   const handleInstallApp = async () => {
     if (!deferredPrompt) return;
@@ -1686,8 +1701,33 @@ export const App: React.FC = () => {
 
   return (
     <div className="idle-container">
-      {/* SCREEN 1: ACCOUNT LOGIN / CREATION */}
-      {screen === 'auth' ? (
+      {isKicked ? (
+        <div className="glass-panel" style={{ maxWidth: '440px', margin: '120px auto', padding: '32px', textAlign: 'center', border: '1px solid var(--c-red)' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '16px' }}>⚠️</div>
+          <h2 style={{ fontSize: '1.25rem', color: 'var(--c-red)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
+            Duplicate Session Detected
+          </h2>
+          <p style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', lineHeight: '1.5', marginBottom: '24px' }}>
+            You have been disconnected because your account was logged in from another device or web browser tab.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            style={{
+              width: '100%',
+              padding: '12px',
+              borderRadius: '6px',
+              border: 'none',
+              background: 'var(--c-gold)',
+              color: '#020617',
+              fontWeight: 'bold',
+              fontSize: '0.95rem',
+              cursor: 'pointer'
+            }}
+          >
+            Reconnect Here 🔄
+          </button>
+        </div>
+      ) : screen === 'auth' ? (
         <div className="glass-panel" style={{ maxWidth: '440px', margin: '80px auto', padding: '32px' }}>
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
             <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '280px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />

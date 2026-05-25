@@ -224,3 +224,74 @@ export function unsubscribeMultiplayer() {
   isSubscribed = false;
   pendingPresenceTrack = null;
 }
+
+let userSessionChannel: RealtimeChannel | null = null;
+
+export function subscribeUserSession(
+  userId: string,
+  onKick: () => void
+): () => void {
+  if (!isSupabaseConfigured()) return () => {};
+  
+  try {
+    const client = getSupabase();
+    if (!client) return () => {};
+
+    const channelName = `user-session-${userId}`;
+    
+    if (userSessionChannel) {
+      userSessionChannel.unsubscribe();
+    }
+
+    userSessionChannel = client.channel(channelName, {
+      config: {
+        presence: { key: userId },
+      },
+    });
+
+    const sessionStart = new Date().toISOString();
+    const sessionToken = Math.random().toString(36).substring(2, 15);
+
+    userSessionChannel
+      .on('presence', { event: 'sync' }, () => {
+        const state = userSessionChannel!.presenceState();
+        const myPresences = state[userId] as any[] | undefined;
+        if (myPresences && myPresences.length > 1) {
+          const myCurrentPresence = myPresences.find((p: any) => p.sessionToken === sessionToken);
+          if (myCurrentPresence) {
+            const newerPresence = myPresences.find((p: any) => 
+              p.sessionToken !== sessionToken && 
+              new Date(p.onlineAt || 0).getTime() > new Date(myCurrentPresence.onlineAt || 0).getTime()
+            );
+            if (newerPresence) {
+              console.log('[UserSession] Kicked by newer session:', newerPresence);
+              onKick();
+            }
+          }
+        }
+      });
+
+    userSessionChannel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        try {
+          await userSessionChannel!.track({
+            sessionToken,
+            onlineAt: sessionStart
+          });
+        } catch (e) {
+          console.error('[UserSession] Track error:', e);
+        }
+      }
+    });
+
+    return () => {
+      if (userSessionChannel) {
+        userSessionChannel.unsubscribe();
+        userSessionChannel = null;
+      }
+    };
+  } catch (err) {
+    console.error('[UserSession] Subscription error:', err);
+    return () => {};
+  }
+}
