@@ -111,7 +111,7 @@ interface MonsterTemplate {
 interface EquipmentItem {
   id: string;
   name: string;
-  slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'key';
+  slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'key' | 'dofus';
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
   stats: {
     hp?: number;
@@ -271,7 +271,8 @@ const MONSTERS: MonsterTemplate[] = [
     goldReward: 6,
     drops: [
       { item: 'sunflower_seed', chance: 0.65, qty: [1, 2] },
-      { item: 'wood', chance: 0.15, qty: [1, 2] }
+      { item: 'wood', chance: 0.15, qty: [1, 2] },
+      { item: 'cawwot_dofus', chance: 0.005, qty: [1, 1] }
     ]
   },
   {
@@ -306,7 +307,8 @@ const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'royal_horn', chance: 0.50, qty: [1, 1] },
       { item: 'gobball_leather', chance: 0.80, qty: [2, 4] },
-      { item: 'iron', chance: 0.35, qty: [1, 3] }
+      { item: 'iron', chance: 0.35, qty: [1, 3] },
+      { item: 'turquoise_dofus', chance: 0.005, qty: [1, 1] }
     ]
   },
   {
@@ -340,7 +342,8 @@ const MONSTERS: MonsterTemplate[] = [
     goldReward: 250,
     drops: [
       { item: 'royal_horn', chance: 0.50, qty: [1, 2] },
-      { item: 'iron', chance: 0.80, qty: [2, 5] }
+      { item: 'iron', chance: 0.80, qty: [2, 5] },
+      { item: 'crimson_dofus', chance: 0.005, qty: [1, 1] }
     ]
   },
   {
@@ -358,8 +361,38 @@ const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'royal_horn', chance: 0.80, qty: [3, 6] },
       { item: 'sunflower_seed', chance: 0.90, qty: [5, 10] },
-      { item: 'gobball_leather', chance: 0.90, qty: [5, 10] }
+      { item: 'gobball_leather', chance: 0.90, qty: [5, 10] },
+      { item: 'emerald_dofus', chance: 0.01, qty: [1, 1] }
     ]
+  }
+];
+
+const DUNGEONS = [
+  {
+    id: 'gobball_dungeon',
+    name: 'Gobball Dungeon',
+    keyRequired: 'gobball_dungeon_key',
+    levelReq: 15,
+    stages: ['gobball', 'gobball', 'royal_gobball'],
+    description: 'Face the herds of Astrub, culminating in a duel with the Royal Gobball.',
+    chestReward: {
+      xp: 800,
+      gold: 150,
+      dofusDropRate: { item: 'turquoise_dofus', chance: 0.05 }
+    }
+  },
+  {
+    id: 'crackler_dungeon',
+    name: 'Crackler Dungeon',
+    keyRequired: 'crackler_dungeon_key',
+    levelReq: 35,
+    stages: ['crackler', 'crackler', 'royal_crackler'],
+    description: 'Descend into the rocky caves to challenge the giant Royal Crackler.',
+    chestReward: {
+      xp: 4000,
+      gold: 500,
+      dofusDropRate: { item: 'crimson_dofus', chance: 0.05 }
+    }
   }
 ];
 
@@ -523,6 +556,54 @@ const RECIPES: EquipmentItem[] = [
     rarity: 'rare',
     stats: { chance: 8, wisdom: 3 },
     cost: { fish: 12, iron: 5 }
+  },
+  {
+    id: 'gobball_dungeon_key',
+    name: 'Gobball Dungeon Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { gobball_leather: 15, tofu_feather: 10 }
+  },
+  {
+    id: 'crackler_dungeon_key',
+    name: 'Crackler Dungeon Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    cost: { iron: 25, wood: 10 }
+  },
+  {
+    id: 'cawwot_dofus',
+    name: 'Cawwot Dofus',
+    slot: 'dofus',
+    rarity: 'rare',
+    stats: { wisdom: 20 },
+    cost: { sunflower_seed: 9999 }
+  },
+  {
+    id: 'turquoise_dofus',
+    name: 'Turquoise Dofus',
+    slot: 'dofus',
+    rarity: 'epic',
+    stats: { critChance: 0.10 },
+    cost: { wheat: 9999 }
+  },
+  {
+    id: 'crimson_dofus',
+    name: 'Crimson Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { strength: 25, damage: 5 },
+    cost: { iron: 9999 }
+  },
+  {
+    id: 'emerald_dofus',
+    name: 'Emerald Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { hp: 100 },
+    cost: { royal_horn: 9999 }
   }
 ];
 
@@ -579,9 +660,12 @@ export const App: React.FC = () => {
     weapon: null,
     ring: null,
     amulet: null,
-    boots: null
+    boots: null,
+    dofus: null
   });
   const [selectedEquipSlot, setSelectedEquipSlot] = useState<string | null>(null);
+  const [activeDungeonId, setActiveDungeonId] = useState<string | null>(null);
+  const [dungeonStage, setDungeonStage] = useState<number>(0);
 
   // Inventories (materials + crafted gear items)
   const [inventory, setInventory] = useState<Record<string, number>>({
@@ -1024,7 +1108,8 @@ export const App: React.FC = () => {
       weapon: null,
       ring: null,
       amulet: null,
-      boots: null
+      boots: null,
+      dofus: null
     };
 
     if (char.equipment) {
@@ -1378,7 +1463,17 @@ export const App: React.FC = () => {
 
   // Spawn monster in active zone
   const spawnMonster = useCallback(() => {
-    const template = MONSTERS[selectedZone];
+    let template = null;
+    if (activeDungeonId) {
+      const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
+      if (dungeon) {
+        const mobType = dungeon.stages[dungeonStage];
+        template = MONSTERS.find(m => m.type === mobType);
+      }
+    }
+    if (!template) {
+      template = MONSTERS[selectedZone];
+    }
     if (!template) return;
     const newMonster = {
       ...template,
@@ -1386,8 +1481,13 @@ export const App: React.FC = () => {
     };
     setActiveMonster(newMonster);
     activeMonsterRef.current = newMonster;
-    addLog(`⚔️ A wild ${template.name} (Lvl ${template.level}) appears!`, 'info');
-  }, [selectedZone]);
+    if (activeDungeonId) {
+      const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
+      addLog(`⚔️ Dungeon Stage ${dungeonStage + 1}/${dungeon?.stages.length}: A wild ${template.name} (Lvl ${template.level}) appears!`, 'info');
+    } else {
+      addLog(`⚔️ A wild ${template.name} (Lvl ${template.level}) appears!`, 'info');
+    }
+  }, [selectedZone, activeDungeonId, dungeonStage]);
 
   // Initialize monster on zone change or startup
   useEffect(() => {
@@ -1792,6 +1892,51 @@ export const App: React.FC = () => {
         addFloatingText(`+${finalGold} Gold 🪙`, '#fbbf24', 'player');
       }, 300);
     }
+
+    // Dungeon stage progression check
+    if (activeDungeonId) {
+      const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
+      if (dungeon) {
+        const nextStage = dungeonStage + 1;
+        if (nextStage < dungeon.stages.length) {
+          setDungeonStage(nextStage);
+        } else {
+          handleDungeonCompleted(dungeon);
+        }
+      }
+    }
+  };
+
+  const handleDungeonCompleted = (dungeon: any) => {
+    setActiveDungeonId(null);
+    setDungeonStage(0);
+    setActiveMonster(null);
+    activeMonsterRef.current = null;
+    setCombatProgress(0);
+
+    const finalXp = dungeon.chestReward.xp;
+    const finalGold = dungeon.chestReward.gold;
+    setGold(prev => prev + finalGold);
+    checkLevelUp(xp + finalXp);
+
+    let dofusLooted = null;
+    if (dungeon.chestReward.dofusDropRate) {
+      const chance = dungeon.chestReward.dofusDropRate.chance;
+      const item = dungeon.chestReward.dofusDropRate.item;
+      if (Math.random() < chance) {
+        dofusLooted = item;
+        const recipe = RECIPES.find(r => r.id === item);
+        if (recipe) {
+          const itemInstance = { ...recipe, id: `${item}-${Date.now()}` };
+          setCraftedInventory(prev => [...prev, itemInstance]);
+        }
+      }
+    }
+
+    addLog(
+      `🏆 Dungeon Complete! You completed the ${dungeon.name}! Reward: ${finalXp} XP, ${finalGold} Gold.${dofusLooted ? ` You also found a legendary ${dofusLooted.replace('dofus', 'Dofus').replace('_', ' ')}! 🥚` : ''}`,
+      'success'
+    );
   };
 
   const handlePlayerDefeated = (monster: any) => {
@@ -1800,8 +1945,13 @@ export const App: React.FC = () => {
     setCombatProgress(0);
     setIsRecovering(true);
     setRecoveryProgress(0);
-    // Stay in the current zone instead of resetting to zone 0
-    addLog(`💀 Defeated by ${monster.name}! Recovering health to fight again...`, 'defeat');
+    if (activeDungeonId) {
+      setActiveDungeonId(null);
+      setDungeonStage(0);
+      addLog(`💀 Defeated in the dungeon by ${monster.name}! Dungeon run failed.`, 'defeat');
+    } else {
+      addLog(`💀 Defeated by ${monster.name}! Recovering health to fight again...`, 'defeat');
+    }
     addFloatingText('KNOCKED OUT 💀', '#ef4444', 'player', true);
   };
 
@@ -2019,6 +2169,8 @@ export const App: React.FC = () => {
       setStatPoints(0);
       setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
       setCurrentHp(CLASSES[selectedClassId].baseHp);
+      setActiveDungeonId(null);
+      setDungeonStage(0);
 
       setTimeout(async () => {
         await saveGame();
@@ -2766,6 +2918,109 @@ export const App: React.FC = () => {
                     ))}
                   </div>
 
+                  {/* Dungeon Selection Panel */}
+                  <div className="glass-panel" style={{ padding: '16px', background: 'rgba(0,0,0,0.15)' }}>
+                    <h3 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                      🏰 Dungeon Challenges
+                    </h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+                      {DUNGEONS.map(dungeon => {
+                        const isRunActive = activeDungeonId === dungeon.id;
+                        const keyCount = inventory[dungeon.keyRequired] || 0;
+                        const isLevelLocked = level < dungeon.levelReq;
+                        const hasKey = keyCount > 0;
+                        const canEnter = !isLevelLocked && hasKey && !activeDungeonId;
+
+                        return (
+                          <div
+                            key={dungeon.id}
+                            style={{
+                              background: 'rgba(0,0,0,0.2)',
+                              border: isRunActive ? '1px solid var(--c-gold)' : '1px solid var(--c-border)',
+                              borderRadius: '8px',
+                              padding: '12px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              gap: '8px'
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <strong style={{ fontSize: '0.85rem', color: isRunActive ? 'var(--c-gold)' : '#fff' }}>
+                                  {dungeon.name} {isRunActive && `(Stage ${dungeonStage + 1}/3 ⚔️)`}
+                                </strong>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {dungeon.levelReq}+</span>
+                              </div>
+                              <p style={{ margin: '4px 0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                {dungeon.description}
+                              </p>
+                              <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '4px' }}>
+                                Reward: {dungeon.chestReward.xp} XP • {dungeon.chestReward.gold} Gold • 5% Dofus Egg chance
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+                              <span style={{ fontSize: '0.7rem', color: hasKey ? 'var(--c-green)' : 'var(--c-red)' }}>
+                                Key: {keyCount}x {dungeon.keyRequired.replace(/_/g, ' ')}
+                              </span>
+
+                              {isRunActive ? (
+                                <button
+                                  onClick={() => {
+                                    setActiveDungeonId(null);
+                                    setDungeonStage(0);
+                                    setActiveMonster(null);
+                                    activeMonsterRef.current = null;
+                                    setCombatProgress(0);
+                                    addLog('🏃 You ran away from the dungeon and abandoned the run!', 'info');
+                                  }}
+                                  style={{
+                                    padding: '4px 8px',
+                                    background: 'var(--c-red)',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Abandon
+                                </button>
+                              ) : (
+                                <button
+                                  disabled={!canEnter}
+                                  onClick={() => {
+                                    setInventory(prev => ({ ...prev, [dungeon.keyRequired]: keyCount - 1 }));
+                                    setActiveDungeonId(dungeon.id);
+                                    setDungeonStage(0);
+                                    setActiveMonster(null);
+                                    activeMonsterRef.current = null;
+                                    setCombatProgress(0);
+                                    addLog(`🏰 Entered ${dungeon.name}! Stage 1/3 beginning.`, 'success');
+                                  }}
+                                  style={{
+                                    padding: '5px 10px',
+                                    background: canEnter ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    color: canEnter ? '#020617' : 'var(--c-text-muted)',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: canEnter ? 'pointer' : 'not-allowed'
+                                  }}
+                                >
+                                  {isLevelLocked ? 'Lvl Too Low' : !hasKey ? 'Need Key' : activeDungeonId ? 'In Run' : 'Enter'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Active Fight Arena Container */}
                   <div
                     className={`arena-card glass-panel ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
@@ -3079,6 +3334,7 @@ export const App: React.FC = () => {
 
                   <div className="responsive-grid-2">
                     {RECIPES.filter(recipe => {
+                      if (recipe.slot === 'dofus') return false; // Hide Dofus eggs from workshop crafting
                       const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
                       const matchesFilter = craftingFilter === 'all' || recipe.slot === craftingFilter;
                       return matchesSearch && matchesFilter;
@@ -3518,6 +3774,25 @@ export const App: React.FC = () => {
                                 title={tooltip}
                               >
                                 {item ? <span style={{ fontSize: '1.5rem' }}>🧥</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>CLOAK</span>}
+                              </div>
+                            );
+                          })()}
+
+                          {/* DOFUS SLOT */}
+                          {(() => {
+                            const item = equipped.dofus;
+                            const isSelected = selectedEquipSlot === 'dofus';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty DOFUS Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'dofus')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🥚</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>DOFUS</span>}
                               </div>
                             );
                           })()}
