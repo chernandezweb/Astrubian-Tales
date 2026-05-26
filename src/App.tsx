@@ -40,6 +40,9 @@ import sacrierImg from './assets/sacrier.png';
 import gobballImg from './assets/gobball.png';
 import tofuImg from './assets/tofu.png';
 import sunflowerImg from './assets/sunflower.png';
+import cracklerImg from './assets/crackler.png';
+import royalCracklerImg from './assets/royal_crackler.png';
+import darkVladImg from './assets/dark_vlad.png';
 
 // Interfaces
 interface Position {
@@ -311,7 +314,7 @@ const MONSTERS: MonsterTemplate[] = [
     name: 'Stone Crackler',
     level: 35,
     maxHp: 550,
-    img: gobballImg,
+    img: cracklerImg,
     avatar: '🗿',
     color: '#94a3b8',
     damageMin: 25,
@@ -328,7 +331,7 @@ const MONSTERS: MonsterTemplate[] = [
     name: 'Royal Crackler (Boss)',
     level: 50,
     maxHp: 1200,
-    img: gobballImg,
+    img: royalCracklerImg,
     avatar: '👑🗿',
     color: '#fbbf24',
     damageMin: 45,
@@ -345,7 +348,7 @@ const MONSTERS: MonsterTemplate[] = [
     name: 'Dark Vlad (Ultimate Boss)',
     level: 100,
     maxHp: 5000,
-    img: sacrierImg,
+    img: darkVladImg,
     avatar: '🔥💀',
     color: '#ef4444',
     damageMin: 150,
@@ -578,6 +581,7 @@ export const App: React.FC = () => {
     amulet: null,
     boots: null
   });
+  const [selectedEquipSlot, setSelectedEquipSlot] = useState<string | null>(null);
 
   // Inventories (materials + crafted gear items)
   const [inventory, setInventory] = useState<Record<string, number>>({
@@ -3477,17 +3481,46 @@ export const App: React.FC = () => {
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Equipped Gear</h3>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
+                       <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
                         {/* Hat and Cloak slots */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                          <div className={`equip-slot ${equipped.hat ? 'filled' : ''}`} onClick={() => equipped.hat && handleUnequip('hat')}>
-                            {equipped.hat ? <span style={{ fontSize: '1.5rem' }}>🎩</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>HAT</span>}
-                            {equipped.hat && <div style={{ position: 'absolute', bottom: '2px', right: '4px', fontSize: '0.45rem', background: '#000', padding: '1px 3px', borderRadius: '2px', fontWeight: 'bold', color: 'var(--c-gold)' }}>Lvl {level}</div>}
-                          </div>
+                          {/* HAT SLOT */}
+                          {(() => {
+                            const item = equipped.hat;
+                            const isSelected = selectedEquipSlot === 'hat';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty HAT Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'hat')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🎩</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>HAT</span>}
+                              </div>
+                            );
+                          })()}
 
-                          <div className={`equip-slot ${equipped.cloak ? 'filled' : ''}`} onClick={() => equipped.cloak && handleUnequip('cloak')}>
-                            {equipped.cloak ? <span style={{ fontSize: '1.5rem' }}>🧥</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>CLOAK</span>}
-                          </div>
+                          {/* CLOAK SLOT */}
+                          {(() => {
+                            const item = equipped.cloak;
+                            const isSelected = selectedEquipSlot === 'cloak';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty CLOAK Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'cloak')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🧥</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>CLOAK</span>}
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         {/* Middle Class Image display */}
@@ -3498,23 +3531,145 @@ export const App: React.FC = () => {
 
                         {/* Weapon, Ring, Amulet, Boots */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                          <div className={`equip-slot ${equipped.weapon ? 'filled' : ''}`} onClick={() => equipped.weapon && handleUnequip('weapon')}>
-                            {equipped.weapon ? <span style={{ fontSize: '1.5rem' }}>⚔️</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WEAP</span>}
-                          </div>
+                          {/* WEAPON SLOT */}
+                          {(() => {
+                            const item = equipped.weapon;
+                            const isSelected = selectedEquipSlot === 'weapon';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty WEAPON Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'weapon')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>⚔️</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WEAP</span>}
+                              </div>
+                            );
+                          })()}
 
-                          <div className={`equip-slot ${equipped.ring ? 'filled' : ''}`} onClick={() => equipped.ring && handleUnequip('ring')}>
-                            {equipped.ring ? <span style={{ fontSize: '1.5rem' }}>💍</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>RING</span>}
-                          </div>
+                          {/* RING SLOT */}
+                          {(() => {
+                            const item = equipped.ring;
+                            const isSelected = selectedEquipSlot === 'ring';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty RING Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'ring')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>💍</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>RING</span>}
+                              </div>
+                            );
+                          })()}
 
-                          <div className={`equip-slot ${equipped.amulet ? 'filled' : ''}`} onClick={() => equipped.amulet && handleUnequip('amulet')}>
-                            {equipped.amulet ? <span style={{ fontSize: '1.5rem' }}>📿</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>AMUL</span>}
-                          </div>
+                          {/* AMULET SLOT */}
+                          {(() => {
+                            const item = equipped.amulet;
+                            const isSelected = selectedEquipSlot === 'amulet';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty AMULET Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'amulet')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>📿</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>AMUL</span>}
+                              </div>
+                            );
+                          })()}
 
-                          <div className={`equip-slot ${equipped.boots ? 'filled' : ''}`} onClick={() => equipped.boots && handleUnequip('boots')}>
-                            {equipped.boots ? <span style={{ fontSize: '1.5rem' }}>🥾</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>BOOT</span>}
-                          </div>
+                          {/* BOOTS SLOT */}
+                          {(() => {
+                            const item = equipped.boots;
+                            const isSelected = selectedEquipSlot === 'boots';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty BOOTS Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'boots')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🥾</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>BOOT</span>}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
+
+                      {/* Selected Equipped Item Details (Mobile-friendly popover/details) */}
+                      {selectedEquipSlot && equipped[selectedEquipSlot] && (() => {
+                        const item = equipped[selectedEquipSlot]!;
+                        const rarityColors = {
+                          common: '#cbd5e1',
+                          rare: '#60a5fa',
+                          epic: '#c084fc',
+                          legendary: '#fbbf24'
+                        };
+                        return (
+                          <div style={{
+                            marginTop: '16px',
+                            background: 'rgba(251, 191, 36, 0.04)',
+                            border: '1px solid var(--c-gold)',
+                            borderRadius: '8px',
+                            padding: '12px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px',
+                            animation: 'fadeIn 0.2s ease-out'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <div>
+                                <h4 style={{ margin: '0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColors[item.rarity] || '#fff' }}>
+                                  {item.name}
+                                </h4>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', marginTop: '2px' }}>
+                                  {selectedEquipSlot.toUpperCase()} slot • {item.rarity}
+                                </div>
+                              </div>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleUnequip(selectedEquipSlot);
+                                  setSelectedEquipSlot(null);
+                                }}
+                                style={{
+                                  padding: '5px 12px',
+                                  background: 'var(--c-red)',
+                                  color: '#fff',
+                                  border: 'none',
+                                  borderRadius: '6px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  boxShadow: '0 2px 4px rgba(239, 68, 68, 0.2)'
+                                }}
+                              >
+                                Unequip
+                              </button>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px 16px', background: 'rgba(0,0,0,0.15)', padding: '8px', borderRadius: '4px' }}>
+                              {Object.entries(item.stats).map(([stat, val]) => (
+                                <div key={stat} style={{ color: 'var(--c-green)', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                                  +{val} {stat.toUpperCase()}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       {/* Equipment Stat Bonuses */}
                       <div style={{ marginTop: '16px', borderTop: '1px solid var(--c-border)', paddingTop: '16px' }}>
