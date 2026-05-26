@@ -197,6 +197,7 @@ export interface IdleCharacterData {
     strength: number;
     intelligence: number;
     agility: number;
+    chance: number;
     wisdom: number;
   };
   equipment: any;
@@ -337,7 +338,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         xp_needed: row.xp_needed,
         gold: row.gold,
         stat_points: row.stat_points,
-        base_stats: row.base_stats || { vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 },
+        base_stats: row.base_stats || { vitality: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0 },
         equipment: row.equipment || { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null },
         bag: Array.isArray(row.bag) ? row.bag : [],
         map_x: row.map_x || 0,
@@ -419,4 +420,3 @@ export async function checkCharacterNameExists(name: string): Promise<boolean> {
     return false;
   }
 }
-

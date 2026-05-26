@@ -147,7 +147,16 @@ interface FloatingText {
   offsetX: number;
 }
 
-type CharacterStatKey = 'vitality' | 'strength' | 'intelligence' | 'agility' | 'wisdom';
+type CharacterStatKey = 'vitality' | 'strength' | 'intelligence' | 'agility' | 'chance' | 'wisdom';
+
+const normalizeBaseStats = (stats: Partial<Record<CharacterStatKey, number>> = {}) => ({
+  vitality: stats.vitality || 0,
+  strength: stats.strength || 0,
+  intelligence: stats.intelligence || 0,
+  agility: stats.agility || 0,
+  chance: stats.chance || 0,
+  wisdom: stats.wisdom || 0
+});
 
 const formatItemName = (itemId: string) => {
   const recipe = RECIPES.find(r => r.id === itemId);
@@ -915,13 +924,7 @@ export const App: React.FC = () => {
   const [gold, setGold] = useState(100);
   const [statPoints, setStatPoints] = useState(0);
   const [purchasedStatsCount, setPurchasedStatsCount] = useState(0);
-  const [baseStats, setBaseStats] = useState({
-    vitality: 0,
-    strength: 0,
-    intelligence: 0,
-    agility: 0,
-    wisdom: 0
-  });
+  const [baseStats, setBaseStats] = useState(normalizeBaseStats());
 
   const [currentHp, setCurrentHp] = useState(100);
 
@@ -1080,6 +1083,7 @@ export const App: React.FC = () => {
     let strBonus = 0;
     let intBonus = 0;
     let agiBonus = 0;
+    let chanceBonus = 0;
     let wisBonus = 0;
     let rawDmg = 0;
     let extraAp = 0;
@@ -1104,6 +1108,7 @@ export const App: React.FC = () => {
     strBonus += baseStats.strength;
     intBonus += baseStats.intelligence;
     agiBonus += baseStats.agility;
+    chanceBonus += baseStats.chance;
     wisBonus += baseStats.wisdom;
 
     // Add equipped item bonuses
@@ -1113,6 +1118,7 @@ export const App: React.FC = () => {
         strBonus += item.stats.strength || 0;
         intBonus += item.stats.intelligence || 0;
         agiBonus += item.stats.agility || 0;
+        chanceBonus += item.stats.chance || 0;
         wisBonus += item.stats.wisdom || 0;
         rawDmg += item.stats.damage || 0;
         extraAp += item.stats.ap || 0;
@@ -1129,6 +1135,7 @@ export const App: React.FC = () => {
       strength: strBonus,
       intelligence: intBonus,
       agility: agiBonus,
+      chance: chanceBonus,
       wisdom: wisBonus,
       damage: rawDmg,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002) // 5% base + agility scaling + gear
@@ -1214,7 +1221,7 @@ export const App: React.FC = () => {
           if (data.xp) setXp(data.xp);
           if (data.gold) setGold(data.gold);
           if (data.statPoints) setStatPoints(data.statPoints);
-          if (data.baseStats) setBaseStats(data.baseStats);
+          if (data.baseStats) setBaseStats(normalizeBaseStats(data.baseStats));
           if (data.equipped) setEquipped(data.equipped);
           if (data.inventory) setInventory(data.inventory);
           if (data.craftedInventory) setCraftedInventory(data.craftedInventory);
@@ -1368,7 +1375,7 @@ export const App: React.FC = () => {
     setXp(0);
     setGold(100);
     setStatPoints(0);
-    setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
+    setBaseStats(normalizeBaseStats());
     setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
     setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
     setCraftedInventory([]);
@@ -1389,7 +1396,7 @@ export const App: React.FC = () => {
     if (char.xp) setXp(char.xp);
     if (char.gold) setGold(char.gold);
     if (char.stat_points !== undefined) setStatPoints(char.stat_points);
-    if (char.base_stats) setBaseStats(char.base_stats);
+    if (char.base_stats) setBaseStats(normalizeBaseStats(char.base_stats));
 
     // Resolve equipment to full EquipmentItem objects
     const resolvedEquipped: Record<string, EquipmentItem | null> = {
@@ -2419,9 +2426,10 @@ export const App: React.FC = () => {
         getCharacteristicInvestmentCost(baseStats.strength) +
         getCharacteristicInvestmentCost(baseStats.intelligence) +
         getCharacteristicInvestmentCost(baseStats.agility) +
+        getCharacteristicInvestmentCost(baseStats.chance) +
         getCharacteristicInvestmentCost(baseStats.wisdom);
       setStatPoints(prev => prev + allocatedPoints);
-      setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
+      setBaseStats(normalizeBaseStats());
       addLog("🔄 Reset all attribute points successfully!", 'info');
     }
   };
@@ -2593,7 +2601,7 @@ export const App: React.FC = () => {
       setLevel(1);
       setXp(0);
       setStatPoints(0);
-      setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
+      setBaseStats(normalizeBaseStats());
       setCurrentHp(CLASSES[selectedClassId].baseHp);
       setActiveDungeonId(null);
       setDungeonStage(0);
@@ -2643,7 +2651,7 @@ export const App: React.FC = () => {
       xp: 0,
       gold: 100,
       stat_points: 0,
-      base_stats: { vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 },
+      base_stats: normalizeBaseStats(),
       equipment: { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null },
       bag: [],
       map_x: 0,
@@ -2684,7 +2692,7 @@ export const App: React.FC = () => {
       setXp(0);
       setGold(100);
       setStatPoints(0);
-      setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
+      setBaseStats(normalizeBaseStats());
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
       setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
       setCraftedInventory([]);
@@ -3972,6 +3980,7 @@ export const App: React.FC = () => {
                           { key: 'strength', name: 'Strength (Earth Dmg)', color: '#a16207' },
                           { key: 'intelligence', name: 'Intelligence (Fire Dmg)', color: 'var(--c-red)' },
                           { key: 'agility', name: 'Agility (Air Dmg & Crit)', color: 'var(--c-blue)' },
+                          { key: 'chance', name: 'Chance (Water Dmg)', color: '#38bdf8' },
                           { key: 'wisdom', name: 'Wisdom (+2% XP)', color: '#c084fc' }
                         ].map(stat => {
                           const statKey = stat.key as CharacterStatKey;
