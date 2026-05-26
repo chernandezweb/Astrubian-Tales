@@ -164,6 +164,18 @@ const formatDropQty = (qty: [number, number]) => {
 
 const BREAD_COOLDOWN_MS = 30_000;
 
+const getGatherSpeedMultiplier = (toolLevel: number) => {
+  return Math.max(0.12, 1 - (toolLevel - 1) * 0.12);
+};
+
+const getGatherDurationSeconds = (baseDuration: number, toolLevel: number) => {
+  return baseDuration * getGatherSpeedMultiplier(toolLevel);
+};
+
+const getGatherSpeedBonusPercent = (toolLevel: number) => {
+  return Math.round((1 / getGatherSpeedMultiplier(toolLevel) - 1) * 100);
+};
+
 const getCharacteristicPointCost = (currentValue: number) => {
   if (currentValue < 100) return 1;
   if (currentValue < 200) return 2;
@@ -1012,9 +1024,16 @@ export const App: React.FC = () => {
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
   const performCombatActionRef = useRef<() => void>(() => { });
   const nextBreadUseAtRef = useRef(0);
+  const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
   const [combatLogs, setCombatLogs] = useState<string[]>([]);
   const [combatProgress, setCombatProgress] = useState(0); // 0 to 100
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
+
+  const startBreadCooldown = useCallback(() => {
+    const nextUseAt = Date.now() + BREAD_COOLDOWN_MS;
+    nextBreadUseAtRef.current = nextUseAt;
+    setBreadCooldownRemainingMs(BREAD_COOLDOWN_MS);
+  }, []);
 
   // Recovery mode (when player dies)
   const [isRecovering, setIsRecovering] = useState(false);
@@ -1531,8 +1550,7 @@ export const App: React.FC = () => {
           
           const resource = GATHER_RESOURCES.find(r => r.id === activeGatherIdVal);
           const baseDuration = resource ? resource.duration : 3.5;
-          const speedMultiplier = 1 / (1 + (toolLvl - 1) * 0.15);
-          const gatherInterval = Math.max(0.1, baseDuration * speedMultiplier);
+          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl));
           
           const harvests = Math.floor(cappedSeconds / gatherInterval);
           if (harvests > 0) {
@@ -1886,8 +1904,7 @@ export const App: React.FC = () => {
     const intervalTime = 100; // Tick every 100ms
     const timer = setInterval(() => {
       const toolLvl = toolsUpgrade[activeGatherId] || 1;
-      const speedMultiplier = 1 / (1 + (toolLvl - 1) * 0.15);
-      const totalDurationMs = resource.duration * 1000 * speedMultiplier;
+      const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000;
       const increment = (intervalTime / totalDurationMs) * 100;
 
       setGatherProgress(prev => {
@@ -1964,6 +1981,16 @@ export const App: React.FC = () => {
 
     return () => clearInterval(timer);
   }, [characterCreated, adventurePaused, isRecovering]);
+
+  useEffect(() => {
+    if (breadCooldownRemainingMs <= 0) return;
+
+    const timer = setInterval(() => {
+      setBreadCooldownRemainingMs(Math.max(0, nextBreadUseAtRef.current - Date.now()));
+    }, 250);
+
+    return () => clearInterval(timer);
+  }, [breadCooldownRemainingMs]);
 
   // --- RECOVERY TICK LOOP ---
   useEffect(() => {
@@ -2143,7 +2170,7 @@ export const App: React.FC = () => {
 
     if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.bread >= 1 && Date.now() >= nextBreadUseAtRef.current) {
       const healQty = Math.round(computedStats.maxHp * 0.35);
-      nextBreadUseAtRef.current = Date.now() + BREAD_COOLDOWN_MS;
+      startBreadCooldown();
       nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
       setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
       addLog(`🍞 Auto-consumed 1 Bread to heal ${healQty} HP! Bread cooldown: ${BREAD_COOLDOWN_MS / 1000}s.`, 'success');
@@ -2411,7 +2438,7 @@ export const App: React.FC = () => {
         addLog(`🍞 Bread is on cooldown for ${Math.ceil(remainingMs / 1000)}s.`, 'info');
         return;
       }
-      nextBreadUseAtRef.current = Date.now() + BREAD_COOLDOWN_MS;
+      startBreadCooldown();
     }
     const percent = foodId === 'gudgeon_soup' ? 0.45 : foodId === 'fried_gudgeon' ? 0.25 : 0.35;
     const emoji = foodId === 'gudgeon_soup' ? '🥣' : foodId === 'fried_gudgeon' ? '🍤' : '🍞';
@@ -3597,8 +3624,7 @@ export const App: React.FC = () => {
                   <div className="responsive-grid-2">
                     {GATHER_RESOURCES.map(res => {
                       const toolLvl = toolsUpgrade[res.id] || 1;
-                      const speedMultiplier = Math.max(0.12, 1 - (toolLvl - 1) * 0.12);
-                      const actualDuration = (res.duration * speedMultiplier).toFixed(1);
+                      const actualDuration = getGatherDurationSeconds(res.duration, toolLvl).toFixed(1);
                       const isLocked = level < res.levelReq;
                       const isActive = activeGatherId === res.id;
 
@@ -3666,6 +3692,8 @@ export const App: React.FC = () => {
                       {GATHER_RESOURCES.map(res => {
                         const lvl = toolsUpgrade[res.id] || 1;
                         const cost = Math.round(50 * Math.pow(1.8, lvl));
+                        const speedBonus = getGatherSpeedBonusPercent(lvl);
+                        const cycleTime = getGatherDurationSeconds(res.duration, lvl).toFixed(1);
                         const toolName =
                           res.id === 'wheat' ? 'Scythe' :
                             res.id === 'wood' ? 'Lumberjack Axe' :
@@ -3696,7 +3724,7 @@ export const App: React.FC = () => {
                           >
                             <span style={{ fontSize: '1.25rem' }}>{toolEmoji}</span>
                             <div style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: '4px 0' }}>{toolName}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '8px' }}>Lvl {lvl} (+{lvl * 15}% Speed)</div>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '8px' }}>Lvl {lvl} (+{speedBonus}% Speed) • {cycleTime}s</div>
                             <button
                               disabled={isLocked || gold < cost}
                               onClick={() => handleToolUpgrade(res.id)}
@@ -4524,6 +4552,8 @@ export const App: React.FC = () => {
                         ].map(mat => {
                           const isEdible = ['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
+                          const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
+                          const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
                           return (
                             <div
                               key={mat.id}
@@ -4543,6 +4573,16 @@ export const App: React.FC = () => {
                               <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
                               <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
                               <div className="inv-badge">{inventory[mat.id] || 0}</div>
+                              {isBreadCoolingDown && (
+                                <div style={{ position: 'absolute', left: '8px', right: '8px', bottom: '7px' }}>
+                                  <div style={{ height: '4px', borderRadius: '999px', background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+                                    <div style={{ width: `${breadCooldownPct}%`, height: '100%', background: 'var(--c-gold)', transition: 'width 0.25s linear' }} />
+                                  </div>
+                                  <div style={{ marginTop: '3px', fontSize: '0.56rem', color: 'var(--c-gold)', fontWeight: 'bold', textAlign: 'center' }}>
+                                    {Math.ceil(breadCooldownRemainingMs / 1000)}s
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -4566,6 +4606,8 @@ export const App: React.FC = () => {
                         const mat = matList.find(m => m.id === selectedInventoryItem);
                         if (!mat) return null;
                         const count = inventory[mat.id] || 0;
+                        const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
+                        const isFoodCoolingDown = isBreadCoolingDown;
 
                         return (
                           <div style={{
@@ -4591,20 +4633,21 @@ export const App: React.FC = () => {
                             <div style={{ display: 'flex', gap: '8px' }}>
                               {['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && count > 0 && (
                                 <button
+                                  disabled={isFoodCoolingDown}
                                   onClick={() => handleUseFood(mat.id as 'bread' | 'gudgeon_soup' | 'fried_gudgeon')}
                                   style={{
                                     flex: 1,
                                     padding: '8px',
-                                    background: 'var(--c-green)',
-                                    color: '#000',
+                                    background: isFoodCoolingDown ? 'rgba(255,255,255,0.05)' : 'var(--c-green)',
+                                    color: isFoodCoolingDown ? 'var(--c-text-muted)' : '#000',
                                     border: 'none',
                                     borderRadius: '4px',
                                     fontSize: '0.75rem',
                                     fontWeight: 'bold',
-                                    cursor: 'pointer'
+                                    cursor: isFoodCoolingDown ? 'not-allowed' : 'pointer'
                                   }}
                                 >
-                                  Eat ({mat.id === 'gudgeon_soup' ? '+45% HP' : mat.id === 'fried_gudgeon' ? '+25% HP' : '+35% HP'})
+                                  {isFoodCoolingDown ? `Cooldown ${Math.ceil(breadCooldownRemainingMs / 1000)}s` : `Eat (${mat.id === 'gudgeon_soup' ? '+45% HP' : mat.id === 'fried_gudgeon' ? '+25% HP' : '+35% HP'})`}
                                 </button>
                               )}
                               <button
