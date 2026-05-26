@@ -147,6 +147,8 @@ interface FloatingText {
   offsetX: number;
 }
 
+type CharacterStatKey = 'vitality' | 'strength' | 'intelligence' | 'agility' | 'wisdom';
+
 const formatItemName = (itemId: string) => {
   const recipe = RECIPES.find(r => r.id === itemId);
   return recipe?.name || itemId.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
@@ -158,6 +160,36 @@ const formatDropChance = (chance: number, itemId: string) => {
 
 const formatDropQty = (qty: [number, number]) => {
   return qty[0] === qty[1] ? `x${qty[0]}` : `x${qty[0]}-${qty[1]}`;
+};
+
+const getCharacteristicPointCost = (currentValue: number) => {
+  if (currentValue < 100) return 1;
+  if (currentValue < 200) return 2;
+  if (currentValue < 300) return 3;
+  if (currentValue < 400) return 4;
+  return 5;
+};
+
+const getCharacteristicInvestmentCost = (value: number) => {
+  let total = 0;
+  for (let current = 0; current < value; current += 1) {
+    total += getCharacteristicPointCost(current);
+  }
+  return total;
+};
+
+const getAffordableCharacteristicGain = (currentValue: number, availablePoints: number, requestedGain: number) => {
+  let gain = 0;
+  let spent = 0;
+
+  while (gain < requestedGain) {
+    const nextCost = getCharacteristicPointCost(currentValue + gain);
+    if (spent + nextCost > availablePoints) break;
+    spent += nextCost;
+    gain += 1;
+  }
+
+  return { gain, spent };
 };
 
 // Data Templates
@@ -1822,18 +1854,18 @@ export const App: React.FC = () => {
   };
 
   // Stat point assigner
-  const handleAssignStat = (stat: keyof typeof baseStats, amount = 1) => {
-    const toAllocate = Math.min(amount, statPoints);
-    if (toAllocate > 0) {
+  const handleAssignStat = (stat: CharacterStatKey, amount = 1) => {
+    const { gain, spent } = getAffordableCharacteristicGain(baseStats[stat], statPoints, amount);
+    if (gain > 0) {
       setBaseStats(prev => ({
         ...prev,
-        [stat]: prev[stat] + toAllocate
+        [stat]: prev[stat] + gain
       }));
-      setStatPoints(prev => prev - toAllocate);
+      setStatPoints(prev => prev - spent);
 
       // If vitality was increased, immediately restore HP
       if (stat === 'vitality') {
-        setCurrentHp(prev => prev + (5 * toAllocate));
+        setCurrentHp(prev => prev + (5 * gain));
       }
     }
   };
@@ -2350,7 +2382,12 @@ export const App: React.FC = () => {
 
   const handleResetAttributes = () => {
     if (window.confirm("Are you sure you want to reset your attribute points?")) {
-      const allocatedPoints = baseStats.vitality + baseStats.strength + baseStats.intelligence + baseStats.agility + baseStats.wisdom;
+      const allocatedPoints =
+        getCharacteristicInvestmentCost(baseStats.vitality) +
+        getCharacteristicInvestmentCost(baseStats.strength) +
+        getCharacteristicInvestmentCost(baseStats.intelligence) +
+        getCharacteristicInvestmentCost(baseStats.agility) +
+        getCharacteristicInvestmentCost(baseStats.wisdom);
       setStatPoints(prev => prev + allocatedPoints);
       setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
       addLog("🔄 Reset all attribute points successfully!", 'info');
@@ -3883,6 +3920,9 @@ export const App: React.FC = () => {
                       <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'center', marginBottom: '16px' }}>
                         <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>Unallocated Points:</span>
                         <h4 style={{ fontSize: '1.5rem', margin: '4px 0 0 0', fontWeight: 'bold', color: '#60a5fa' }}>{statPoints}</h4>
+                        <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>
+                          Soft caps: 1:1 to 100, 2:1 to 200, 3:1 to 300, 4:1 to 400, then 5:1.
+                        </div>
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -3892,12 +3932,25 @@ export const App: React.FC = () => {
                           { key: 'intelligence', name: 'Intelligence (Fire Dmg)', color: 'var(--c-red)' },
                           { key: 'agility', name: 'Agility (Air Dmg & Crit)', color: 'var(--c-blue)' },
                           { key: 'wisdom', name: 'Wisdom (+2% XP)', color: '#c084fc' }
-                        ].map(stat => (
+                        ].map(stat => {
+                          const statKey = stat.key as CharacterStatKey;
+                          const currentStat = baseStats[statKey];
+                          const nextCost = getCharacteristicPointCost(currentStat);
+                          const canAddOne = statPoints >= nextCost;
+                          const canAddTen = getAffordableCharacteristicGain(currentStat, statPoints, 10).gain >= 10;
+                          const canAddAny = getAffordableCharacteristicGain(currentStat, statPoints, Number.MAX_SAFE_INTEGER).gain > 0;
+
+                          return (
                           <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                            <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
+                            <div>
+                              <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
+                              <div style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                Next +1 costs {nextCost} point{nextCost > 1 ? 's' : ''}
+                              </div>
+                            </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <strong style={{ fontSize: '0.9rem', color: stat.color }}>{baseStats[stat.key as keyof typeof baseStats]}</strong>
+                                <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
                                 {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
                                   <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
                                 )}
@@ -3907,16 +3960,16 @@ export const App: React.FC = () => {
                               </div>
                               <div style={{ display: 'flex', gap: '4px' }}>
                                 <button
-                                  disabled={statPoints <= 0}
-                                  onClick={() => handleAssignStat(stat.key as keyof typeof baseStats, 1)}
-                                  title="Add 1 point"
+                                  disabled={!canAddOne}
+                                  onClick={() => handleAssignStat(statKey, 1)}
+                                  title={`Add 1 stat for ${nextCost} point${nextCost > 1 ? 's' : ''}`}
                                   style={{
-                                    background: statPoints > 0 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    background: canAddOne ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
                                     border: 'none',
                                     borderRadius: '4px',
                                     padding: '4px 8px',
-                                    cursor: statPoints > 0 ? 'pointer' : 'not-allowed',
-                                    color: statPoints > 0 ? '#000' : 'var(--c-text-muted)',
+                                    cursor: canAddOne ? 'pointer' : 'not-allowed',
+                                    color: canAddOne ? '#000' : 'var(--c-text-muted)',
                                     fontWeight: 'bold',
                                     fontSize: '0.7rem'
                                   }}
@@ -3924,16 +3977,16 @@ export const App: React.FC = () => {
                                   +1
                                 </button>
                                 <button
-                                  disabled={statPoints < 10}
-                                  onClick={() => handleAssignStat(stat.key as keyof typeof baseStats, 10)}
-                                  title="Add 10 points"
+                                  disabled={!canAddTen}
+                                  onClick={() => handleAssignStat(statKey, 10)}
+                                  title="Add 10 stat points at the current soft-cap costs"
                                   style={{
-                                    background: statPoints >= 10 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    background: canAddTen ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
                                     border: 'none',
                                     borderRadius: '4px',
                                     padding: '4px 8px',
-                                    cursor: statPoints >= 10 ? 'pointer' : 'not-allowed',
-                                    color: statPoints >= 10 ? '#000' : 'var(--c-text-muted)',
+                                    cursor: canAddTen ? 'pointer' : 'not-allowed',
+                                    color: canAddTen ? '#000' : 'var(--c-text-muted)',
                                     fontWeight: 'bold',
                                     fontSize: '0.7rem'
                                   }}
@@ -3941,16 +3994,16 @@ export const App: React.FC = () => {
                                   +10
                                 </button>
                                 <button
-                                  disabled={statPoints <= 0}
-                                  onClick={() => handleAssignStat(stat.key as keyof typeof baseStats, statPoints)}
+                                  disabled={!canAddAny}
+                                  onClick={() => handleAssignStat(statKey, Number.MAX_SAFE_INTEGER)}
                                   title="Allocate all remaining points"
                                   style={{
-                                    background: statPoints > 0 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    background: canAddAny ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
                                     border: 'none',
                                     borderRadius: '4px',
                                     padding: '4px 8px',
-                                    cursor: statPoints > 0 ? 'pointer' : 'not-allowed',
-                                    color: statPoints > 0 ? '#000' : 'var(--c-text-muted)',
+                                    cursor: canAddAny ? 'pointer' : 'not-allowed',
+                                    color: canAddAny ? '#000' : 'var(--c-text-muted)',
                                     fontWeight: 'bold',
                                     fontSize: '0.7rem'
                                   }}
@@ -3960,7 +4013,8 @@ export const App: React.FC = () => {
                               </div>
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
 
