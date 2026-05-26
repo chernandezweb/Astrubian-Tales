@@ -1396,7 +1396,6 @@ export const App: React.FC = () => {
         }
       });
     }
-    setCraftedInventory(resolvedBag);
 
     if (char.map_x !== undefined) setSelectedZone(char.map_x);
 
@@ -1407,10 +1406,29 @@ export const App: React.FC = () => {
         if (migratedBreadCount > 0) {
           loadedInv.bread = (loadedInv.bread || 0) + migratedBreadCount;
         }
+        
+        // Auto-migrate any Dofus/Trophy items stuck in material inventory
+        Object.entries(loadedInv).forEach(([key, qty]) => {
+          if (qty > 0) {
+            const recipe = RECIPES.find(r => r.id === key);
+            if (recipe && recipe.slot !== 'key') {
+              for (let i = 0; i < qty; i++) {
+                resolvedBag.push({
+                  ...recipe,
+                  id: `${recipe.id}-${Date.now()}-migrated-${i}`
+                });
+              }
+              delete loadedInv[key];
+            }
+          }
+        });
+
         setInventory(loadedInv);
       } else if (migratedBreadCount > 0) {
         setInventory(prev => ({ ...prev, bread: (prev.bread || 0) + migratedBreadCount }));
       }
+      
+      setCraftedInventory(resolvedBag);
       if (char.friends.shopUpgrades) setShopUpgrades(char.friends.shopUpgrades);
       if (char.friends.toolsUpgrade) setToolsUpgrade(char.friends.toolsUpgrade);
       if (char.friends.purchasedStatsCount !== undefined) setPurchasedStatsCount(char.friends.purchasedStatsCount);
@@ -2073,6 +2091,7 @@ export const App: React.FC = () => {
 
     // Loot drop calculation
     const itemsLooted: { item: string; qty: number }[] = [];
+    const equipmentLooted: EquipmentItem[] = [];
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
     const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult;
 
@@ -2080,23 +2099,36 @@ export const App: React.FC = () => {
       const finalChance = drop.chance * baseProspecting;
       if (Math.random() < finalChance) {
         const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
+        
+        const recipe = RECIPES.find(r => r.id === drop.item);
+        if (recipe && recipe.slot !== 'key') {
+          for (let i = 0; i < qty; i++) {
+            equipmentLooted.push({
+              ...recipe,
+              id: `${recipe.id}-${Date.now()}-${i}`
+            });
+          }
+        }
         itemsLooted.push({ item: drop.item, qty });
       }
     });
 
     // Update inventories
-    const lootUpdates: Record<string, number> = {};
-    itemsLooted.forEach(l => {
-      lootUpdates[l.item] = (inventory[l.item] || 0) + l.qty;
-    });
-
     setInventory(prev => {
       const nextInv = { ...prev };
       itemsLooted.forEach(l => {
-        nextInv[l.item] = (nextInv[l.item] || 0) + l.qty;
+        const recipe = RECIPES.find(r => r.id === l.item);
+        const isEquip = recipe && recipe.slot !== 'key';
+        if (!isEquip) {
+          nextInv[l.item] = (nextInv[l.item] || 0) + l.qty;
+        }
       });
       return nextInv;
     });
+
+    if (equipmentLooted.length > 0) {
+      setCraftedInventory(prev => [...prev, ...equipmentLooted]);
+    }
 
     // XP and Gold scaling with Wisdom
     const prestigeXpMult = 1 + (prestigeLevel * 0.1);
@@ -3149,6 +3181,137 @@ export const App: React.FC = () => {
               {activeTab === 'adventure' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
+                  {/* Active Fight Arena Container */}
+                  <div
+                    className={`arena-card glass-panel ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
+                    style={{
+                      padding: '24px',
+                      display: 'flex',
+                      justifyContent: 'space-around',
+                      alignItems: 'center',
+                      position: 'relative',
+                      background: 'rgba(0,0,0,0.2)',
+                      minHeight: '200px'
+                    }}
+                  >
+
+                    {/* Render Combat Floating Text */}
+                    {floatingTexts.map(t => (
+                      <div
+                        key={t.id}
+                        className={`floating-combat-text ${t.isCrit ? 'crit' : ''}`}
+                        style={{
+                          color: t.color,
+                          top: t.side === 'player' ? '30%' : '30%',
+                          left: t.side === 'player' ? `calc(25% + ${t.offsetX}px)` : `calc(75% + ${t.offsetX}px)`,
+                          marginTop: `${t.offsetY}px`
+                        }}
+                      >
+                        {t.isCrit ? '🔥 ' : ''}{t.text}
+                      </div>
+                    ))}
+
+                    {/* Left side: Character Card */}
+                    <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
+                      <img src={classTemplate.img} alt={charName} style={{ width: '72px', height: '72px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))' }} />
+                      <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold' }}>{charName}</h3>
+                      <div style={{ fontSize: '0.75rem', color: classTemplate.color, marginBottom: '6px' }}>Lvl {level} {classTemplate.name}</div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>
+                        <span>HP:</span>
+                        <span>{currentHp} / {computedStats.maxHp}</span>
+                      </div>
+                      <div className="progress-container">
+                        <div className="progress-fill hp" style={{ width: `${(currentHp / computedStats.maxHp) * 100}%` }} />
+                      </div>
+                    </div>
+
+                    {/* Middle: Turn Progress & VS icon */}
+                    <div style={{ textAlign: 'center', zIndex: 10 }}>
+                      {isRecovering ? (
+                        <div style={{ width: '120px' }}>
+                          <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
+                          <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
+                          <div className="progress-container" style={{ marginTop: '8px' }}>
+                            <div className="progress-fill xp" style={{ width: `${recoveryProgress}%`, background: 'var(--c-red)' }} />
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ width: '120px' }}>
+                          <Swords size={32} color="var(--c-gold)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
+
+                          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
+                            <button
+                              onClick={() => setAdventurePaused(!adventurePaused)}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                cursor: 'pointer',
+                                color: '#fff'
+                              }}
+                            >
+                              {adventurePaused ? <Play size={18} color="var(--c-green)" /> : <Pause size={18} color="var(--c-gold)" />}
+                            </button>
+                          </div>
+
+                          <div className="progress-container">
+                            <div className="progress-fill combat" style={{ width: `${combatProgress}%` }} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right side: Monster Card */}
+                    {activeMonster ? (
+                      <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
+                        <img
+                          src={activeMonster.img}
+                          alt={activeMonster.name}
+                          style={{
+                            width: '72px',
+                            height: '72px',
+                            objectFit: 'contain',
+                            filter: selectedZone === 3 ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))',
+                            transform: 'scaleX(-1)', // Monster facing player
+                            mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
+                          }}
+                        />
+                        <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold', color: activeMonster.color }}>
+                          {activeMonster.name}
+                        </h3>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', marginBottom: '6px' }}>Lvl {activeMonster.level} Monster</div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>
+                          <span>HP:</span>
+                          <span>{activeMonster.hp} / {activeMonster.maxHp}</span>
+                        </div>
+                        <div className="progress-container">
+                          <div className="progress-fill hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 8px rgba(239, 68, 68, 0.3)' }} />
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ width: '200px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                        Searching for monsters...
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Fight Action Console Logs */}
+                  <div className="glass-panel" style={{ padding: '16px', background: '#070a12', border: '1px solid rgba(255,255,255,0.05)' }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Adventure Combat Console</h4>
+                    <div style={{ height: '140px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', fontFamily: 'monospace', direction: 'ltr', textAlign: 'left' }}>
+                      {combatLogs.length > 0 ? (
+                        combatLogs.map((log, idx) => (
+                          <div key={idx} style={{ color: log.includes('Defeated') ? 'var(--c-green)' : log.includes('hits') ? 'var(--c-red)' : log.includes('LEVEL UP') ? '#a855f7' : '#94a3b8' }}>
+                            {log}
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ color: 'var(--c-text-muted)' }}>Adventure logs will show up here. Auto-combat triggers automatically.</div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Zone Selector Bar */}
                   <div className="zones-grid">
                     {MONSTERS.map((mob, idx) => (
@@ -3273,136 +3436,6 @@ export const App: React.FC = () => {
                           </div>
                         );
                       })}
-                    </div>
-                  </div>
-
-                  {/* Active Fight Arena Container */}
-                  <div
-                    className={`arena-card glass-panel ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
-                    style={{
-                      padding: '24px',
-                      display: 'flex',
-                      justifyContent: 'space-around',
-                      alignItems: 'center',
-                      position: 'relative',
-                      background: 'rgba(0,0,0,0.2)',
-                      minHeight: '200px'
-                    }}
-                  >
-
-                    {/* Render Combat Floating Text */}
-                    {floatingTexts.map(t => (
-                      <div
-                        key={t.id}
-                        className={`floating-combat-text ${t.isCrit ? 'crit' : ''}`}
-                        style={{
-                          color: t.color,
-                          top: t.side === 'player' ? '30%' : '30%',
-                          left: t.side === 'player' ? `calc(25% + ${t.offsetX}px)` : `calc(75% + ${t.offsetX}px)`,
-                          marginTop: `${t.offsetY}px`
-                        }}
-                      >
-                        {t.isCrit ? '🔥 ' : ''}{t.text}
-                      </div>
-                    ))}
-
-                    {/* Left side: Character Card */}
-                    <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
-                      <img src={classTemplate.img} alt={charName} style={{ width: '72px', height: '72px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))' }} />
-                      <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold' }}>{charName}</h3>
-                      <div style={{ fontSize: '0.75rem', color: classTemplate.color, marginBottom: '6px' }}>Lvl {level} {classTemplate.name}</div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>
-                        <span>HP:</span>
-                        <span>{currentHp} / {computedStats.maxHp}</span>
-                      </div>
-                      <div className="progress-container">
-                        <div className="progress-fill hp" style={{ width: `${(currentHp / computedStats.maxHp) * 100}%` }} />
-                      </div>
-                    </div>
-
-                    {/* Middle: Turn Progress & VS icon */}
-                    <div style={{ textAlign: 'center', zIndex: 10 }}>
-                      {isRecovering ? (
-                        <div style={{ width: '120px' }}>
-                          <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
-                          <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
-                          <div className="progress-container" style={{ marginTop: '8px' }}>
-                            <div className="progress-fill xp" style={{ width: `${recoveryProgress}%`, background: 'var(--c-red)' }} />
-                          </div>
-                        </div>
-                      ) : (
-                        <div style={{ width: '120px' }}>
-                          <Swords size={32} color="var(--c-gold)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
-
-                          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
-                            <button
-                              onClick={() => setAdventurePaused(!adventurePaused)}
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                color: '#fff'
-                              }}
-                            >
-                              {adventurePaused ? <Play size={18} color="var(--c-green)" /> : <Pause size={18} color="var(--c-gold)" />}
-                            </button>
-                          </div>
-
-                          <div className="progress-container">
-                            <div className="progress-fill combat" style={{ width: `${combatProgress}%` }} />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right side: Monster Card */}
-                    {activeMonster ? (
-                      <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
-                        <img
-                          src={activeMonster.img}
-                          alt={activeMonster.name}
-                          style={{
-                            width: '72px',
-                            height: '72px',
-                            objectFit: 'contain',
-                            filter: selectedZone === 3 ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))',
-                            transform: 'scaleX(-1)' // Monster facing player
-                          }}
-                        />
-                        <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold', color: activeMonster.color }}>
-                          {activeMonster.name}
-                        </h3>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', marginBottom: '6px' }}>Lvl {activeMonster.level} Monster</div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>
-                          <span>HP:</span>
-                          <span>{activeMonster.hp} / {activeMonster.maxHp}</span>
-                        </div>
-                        <div className="progress-container">
-                          <div className="progress-fill hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 8px rgba(239, 68, 68, 0.3)' }} />
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ width: '200px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                        Searching for monsters...
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Fight Action Console Logs */}
-                  <div className="glass-panel" style={{ padding: '16px', background: '#070a12', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Adventure Combat Console</h4>
-                    <div style={{ height: '140px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', fontFamily: 'monospace', direction: 'ltr', textAlign: 'left' }}>
-                      {combatLogs.length > 0 ? (
-                        combatLogs.map((log, idx) => (
-                          <div key={idx} style={{ color: log.includes('Defeated') ? 'var(--c-green)' : log.includes('hits') ? 'var(--c-red)' : log.includes('LEVEL UP') ? '#a855f7' : '#94a3b8' }}>
-                            {log}
-                          </div>
-                        ))
-                      ) : (
-                        <div style={{ color: 'var(--c-text-muted)' }}>Adventure logs will show up here. Auto-combat triggers automatically.</div>
-                      )}
                     </div>
                   </div>
                 </div>
