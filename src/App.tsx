@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -962,7 +962,16 @@ export const App: React.FC = () => {
     gobball_leather: 0,
     royal_horn: 0,
     tofu_key: 0,
-    gobball_key: 0
+    gobball_key: 0,
+    // New mob drops
+    blop_petal: 0,
+    kaniger_fur: 0,
+    coconut: 0,
+    moon_comb: 0,
+    grozilla_scale: 0,
+    kralove_tentacle: 0,
+    soft_oak_bark: 0,
+    kimbo_fur: 0
   });
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
@@ -1386,7 +1395,7 @@ export const App: React.FC = () => {
     setStatPoints(0);
     setBaseStats(normalizeBaseStats());
     setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
-    setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
+    setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
     setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -1401,9 +1410,9 @@ export const App: React.FC = () => {
     if (char.id) setActiveCharId(char.id);
     if (char.name) setCharName(char.name);
     if (char.class_name) setSelectedClassId(char.class_name as any);
-    if (char.level) setLevel(char.level);
-    if (char.xp) setXp(char.xp);
-    if (char.gold) setGold(char.gold);
+    setLevel(char.level ?? 1);
+    setXp(char.xp ?? 0);
+    if (char.gold !== undefined) setGold(char.gold); else setGold(100);
     if (char.stat_points !== undefined) setStatPoints(char.stat_points);
     if (char.base_stats) setBaseStats(normalizeBaseStats(char.base_stats));
 
@@ -2695,7 +2704,7 @@ export const App: React.FC = () => {
       bag: [],
       map_x: 0,
       friends: {
-        inventory: { wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 },
+        inventory: { wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
         toolsUpgrade: { wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 },
         purchasedStatsCount: 0
@@ -2733,7 +2742,7 @@ export const App: React.FC = () => {
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
-      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -4596,8 +4605,16 @@ export const App: React.FC = () => {
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻' },
                           { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶' },
                           { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑' },
-                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑' }
-                        ].map(mat => {
+                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑' },
+                          { id: 'blop_petal', name: 'Blop Petal', emoji: '🌸' },
+                          { id: 'kaniger_fur', name: 'Kaniger Fur', emoji: '🐅' },
+                          { id: 'coconut', name: 'Coconut', emoji: '🥥' },
+                          { id: 'moon_comb', name: 'Moon Comb', emoji: '🍯' },
+                          { id: 'grozilla_scale', name: 'Grozilla Scale', emoji: '🦖' },
+                          { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑' },
+                          { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳' },
+                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍' }
+                        ].filter(mat => (inventory[mat.id] || 0) > 0 || ['wheat','bread','wood','fish','gudgeon_soup','fried_gudgeon','iron','sunflower_seed','tofu_feather','gobball_leather','royal_horn'].includes(mat.id)).map(mat => {
                           const isEdible = ['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
