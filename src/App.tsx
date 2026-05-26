@@ -2132,7 +2132,8 @@ export const App: React.FC = () => {
 
     // Monster hits player back
     const mobDamage = Math.floor(Math.random() * (currentMonster.damageMax - currentMonster.damageMin + 1)) + currentMonster.damageMin;
-    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - (computedStats.strength * 0.15) / 100)));
+    const strengthReduction = Math.min(0.35, (computedStats.strength / (computedStats.strength + 1000)) * 0.35);
+    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - strengthReduction)));
 
     // Auto-heal bread check
     let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
