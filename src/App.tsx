@@ -97,6 +97,7 @@ interface ClassTemplate {
     strength?: number;
     intelligence?: number;
     agility?: number;
+    chance?: number;
     wisdom?: number;
   };
 }
@@ -287,7 +288,7 @@ const CLASSES: Record<string, ClassTemplate> = {
       { name: 'Turbulent Word', emoji: '💨', damageMin: 90, damageMax: 145, critChance: 0.25, color: '#8b5cf6', levelRequired: 140, scalingStat: 'agility' },
       { name: 'Healing Word', emoji: '🌈', damageMin: 130, damageMax: 200, healMin: 90, healMax: 150, critChance: 0.30, color: '#3b82f6', levelRequired: 200, scalingStat: 'intelligence' }
     ],
-    statBonuses: { intelligence: 6, wisdom: 6 }
+    statBonuses: { intelligence: 6, wisdom: 6, chance: 8 }
   },
   sacrier: {
     id: 'sacrier',
@@ -1099,6 +1100,7 @@ export const App: React.FC = () => {
       strBonus += classBase.statBonuses.strength || 0;
       intBonus += classBase.statBonuses.intelligence || 0;
       agiBonus += classBase.statBonuses.agility || 0;
+      chanceBonus += classBase.statBonuses.chance || 0;
       wisBonus += classBase.statBonuses.wisdom || 0;
       hpBonus += (classBase.statBonuses.vitality || 0) * 5;
     }
@@ -1128,6 +1130,9 @@ export const App: React.FC = () => {
     });
 
     const maxHp = hpBonus;
+    // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus
+    const luckyStrikeChance = chanceBonus * 0.003;
+    const luckDropRate = chanceBonus * 0.005;
     return {
       maxHp,
       ap: extraAp,
@@ -1138,14 +1143,18 @@ export const App: React.FC = () => {
       chance: chanceBonus,
       wisdom: wisBonus,
       damage: rawDmg,
-      critChance: 0.05 + critChanceBonus + (agiBonus * 0.002) // 5% base + agility scaling + gear
+      critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
+      luckyStrikeChance, // chance to deal double damage (water magic)
+      luckDropRate // bonus additive drop rate multiplier
     };
   }, [selectedClassId, baseStats, equipped]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
-    return (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult;
-  }, [computedStats.mp, prestigeLevel, shopUpgrades.prospectingMultiplier]);
+    // Chance stat adds a flat drop rate bonus on top of prospecting
+    const luckBonus = 1 + (computedStats.luckDropRate || 0);
+    return (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * luckBonus;
+  }, [computedStats.mp, computedStats.luckDropRate, prestigeLevel, shopUpgrades.prospectingMultiplier]);
 
   const totalEquipStats = useMemo(() => {
     const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
@@ -1581,6 +1590,25 @@ export const App: React.FC = () => {
               if (keyDropped) {
                 itemsLooted[keyDropped] = keysQty;
               }
+            }
+          }
+
+          // While gathering, character also earns XP and gold from passive idle combat (50% efficiency)
+          if (!adventurePausedVal) {
+            const zoneIdx = char.map_x !== undefined ? char.map_x : 0;
+            const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+            const combatCycles = Math.floor(cappedSeconds / 12);
+            const wins = Math.floor(combatCycles * 0.95 * 0.5); // 50% efficiency while gathering
+
+            if (wins > 0) {
+              const wisdomVal = char.base_stats?.wisdom || 0;
+              const wisdomMultiplier = char.friends?.shopUpgrades?.wisdomMultiplier || 0;
+              const wisdomXpScale = 1 + wisdomMultiplier * 0.20 + (wisdomVal * 0.02);
+              xpGained = Math.round(wins * monster.xpReward * wisdomXpScale * prestigeXpMult);
+
+              const prospectingMultiplier = char.friends?.shopUpgrades?.prospectingMultiplier || 0;
+              const prospectingScale = 1 + prospectingMultiplier * 0.15;
+              goldGained = Math.round(wins * monster.goldReward * prospectingScale * prestigeProspectingMult);
             }
           }
         } else if (!adventurePausedVal) {
@@ -2074,15 +2102,21 @@ export const App: React.FC = () => {
         }
       }
 
+      // Lucky Strike (Chance/Water): chance to deal double damage, rolls independently of crit
+      const isLuckyStrike = !isCrit && Math.random() < (computedStats.luckyStrikeChance || 0);
+
       const prestigeDmgMult = 1 + (prestigeLevel * 0.1);
       let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
+      if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
 
       // Apply healing if spell supports it
       let healText = '';
       if (spell.healMin && spell.healMax) {
         const baseHeal = Math.floor(Math.random() * (spell.healMax - spell.healMin + 1)) + spell.healMin;
-        const finalHeal = Math.round(baseHeal * (1 + computedStats.intelligence / 100));
+        // Chance-scaled spells use chance for healing, otherwise intelligence
+        const healStat = spell.scalingStat === 'chance' ? computedStats.chance : computedStats.intelligence;
+        const finalHeal = Math.round(baseHeal * (1 + healStat / 100));
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
         addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
         setPlayerFlashHeal(true);
@@ -2120,8 +2154,9 @@ export const App: React.FC = () => {
 
       const doubleText = isDouble ? '⚡ Double Cast: ' : '';
       const empoweredText = isEmpoweredPunishment ? ' (🩸 EMPOWERED PUNISHMENT!)' : isEmpoweredFury ? ' (🔥 EMPOWERED FURY!)' : '';
+      const luckyText = isLuckyStrike ? ' (💧 LUCKY STRIKE! x2)' : '';
 
-      addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText} on ${currentMonster.name} for ${finalDamage} damage${healText}!`, 'heal');
+      addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText}${luckyText} on ${currentMonster.name} for ${finalDamage} damage${healText}!`, 'heal');
       addFloatingText(`-${finalDamage} HP`, isCrit ? '#f59e0b' : '#ef4444', 'monster', isCrit);
 
       return finalDamage;
@@ -2226,12 +2261,16 @@ export const App: React.FC = () => {
     const itemsLooted: { item: string; qty: number }[] = [];
     const equipmentLooted: EquipmentItem[] = [];
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
-    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult;
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0));
 
+    // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
+    const chanceQtyBonus = computedStats.chance / 100;
     monster.drops.forEach((drop: any) => {
       const finalChance = drop.chance * baseProspecting;
       if (Math.random() < finalChance) {
-        const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
+        let qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
+        const bonusQty = Math.floor(chanceQtyBonus) + (Math.random() < (chanceQtyBonus % 1) ? 1 : 0);
+        qty += bonusQty;
         
         const recipe = RECIPES.find(r => r.id === drop.item);
         if (recipe && recipe.slot !== 'key') {
@@ -3056,7 +3095,7 @@ export const App: React.FC = () => {
                   Welcome Back!
                 </h2>
                 <p style={{ color: 'var(--c-text-muted)', fontSize: '0.9rem', margin: '0 0 20px 0' }}>
-                  While you were away for <strong>{offlineReport.durationText}</strong>, your character focused on farming <span style={{ color: '#60a5fa', fontWeight: 'bold' }}>{offlineReport.focusName}</span> and gained:
+                  While you were away for <strong>{offlineReport.durationText}</strong>, your character was <span style={{ color: '#60a5fa', fontWeight: 'bold' }}>{offlineReport.focusName}</span>{offlineReport.isGathering ? ' (+ passive combat)' : ''} and gained:
                 </p>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
