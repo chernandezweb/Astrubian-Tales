@@ -147,6 +147,19 @@ interface FloatingText {
   offsetX: number;
 }
 
+const formatItemName = (itemId: string) => {
+  const recipe = RECIPES.find(r => r.id === itemId);
+  return recipe?.name || itemId.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
+};
+
+const formatDropChance = (chance: number, itemId: string) => {
+  return `${Math.min(chance * 100, 100).toFixed(itemId.endsWith('_dofus') ? 2 : 1)}%`;
+};
+
+const formatDropQty = (qty: [number, number]) => {
+  return qty[0] === qty[1] ? `x${qty[0]}` : `x${qty[0]}-${qty[1]}`;
+};
+
 // Data Templates
 const CLASSES: Record<string, ClassTemplate> = {
   iop: {
@@ -1068,6 +1081,11 @@ export const App: React.FC = () => {
     };
   }, [selectedClassId, baseStats, equipped]);
 
+  const dropChanceMultiplier = useMemo(() => {
+    const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
+    return (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult;
+  }, [computedStats.mp, prestigeLevel, shopUpgrades.prospectingMultiplier]);
+
   const totalEquipStats = useMemo(() => {
     const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
     Object.values(equipped).forEach(item => {
@@ -1475,10 +1493,35 @@ export const App: React.FC = () => {
           isGathering = true;
           focusName = `Gathering ${activeGatherIdVal.replace('_', ' ')}`;
           const toolLvl = char.friends?.toolsUpgrade?.[activeGatherIdVal] || 1;
-          const gatherInterval = Math.max(1, 3.5 / toolLvl);
-          const quantity = Math.floor(cappedSeconds / gatherInterval);
-          if (quantity > 0) {
-            resourcesGathered[activeGatherIdVal] = quantity;
+          
+          const resource = GATHER_RESOURCES.find(r => r.id === activeGatherIdVal);
+          const baseDuration = resource ? resource.duration : 3.5;
+          const speedMultiplier = 1 / (1 + (toolLvl - 1) * 0.15);
+          const gatherInterval = Math.max(0.1, baseDuration * speedMultiplier);
+          
+          const harvests = Math.floor(cappedSeconds / gatherInterval);
+          if (harvests > 0) {
+            const baseQty = 1.5; // Average of 1 and 2
+            const multiplier = Math.floor((toolLvl - 1) / 5) + 1;
+            const finalQty = Math.round(harvests * baseQty * multiplier);
+            resourcesGathered[activeGatherIdVal] = finalQty;
+            
+            // Offline key drops
+            const keyDropChance = 0.02 + (toolLvl * 0.002);
+            const keysQty = Math.floor(harvests * keyDropChance);
+            if (keysQty > 0) {
+              let keyDropped = '';
+              if (activeGatherIdVal === 'wheat' || activeGatherIdVal === 'fish') {
+                keyDropped = 'tofu_dungeon_key';
+              } else if (activeGatherIdVal === 'wood' || activeGatherIdVal === 'iron') {
+                keyDropped = 'gobball_dungeon_key';
+              } else if (activeGatherIdVal === 'sunflower_seed') {
+                keyDropped = 'crackler_dungeon_key';
+              }
+              if (keyDropped) {
+                itemsLooted[keyDropped] = keysQty;
+              }
+            }
           }
         } else if (!adventurePausedVal) {
           const zoneIdx = char.map_x !== undefined ? char.map_x : 0;
@@ -1807,28 +1850,47 @@ export const App: React.FC = () => {
 
     const intervalTime = 100; // Tick every 100ms
     const timer = setInterval(() => {
-      // Calculate speed reduction based on tool upgrade
       const toolLvl = toolsUpgrade[activeGatherId] || 1;
-      const speedMultiplier = Math.max(0.12, 1 - (toolLvl - 1) * 0.12);
+      const speedMultiplier = 1 / (1 + (toolLvl - 1) * 0.15);
       const totalDurationMs = resource.duration * 1000 * speedMultiplier;
       const increment = (intervalTime / totalDurationMs) * 100;
 
       setGatherProgress(prev => {
         const nextProg = (prev[activeGatherId] || 0) + increment;
         if (nextProg >= 100) {
-          // Resource finished gathering!
-          // Calculate yield
           const yieldLvl = toolsUpgrade[activeGatherId] || 1;
           const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
-          const extraQty = Math.floor((yieldLvl - 1) * 0.5);
-          const finalQty = baseQty + extraQty;
+          const multiplier = Math.floor((yieldLvl - 1) / 5) + 1;
+          const finalQty = baseQty * multiplier;
 
-          setInventory(inv => ({
-            ...inv,
-            [activeGatherId]: (inv[activeGatherId] || 0) + finalQty
-          }));
+          let extraLootMsg = '';
+          setInventory(inv => {
+            const nextInv = { ...inv };
+            nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
 
-          addLog(`🌾 Harvested ${finalQty}x ${resource.name}!`, 'heal');
+            const keyDropChance = 0.02 + (yieldLvl * 0.002);
+            if (Math.random() < keyDropChance) {
+              let keyDropped = '';
+              if (activeGatherId === 'wheat' || activeGatherId === 'fish') {
+                keyDropped = 'tofu_dungeon_key';
+              } else if (activeGatherId === 'wood' || activeGatherId === 'iron') {
+                keyDropped = 'gobball_dungeon_key';
+              } else if (activeGatherId === 'sunflower_seed') {
+                keyDropped = 'crackler_dungeon_key';
+              }
+              if (keyDropped) {
+                nextInv[keyDropped] = (nextInv[keyDropped] || 0) + 1;
+                extraLootMsg = ` Also found 1x ${keyDropped.replace(/_/g, ' ')}! 🔑`;
+              }
+            }
+            return nextInv;
+          });
+
+          // Wait a brief moment to log with extra loot message included
+          setTimeout(() => {
+            addLog(`🌾 Harvested ${finalQty}x ${resource.name}!${extraLootMsg}`, 'heal');
+          }, 0);
+
           return {
             ...prev,
             [activeGatherId]: 0
@@ -3285,7 +3347,7 @@ export const App: React.FC = () => {
                           <span>HP:</span>
                           <span>{activeMonster.hp} / {activeMonster.maxHp}</span>
                         </div>
-                        <div className="progress-container">
+                        <div className="progress-container" style={{ marginBottom: '8px' }}>
                           <div className="progress-fill hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 8px rgba(239, 68, 68, 0.3)' }} />
                         </div>
                       </div>
@@ -3314,26 +3376,63 @@ export const App: React.FC = () => {
 
                   {/* Zone Selector Bar */}
                   <div className="zones-grid">
-                    {MONSTERS.map((mob, idx) => (
-                      <button
-                        key={mob.type}
-                        onClick={() => handleZoneSelect(idx)}
-                        style={{
-                          padding: '12px 8px',
-                          borderRadius: '8px',
-                          border: `1px solid ${selectedZone === idx ? mob.color : 'var(--c-border)'}`,
-                          background: selectedZone === idx ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.15)',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          color: '#fff',
-                          transition: 'all 0.2s'
-                        }}
-                      >
-                        <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}</div>
-                        <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
-                      </button>
-                    ))}
+                    {MONSTERS.map((mob, idx) => {
+                      const tooltip = `${mob.name}\nLevel: ${mob.level}\n\nPotential Drops:\n` + mob.drops.map((d: any) => {
+                        const activeChance = d.chance * dropChanceMultiplier;
+                        return `- ${formatItemName(d.item)} ${formatDropQty(d.qty)}: ${formatDropChance(activeChance, d.item)}`;
+                      }).join('\n');
+
+                      return (
+                        <button
+                          key={mob.type}
+                          onClick={() => handleZoneSelect(idx)}
+                          title={tooltip}
+                          style={{
+                            padding: '12px 8px',
+                            borderRadius: '8px',
+                            border: `1px solid ${selectedZone === idx ? mob.color : 'var(--c-border)'}`,
+                            background: selectedZone === idx ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.15)',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            color: '#fff',
+                            transition: 'all 0.2s',
+                            minHeight: '132px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'flex-start'
+                          }}
+                        >
+                          <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}</div>
+                          <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
+                          <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
+                          <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
+                            {mob.drops.map((d: any) => {
+                              const activeChance = d.chance * dropChanceMultiplier;
+                              const isDofus = d.item.endsWith('_dofus');
+                              return (
+                                <div
+                                  key={d.item}
+                                  style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'minmax(0, 1fr) auto',
+                                    gap: '6px',
+                                    alignItems: 'center',
+                                    fontSize: '0.58rem',
+                                    lineHeight: 1.2,
+                                    color: isDofus ? 'var(--c-gold)' : 'var(--c-text-muted)'
+                                  }}
+                                >
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isDofus ? 'bold' : 'normal' }}>
+                                    {formatItemName(d.item)}
+                                  </span>
+                                  <span style={{ fontWeight: isDofus ? 'bold' : 'normal' }}>{formatDropChance(activeChance, d.item)}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   {/* Dungeon Selection Panel */}
