@@ -162,6 +162,8 @@ const formatDropQty = (qty: [number, number]) => {
   return qty[0] === qty[1] ? `x${qty[0]}` : `x${qty[0]}-${qty[1]}`;
 };
 
+const BREAD_COOLDOWN_MS = 30_000;
+
 const getCharacteristicPointCost = (currentValue: number) => {
   if (currentValue < 100) return 1;
   if (currentValue < 200) return 2;
@@ -1009,6 +1011,7 @@ export const App: React.FC = () => {
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
   const performCombatActionRef = useRef<() => void>(() => { });
+  const nextBreadUseAtRef = useRef(0);
   const [combatLogs, setCombatLogs] = useState<string[]>([]);
   const [combatProgress, setCombatProgress] = useState(0); // 0 to 100
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
@@ -2138,11 +2141,12 @@ export const App: React.FC = () => {
     // Auto-heal bread check
     let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
 
-    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.bread >= 1) {
+    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.bread >= 1 && Date.now() >= nextBreadUseAtRef.current) {
       const healQty = Math.round(computedStats.maxHp * 0.35);
+      nextBreadUseAtRef.current = Date.now() + BREAD_COOLDOWN_MS;
       nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
       setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
-      addLog(`🍞 Auto-consumed 1 Bread to heal ${healQty} HP!`, 'success');
+      addLog(`🍞 Auto-consumed 1 Bread to heal ${healQty} HP! Bread cooldown: ${BREAD_COOLDOWN_MS / 1000}s.`, 'success');
       addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
     }
 
@@ -2400,6 +2404,14 @@ export const App: React.FC = () => {
     if (currentHp >= computedStats.maxHp) {
       addLog("💖 You are already at full health!", 'info');
       return;
+    }
+    if (foodId === 'bread') {
+      const remainingMs = nextBreadUseAtRef.current - Date.now();
+      if (remainingMs > 0) {
+        addLog(`🍞 Bread is on cooldown for ${Math.ceil(remainingMs / 1000)}s.`, 'info');
+        return;
+      }
+      nextBreadUseAtRef.current = Date.now() + BREAD_COOLDOWN_MS;
     }
     const percent = foodId === 'gudgeon_soup' ? 0.45 : foodId === 'fried_gudgeon' ? 0.25 : 0.35;
     const emoji = foodId === 'gudgeon_soup' ? '🥣' : foodId === 'fried_gudgeon' ? '🍤' : '🍞';
@@ -4202,7 +4214,7 @@ export const App: React.FC = () => {
                       <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
                         <div>
                           <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Bread Heal</h4>
-                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%.</p>
+                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%. Bread has a 30s cooldown.</p>
                           <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px', color: shopUpgrades.autoHealBread ? 'var(--c-green)' : 'var(--c-red)' }}>
                             {shopUpgrades.autoHealBread ? '✓ Unlocked' : '✕ Locked'}
                           </div>
