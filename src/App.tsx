@@ -3447,6 +3447,7 @@ export const App: React.FC = () => {
                         const isLevelLocked = level < dungeon.levelReq;
                         const hasKey = keyCount > 0;
                         const canEnter = !isLevelLocked && hasKey && !activeDungeonId;
+                        const dofusReward = dungeon.chestReward.dofusDropRate;
 
                         return (
                           <div
@@ -3473,7 +3474,7 @@ export const App: React.FC = () => {
                                 {dungeon.description}
                               </p>
                               <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '4px' }}>
-                                Reward: {dungeon.chestReward.xp} XP • {dungeon.chestReward.gold} Gold • {dungeon.chestReward.dofusDropRate ? `${(dungeon.chestReward.dofusDropRate.chance * 100).toFixed(0)}%` : '0%'} Dofus Egg chance
+                                Reward: {dungeon.chestReward.xp} XP • {dungeon.chestReward.gold} Gold • {dofusReward ? `${(dofusReward.chance * 100).toFixed(0)}% ${formatItemName(dofusReward.item)} chance` : '0% Dofus chance'}
                               </div>
                             </div>
 
