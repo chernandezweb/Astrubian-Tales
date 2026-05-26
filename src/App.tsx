@@ -1538,17 +1538,18 @@ export const App: React.FC = () => {
   };
 
   // Stat point assigner
-  const handleAssignStat = (stat: keyof typeof baseStats) => {
-    if (statPoints > 0) {
+  const handleAssignStat = (stat: keyof typeof baseStats, amount = 1) => {
+    const toAllocate = Math.min(amount, statPoints);
+    if (toAllocate > 0) {
       setBaseStats(prev => ({
         ...prev,
-        [stat]: prev[stat] + 1
+        [stat]: prev[stat] + toAllocate
       }));
-      setStatPoints(prev => prev - 1);
+      setStatPoints(prev => prev - toAllocate);
 
       // If vitality was increased, immediately restore HP
       if (stat === 'vitality') {
-        setCurrentHp(prev => prev + 5);
+        setCurrentHp(prev => prev + (5 * toAllocate));
       }
     }
   };
@@ -2014,8 +2015,20 @@ export const App: React.FC = () => {
   };
 
   // --- CRAFTING LOGIC ---
-  const canCraft = (recipe: EquipmentItem) => {
-    return Object.entries(recipe.cost).every(([mat, qty]) => (inventory[mat] || 0) >= qty);
+  const canCraft = (recipe: EquipmentItem, quantity = 1) => {
+    return Object.entries(recipe.cost).every(([mat, qty]) => (inventory[mat] || 0) >= qty * quantity);
+  };
+
+  const getMaxCraftQuantity = (recipe: EquipmentItem) => {
+    let maxQty = Infinity;
+    Object.entries(recipe.cost).forEach(([mat, qty]) => {
+      const available = inventory[mat] || 0;
+      const possible = Math.floor(available / qty);
+      if (possible < maxQty) {
+        maxQty = possible;
+      }
+    });
+    return maxQty === Infinity ? 0 : maxQty;
   };
 
   const handleResetAttributes = () => {
@@ -2048,36 +2061,39 @@ export const App: React.FC = () => {
     handleUseFood('bread');
   };
 
-  const handleCraft = (recipe: EquipmentItem) => {
-    if (!canCraft(recipe)) return;
+  const handleCraft = (recipe: EquipmentItem, quantity = 1) => {
+    if (quantity <= 0 || !canCraft(recipe, quantity)) return;
 
     // Deduct materials
     setInventory(prev => {
       const nextInv = { ...prev };
       Object.entries(recipe.cost).forEach(([mat, qty]) => {
-        nextInv[mat] = Math.max(0, nextInv[mat] - qty);
+        nextInv[mat] = Math.max(0, nextInv[mat] - qty * quantity);
       });
       return nextInv;
     });
 
     if (recipe.slot === 'key') {
       // Consumables are added directly to the raw materials inventory
-      setInventory(prev => ({ ...prev, [recipe.id]: (prev[recipe.id] || 0) + 1 }));
+      setInventory(prev => ({ ...prev, [recipe.id]: (prev[recipe.id] || 0) + quantity }));
       const emoji = recipe.id === 'gudgeon_soup' ? '🥣' : recipe.id === 'fried_gudgeon' ? '🍤' : '🍞';
       const actionText = recipe.id === 'bread' ? 'baked' : 'cooked';
-      addLog(`🔨 Successfully ${actionText} ${recipe.name}!`, 'success');
+      addLog(`🔨 Successfully ${actionText} ${quantity}x ${recipe.name}!`, 'success');
       addFloatingText(`${actionText.toUpperCase()}! ${emoji}`, '#10b981', 'player');
       return;
     }
 
-    // Add unique ID
-    const craftedItem: EquipmentItem = {
-      ...recipe,
-      id: `${recipe.id}-${Date.now()}`
-    };
+    // Add unique ID instances
+    const craftedItems: EquipmentItem[] = [];
+    for (let i = 0; i < quantity; i++) {
+      craftedItems.push({
+        ...recipe,
+        id: `${recipe.id}-${Date.now()}-${i}`
+      });
+    }
 
-    setCraftedInventory(prev => [...prev, craftedItem]);
-    addLog(`🔨 Successfully crafted ${recipe.name}!`, 'success');
+    setCraftedInventory(prev => [...prev, ...craftedItems]);
+    addLog(`🔨 Successfully crafted ${quantity}x ${recipe.name}!`, 'success');
     addFloatingText('CRAFTED! 🔨', '#10b981', 'player');
   };
 
@@ -3411,25 +3427,51 @@ export const App: React.FC = () => {
                             </div>
                           </div>
 
-                          <button
-                            disabled={!craftable}
-                            onClick={() => handleCraft(recipe)}
-                            style={{
-                              width: '100%',
-                              padding: '8px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                              color: craftable ? '#020617' : 'var(--c-text-muted)',
-                              fontWeight: 'bold',
-                              fontSize: '0.75rem',
-                              cursor: craftable ? 'pointer' : 'not-allowed',
-                              transition: 'background 0.2s',
-                              textAlign: 'center'
-                            }}
-                          >
-                            🔨 Craft Item
-                          </button>
+                          {(() => {
+                            const maxQty = getMaxCraftQuantity(recipe);
+                            return (
+                              <div style={{ display: 'flex', gap: '8px' }}>
+                                <button
+                                  disabled={!craftable}
+                                  onClick={() => handleCraft(recipe, 1)}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px',
+                                    borderRadius: '4px',
+                                    border: 'none',
+                                    background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    color: craftable ? '#020617' : 'var(--c-text-muted)',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.72rem',
+                                    cursor: craftable ? 'pointer' : 'not-allowed',
+                                    transition: 'background 0.2s',
+                                    textAlign: 'center'
+                                  }}
+                                >
+                                  🔨 Craft 1
+                                </button>
+                                <button
+                                  disabled={maxQty <= 1}
+                                  onClick={() => handleCraft(recipe, maxQty)}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px',
+                                    borderRadius: '4px',
+                                    border: 'none',
+                                    background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.72rem',
+                                    cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
+                                    transition: 'background 0.2s',
+                                    textAlign: 'center'
+                                  }}
+                                >
+                                  ⚡ Craft Max ({maxQty})
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })}
@@ -3491,25 +3533,59 @@ export const App: React.FC = () => {
                                   <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
                                 )}
                               </div>
-                              <button
-                                disabled={statPoints <= 0}
-                                onClick={() => handleAssignStat(stat.key as keyof typeof baseStats)}
-                                style={{
-                                  background: statPoints > 0 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                  border: 'none',
-                                  borderRadius: '4px',
-                                  width: '24px',
-                                  height: '24px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: statPoints > 0 ? 'pointer' : 'not-allowed',
-                                  color: statPoints > 0 ? '#000' : 'var(--c-text-muted)',
-                                  fontWeight: 'bold'
-                                }}
-                              >
-                                <Plus size={14} />
-                              </button>
+                              <div style={{ display: 'flex', gap: '4px' }}>
+                                <button
+                                  disabled={statPoints <= 0}
+                                  onClick={() => handleAssignStat(stat.key as keyof typeof baseStats, 1)}
+                                  title="Add 1 point"
+                                  style={{
+                                    background: statPoints > 0 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    padding: '4px 8px',
+                                    cursor: statPoints > 0 ? 'pointer' : 'not-allowed',
+                                    color: statPoints > 0 ? '#000' : 'var(--c-text-muted)',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.7rem'
+                                  }}
+                                >
+                                  +1
+                                </button>
+                                <button
+                                  disabled={statPoints < 10}
+                                  onClick={() => handleAssignStat(stat.key as keyof typeof baseStats, 10)}
+                                  title="Add 10 points"
+                                  style={{
+                                    background: statPoints >= 10 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    padding: '4px 8px',
+                                    cursor: statPoints >= 10 ? 'pointer' : 'not-allowed',
+                                    color: statPoints >= 10 ? '#000' : 'var(--c-text-muted)',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.7rem'
+                                  }}
+                                >
+                                  +10
+                                </button>
+                                <button
+                                  disabled={statPoints <= 0}
+                                  onClick={() => handleAssignStat(stat.key as keyof typeof baseStats, statPoints)}
+                                  title="Allocate all remaining points"
+                                  style={{
+                                    background: statPoints > 0 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    padding: '4px 8px',
+                                    cursor: statPoints > 0 ? 'pointer' : 'not-allowed',
+                                    color: statPoints > 0 ? '#000' : 'var(--c-text-muted)',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.7rem'
+                                  }}
+                                >
+                                  +MAX
+                                </button>
+                              </div>
                             </div>
                           </div>
                         ))}
