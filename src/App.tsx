@@ -43,6 +43,14 @@ import sunflowerImg from './assets/sunflower.png';
 import cracklerImg from './assets/crackler.png';
 import royalCracklerImg from './assets/royal_crackler.png';
 import darkVladImg from './assets/dark_vlad.png';
+import blopImg from './assets/blop.png';
+import kanigerImg from './assets/kaniger.png';
+import kokokoImg from './assets/kokoko.png';
+import moonImg from './assets/moon.png';
+import grozillaImg from './assets/grozilla.png';
+import kraloveImg from './assets/kralove.png';
+import softOakImg from './assets/soft_oak.png';
+import kimboImg from './assets/kimbo.png';
 
 // Interfaces
 interface Position {
@@ -272,7 +280,7 @@ const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'sunflower_seed', chance: 0.65, qty: [1, 2] },
       { item: 'wood', chance: 0.15, qty: [1, 2] },
-      { item: 'cawwot_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'cawwot_dofus', chance: 0.001, qty: [1, 1] }
     ]
   },
   {
@@ -308,7 +316,7 @@ const MONSTERS: MonsterTemplate[] = [
       { item: 'royal_horn', chance: 0.50, qty: [1, 1] },
       { item: 'gobball_leather', chance: 0.80, qty: [2, 4] },
       { item: 'iron', chance: 0.35, qty: [1, 3] },
-      { item: 'turquoise_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'turquoise_dofus', chance: 0.001, qty: [1, 1] }
     ]
   },
   {
@@ -343,7 +351,75 @@ const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'royal_horn', chance: 0.50, qty: [1, 2] },
       { item: 'iron', chance: 0.80, qty: [2, 5] },
-      { item: 'crimson_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'crimson_dofus', chance: 0.001, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'blop',
+    name: 'Blop',
+    level: 55,
+    maxHp: 1500,
+    img: blopImg,
+    avatar: '🔴',
+    color: '#f43f5e',
+    damageMin: 65,
+    damageMax: 85,
+    xpReward: 3200,
+    goldReward: 350,
+    drops: [
+      { item: 'blop_petal', chance: 0.60, qty: [1, 2] },
+      { item: 'fish', chance: 0.30, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'kaniger',
+    name: 'Kaniger',
+    level: 70,
+    maxHp: 2800,
+    img: kanigerImg,
+    avatar: '🐅',
+    color: '#ea580c',
+    damageMin: 95,
+    damageMax: 125,
+    xpReward: 6500,
+    goldReward: 600,
+    drops: [
+      { item: 'kaniger_fur', chance: 0.50, qty: [1, 2] },
+      { item: 'iron', chance: 0.40, qty: [2, 4] }
+    ]
+  },
+  {
+    type: 'kokoko',
+    name: 'Kokoko',
+    level: 75,
+    maxHp: 3200,
+    img: kokokoImg,
+    avatar: '🌴',
+    color: '#84cc16',
+    damageMin: 110,
+    damageMax: 140,
+    xpReward: 8000,
+    goldReward: 750,
+    drops: [
+      { item: 'coconut', chance: 0.55, qty: [1, 2] },
+      { item: 'wood', chance: 0.45, qty: [2, 4] }
+    ]
+  },
+  {
+    type: 'moon',
+    name: 'Moon (Boss)',
+    level: 90,
+    maxHp: 4500,
+    img: moonImg,
+    avatar: '👑🐒',
+    color: '#eab308',
+    damageMin: 130,
+    damageMax: 180,
+    xpReward: 12000,
+    goldReward: 1200,
+    drops: [
+      { item: 'moon_comb', chance: 0.60, qty: [1, 2] },
+      { item: 'moon_dofus', chance: 0.005, qty: [1, 1] }
     ]
   },
   {
@@ -362,7 +438,75 @@ const MONSTERS: MonsterTemplate[] = [
       { item: 'royal_horn', chance: 0.80, qty: [3, 6] },
       { item: 'sunflower_seed', chance: 0.90, qty: [5, 10] },
       { item: 'gobball_leather', chance: 0.90, qty: [5, 10] },
-      { item: 'emerald_dofus', chance: 0.01, qty: [1, 1] }
+      { item: 'emerald_dofus', chance: 0.002, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'grozilla',
+    name: 'Grozilla',
+    level: 120,
+    maxHp: 8000,
+    img: grozillaImg,
+    avatar: '🦖',
+    color: '#059669',
+    damageMin: 180,
+    damageMax: 260,
+    xpReward: 25000,
+    goldReward: 2500,
+    drops: [
+      { item: 'grozilla_scale', chance: 0.50, qty: [1, 2] },
+      { item: 'vulbis_dofus', chance: 0.001, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'kralove',
+    name: 'Kralove Giant',
+    level: 150,
+    maxHp: 12000,
+    img: kraloveImg,
+    avatar: '🦑',
+    color: '#7c3aed',
+    damageMin: 240,
+    damageMax: 340,
+    xpReward: 45000,
+    goldReward: 4000,
+    drops: [
+      { item: 'kralove_tentacle', chance: 0.45, qty: [1, 2] },
+      { item: 'vulbis_dofus', chance: 0.0015, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'soft_oak',
+    name: 'Soft Oak (Boss)',
+    level: 180,
+    maxHp: 18000,
+    img: softOakImg,
+    avatar: '🌳',
+    color: '#b45309',
+    damageMin: 320,
+    damageMax: 450,
+    xpReward: 80000,
+    goldReward: 6000,
+    drops: [
+      { item: 'soft_oak_bark', chance: 0.40, qty: [1, 2] },
+      { item: 'ochre_dofus', chance: 0.002, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'kimbo',
+    name: 'Kimbo (Ultimate Boss)',
+    level: 200,
+    maxHp: 25000,
+    img: kimboImg,
+    avatar: '🦍',
+    color: '#475569',
+    damageMin: 400,
+    damageMax: 550,
+    xpReward: 150000,
+    goldReward: 10000,
+    drops: [
+      { item: 'kimbo_fur', chance: 0.35, qty: [1, 2] },
+      { item: 'ochre_dofus', chance: 0.0025, qty: [1, 1] }
     ]
   }
 ];
@@ -378,7 +522,7 @@ const DUNGEONS = [
     chestReward: {
       xp: 800,
       gold: 150,
-      dofusDropRate: { item: 'turquoise_dofus', chance: 0.05 }
+      dofusDropRate: { item: 'turquoise_dofus', chance: 0.01 }
     }
   },
   {
@@ -391,7 +535,20 @@ const DUNGEONS = [
     chestReward: {
       xp: 4000,
       gold: 500,
-      dofusDropRate: { item: 'crimson_dofus', chance: 0.05 }
+      dofusDropRate: { item: 'crimson_dofus', chance: 0.01 }
+    }
+  },
+  {
+    id: 'moon_dungeon',
+    name: 'Moon Canopy Dungeon',
+    keyRequired: 'moon_dungeon_key',
+    levelReq: 75,
+    stages: ['kokoko', 'kokoko', 'moon'],
+    description: 'Brave the tropical palm tree monsters and face the legendary monkey Moon.',
+    chestReward: {
+      xp: 15000,
+      gold: 1500,
+      dofusDropRate: { item: 'moon_dofus', chance: 0.02 }
     }
   }
 ];
@@ -604,6 +761,62 @@ const RECIPES: EquipmentItem[] = [
     rarity: 'legendary',
     stats: { hp: 100 },
     cost: { royal_horn: 9999 }
+  },
+  {
+    id: 'moon_dungeon_key',
+    name: 'Moon Canopy Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    cost: { coconut: 15, wood: 20 }
+  },
+  {
+    id: 'blop_ring',
+    name: 'Blop Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 45, intelligence: 8 },
+    cost: { blop_petal: 15, fish: 10 }
+  },
+  {
+    id: 'kaniger_boots',
+    name: 'Kaniger Leather Boots',
+    slot: 'boots',
+    rarity: 'rare',
+    stats: { hp: 75, strength: 10 },
+    cost: { kaniger_fur: 20, iron: 15 }
+  },
+  {
+    id: 'moon_amulet',
+    name: 'Moon Amulet',
+    slot: 'amulet',
+    rarity: 'legendary',
+    stats: { hp: 150, ap: 1, agility: 10 },
+    cost: { moon_comb: 5, kaniger_fur: 30, royal_horn: 5 }
+  },
+  {
+    id: 'moon_dofus',
+    name: 'Moon Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { mp: 1, agility: 15 },
+    cost: { coconut: 9999 }
+  },
+  {
+    id: 'vulbis_dofus',
+    name: 'Vulbis Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { mp: 1, wisdom: 20 },
+    cost: { blop_petal: 9999 }
+  },
+  {
+    id: 'ochre_dofus',
+    name: 'Ochre Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { ap: 1 },
+    cost: { kaniger_fur: 9999 }
   }
 ];
 
@@ -661,7 +874,12 @@ export const App: React.FC = () => {
     ring: null,
     amulet: null,
     boots: null,
-    dofus: null
+    dofus1: null,
+    dofus2: null,
+    dofus3: null,
+    dofus4: null,
+    dofus5: null,
+    dofus6: null
   });
   const [selectedEquipSlot, setSelectedEquipSlot] = useState<string | null>(null);
   const [activeDungeonId, setActiveDungeonId] = useState<string | null>(null);
@@ -1079,7 +1297,7 @@ export const App: React.FC = () => {
     setGold(100);
     setStatPoints(0);
     setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
-    setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
+    setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
     setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -1109,7 +1327,12 @@ export const App: React.FC = () => {
       ring: null,
       amulet: null,
       boots: null,
-      dofus: null
+      dofus1: null,
+      dofus2: null,
+      dofus3: null,
+      dofus4: null,
+      dofus5: null,
+      dofus6: null
     };
 
     if (char.equipment) {
@@ -2099,7 +2322,23 @@ export const App: React.FC = () => {
 
   // --- EQUIP/UNEQUIP GEAR ---
   const handleEquip = (item: EquipmentItem) => {
-    const slot = item.slot;
+    let slot: string = item.slot;
+    if (slot === 'dofus') {
+      const alreadyEquipped = ['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].some(
+        s => equipped[s]?.id?.split('-')[0] === item.id.split('-')[0]
+      );
+      if (alreadyEquipped) {
+        addLog(`🎒 You already have a ${item.name} equipped!`, 'info');
+        return;
+      }
+
+      const emptySlot = ['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].find(s => !equipped[s]);
+      if (!emptySlot) {
+        addLog(`🎒 No empty Dofus slots available! Unequip a Dofus/Trophy first.`, 'info');
+        return;
+      }
+      slot = emptySlot;
+    }
     const currentlyEquipped = equipped[slot];
 
     setEquipped(prev => ({
@@ -2234,7 +2473,7 @@ export const App: React.FC = () => {
       gold: 100,
       stat_points: 0,
       base_stats: { vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 },
-      equipment: { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null },
+      equipment: { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null },
       bag: [],
       map_x: 0,
       friends: {
@@ -2275,7 +2514,7 @@ export const App: React.FC = () => {
       setGold(100);
       setStatPoints(0);
       setBaseStats({ vitality: 0, strength: 0, intelligence: 0, agility: 0, wisdom: 0 });
-      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null });
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
       setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -2972,7 +3211,7 @@ export const App: React.FC = () => {
                                 {dungeon.description}
                               </p>
                               <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '4px' }}>
-                                Reward: {dungeon.chestReward.xp} XP • {dungeon.chestReward.gold} Gold • 5% Dofus Egg chance
+                                Reward: {dungeon.chestReward.xp} XP • {dungeon.chestReward.gold} Gold • {dungeon.chestReward.dofusDropRate ? `${(dungeon.chestReward.dofusDropRate.chance * 100).toFixed(0)}%` : '0%'} Dofus Egg chance
                               </div>
                             </div>
 
@@ -3854,24 +4093,6 @@ export const App: React.FC = () => {
                             );
                           })()}
 
-                          {/* DOFUS SLOT */}
-                          {(() => {
-                            const item = equipped.dofus;
-                            const isSelected = selectedEquipSlot === 'dofus';
-                            const tooltip = item
-                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
-                              : 'Empty DOFUS Slot';
-                            return (
-                              <div
-                                className={`equip-slot ${item ? 'filled' : ''}`}
-                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
-                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'dofus')}
-                                title={tooltip}
-                              >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>🥚</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>DOFUS</span>}
-                              </div>
-                            );
-                          })()}
                         </div>
 
                         {/* Middle Class Image display */}
@@ -3957,6 +4178,33 @@ export const App: React.FC = () => {
                               </div>
                             );
                           })()}
+                        </div>
+                      </div>
+
+                      {/* 6 Dofus slots underneath */}
+                      <div style={{ marginTop: '20px', borderTop: '1px solid var(--c-border)', paddingTop: '16px' }}>
+                        <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>
+                          🥚 Equipped Dofus & Trophies (Up to 6)
+                        </h4>
+                        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                          {['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].map((slotKey, idx) => {
+                            const item = equipped[slotKey];
+                            const isSelected = selectedEquipSlot === slotKey;
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : `Empty Dofus Slot ${idx + 1}`;
+                            return (
+                              <div
+                                key={slotKey}
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : slotKey)}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🥚</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>DOFUS</span>}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
 
