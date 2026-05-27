@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -554,7 +554,7 @@ const MONSTERS: MonsterTemplate[] = [
     color: '#b45309',
     damageMin: 320,
     damageMax: 450,
-    xpReward: 80000,
+    xpReward: 60000,
     goldReward: 6000,
     drops: [
       { item: 'soft_oak_bark', chance: 0.40, qty: [1, 2] },
@@ -571,7 +571,7 @@ const MONSTERS: MonsterTemplate[] = [
     color: '#475569',
     damageMin: 400,
     damageMax: 550,
-    xpReward: 150000,
+    xpReward: 100000,
     goldReward: 10000,
     drops: [
       { item: 'kimbo_fur', chance: 0.35, qty: [1, 2] },
@@ -1159,7 +1159,7 @@ export const App: React.FC = () => {
   }, [selectedClassId, baseStats, equipped]);
 
   const dropChanceMultiplier = useMemo(() => {
-    const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
+    const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
     // Chance stat adds a flat drop rate bonus on top of prospecting
     const luckBonus = 1 + (computedStats.luckDropRate || 0);
     return (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * luckBonus;
@@ -1184,13 +1184,13 @@ export const App: React.FC = () => {
   }, [equipped]);
 
   const xpNeeded = useMemo(() => {
-    return Math.round(50 * Math.pow(level, 1.5));
+    return Math.round(150 * Math.pow(level, 2.2));
   }, [level]);
 
-  // XP required to go from level 1 all the way to level 50 (one full prestige cycle)
+  // XP required to go from level 1 all the way to level 100 (one full prestige cycle)
   const xpPerPrestigeCycle = (() => {
     let total = 0;
-    for (let i = 1; i < 50; i++) total += Math.round(50 * Math.pow(i, 1.5));
+    for (let i = 1; i < 100; i++) total += Math.round(150 * Math.pow(i, 2.2));
     return total;
   })();
 
@@ -1201,7 +1201,7 @@ export const App: React.FC = () => {
     const prestigeFloor = prestige * xpPerPrestigeCycle;
     let total = Math.max(baseLifetimeXp, prestigeFloor);
     for (let i = 1; i < lvl; i++) {
-      total += Math.round(50 * Math.pow(i, 1.5));
+      total += Math.round(150 * Math.pow(i, 2.2));
     }
     return total + currentXp;
   };
@@ -1559,8 +1559,8 @@ export const App: React.FC = () => {
         const itemsLooted: Record<string, number> = {};
         const resourcesGathered: Record<string, number> = {};
 
-        const prestigeXpMult = 1 + (charPrestige * 0.1);
-        const prestigeProspectingMult = 1 + (charPrestige * 0.1);
+        const prestigeXpMult = 1 + (charPrestige * 0.05);
+        const prestigeProspectingMult = 1 + (charPrestige * 0.05);
 
         const activeGatherIdVal = char.friends?.activeGatherId || null;
         const adventurePausedVal = char.friends?.adventurePaused !== undefined ? char.friends.adventurePaused : false;
@@ -1888,19 +1888,29 @@ export const App: React.FC = () => {
   // Level Up
   const checkLevelUp = (currentXp: number) => {
     let currentLvl = level;
-    let nextXp = Math.round(50 * Math.pow(currentLvl, 1.5));
+    if (currentLvl >= 200) {
+      setLevel(200);
+      setXp(0);
+      return;
+    }
+
+    let nextXp = Math.round(150 * Math.pow(currentLvl, 2.2));
     let tempXp = currentXp;
     let leveled = false;
     let levelsGained = 0;
     let xpConsumed = 0;
 
-    while (tempXp >= nextXp) {
+    while (tempXp >= nextXp && currentLvl < 200) {
       xpConsumed += nextXp;
       tempXp -= nextXp;
       currentLvl += 1;
       levelsGained += 1;
-      nextXp = Math.round(50 * Math.pow(currentLvl, 1.5));
       leveled = true;
+      if (currentLvl >= 200) {
+        tempXp = 0;
+        break;
+      }
+      nextXp = Math.round(150 * Math.pow(currentLvl, 2.2));
     }
 
     if (leveled) {
@@ -2114,7 +2124,7 @@ export const App: React.FC = () => {
       // Lucky Strike (Chance/Water): chance to deal double damage, rolls independently of crit
       const isLuckyStrike = !isCrit && Math.random() < (computedStats.luckyStrikeChance || 0);
 
-      const prestigeDmgMult = 1 + (prestigeLevel * 0.1);
+      const prestigeDmgMult = 1 + (prestigeLevel * 0.05);
       let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
@@ -2269,7 +2279,7 @@ export const App: React.FC = () => {
     // Loot drop calculation
     const itemsLooted: { item: string; qty: number }[] = [];
     const equipmentLooted: EquipmentItem[] = [];
-    const prestigeProspectingMult = 1 + (prestigeLevel * 0.1);
+    const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
     const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0));
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
@@ -2312,7 +2322,7 @@ export const App: React.FC = () => {
     }
 
     // XP and Gold scaling with Wisdom
-    const prestigeXpMult = 1 + (prestigeLevel * 0.1);
+    const prestigeXpMult = 1 + (prestigeLevel * 0.05);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult;
     const finalXp = Math.round(monster.xpReward * xpScale);
     const finalGold = monster.goldReward;
@@ -2638,8 +2648,8 @@ export const App: React.FC = () => {
   };
 
   const handlePrestigeRebirth = async () => {
-    if (level < 50) return;
-    if (window.confirm('Are you sure you want to perform a Prestige Rebirth? Your level will be reset to 1 and your attribute points will clear, but you will permanently gain +10% Damage, +10% XP, and +10% Prospecting!')) {
+    if (level < 100) return;
+    if (window.confirm('Are you sure you want to perform a Prestige Rebirth? Your level will be reset to 1 and your attribute points will clear, but you will permanently gain +5% Damage, +5% XP, and +5% Prospecting!')) {
       const nextPrestige = prestigeLevel + 1;
       // Bank the full XP accumulated this prestige cycle before resetting
       const xpThisPrestige = computeTotalXP(level, xp, 0);
@@ -4150,39 +4160,39 @@ export const App: React.FC = () => {
                         <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>⭐</div>
                         <h4 style={{ fontSize: '1.1rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Current Prestige: {prestigeLevel}</h4>
                         <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
-                          Unlock Rebirth at level 50. Resets your level and stats back to 1.
+                          Unlock Rebirth at level 100. Resets your level and stats back to 1.
                         </p>
                         <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span>Permanent Damage:</span>
-                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 10}%</strong>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span>Permanent XP Gain:</span>
-                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 10}%</strong>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span>Permanent Prospecting:</span>
-                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 10}%</strong>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
                           </div>
                         </div>
                       </div>
                       <button
-                        disabled={level < 50}
+                        disabled={level < 100}
                         onClick={handlePrestigeRebirth}
                         style={{
                           width: '100%',
                           padding: '12px',
                           borderRadius: '6px',
                           border: 'none',
-                          background: level >= 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                          color: level >= 50 ? '#020617' : 'var(--c-text-muted)',
+                          background: level >= 100 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                          color: level >= 100 ? '#020617' : 'var(--c-text-muted)',
                           fontWeight: 'bold',
-                          cursor: level >= 50 ? 'pointer' : 'not-allowed',
+                          cursor: level >= 100 ? 'pointer' : 'not-allowed',
                           fontSize: '0.85rem'
                         }}
                       >
-                        {level >= 50 ? 'Rebirth Now!' : 'Requires Level 50'}
+                        {level >= 100 ? 'Rebirth Now!' : 'Requires Level 100'}
                       </button>
                     </div>
                   </div>
