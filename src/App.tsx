@@ -1417,6 +1417,7 @@ export const App: React.FC = () => {
   }>({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
   const [craftingSearch, setCraftingSearch] = useState('');
   const [craftingFilter, setCraftingFilter] = useState('all');
+  const [craftingStatFilter, setCraftingStatFilter] = useState('all');
 
   // Dungeon gauntlet state
   const [activeDungeon, setActiveDungeon] = useState<'tofu' | 'gobball' | null>(null);
@@ -4692,26 +4693,49 @@ export const App: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {['all', 'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'key'].map(slot => (
-                        <button
-                          key={slot}
-                          onClick={() => setCraftingFilter(slot)}
-                          style={{
-                            padding: '8px 12px',
-                            background: craftingFilter === slot ? 'var(--c-gold)' : 'rgba(255,255,255,0.03)',
-                            border: `1px solid ${craftingFilter === slot ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                            color: craftingFilter === slot ? '#020617' : 'var(--c-text-muted)',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            fontSize: '0.75rem',
-                            fontWeight: 'bold',
-                            textTransform: 'uppercase'
-                          }}
-                        >
-                          {slot}
-                        </button>
-                      ))}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {['all', 'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'key'].map(slot => (
+                          <button
+                            key={slot}
+                            onClick={() => setCraftingFilter(slot)}
+                            style={{
+                              padding: '8px 12px',
+                              background: craftingFilter === slot ? 'var(--c-gold)' : 'rgba(255,255,255,0.03)',
+                              border: `1px solid ${craftingFilter === slot ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                              color: craftingFilter === slot ? '#020617' : 'var(--c-text-muted)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              textTransform: 'uppercase'
+                            }}
+                          >
+                            {slot}
+                          </button>
+                        ))}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {['all', 'strength', 'intelligence', 'agility', 'chance', 'wisdom', 'hp', 'ap', 'mp'].map(stat => (
+                          <button
+                            key={stat}
+                            onClick={() => setCraftingStatFilter(stat)}
+                            style={{
+                              padding: '6px 10px',
+                              background: craftingStatFilter === stat ? 'var(--c-green)' : 'rgba(255,255,255,0.03)',
+                              border: `1px solid ${craftingStatFilter === stat ? 'var(--c-green)' : 'var(--c-border)'}`,
+                              color: craftingStatFilter === stat ? '#020617' : 'var(--c-text-muted)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontSize: '0.7rem',
+                              fontWeight: 'bold',
+                              textTransform: 'capitalize'
+                            }}
+                          >
+                            {stat === 'all' ? 'All Stats' : stat}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
@@ -4719,8 +4743,9 @@ export const App: React.FC = () => {
                     {RECIPES.filter(recipe => {
                       if (recipe.slot === 'dofus') return false; // Hide Dofus eggs from workshop crafting
                       const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                      const matchesFilter = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                      return matchesSearch && matchesFilter;
+                      const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+                      const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
+                      return matchesSearch && matchesSlot && matchesStat;
                     }).map(recipe => {
                       const craftable = canCraft(recipe);
                       const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
