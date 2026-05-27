@@ -1581,7 +1581,8 @@ export const App: React.FC = () => {
     const setCounts: Record<string, number> = {};
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.id) {
-        const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(item.id));
+        const baseId = item.id.split('-')[0];
+        const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(baseId));
         if (matchingSet) {
           setCounts[matchingSet.id] = (setCounts[matchingSet.id] || 0) + 1;
         }
@@ -1679,6 +1680,8 @@ export const App: React.FC = () => {
 
   const totalEquipStats = useMemo(() => {
     const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
+    
+    // Add base equipment stats
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.stats) {
         totals.hp += item.stats.hp || 0;
@@ -1692,6 +1695,38 @@ export const App: React.FC = () => {
         totals.range += item.stats.range || 0;
       }
     });
+
+    // Add set bonuses
+    const setCounts: Record<string, number> = {};
+    Object.values(equipped).forEach(item => {
+      if (item && typeof item === 'object' && item.id) {
+        const baseId = item.id.split('-')[0];
+        const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(baseId));
+        if (matchingSet) {
+          setCounts[matchingSet.id] = (setCounts[matchingSet.id] || 0) + 1;
+        }
+      }
+    });
+
+    Object.entries(setCounts).forEach(([setId, count]) => {
+      const setDef = SETS_DATABASE.find(s => s.id === setId);
+      if (setDef) {
+        const sortedBonuses = [...setDef.bonuses].sort((a, b) => b.count - a.count);
+        const activeBonus = sortedBonuses.find(b => count >= b.count);
+        if (activeBonus) {
+          totals.hp += activeBonus.stats.hp || 0;
+          totals.strength += activeBonus.stats.strength || 0;
+          totals.intelligence += activeBonus.stats.intelligence || 0;
+          totals.agility += activeBonus.stats.agility || 0;
+          totals.chance += activeBonus.stats.chance || 0;
+          totals.wisdom += activeBonus.stats.wisdom || 0;
+          totals.ap += activeBonus.stats.ap || 0;
+          totals.mp += activeBonus.stats.mp || 0;
+          totals.range += activeBonus.stats.range || 0;
+        }
+      }
+    });
+
     return totals;
   }, [equipped]);
 
@@ -6074,7 +6109,7 @@ export const App: React.FC = () => {
                         🔨 Crafting Mastery
                       </h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
-                        {RECIPES.map(recipe => {
+                        {RECIPES.filter(r => r.slot !== 'dofus').map(recipe => {
                           const mState = mastery[recipe.id] || { level: 1, xp: 0 };
                           const nextXp = Math.round(40 * Math.pow(mState.level, 1.8));
                           const xpPercent = mState.level >= 99 ? 100 : (mState.xp / nextXp) * 100;
