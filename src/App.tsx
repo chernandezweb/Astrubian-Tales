@@ -143,6 +143,192 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
   }
 };
 
+export interface TitleTemplate {
+  id: string;
+  name: string;
+  bonusText: string;
+  applyBonus: (stats: any) => void;
+}
+
+export const TITLES_DATABASE: Record<string, TitleTemplate> = {
+  astrub_apprentice: {
+    id: 'astrub_apprentice',
+    name: 'Astrubian Apprentice',
+    bonusText: '+15 Max HP',
+    applyBonus: (stats) => { stats.maxHp = (stats.maxHp || 0) + 15; }
+  },
+  gobball_executioner: {
+    id: 'gobball_executioner',
+    name: 'Gobball Executioner',
+    bonusText: '+3 Strength',
+    applyBonus: (stats) => { stats.strength = (stats.strength || 0) + 3; }
+  },
+  master_harvester: {
+    id: 'master_harvester',
+    name: 'Master Harvester',
+    bonusText: '+3 Wisdom',
+    applyBonus: (stats) => { stats.wisdom = (stats.wisdom || 0) + 3; }
+  },
+  grand_artificer: {
+    id: 'grand_artificer',
+    name: 'Grand Artificer',
+    bonusText: '+3 Agility',
+    applyBonus: (stats) => { stats.agility = (stats.agility || 0) + 3; }
+  },
+  pet_whisperer: {
+    id: 'pet_whisperer',
+    name: 'Pet Whisperer',
+    bonusText: '+10% Drop Chance',
+    applyBonus: (stats) => { stats.luckDropRate = (stats.luckDropRate || 0) + 0.10; }
+  },
+  chosen_one: {
+    id: 'chosen_one',
+    name: 'The Chosen One',
+    bonusText: '+1 AP',
+    applyBonus: (stats) => { stats.ap = (stats.ap || 0) + 1; }
+  }
+};
+
+export interface Achievement {
+  id: string;
+  name: string;
+  category: 'level' | 'combat' | 'gathering' | 'crafting' | 'pet';
+  description: string;
+  targetCount: number;
+  xpReward: number;
+  goldReward: number;
+  titleReward?: string; // id of title
+  checkProgress: (stats: any, charLevel: number, mastery: any, pets: any) => number;
+}
+
+export const ACHIEVEMENTS_DATABASE: Achievement[] = [
+  // LEVELING
+  {
+    id: 'lvl_10',
+    name: 'First Steps in Astrub',
+    category: 'level',
+    description: 'Reach Character Level 10.',
+    targetCount: 10,
+    xpReward: 500,
+    goldReward: 200,
+    titleReward: 'astrub_apprentice',
+    checkProgress: (stats, lvl) => lvl
+  },
+  {
+    id: 'lvl_100',
+    name: 'Respected Adventurer',
+    category: 'level',
+    description: 'Reach Character Level 100.',
+    targetCount: 100,
+    xpReward: 10000,
+    goldReward: 2000,
+    checkProgress: (stats, lvl) => lvl
+  },
+  {
+    id: 'lvl_200',
+    name: 'Astrubian Hero',
+    category: 'level',
+    description: 'Reach Character Level 200.',
+    targetCount: 200,
+    xpReward: 100000,
+    goldReward: 10000,
+    titleReward: 'chosen_one',
+    checkProgress: (stats, lvl) => lvl
+  },
+  // COMBAT
+  {
+    id: 'kill_50_tofus',
+    name: 'Tofu Terrorizer',
+    category: 'combat',
+    description: 'Defeat 50 Tofus in combat.',
+    targetCount: 50,
+    xpReward: 800,
+    goldReward: 300,
+    checkProgress: (stats) => stats.monstersKilled?.tofu || 0
+  },
+  {
+    id: 'kill_gobball_boss',
+    name: 'Royal Slaughterer',
+    category: 'combat',
+    description: 'Defeat the Royal Gobball 5 times.',
+    targetCount: 5,
+    xpReward: 3000,
+    goldReward: 1000,
+    titleReward: 'gobball_executioner',
+    checkProgress: (stats) => stats.monstersKilled?.royal_gobball || 0
+  },
+  {
+    id: 'kill_kimbo',
+    name: 'Climbing the Canopy',
+    category: 'combat',
+    description: 'Defeat Kimbo (Level 200 Boss) once.',
+    targetCount: 1,
+    xpReward: 20000,
+    goldReward: 5000,
+    checkProgress: (stats) => stats.monstersKilled?.kimbo || 0
+  },
+  // GATHERING
+  {
+    id: 'gather_500_wheat',
+    name: 'Reaper of Astrub',
+    category: 'gathering',
+    description: 'Harvest 500 Wheat stalks.',
+    targetCount: 500,
+    xpReward: 600,
+    goldReward: 250,
+    checkProgress: (stats) => stats.resourcesGathered?.wheat || 0
+  },
+  {
+    id: 'gather_500_fish',
+    name: 'The River Master',
+    category: 'gathering',
+    description: 'Harvest 500 Astrub Gudgeons.',
+    targetCount: 500,
+    xpReward: 1200,
+    goldReward: 500,
+    titleReward: 'master_harvester',
+    checkProgress: (stats) => stats.resourcesGathered?.fish || 0
+  },
+  // CRAFTING
+  {
+    id: 'craft_50_items',
+    name: 'Forge Fire',
+    category: 'crafting',
+    description: 'Craft a total of 50 items (gear or foods).',
+    targetCount: 50,
+    xpReward: 1500,
+    goldReward: 500,
+    titleReward: 'grand_artificer',
+    checkProgress: (stats) => stats.itemsCrafted || 0
+  },
+  // PETS
+  {
+    id: 'hatch_first_pet',
+    name: 'Warm Nest',
+    category: 'pet',
+    description: 'Hatch your very first companion pet.',
+    targetCount: 1,
+    xpReward: 1000,
+    goldReward: 500,
+    checkProgress: (stats, lvl, mastery, pets) => Object.keys(pets || {}).length
+  },
+  {
+    id: 'lvl_50_pet',
+    name: 'Pet Whisperer',
+    category: 'pet',
+    description: 'Raise any pet to Level 50 (MAX).',
+    targetCount: 50,
+    xpReward: 10000,
+    goldReward: 3000,
+    titleReward: 'pet_whisperer',
+    checkProgress: (stats, lvl, mastery, pets) => {
+      const petList = Object.values(pets || {});
+      if (petList.length === 0) return 0;
+      return Math.max(...petList.map((p: any) => p.level || 1));
+    }
+  }
+];
+
 const INITIAL_MASTERIES = [
   // Gathering
   'wheat', 'wood', 'iron', 'fish',
@@ -1083,10 +1269,17 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements'>('adventure');
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
+  const [completedAchievements, setCompletedAchievements] = useState<string[]>([]);
+  const [activeTitle, setActiveTitle] = useState<string | null>(null);
+  const [achievementStats, setAchievementStats] = useState<{
+    monstersKilled: Record<string, number>;
+    resourcesGathered: Record<string, number>;
+    itemsCrafted: number;
+  }>({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
   const [craftingSearch, setCraftingSearch] = useState('');
   const [craftingFilter, setCraftingFilter] = useState('all');
 
@@ -1269,6 +1462,27 @@ export const App: React.FC = () => {
       }
     }
 
+    // Add equipped Title bonus
+    let titleDropRateBonus = 0;
+    if (activeTitle) {
+      const titleTemplate = TITLES_DATABASE[activeTitle];
+      if (titleTemplate) {
+        if (activeTitle === 'astrub_apprentice') {
+          hpBonus += 15;
+        } else if (activeTitle === 'gobball_executioner') {
+          strBonus += 3;
+        } else if (activeTitle === 'master_harvester') {
+          wisBonus += 3;
+        } else if (activeTitle === 'grand_artificer') {
+          agiBonus += 3;
+        } else if (activeTitle === 'pet_whisperer') {
+          titleDropRateBonus += 0.10;
+        } else if (activeTitle === 'chosen_one') {
+          extraAp += 1;
+        }
+      }
+    }
+
     const maxHp = hpBonus;
     // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus
     const luckyStrikeChance = chanceBonus * 0.003;
@@ -1285,9 +1499,9 @@ export const App: React.FC = () => {
       damage: rawDmg,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
       luckyStrikeChance, // chance to deal double damage (water magic)
-      luckDropRate: luckDropRate + petDropRateBonus // bonus additive drop rate multiplier
+      luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus // bonus additive drop rate multiplier
     };
-  }, [selectedClassId, baseStats, equipped, pets]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -1692,12 +1906,34 @@ export const App: React.FC = () => {
       } else {
         setPetEggs({});
       }
+      if (char.friends.completedAchievements) {
+        setCompletedAchievements(char.friends.completedAchievements);
+      } else {
+        setCompletedAchievements([]);
+      }
+      if (char.friends.activeTitle !== undefined) {
+        setActiveTitle(char.friends.activeTitle);
+      } else {
+        setActiveTitle(null);
+      }
+      if (char.friends.achievementStats) {
+        setAchievementStats({
+          monstersKilled: char.friends.achievementStats.monstersKilled || {},
+          resourcesGathered: char.friends.achievementStats.resourcesGathered || {},
+          itemsCrafted: char.friends.achievementStats.itemsCrafted || 0
+        });
+      } else {
+        setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
       setMastery(getInitialMasteryState());
       setPets({});
       setPetEggs({});
+      setCompletedAchievements([]);
+      setActiveTitle(null);
+      setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
     }
 
     // Offline progress check
@@ -1896,7 +2132,10 @@ export const App: React.FC = () => {
         adventurePaused,
         mastery,
         pets,
-        petEggs
+        petEggs,
+        completedAchievements,
+        activeTitle,
+        achievementStats
       }
     };
 
@@ -1904,7 +2143,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeTitle, achievementStats]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1928,7 +2167,7 @@ export const App: React.FC = () => {
   }, [saveGame]);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -2252,6 +2491,44 @@ export const App: React.FC = () => {
     });
   };
 
+  const claimAchievementReward = (ach: Achievement) => {
+    if (completedAchievements.includes(ach.id)) return;
+
+    const progress = ach.checkProgress(achievementStats, level, mastery, pets);
+    if (progress < ach.targetCount) {
+      addLog(`❌ You have not completed this achievement yet!`, 'damage');
+      return;
+    }
+
+    setCompletedAchievements(prev => [...prev, ach.id]);
+    setGold(prev => prev + ach.goldReward);
+    checkLevelUp(xp + ach.xpReward);
+
+    let textReward = `Claimed: +${ach.goldReward}🪙 and +${ach.xpReward} XP!`;
+    if (ach.titleReward) {
+      const titleName = TITLES_DATABASE[ach.titleReward]?.name || ach.titleReward;
+      textReward += ` Also unlocked title: "${titleName}" 🎖️`;
+    }
+
+    addLog(`⭐ Completed Achievement: ${ach.name}! ${textReward}`, 'success');
+    addFloatingText(`+${ach.xpReward} XP ⭐`, '#eab308', 'player');
+    if (ach.goldReward > 0) {
+      setTimeout(() => {
+        addFloatingText(`+${ach.goldReward} Gold 🪙`, '#fbbf24', 'player');
+      }, 300);
+    }
+  };
+
+  const equipTitle = (titleId: string | null) => {
+    setActiveTitle(titleId);
+    if (titleId) {
+      const name = TITLES_DATABASE[titleId]?.name || '';
+      addLog(`🎖️ Equipped Title: "${name}"`, 'success');
+    } else {
+      addLog(`🎖️ Unequipped Title.`, 'info');
+    }
+  };
+
   // Stat point assigner
   const handleAssignStat = (stat: CharacterStatKey, amount = 1) => {
     const { gain, spent } = getAffordableCharacteristicGain(baseStats[stat], statPoints, amount);
@@ -2302,6 +2579,13 @@ export const App: React.FC = () => {
           }
 
           gainMasteryXp(activeGatherId, 5);
+          setAchievementStats(prev => ({
+            ...prev,
+            resourcesGathered: {
+              ...prev.resourcesGathered,
+              [activeGatherId]: (prev.resourcesGathered[activeGatherId] || 0) + finalQty
+            }
+          }));
 
           let extraLootMsg = isDoubleYield ? ' (Double Yield! ✨)' : '';
           setInventory(inv => {
@@ -2668,6 +2952,13 @@ export const App: React.FC = () => {
     setGold(prev => prev + finalGold);
     checkLevelUp(xp + finalXp);
     gainMasteryXp(monster.type, 10);
+    setAchievementStats(prev => ({
+      ...prev,
+      monstersKilled: {
+        ...prev.monstersKilled,
+        [monster.type]: (prev.monstersKilled[monster.type] || 0) + 1
+      }
+    }));
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
     addLog(`🏆 Defeated ${monster.name}! Earned ${finalXp} XP and ${finalGold} Gold.${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
@@ -2864,6 +3155,10 @@ export const App: React.FC = () => {
     if (quantity <= 0 || !canCraft(recipe, quantity)) return;
 
     gainMasteryXp(recipe.id, 8 * quantity);
+    setAchievementStats(prev => ({
+      ...prev,
+      itemsCrafted: prev.itemsCrafted + quantity
+    }));
 
     // Deduct materials
     setInventory(prev => {
@@ -3081,7 +3376,10 @@ export const App: React.FC = () => {
         purchasedStatsCount: 0,
         mastery: getInitialMasteryState(),
         pets: {},
-        petEggs: {}
+        petEggs: {},
+        completedAchievements: [],
+        activeTitle: null,
+        achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }
       }
     };
 
@@ -3615,7 +3913,14 @@ export const App: React.FC = () => {
                 </div>
               </div>
               <div>
-                <h1 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>{charName}</h1>
+                <h1 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>{charName}</span>
+                  {activeTitle && (
+                    <span style={{ fontSize: '0.7rem', background: 'rgba(251, 191, 36, 0.15)', color: 'var(--c-gold)', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(251, 191, 36, 0.25)', fontWeight: 'bold' }}>
+                      « {TITLES_DATABASE[activeTitle]?.name} »
+                    </span>
+                  )}
+                </h1>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '0.75rem', color: classTemplate.color, textTransform: 'uppercase', fontWeight: 'bold' }}>{classTemplate.name}</span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>XP: {xp} / {xpNeeded}</span>
@@ -3732,6 +4037,11 @@ export const App: React.FC = () => {
                 <button className={`tab-btn ${activeTab === 'pets' ? 'active' : ''}`} onClick={() => handleTabChange('pets')}>
                   <User size={18} />
                   <span>Pets 🐾</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
+                  <Award size={18} />
+                  <span>Succès ⭐</span>
                 </button>
               </div>
 
@@ -5712,6 +6022,158 @@ export const App: React.FC = () => {
                           </div>
                         )}
                       </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'achievements' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '10px' }}>
+                  {/* Top Header Card */}
+                  <div className="glass-panel" style={{ padding: '20px', textAlign: 'left' }}>
+                    <h2 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      🏆 Succès & Titres
+                    </h2>
+                    <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+                      Unlock legendary achievements throughout your journey in Astrub. Each success grants gold, XP, and exclusive equippable titles with unique stat bonuses!
+                    </p>
+                  </div>
+
+                  {/* Title Manager Widget */}
+                  <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                    <h3 style={{ margin: '0 0 12px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                      🎖️ Title Manager
+                    </h3>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)' }}>
+                        Current Title: <strong style={{ color: activeTitle ? 'var(--c-gold)' : '#fff' }}>{activeTitle ? `« ${TITLES_DATABASE[activeTitle]?.name} »` : 'None'}</strong>
+                        {activeTitle && <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', marginLeft: '8px' }}>({TITLES_DATABASE[activeTitle]?.bonusText})</span>}
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', width: '100%', marginTop: '8px' }}>
+                        <button
+                          onClick={() => equipTitle(null)}
+                          className="btn btn-secondary"
+                          style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', border: !activeTitle ? '1px solid var(--c-gold)' : 'none' }}
+                        >
+                          Clear Title
+                        </button>
+                        {Object.values(TITLES_DATABASE).map(t => {
+                          const isUnlocked = completedAchievements.some(id => {
+                            const ach = ACHIEVEMENTS_DATABASE.find(a => a.id === id);
+                            return ach?.titleReward === t.id;
+                          });
+                          if (!isUnlocked) return null;
+                          const isEquipped = activeTitle === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              onClick={() => equipTitle(t.id)}
+                              className="btn"
+                              style={{
+                                padding: '6px 12px',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                background: isEquipped ? 'rgba(251, 191, 36, 0.2)' : 'rgba(255,255,255,0.05)',
+                                color: isEquipped ? 'var(--c-gold)' : '#fff',
+                                border: isEquipped ? '1px solid var(--c-gold)' : '1px solid rgba(255,255,255,0.1)'
+                              }}
+                            >
+                              <span>« {t.name} »</span>
+                              <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginLeft: '6px' }}>({t.bonusText})</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Achievements Grid */}
+                  <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                      ⭐ Achievements List
+                    </h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                      {ACHIEVEMENTS_DATABASE.map(ach => {
+                        const progress = ach.checkProgress(achievementStats, level, mastery, pets);
+                        const isCompleted = progress >= ach.targetCount;
+                        const isClaimed = completedAchievements.includes(ach.id);
+                        const percent = Math.min(100, (progress / ach.targetCount) * 100);
+
+                        return (
+                          <div
+                            key={ach.id}
+                            style={{
+                              padding: '12px',
+                              background: isClaimed ? 'rgba(34, 197, 94, 0.02)' : 'rgba(255,255,255,0.01)',
+                              border: isClaimed ? '1px solid rgba(34, 197, 94, 0.2)' : '1px solid var(--c-border)',
+                              borderRadius: '8px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              gap: '10px'
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: '8px' }}>
+                                <h4 style={{ fontWeight: 'bold', fontSize: '0.85rem', margin: '0', color: isClaimed ? 'var(--c-green)' : '#fff' }}>
+                                  {ach.name}
+                                </h4>
+                                <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)' }}>
+                                  {ach.category}
+                                </span>
+                              </div>
+                              <p style={{ margin: '6px 0 10px 0', fontSize: '0.75rem', color: 'var(--c-text-muted)', lineHeight: '1.4' }}>
+                                {ach.description}
+                              </p>
+                              
+                              {/* Progress bar */}
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
+                                <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                  <div style={{ height: '100%', width: `${percent}%`, background: isClaimed ? '#22c55e' : 'var(--c-gold)', borderRadius: '3px' }} />
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
+                                  <span>Progress: {progress} / {ach.targetCount}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Rewards and Buttons */}
+                            <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Rewards:</span>
+                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                                  <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>+{ach.goldReward}g</span>
+                                  <span style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold' }}>+{ach.xpReward} XP</span>
+                                  {ach.titleReward && (
+                                    <span style={{ fontSize: '0.65rem', color: 'cyan', fontWeight: 'bold' }}>[Title]</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {isClaimed ? (
+                                <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  ✓ Claimed
+                                </span>
+                              ) : isCompleted ? (
+                                <button
+                                  onClick={() => claimAchievementReward(ach)}
+                                  className="btn"
+                                  style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', background: 'var(--c-green)', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                >
+                                  🎁 Claim
+                                </button>
+                              ) : (
+                                <button
+                                  disabled
+                                  style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', background: 'rgba(255,255,255,0.05)', color: 'var(--c-text-muted)', border: 'none', borderRadius: '4px' }}
+                                >
+                                  Locked
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
