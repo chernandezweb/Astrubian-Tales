@@ -65,6 +65,84 @@ interface MasteryData {
 
 type MasteryState = Record<string, MasteryData>;
 
+export interface PetInstance {
+  id: string;
+  name: string;
+  level: number;
+  xp: number;
+  active: boolean;
+}
+
+export interface PetTemplate {
+  id: string;
+  name: string;
+  emoji: string;
+  foodId: string;
+  foodName: string;
+  eggCost: number;
+  description: string;
+  getBonusText: (level: number) => string;
+  applyBonus: (level: number, stats: any) => void;
+}
+
+export const PET_TEMPLATES: Record<string, PetTemplate> = {
+  bow_meow: {
+    id: 'bow_meow',
+    name: 'Bow Meow',
+    emoji: '🐱',
+    foodId: 'fish',
+    foodName: 'Astrub Gudgeon',
+    eggCost: 2500,
+    description: 'A cute pink feline. Loves fish and grants Vitality (HP).',
+    getBonusText: (level) => `+${Math.round(level * 1.5)} Max HP`,
+    applyBonus: (level, stats) => {
+      stats.maxHp = (stats.maxHp || 0) + Math.round(level * 1.5);
+    }
+  },
+  baby_tofu: {
+    id: 'baby_tofu',
+    name: 'Baby Tofu',
+    emoji: '🐤',
+    foodId: 'wheat',
+    foodName: 'Wheat Stalk',
+    eggCost: 2500,
+    description: 'A tiny fluffy bird. Loves wheat and grants Agility & Critical Hit.',
+    getBonusText: (level) => `+${level} Agility, +${(level * 0.5).toFixed(1)}% Crit Chance`,
+    applyBonus: (level, stats) => {
+      stats.agility = (stats.agility || 0) + level;
+      stats.critChance = (stats.critChance || 0) + (level * 0.005);
+    }
+  },
+  croum: {
+    id: 'croum',
+    name: 'Croum',
+    emoji: '🪨',
+    foodId: 'iron',
+    foodName: 'Iron Ore',
+    eggCost: 5000,
+    description: 'A small metal devourer. Eats iron and grants Strength & Flat Damage.',
+    getBonusText: (level) => `+${level} Strength, +${(level * 0.5).toFixed(1)} Flat Damage`,
+    applyBonus: (level, stats) => {
+      stats.strength = (stats.strength || 0) + level;
+      stats.damage = (stats.damage || 0) + Math.round(level * 0.5);
+    }
+  },
+  nomoon: {
+    id: 'nomoon',
+    name: 'Nomoon',
+    emoji: '🐵',
+    foodId: 'sunflower_seed',
+    foodName: 'Sunflower Seed',
+    eggCost: 10000,
+    description: 'A wild monkey. Loves sunflower seeds and grants Chance & Prospecting.',
+    getBonusText: (level) => `+${level} Chance, +${(level * 1.5).toFixed(1)}% Drop Chance`,
+    applyBonus: (level, stats) => {
+      stats.chance = (stats.chance || 0) + level;
+      stats.luckDropRate = (stats.luckDropRate || 0) + (level * 0.015);
+    }
+  }
+};
+
 const INITIAL_MASTERIES = [
   // Gathering
   'wheat', 'wood', 'iron', 'fish',
@@ -1005,8 +1083,10 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets'>('adventure');
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
+  const [pets, setPets] = useState<Record<string, PetInstance>>({});
+  const [petEggs, setPetEggs] = useState<Record<string, number>>({});
   const [craftingSearch, setCraftingSearch] = useState('');
   const [craftingFilter, setCraftingFilter] = useState('all');
 
@@ -1168,6 +1248,27 @@ export const App: React.FC = () => {
       }
     });
 
+    // Add equipped/active pet bonuses
+    let petDropRateBonus = 0;
+    const activePet = Object.values(pets).find(p => p.active);
+    if (activePet) {
+      const template = PET_TEMPLATES[activePet.id];
+      if (template) {
+        if (activePet.id === 'bow_meow') {
+          hpBonus += Math.round(activePet.level * 1.5);
+        } else if (activePet.id === 'baby_tofu') {
+          agiBonus += activePet.level;
+          critChanceBonus += activePet.level * 0.005;
+        } else if (activePet.id === 'croum') {
+          strBonus += activePet.level;
+          rawDmg += Math.round(activePet.level * 0.5);
+        } else if (activePet.id === 'nomoon') {
+          chanceBonus += activePet.level;
+          petDropRateBonus = activePet.level * 0.015;
+        }
+      }
+    }
+
     const maxHp = hpBonus;
     // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus
     const luckyStrikeChance = chanceBonus * 0.003;
@@ -1184,9 +1285,9 @@ export const App: React.FC = () => {
       damage: rawDmg,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
       luckyStrikeChance, // chance to deal double damage (water magic)
-      luckDropRate // bonus additive drop rate multiplier
+      luckDropRate: luckDropRate + petDropRateBonus // bonus additive drop rate multiplier
     };
-  }, [selectedClassId, baseStats, equipped]);
+  }, [selectedClassId, baseStats, equipped, pets]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -1581,10 +1682,22 @@ export const App: React.FC = () => {
       } else {
         setMastery(getInitialMasteryState());
       }
+      if (char.friends.pets) {
+        setPets(char.friends.pets);
+      } else {
+        setPets({});
+      }
+      if (char.friends.petEggs) {
+        setPetEggs(char.friends.petEggs);
+      } else {
+        setPetEggs({});
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
       setMastery(getInitialMasteryState());
+      setPets({});
+      setPetEggs({});
     }
 
     // Offline progress check
@@ -1781,7 +1894,9 @@ export const App: React.FC = () => {
         lifetimeXp,
         activeGatherId,
         adventurePaused,
-        mastery
+        mastery,
+        pets,
+        petEggs
       }
     };
 
@@ -1789,7 +1904,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1813,7 +1928,7 @@ export const App: React.FC = () => {
   }, [saveGame]);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -2015,6 +2130,125 @@ export const App: React.FC = () => {
         ...prev,
         [key]: { level: tempLvl, xp: tempLvl >= 99 ? 0 : tempXp }
       };
+    });
+  };
+
+  // --- PET SYSTEM HANDLERS ---
+  const buyPetEgg = (eggId: string) => {
+    const template = PET_TEMPLATES[eggId];
+    if (!template) return;
+    if (gold < template.eggCost) {
+      addLog(`❌ Not enough gold to buy ${template.name} Egg! Needs ${template.eggCost}g.`, 'damage');
+      return;
+    }
+    setGold(prev => prev - template.eggCost);
+    setPetEggs(prev => ({
+      ...prev,
+      [eggId]: (prev[eggId] || 0) + 1
+    }));
+    addLog(`🪙 Bought 1x ${template.name} Egg for ${template.eggCost}g!`, 'success');
+    addFloatingText(`-${template.eggCost}g 🪙`, '#ef4444', 'player');
+  };
+
+  const hatchPetEgg = (eggId: string) => {
+    const template = PET_TEMPLATES[eggId];
+    if (!template || !petEggs[eggId] || petEggs[eggId] <= 0) return;
+    if (pets[eggId]) {
+      addLog(`❌ You already own a ${template.name}! Feed or equip it.`, 'damage');
+      return;
+    }
+    setPetEggs(prev => ({
+      ...prev,
+      [eggId]: Math.max(0, (prev[eggId] || 0) - 1)
+    }));
+    setPets(prev => ({
+      ...prev,
+      [eggId]: { id: eggId, name: template.name, level: 1, xp: 0, active: false }
+    }));
+    addLog(`🐣 Hatched a baby ${template.name}! ${template.emoji}`, 'success');
+    addFloatingText(`HATCHED! ${template.emoji}`, '#10b981', 'player', true);
+  };
+
+  const feedPet = (eggId: string) => {
+    const pet = pets[eggId];
+    if (!pet) return;
+    const template = PET_TEMPLATES[eggId];
+    if (!template) return;
+
+    if (pet.level >= 50) {
+      addLog(`❌ Your ${pet.name} is already Level 50 (MAX)!`, 'info');
+      return;
+    }
+
+    const foodQty = inventory[template.foodId] || 0;
+    if (foodQty <= 0) {
+      addLog(`❌ You need ${template.foodName} to feed ${pet.name}!`, 'damage');
+      return;
+    }
+
+    // Deduct food
+    setInventory(prev => ({
+      ...prev,
+      [template.foodId]: Math.max(0, foodQty - 1)
+    }));
+
+    // Grant XP
+    setPets(prev => {
+      const current = prev[eggId];
+      if (!current) return prev;
+      const xpGained = 20;
+      let tempXp = current.xp + xpGained;
+      let tempLvl = current.level;
+      let nextXp = Math.round(30 * Math.pow(tempLvl, 1.5));
+      let leveled = false;
+
+      while (tempXp >= nextXp && tempLvl < 50) {
+        tempXp -= nextXp;
+        tempLvl += 1;
+        leveled = true;
+        if (tempLvl >= 50) {
+          tempXp = 0;
+          break;
+        }
+        nextXp = Math.round(30 * Math.pow(tempLvl, 1.5));
+      }
+
+      if (leveled) {
+        addLog(`🎉 Your pet ${current.name} leveled up to Level ${tempLvl}! ${template.emoji}`, 'success');
+        addFloatingText(`PET UP! ${template.emoji}`, '#eab308', 'player', true);
+      } else {
+        addLog(`😋 Fed ${current.name} 1x ${template.foodName}. Gained +${xpGained} XP!`, 'info');
+      }
+
+      return {
+        ...prev,
+        [eggId]: {
+          ...current,
+          level: tempLvl,
+          xp: tempLvl >= 50 ? 0 : tempXp
+        }
+      };
+    });
+  };
+
+  const togglePetActive = (eggId: string) => {
+    setPets(prev => {
+      const nextPets: Record<string, PetInstance> = {};
+      Object.entries(prev).forEach(([id, pet]) => {
+        if (id === eggId) {
+          const isNowActive = !pet.active;
+          nextPets[id] = { ...pet, active: isNowActive };
+          if (isNowActive) {
+            addLog(`🐾 Activated pet ${pet.name}!`, 'success');
+          } else {
+            addLog(`💤 Deactivated pet ${pet.name}.`, 'info');
+          }
+        } else {
+          // Deactivate all others
+          nextPets[id] = { ...pet, active: false };
+        }
+      });
+      return nextPets;
     });
   };
 
@@ -2845,7 +3079,9 @@ export const App: React.FC = () => {
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
         toolsUpgrade: { wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 },
         purchasedStatsCount: 0,
-        mastery: getInitialMasteryState()
+        mastery: getInitialMasteryState(),
+        pets: {},
+        petEggs: {}
       }
     };
 
@@ -3491,6 +3727,11 @@ export const App: React.FC = () => {
                 <button className={`tab-btn ${activeTab === 'mastery' ? 'active' : ''}`} onClick={() => handleTabChange('mastery')}>
                   <Zap size={18} />
                   <span>Mastery 👑</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'pets' ? 'active' : ''}`} onClick={() => handleTabChange('pets')}>
+                  <User size={18} />
+                  <span>Pets 🐾</span>
                 </button>
               </div>
 
@@ -5290,6 +5531,186 @@ export const App: React.FC = () => {
                             </div>
                           );
                         })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'pets' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '10px' }}>
+                  {/* Top Intro Card */}
+                  <div className="glass-panel" style={{ padding: '20px', textAlign: 'left' }}>
+                    <h2 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      🐾 Pets & Hatchery
+                    </h2>
+                    <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+                      Acquire classic Dofus companion pets, hatch them from eggs, and feed them raw materials. Feeding consumes food and grants XP. Level up your pets (up to level 50) to unlock major character stat bonuses! <strong style={{ color: '#fff' }}>Only one pet can be active at a time.</strong>
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                    {/* LEFT COLUMN: PET SHOP & EGG HATCHERY */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                      {/* Hatchery Card */}
+                      <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                          🐣 Egg Hatchery
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {Object.entries(PET_TEMPLATES).map(([id, template]) => {
+                            const count = petEggs[id] || 0;
+                            if (count <= 0) return null;
+                            return (
+                              <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  <span style={{ fontSize: '1.8rem' }}>🥚</span>
+                                  <div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{template.name} Egg</div>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Quantity: {count}</div>
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => hatchPetEgg(id)}
+                                  disabled={!!pets[id]}
+                                  className="btn btn-primary"
+                                  style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold' }}
+                                >
+                                  {pets[id] ? 'Already Hatched' : '🐣 Hatch'}
+                                </button>
+                              </div>
+                            );
+                          })}
+                          {Object.values(petEggs).reduce((a, b) => a + b, 0) === 0 && (
+                            <div style={{ color: 'var(--c-text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px' }}>
+                              You don't have any unhatched eggs. Buy some from the Pet Shop below!
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Pet Shop Card */}
+                      <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                          🏪 Pet Shop
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                          {Object.entries(PET_TEMPLATES).map(([id, template]) => (
+                            <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(0,0,0,0.15)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                              <div style={{ textAlign: 'left', maxWidth: '70%' }}>
+                                <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span>{template.emoji}</span>
+                                  <span>{template.name} Egg</span>
+                                </div>
+                                <p style={{ margin: '4px 0 0 0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                  {template.description}
+                                </p>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-green)', marginTop: '4px', fontWeight: 'bold' }}>
+                                  Loves: {template.foodName}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => buyPetEgg(id)}
+                                disabled={gold < template.eggCost}
+                                className="btn btn-secondary"
+                                style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center' }}
+                              >
+                                <span>Buy Egg</span>
+                                <span style={{ color: 'var(--c-gold)', fontSize: '0.65rem' }}>{template.eggCost}g</span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* RIGHT COLUMN: MY PETS COLLECTION */}
+                    <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                        🐾 My Pets Collection
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        {Object.values(pets).length > 0 ? (
+                          Object.values(pets).map(pet => {
+                            const template = PET_TEMPLATES[pet.id];
+                            if (!template) return null;
+                            const nextXp = Math.round(30 * Math.pow(pet.level, 1.5));
+                            const xpPercent = pet.level >= 50 ? 100 : (pet.xp / nextXp) * 100;
+                            const foodQty = inventory[template.foodId] || 0;
+
+                            return (
+                              <div key={pet.id} style={{ padding: '12px', background: pet.active ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: pet.active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <span style={{ fontSize: '2rem' }}>{template.emoji}</span>
+                                    <div>
+                                      <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: pet.active ? 'var(--c-gold)' : '#fff' }}>
+                                        {pet.name} {pet.active && '🌟 (Active)'}
+                                      </div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Level {pet.level} / 50</div>
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => togglePetActive(pet.id)}
+                                    className="btn"
+                                    style={{
+                                      padding: '6px 12px',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 'bold',
+                                      background: pet.active ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+                                      color: pet.active ? 'var(--c-red)' : 'var(--c-green)',
+                                      border: 'none',
+                                      cursor: 'pointer',
+                                      borderRadius: '4px'
+                                    }}
+                                  >
+                                    {pet.active ? '💤 Deactivate' : '⚡ Activate'}
+                                  </button>
+                                </div>
+
+                                {/* Progress Bar */}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                  <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                    <div style={{ height: '100%', width: `${xpPercent}%`, background: 'linear-gradient(90deg, #f59e0b, #d97706)', borderRadius: '3px' }} />
+                                  </div>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
+                                    <span>{pet.level >= 50 ? 'MAX LEVEL' : `${pet.xp} / ${nextXp} XP`}</span>
+                                    <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                                      Bonus: {template.getBonusText(pet.level)}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Feeding Section */}
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.1)', padding: '6px 10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.03)', marginTop: '4px' }}>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                    Food: <span style={{ color: '#fff', fontWeight: 'bold' }}>{template.foodName}</span> ({foodQty} owned)
+                                  </div>
+                                  <button
+                                    onClick={() => feedPet(pet.id)}
+                                    disabled={foodQty <= 0 || pet.level >= 50}
+                                    style={{
+                                      padding: '4px 10px',
+                                      fontSize: '0.7rem',
+                                      background: foodQty > 0 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      color: foodQty > 0 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
+                                      border: 'none',
+                                      fontWeight: 'bold',
+                                      borderRadius: '4px',
+                                      cursor: foodQty > 0 && pet.level < 50 ? 'pointer' : 'default'
+                                    }}
+                                  >
+                                    😋 Feed (+20 XP)
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                            🐣 You do not own any pets yet. Purchase eggs from the shop on the left and hatch them!
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
