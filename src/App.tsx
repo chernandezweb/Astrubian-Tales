@@ -429,6 +429,7 @@ interface EquipmentItem {
     range?: number;
   };
   cost: { [key: string]: number };
+  setName?: string;
 }
 
 interface FloatingText {
@@ -930,7 +931,8 @@ const RECIPES: EquipmentItem[] = [
     slot: 'hat',
     rarity: 'rare',
     stats: { hp: 45, strength: 6 },
-    cost: { gobball_leather: 20, wood: 15 }
+    cost: { gobball_leather: 20, wood: 15 },
+    setName: 'gobball_set'
   },
   {
     id: 'toady_hat',
@@ -938,7 +940,8 @@ const RECIPES: EquipmentItem[] = [
     slot: 'hat',
     rarity: 'epic',
     stats: { hp: 35, agility: 10 },
-    cost: { tofu_feather: 30, sunflower_seed: 10 }
+    cost: { tofu_feather: 30, sunflower_seed: 10 },
+    setName: 'tofu_set'
   },
   {
     id: 'tofu_cloak',
@@ -946,7 +949,8 @@ const RECIPES: EquipmentItem[] = [
     slot: 'cloak',
     rarity: 'common',
     stats: { hp: 20, agility: 4, mp: 1 },
-    cost: { tofu_feather: 15, wheat: 10 }
+    cost: { tofu_feather: 15, wheat: 10 },
+    setName: 'tofu_set'
   },
   {
     id: 'gobball_cloak',
@@ -954,7 +958,8 @@ const RECIPES: EquipmentItem[] = [
     slot: 'cloak',
     rarity: 'rare',
     stats: { hp: 50, strength: 5, ap: 1 },
-    cost: { gobball_leather: 18, iron: 5 }
+    cost: { gobball_leather: 18, iron: 5 },
+    setName: 'gobball_set'
   },
   {
     id: 'mad_tofu_cloak',
@@ -962,7 +967,8 @@ const RECIPES: EquipmentItem[] = [
     slot: 'cloak',
     rarity: 'legendary',
     stats: { hp: 30, agility: 18, mp: 1 },
-    cost: { tofu_feather: 60, iron: 15 }
+    cost: { tofu_feather: 60, iron: 15 },
+    setName: 'tofu_set'
   },
   {
     id: 'iop_wooden_sword',
@@ -1179,6 +1185,134 @@ const RECIPES: EquipmentItem[] = [
     rarity: 'legendary',
     stats: { ap: 1 },
     cost: { kaniger_fur: 9999 }
+  },
+  {
+    id: 'prespic_hat',
+    name: 'Prespic Hair Hat',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 20, wisdom: 15 },
+    cost: { tofu_feather: 40, sunflower_seed: 12 },
+    setName: 'prespic_set'
+  },
+  {
+    id: 'prespic_cloak',
+    name: 'Prespic Cloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { wisdom: 10, damage: 3 },
+    cost: { gobball_leather: 30, iron: 15 },
+    setName: 'prespic_set'
+  },
+  {
+    id: 'ancestral_hat',
+    name: 'Ancestral Tree Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, chance: 25, strength: 20 },
+    cost: { soft_oak_bark: 15, blop_petal: 30 },
+    setName: 'ancestral_set'
+  },
+  {
+    id: 'ancestral_boots',
+    name: 'Ancestral Bark Boots',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 100, mp: 1, chance: 15, strength: 15 },
+    cost: { soft_oak_bark: 10, kaniger_fur: 20 },
+    setName: 'ancestral_set'
+  },
+  {
+    id: 'soft_oak_hat',
+    name: 'Soft Oak Crown',
+    slot: 'hat',
+    rarity: 'legendary',
+    stats: { hp: 180, intelligence: 35, strength: 30, wisdom: 20 },
+    cost: { soft_oak_bark: 30, royal_horn: 10 },
+    setName: 'soft_oak_set'
+  },
+  {
+    id: 'soft_oak_boots',
+    name: 'Soft Oak Slippers',
+    slot: 'boots',
+    rarity: 'legendary',
+    stats: { hp: 150, mp: 1, intelligence: 25, strength: 25, wisdom: 15 },
+    cost: { soft_oak_bark: 20, kimbo_fur: 5 },
+    setName: 'soft_oak_set'
+  }
+];
+
+interface EquipmentSet {
+  id: string;
+  name: string;
+  itemIds: string[];
+  bonuses: {
+    count: number;
+    stats: Record<string, number>;
+    bonusText: string;
+  }[];
+}
+
+const SETS_DATABASE: EquipmentSet[] = [
+  {
+    id: 'gobball_set',
+    name: 'Gobball Set 🐑',
+    itemIds: ['gobball_headgear', 'gobball_cloak'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 50, strength: 10, ap: 1 },
+        bonusText: '+50 HP, +10 Force, +1 AP'
+      }
+    ]
+  },
+  {
+    id: 'tofu_set',
+    name: 'Tofu Set 🐤',
+    itemIds: ['toady_hat', 'tofu_cloak', 'mad_tofu_cloak'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 30, agility: 10, mp: 1 },
+        bonusText: '+30 HP, +10 Agilité, +1 MP'
+      }
+    ]
+  },
+  {
+    id: 'prespic_set',
+    name: 'Prespic Set 🦔',
+    itemIds: ['prespic_hat', 'prespic_cloak'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { wisdom: 15, damage: 3 },
+        bonusText: '+15 Sagesse, +3 Dommages'
+      }
+    ]
+  },
+  {
+    id: 'ancestral_set',
+    name: 'Ancestral Set 🌳',
+    itemIds: ['ancestral_hat', 'ancestral_boots'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 60, chance: 15, strength: 15 },
+        bonusText: '+60 HP, +15 Chance, +15 Force'
+      }
+    ]
+  },
+  {
+    id: 'soft_oak_set',
+    name: 'Soft Oak Set 🍂',
+    itemIds: ['soft_oak_hat', 'soft_oak_boots'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 100, intelligence: 25, strength: 25, ap: 1 },
+        bonusText: '+100 HP, +25 Intelligence, +25 Force, +1 AP'
+      }
+    ]
   }
 ];
 
@@ -1438,6 +1572,37 @@ export const App: React.FC = () => {
         extraAp += item.stats.ap || 0;
         extraMp += item.stats.mp || 0;
         critChanceBonus += item.stats.critChance || 0;
+      }
+    });
+
+    // Add Set bonuses
+    const setCounts: Record<string, number> = {};
+    Object.values(equipped).forEach(item => {
+      if (item && typeof item === 'object' && item.id) {
+        const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(item.id));
+        if (matchingSet) {
+          setCounts[matchingSet.id] = (setCounts[matchingSet.id] || 0) + 1;
+        }
+      }
+    });
+
+    Object.entries(setCounts).forEach(([setId, count]) => {
+      const setDef = SETS_DATABASE.find(s => s.id === setId);
+      if (setDef) {
+        const sortedBonuses = [...setDef.bonuses].sort((a, b) => b.count - a.count);
+        const activeBonus = sortedBonuses.find(b => count >= b.count);
+        if (activeBonus) {
+          hpBonus += activeBonus.stats.hp || 0;
+          strBonus += activeBonus.stats.strength || 0;
+          intBonus += activeBonus.stats.intelligence || 0;
+          agiBonus += activeBonus.stats.agility || 0;
+          chanceBonus += activeBonus.stats.chance || 0;
+          wisBonus += activeBonus.stats.wisdom || 0;
+          rawDmg += activeBonus.stats.damage || 0;
+          extraAp += activeBonus.stats.ap || 0;
+          extraMp += activeBonus.stats.mp || 0;
+          critChanceBonus += activeBonus.stats.critChance || 0;
+        }
       }
     });
 
@@ -4594,6 +4759,15 @@ export const App: React.FC = () => {
                               </span>
                             </div>
 
+                            {recipe.setName && (() => {
+                              const setDef = SETS_DATABASE.find(s => s.id === recipe.setName);
+                              return setDef ? (
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '8px' }}>
+                                  📦 Part of {setDef.name}
+                                </div>
+                              ) : null;
+                            })()}
+
                             {/* Stat bonuses description */}
                             <div style={{ fontSize: '0.75rem', color: '#fff', marginBottom: '10px' }}>
                               Buffs:{' '}
@@ -5188,6 +5362,44 @@ export const App: React.FC = () => {
                         </div>
                       </div>
 
+                      {(() => {
+                        const setCounts: Record<string, number> = {};
+                        Object.values(equipped).forEach(item => {
+                          if (item && typeof item === 'object' && item.id) {
+                            const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(item.id));
+                            if (matchingSet) {
+                              setCounts[matchingSet.id] = (setCounts[matchingSet.id] || 0) + 1;
+                            }
+                          }
+                        });
+                        const activeSets = Object.entries(setCounts).filter(([_, count]) => count >= 2);
+                        if (activeSets.length === 0) return null;
+                        return (
+                          <div style={{ marginTop: '20px', borderTop: '1px solid var(--c-border)', paddingTop: '16px', textAlign: 'left' }}>
+                            <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>
+                              🌟 Active Set Bonuses
+                            </h4>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                              {activeSets.map(([setId, count]) => {
+                                const setDef = SETS_DATABASE.find(s => s.id === setId);
+                                if (!setDef) return null;
+                                const sortedBonuses = [...setDef.bonuses].sort((a, b) => b.count - a.count);
+                                const activeBonus = sortedBonuses.find(b => count >= b.count);
+                                return (
+                                  <div key={setId} style={{ padding: '8px 12px', background: 'rgba(251, 191, 36, 0.05)', border: '1px solid rgba(251, 191, 36, 0.2)', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div>
+                                      <div style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>{setDef.name} ({count}/{setDef.itemIds.length})</div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>Bonus: {activeBonus?.bonusText}</div>
+                                    </div>
+                                    <span style={{ fontSize: '1rem' }}>✨</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       {/* Selected Equipped Item Details (Mobile-friendly popover/details) */}
                       {selectedEquipSlot && equipped[selectedEquipSlot] && (() => {
                         const item = equipped[selectedEquipSlot]!;
@@ -5510,6 +5722,14 @@ export const App: React.FC = () => {
                                   <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
                                     Slot: {item.slot.toUpperCase()} • Rarity: {item.rarity.toUpperCase()}
                                   </div>
+                                  {item.setName && (() => {
+                                    const setDef = SETS_DATABASE.find(s => s.id === item.setName);
+                                    return setDef ? (
+                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginTop: '2px' }}>
+                                        📦 {setDef.name}
+                                      </div>
+                                    ) : null;
+                                  })()}
                                   <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', fontWeight: 'bold', marginTop: '4px' }}>
                                     Stats:{' '}
                                     {Object.entries(item.stats).map(([stat, val]) => (
