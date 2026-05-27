@@ -217,6 +217,7 @@ export interface IdleCharacterData {
     lifetimeXp?: number;
     activeGatherId?: string | null;
     adventurePaused?: boolean;
+    mastery?: Record<string, { level: number; xp: number }>;
   };
 }
 
@@ -302,7 +303,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -311,7 +312,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           purchasedStatsCount: row.friends.purchasedStatsCount || 0,
           prestige: row.friends.prestige || 0,
           activeGatherId: row.friends.activeGatherId || null,
-          adventurePaused: row.friends.adventurePaused !== undefined ? row.friends.adventurePaused : false
+          adventurePaused: row.friends.adventurePaused !== undefined ? row.friends.adventurePaused : false,
+          mastery: row.friends.mastery || null
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -323,7 +325,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             purchasedStatsCount: parsed.purchasedStatsCount || 0,
             prestige: parsed.prestige || 0,
             activeGatherId: parsed.activeGatherId || null,
-            adventurePaused: parsed.adventurePaused !== undefined ? parsed.adventurePaused : false
+            adventurePaused: parsed.adventurePaused !== undefined ? parsed.adventurePaused : false,
+            mastery: parsed.mastery || null
           };
         } catch {}
       }

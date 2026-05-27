@@ -58,6 +58,35 @@ interface Position {
   y: number;
 }
 
+interface MasteryData {
+  level: number;
+  xp: number;
+}
+
+type MasteryState = Record<string, MasteryData>;
+
+const INITIAL_MASTERIES = [
+  // Gathering
+  'wheat', 'wood', 'iron', 'fish',
+  // Crafting / Food
+  'bread', 'gudgeon_soup', 'fried_gudgeon',
+  // Crafting / Gear
+  'adventure_hat', 'gobball_headgear', 'toady_hat', 'bouftou_cape', 'royal_gobball_ring',
+  'crackler_ring', 'royal_crackler_shield', 'cawwot_dofus', 'turquoise_dofus',
+  'crimson_dofus', 'moon_dofus', 'vulbis_dofus', 'ochre_dofus',
+  // Monsters
+  'tofu', 'sunflower', 'gobball', 'royal_gobball', 'crackler', 'royal_crackler',
+  'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'
+];
+
+const getInitialMasteryState = (): MasteryState => {
+  const state: MasteryState = {};
+  INITIAL_MASTERIES.forEach(key => {
+    state[key] = { level: 1, xp: 0 };
+  });
+  return state;
+};
+
 export interface MobGroup {
   id: string;
   x: number;
@@ -976,7 +1005,8 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery'>('adventure');
+  const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [craftingSearch, setCraftingSearch] = useState('');
   const [craftingFilter, setCraftingFilter] = useState('all');
 
@@ -1537,9 +1567,24 @@ export const App: React.FC = () => {
         setPrestigeLevel(0);
       }
       setLifetimeXp(char.friends.lifetimeXp || 0);
+      if (char.friends.mastery) {
+        const mergedMastery = getInitialMasteryState();
+        Object.entries(char.friends.mastery).forEach(([key, val]) => {
+          if (mergedMastery[key] && val && typeof val === 'object') {
+            mergedMastery[key] = {
+              level: (val as any).level || 1,
+              xp: (val as any).xp || 0
+            };
+          }
+        });
+        setMastery(mergedMastery);
+      } else {
+        setMastery(getInitialMasteryState());
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
+      setMastery(getInitialMasteryState());
     }
 
     // Offline progress check
@@ -1558,6 +1603,7 @@ export const App: React.FC = () => {
         let goldGained = 0;
         const itemsLooted: Record<string, number> = {};
         const resourcesGathered: Record<string, number> = {};
+        const masteryXpGained: Record<string, number> = {};
 
         const prestigeXpMult = 1 + (charPrestige * 0.05);
         const prestigeProspectingMult = 1 + (charPrestige * 0.05);
@@ -1575,13 +1621,17 @@ export const App: React.FC = () => {
           
           const resource = GATHER_RESOURCES.find(r => r.id === activeGatherIdVal);
           const baseDuration = resource ? resource.duration : 3.5;
-          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl));
+          const offlineMasteryLvl = char.friends?.mastery?.[activeGatherIdVal]?.level || 1;
+          const offlineMasterySpeedMult = 1 - (offlineMasteryLvl - 1) * 0.005;
+          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult);
           
           const harvests = Math.floor(cappedSeconds / gatherInterval);
           if (harvests > 0) {
+            masteryXpGained[activeGatherIdVal] = harvests * 5;
             const baseQty = 1.5; // Average of 1 and 2
             const multiplier = Math.floor((toolLvl - 1) / 5) + 1;
-            const finalQty = Math.round(harvests * baseQty * multiplier);
+            const offlineDoubleYieldChance = (offlineMasteryLvl - 1) * 0.005;
+            const finalQty = Math.round(harvests * baseQty * multiplier * (1 + offlineDoubleYieldChance));
             resourcesGathered[activeGatherIdVal] = finalQty;
             
             // Offline key drops
@@ -1610,6 +1660,7 @@ export const App: React.FC = () => {
             const wins = Math.floor(combatCycles * 0.95 * 0.5); // 50% efficiency while gathering
 
             if (wins > 0) {
+              masteryXpGained[monster.type] = wins * 8;
               const wisdomVal = char.base_stats?.wisdom || 0;
               const wisdomMultiplier = char.friends?.shopUpgrades?.wisdomMultiplier || 0;
               const wisdomXpScale = 1 + wisdomMultiplier * 0.20 + (wisdomVal * 0.02);
@@ -1629,6 +1680,7 @@ export const App: React.FC = () => {
           const wins = Math.floor(combatCycles * 0.95);
 
           if (wins > 0) {
+            masteryXpGained[monster.type] = wins * 8;
             const wisdomVal = char.base_stats?.wisdom || 0;
             const wisdomMultiplier = char.friends?.shopUpgrades?.wisdomMultiplier || 0;
             const wisdomXpScale = 1 + wisdomMultiplier * 0.20 + (wisdomVal * 0.02);
@@ -1664,7 +1716,8 @@ export const App: React.FC = () => {
             resources: resourcesGathered,
             items: itemsLooted,
             isGathering,
-            focusName
+            focusName,
+            masteryXp: masteryXpGained
           });
         }
       }
@@ -1727,7 +1780,8 @@ export const App: React.FC = () => {
         prestige: prestigeLevel,
         lifetimeXp,
         activeGatherId,
-        adventurePaused
+        adventurePaused,
+        mastery
       }
     };
 
@@ -1735,7 +1789,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1759,7 +1813,7 @@ export const App: React.FC = () => {
   }, [saveGame]);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -1928,6 +1982,42 @@ export const App: React.FC = () => {
     }
   };
 
+  // Mastery XP Gained helper
+  const gainMasteryXp = (key: string, xpGained: number) => {
+    setMastery(prev => {
+      if (!prev[key]) return prev;
+      const current = prev[key];
+      if (current.level >= 99) return prev;
+
+      let nextXp = Math.round(40 * Math.pow(current.level, 1.8));
+      let tempXp = current.xp + xpGained;
+      let tempLvl = current.level;
+      let leveled = false;
+
+      while (tempXp >= nextXp && tempLvl < 99) {
+        tempXp -= nextXp;
+        tempLvl += 1;
+        leveled = true;
+        if (tempLvl >= 99) {
+          tempXp = 0;
+          break;
+        }
+        nextXp = Math.round(40 * Math.pow(tempLvl, 1.8));
+      }
+
+      if (leveled) {
+        const readableName = key.replace('_', ' ').toUpperCase();
+        addLog(`✨ MASTERY LEVEL UP! Your ${readableName} Mastery reached Level ${tempLvl}!`, 'success');
+        addFloatingText(`${readableName} MASTERY UP! ✨`, '#f59e0b', 'player', true);
+      }
+
+      return {
+        ...prev,
+        [key]: { level: tempLvl, xp: tempLvl >= 99 ? 0 : tempXp }
+      };
+    });
+  };
+
   // Stat point assigner
   const handleAssignStat = (stat: CharacterStatKey, amount = 1) => {
     const { gain, spent } = getAffordableCharacteristicGain(baseStats[stat], statPoints, amount);
@@ -1958,7 +2048,9 @@ export const App: React.FC = () => {
     const intervalTime = 100; // Tick every 100ms
     const timer = setInterval(() => {
       const toolLvl = toolsUpgrade[activeGatherId] || 1;
-      const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000;
+      const masteryLvl = mastery[activeGatherId]?.level || 1;
+      const masterySpeedMult = 1 - (masteryLvl - 1) * 0.005;
+      const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
       setGatherProgress(prev => {
@@ -1967,9 +2059,17 @@ export const App: React.FC = () => {
           const yieldLvl = toolsUpgrade[activeGatherId] || 1;
           const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
           const multiplier = Math.floor((yieldLvl - 1) / 5) + 1;
-          const finalQty = baseQty * multiplier;
+          
+          const doubleYieldChance = (masteryLvl - 1) * 0.005;
+          const isDoubleYield = Math.random() < doubleYieldChance;
+          let finalQty = baseQty * multiplier;
+          if (isDoubleYield) {
+            finalQty *= 2;
+          }
 
-          let extraLootMsg = '';
+          gainMasteryXp(activeGatherId, 5);
+
+          let extraLootMsg = isDoubleYield ? ' (Double Yield! ✨)' : '';
           setInventory(inv => {
             const nextInv = { ...inv };
             nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
@@ -1986,7 +2086,7 @@ export const App: React.FC = () => {
               }
               if (keyDropped) {
                 nextInv[keyDropped] = (nextInv[keyDropped] || 0) + 1;
-                extraLootMsg = ` Also found 1x ${keyDropped.replace(/_/g, ' ')}! 🔑`;
+                extraLootMsg += ` Also found 1x ${keyDropped.replace(/_/g, ' ')}! 🔑`;
               }
             }
             return nextInv;
@@ -2011,7 +2111,7 @@ export const App: React.FC = () => {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [characterCreated, activeGatherId, toolsUpgrade, level]);
+  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery]);
 
   // --- BACKGROUND ADVENTURE / AUTO-COMBAT LOOP ---
   useEffect(() => {
@@ -2125,7 +2225,9 @@ export const App: React.FC = () => {
       const isLuckyStrike = !isCrit && Math.random() < (computedStats.luckyStrikeChance || 0);
 
       const prestigeDmgMult = 1 + (prestigeLevel * 0.05);
-      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult);
+      const monsterMasteryLvl = mastery[currentMonster.type]?.level || 1;
+      const masteryDmgMult = 1 + (monsterMasteryLvl - 1) * 0.005;
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
 
@@ -2280,7 +2382,9 @@ export const App: React.FC = () => {
     const itemsLooted: { item: string; qty: number }[] = [];
     const equipmentLooted: EquipmentItem[] = [];
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
-    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0));
+    const monsterMasteryLvl = mastery[monster.type]?.level || 1;
+    const masteryProspectingMult = 1 + (monsterMasteryLvl - 1) * 0.005;
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
@@ -2329,6 +2433,7 @@ export const App: React.FC = () => {
 
     setGold(prev => prev + finalGold);
     checkLevelUp(xp + finalXp);
+    gainMasteryXp(monster.type, 10);
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
     addLog(`🏆 Defeated ${monster.name}! Earned ${finalXp} XP and ${finalGold} Gold.${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
@@ -2524,6 +2629,8 @@ export const App: React.FC = () => {
   const handleCraft = (recipe: EquipmentItem, quantity = 1) => {
     if (quantity <= 0 || !canCraft(recipe, quantity)) return;
 
+    gainMasteryXp(recipe.id, 8 * quantity);
+
     // Deduct materials
     setInventory(prev => {
       const nextInv = { ...prev };
@@ -2533,19 +2640,28 @@ export const App: React.FC = () => {
       return nextInv;
     });
 
+    const recipeMasteryLvl = mastery[recipe.id]?.level || 1;
+    const doubleCraftChance = (recipeMasteryLvl - 1) * 0.005;
+    let craftedQty = quantity;
+    let doubled = false;
+    if (Math.random() < doubleCraftChance) {
+      craftedQty = quantity * 2;
+      doubled = true;
+    }
+
     if (recipe.slot === 'key') {
       // Consumables are added directly to the raw materials inventory
-      setInventory(prev => ({ ...prev, [recipe.id]: (prev[recipe.id] || 0) + quantity }));
+      setInventory(prev => ({ ...prev, [recipe.id]: (prev[recipe.id] || 0) + craftedQty }));
       const emoji = recipe.id === 'gudgeon_soup' ? '🥣' : recipe.id === 'fried_gudgeon' ? '🍤' : '🍞';
       const actionText = recipe.id === 'bread' ? 'baked' : 'cooked';
-      addLog(`🔨 Successfully ${actionText} ${quantity}x ${recipe.name}!`, 'success');
+      addLog(`🔨 Successfully ${actionText} ${craftedQty}x ${recipe.name}!${doubled ? ' (Double Yield! ✨)' : ''}`, 'success');
       addFloatingText(`${actionText.toUpperCase()}! ${emoji}`, '#10b981', 'player');
       return;
     }
 
     // Add unique ID instances
     const craftedItems: EquipmentItem[] = [];
-    for (let i = 0; i < quantity; i++) {
+    for (let i = 0; i < craftedQty; i++) {
       craftedItems.push({
         ...recipe,
         id: `${recipe.id}-${Date.now()}-${i}`
@@ -2553,7 +2669,7 @@ export const App: React.FC = () => {
     }
 
     setCraftedInventory(prev => [...prev, ...craftedItems]);
-    addLog(`🔨 Successfully crafted ${quantity}x ${recipe.name}!`, 'success');
+    addLog(`🔨 Successfully crafted ${craftedQty}x ${recipe.name}!${doubled ? ' (Double Yield! ✨)' : ''}`, 'success');
     addFloatingText('CRAFTED! 🔨', '#10b981', 'player');
   };
 
@@ -2609,10 +2725,16 @@ export const App: React.FC = () => {
   };
 
   const sellValue = (item: any) => {
-    if (item.rarity === 'legendary') return 150;
-    if (item.rarity === 'epic') return 80;
-    if (item.rarity === 'rare') return 40;
-    return 15;
+    let baseVal = 15;
+    if (item.rarity === 'legendary') baseVal = 150;
+    else if (item.rarity === 'epic') baseVal = 80;
+    else if (item.rarity === 'rare') baseVal = 40;
+
+    const baseRecipeId = item.id ? item.id.split('-')[0] : '';
+    const itemMasteryLvl = mastery[baseRecipeId]?.level || 1;
+    const valueBonusMult = 1 + (itemMasteryLvl - 1) * 0.005;
+
+    return Math.round(baseVal * valueBonusMult);
   };
 
   const handleClaimOfflineReport = () => {
@@ -2623,6 +2745,11 @@ export const App: React.FC = () => {
     }
     if (offlineReport.gold > 0) {
       setGold(prev => prev + offlineReport.gold);
+    }
+    if (offlineReport.masteryXp) {
+      Object.entries(offlineReport.masteryXp).forEach(([key, val]) => {
+        gainMasteryXp(key, val as number);
+      });
     }
     if (Object.keys(offlineReport.resources).length > 0) {
       setInventory(prev => {
@@ -2717,7 +2844,8 @@ export const App: React.FC = () => {
         inventory: { wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
         toolsUpgrade: { wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 },
-        purchasedStatsCount: 0
+        purchasedStatsCount: 0,
+        mastery: getInitialMasteryState()
       }
     };
 
@@ -2757,6 +2885,7 @@ export const App: React.FC = () => {
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
       setPurchasedStatsCount(0);
+      setMastery(getInitialMasteryState());
       setActiveGatherId(null);
       setActiveMonster(null);
       activeMonsterRef.current = null;
@@ -3357,6 +3486,11 @@ export const App: React.FC = () => {
                 <button className={`tab-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
                   <Award size={18} />
                   <span>Social & Rank 🏆</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'mastery' ? 'active' : ''}`} onClick={() => handleTabChange('mastery')}>
+                  <Zap size={18} />
+                  <span>Mastery 👑</span>
                 </button>
               </div>
 
@@ -4881,7 +5015,6 @@ export const App: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 6: SOCIAL & RANK */}
               {activeTab === 'social' && (
                 <div className="social-grid">
                   {/* Left Column: Online Players */}
@@ -5050,6 +5183,115 @@ export const App: React.FC = () => {
                       </div>
                     </div>
 
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'mastery' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '10px' }}>
+                  <div className="glass-panel" style={{ padding: '20px', textAlign: 'left' }}>
+                    <h2 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      👑 Skill & Combat Mastery
+                    </h2>
+                    <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+                      Mastery rewards your dedication! By gathering resources, crafting equipment, or defeating monsters, you gain Mastery XP. Each level (up to 99) grants passive bonuses: <strong style={{ color: '#fff' }}>+0.5% gathering/crafting double yield chance & speed/value</strong>, or <strong style={{ color: '#fff' }}>+0.5% damage & prospecting</strong> against specific monsters.
+                    </p>
+                  </div>
+
+                  <div className="mastery-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+                    {/* FARMING MASTERY */}
+                    <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                        🌾 Farming Mastery
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                        {GATHER_RESOURCES.map(res => {
+                          const mState = mastery[res.id] || { level: 1, xp: 0 };
+                          const nextXp = Math.round(40 * Math.pow(mState.level, 1.8));
+                          const xpPercent = mState.level >= 99 ? 100 : (mState.xp / nextXp) * 100;
+                          const speedBonus = ((mState.level - 1) * 0.5).toFixed(1);
+                          return (
+                            <div key={res.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                                <span style={{ fontWeight: 'bold', color: '#fff' }}>{res.emoji} {res.name}</span>
+                                <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>Lvl {mState.level} / 99</span>
+                              </div>
+                              <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden', position: 'relative' }}>
+                                <div style={{ height: '100%', width: `${xpPercent}%`, background: 'linear-gradient(90deg, #f59e0b, #d97706)', borderRadius: '4px' }} />
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                <span>{mState.level >= 99 ? 'MAX' : `${mState.xp} / ${nextXp} XP`}</span>
+                                <span style={{ color: 'var(--c-green)' }}>+{speedBonus}% Speed & Yield</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* COMBAT MASTERY */}
+                    <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                        ⚔️ Combat Mastery
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
+                        {Array.from(new Set(MONSTERS.map(m => m.type))).map(mType => {
+                          const mState = mastery[mType] || { level: 1, xp: 0 };
+                          const nextXp = Math.round(40 * Math.pow(mState.level, 1.8));
+                          const xpPercent = mState.level >= 99 ? 100 : (mState.xp / nextXp) * 100;
+                          const dmgBonus = ((mState.level - 1) * 0.5).toFixed(1);
+                          const readableName = mType.replace('_', ' ').toUpperCase();
+                          // Get matching monster template for emoji
+                          const mTemplate = MONSTERS.find(m => m.type === mType);
+                          const emoji = mTemplate?.avatar || '👹';
+                          return (
+                            <div key={mType} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                                <span style={{ fontWeight: 'bold', color: '#fff' }}>{emoji} {readableName}</span>
+                                <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>Lvl {mState.level} / 99</span>
+                              </div>
+                              <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden', position: 'relative' }}>
+                                <div style={{ height: '100%', width: `${xpPercent}%`, background: 'linear-gradient(90deg, #ef4444, #b91c1c)', borderRadius: '4px' }} />
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                <span>{mState.level >= 99 ? 'MAX' : `${mState.xp} / ${nextXp} XP`}</span>
+                                <span style={{ color: 'var(--c-green)' }}>+{dmgBonus}% Dmg & Prospecting</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* CRAFTING MASTERY */}
+                    <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                        🔨 Crafting Mastery
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
+                        {RECIPES.map(recipe => {
+                          const mState = mastery[recipe.id] || { level: 1, xp: 0 };
+                          const nextXp = Math.round(40 * Math.pow(mState.level, 1.8));
+                          const xpPercent = mState.level >= 99 ? 100 : (mState.xp / nextXp) * 100;
+                          const craftBonus = ((mState.level - 1) * 0.5).toFixed(1);
+                          return (
+                            <div key={recipe.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                                <span style={{ fontWeight: 'bold', color: '#fff' }}>🛡️ {recipe.name}</span>
+                                <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>Lvl {mState.level} / 99</span>
+                              </div>
+                              <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden', position: 'relative' }}>
+                                <div style={{ height: '100%', width: `${xpPercent}%`, background: 'linear-gradient(90deg, #10b981, #059669)', borderRadius: '4px' }} />
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                <span>{mState.level >= 99 ? 'MAX' : `${mState.xp} / ${nextXp} XP`}</span>
+                                <span style={{ color: 'var(--c-green)' }}>+{craftBonus}% Yield & Sell Val</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
