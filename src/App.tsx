@@ -25,6 +25,7 @@ import {
   Trash2
 } from 'lucide-react';
 import './App.css';
+import { ItemIcon } from './components/ItemIcon';
 
 // Import Supabase configuration and database persistence
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession } from './game/Multiplayer';
@@ -4744,15 +4745,18 @@ export const App: React.FC = () => {
                         >
                           <div>
                             <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                              <div>
-                                <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                  {recipe.name}
-                                </h4>
-                                {totalOwned > 0 && (
-                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
-                                    Owned in Inventory: {totalOwned}
-                                  </div>
-                                )}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
+                                <div>
+                                  <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
+                                    {recipe.name}
+                                  </h4>
+                                  {totalOwned > 0 && (
+                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
+                                      Owned in Inventory: {totalOwned}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                               <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
                                 {recipe.slot}
@@ -5703,33 +5707,38 @@ export const App: React.FC = () => {
                                 key={item.id}
                                 className="gear-item-card"
                               >
-                                <div style={{ flex: 1, position: 'relative' }}>
-                                  <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    {item.name}
-                                    {count > 1 && (
-                                      <span style={{
-                                        background: 'var(--c-gold)',
-                                        color: '#000',
-                                        fontSize: '0.65rem',
-                                        padding: '1px 6px',
-                                        borderRadius: '10px',
-                                        fontWeight: 'bold'
-                                      }}>
-                                        x{count}
-                                      </span>
-                                    )}
-                                  </h4>
-                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
-                                    Slot: {item.slot.toUpperCase()} • Rarity: {item.rarity.toUpperCase()}
+                                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
+                                  <ItemIcon slot={item.slot} rarity={item.rarity} size={40} />
+                                  <div style={{ flex: 1, position: 'relative' }}>
+                                    <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      {item.name}
+                                      {count > 1 && (
+                                        <span style={{
+                                          background: 'var(--c-gold)',
+                                          color: '#000',
+                                          fontSize: '0.65rem',
+                                          padding: '1px 6px',
+                                          borderRadius: '10px',
+                                          fontWeight: 'bold'
+                                        }}>
+                                          x{count}
+                                        </span>
+                                      )}
+                                    </h4>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                      Slot: {item.slot.toUpperCase()} • Rarity: {item.rarity.toUpperCase()}
+                                    </div>
+                                    {item.setName && (() => {
+                                      const setDef = SETS_DATABASE.find(s => s.id === item.setName);
+                                      return setDef ? (
+                                        <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginTop: '2px' }}>
+                                          📦 {setDef.name}
+                                        </div>
+                                      ) : null;
+                                    })()}
                                   </div>
-                                  {item.setName && (() => {
-                                    const setDef = SETS_DATABASE.find(s => s.id === item.setName);
-                                    return setDef ? (
-                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginTop: '2px' }}>
-                                        📦 {setDef.name}
-                                      </div>
-                                    ) : null;
-                                  })()}
+                                </div>
+                                <div>
                                   <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', fontWeight: 'bold', marginTop: '4px' }}>
                                     Stats:{' '}
                                     {Object.entries(item.stats).map(([stat, val]) => (
@@ -6048,7 +6057,10 @@ export const App: React.FC = () => {
                           return (
                             <div key={recipe.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
-                                <span style={{ fontWeight: 'bold', color: '#fff' }}>🛡️ {recipe.name}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={24} />
+                                  <span style={{ fontWeight: 'bold', color: '#fff' }}>{recipe.name}</span>
+                                </div>
                                 <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>Lvl {mState.level} / 99</span>
                               </div>
                               <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden', position: 'relative' }}>
