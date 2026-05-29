@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
+import { ITEMS_DATABASE } from './game/Items';
 
 // Import Supabase configuration and database persistence
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession } from './game/Multiplayer';
@@ -120,7 +121,7 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
     name: 'Baby Tofu',
     emoji: '🐤',
     foodId: 'wheat',
-    foodName: 'Wheat Stalk',
+    foodName: 'Golden Wheat',
     eggCost: 2500,
     description: 'A tiny fluffy bird. Loves wheat and grants Agility & Critical Hit.',
     getBonusText: (level) => `+${level} Agility, +${(level * 0.5).toFixed(1)}% Crit Chance`,
@@ -164,7 +165,7 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
     foodId: 'wheat',
     foodName: 'Golden Wheat',
     eggCost: 0,
-    description: 'A magical orange rabbit. Eats wheat and grants +1 Wisdom per level.',
+    description: 'A magical orange rabbit. Eats Golden Wheat and grants +1 Wisdom per level.',
     getBonusText: (level) => `+${level} Wisdom`,
     applyBonus: (level, stats) => {
       stats.wisdom = (stats.wisdom || 0) + level;
@@ -667,6 +668,109 @@ const QUESTS_DATABASE: Quest[] = [
       gold: 2000,
       xp: 20000,
       items: { cawwot_dofus: 1 }
+    }
+  },
+  {
+    id: 'lumberjack_haste',
+    title: "Lumberjack's Haste",
+    npcName: 'Acidrik Gobbling',
+    npcEmoji: '🧙‍♂️',
+    description: 'Gather Ash Wood to help reinforce the city walls.',
+    introDialogue: 'Hello! The city walls need reinforcements. Bring me Ash Wood so we can start building.',
+    completeDialogue: 'Excellent! These logs are sturdy. Take these kamas for your hard work.',
+    minLevel: 10,
+    objectives: [
+      { type: 'gather', target: 'wood', qtyRequired: 30 }
+    ],
+    rewards: {
+      gold: 400,
+      xp: 1500
+    }
+  },
+  {
+    id: 'crackler_hunt',
+    title: 'Crackler Hunt',
+    npcName: 'Lava Miner',
+    npcEmoji: '⛏️',
+    description: 'Defeat Stone Cracklers to protect the mines.',
+    introDialogue: 'The Stone Cracklers are blocking access to the deeper veins. Clean them out!',
+    completeDialogue: 'Good job! The mines are clear. Here is your reward.',
+    minLevel: 25,
+    objectives: [
+      { type: 'defeat', target: 'crackler', qtyRequired: 15 }
+    ],
+    rewards: {
+      gold: 600,
+      xp: 2500
+    }
+  },
+  {
+    id: 'rocky_boss',
+    title: 'The Rocky Boss',
+    npcName: 'Lava Miner',
+    npcEmoji: '⛏️',
+    description: 'Defeat the mighty Royal Crackler.',
+    introDialogue: 'The giant Royal Crackler is causing earthquakes. Bring me its head!',
+    completeDialogue: 'Incredible! You crushed the giant. Take this as a token of my gratitude.',
+    minLevel: 35,
+    objectives: [
+      { type: 'defeat', target: 'royal_crackler', qtyRequired: 1 }
+    ],
+    rewards: {
+      gold: 1500,
+      xp: 10000
+    }
+  },
+  {
+    id: 'seeds_magic',
+    title: 'Seeds of Magic',
+    npcName: 'Otomaï',
+    npcEmoji: '🧪',
+    description: 'Otomaï needs sunflower seeds for a magical potion.',
+    introDialogue: 'Greetings. I am researching sunflower seed oils. Bring me Sunflower Seeds.',
+    completeDialogue: 'Perfect oil yield! This will serve my research well.',
+    minLevel: 20,
+    objectives: [
+      { type: 'gather', target: 'sunflower_seed', qtyRequired: 40 }
+    ],
+    rewards: {
+      gold: 800,
+      xp: 3500
+    }
+  },
+  {
+    id: 'tropical_harvest',
+    title: 'Tropical Harvest',
+    npcName: 'Otomaï',
+    npcEmoji: '🧪',
+    description: 'Gather Ash Wood and Astrub Gudgeon.',
+    introDialogue: 'I need tropical wood and fresh fish for a ritual. Bring them to me.',
+    completeDialogue: 'Everything is prepared. Excellent work!',
+    minLevel: 40,
+    objectives: [
+      { type: 'gather', target: 'wood', qtyRequired: 100 },
+      { type: 'gather', target: 'fish', qtyRequired: 50 }
+    ],
+    rewards: {
+      gold: 2500,
+      xp: 15000
+    }
+  },
+  {
+    id: 'moon_boss',
+    title: 'The Moon Canopy Boss',
+    npcName: 'Otomaï',
+    npcEmoji: '🧪',
+    description: 'Defeat the legendary Moon.',
+    introDialogue: 'The powerful monkey deity Moon is active. Defeat him to stabilize the island.',
+    completeDialogue: 'Outstanding! The island is safe once again. You are a true hero!',
+    minLevel: 75,
+    objectives: [
+      { type: 'defeat', target: 'moon', qtyRequired: 1 }
+    ],
+    rewards: {
+      gold: 5000,
+      xp: 50000
     }
   }
 ];
@@ -1871,6 +1975,9 @@ export const App: React.FC = () => {
   const [kolossokens, setKolossokens] = useState<number>(0);
   const [colosseumRating, setColosseumRating] = useState<number>(1000);
   const [activeColosseumMatch, setActiveColosseumMatch] = useState<any>(null);
+  const [mounts, setMounts] = useState<Record<string, { id: string; name: string; level: number; xp: number; energy: number; active: boolean }>>({});
+  const [equippedMount, setEquippedMount] = useState<string | null>(null);
+  const [petsSubTab, setPetsSubTab] = useState<'pets' | 'mounts'>('pets');
 
   const [zoneControl, setZoneControl] = useState<Record<string, number>>({
     'astrub_forest': 50,
@@ -2119,6 +2226,23 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       }
     }
 
+    // Add equipped/active mount bonuses
+    if (equippedMount && mounts[equippedMount]) {
+      const activeMount = mounts[equippedMount];
+      if (activeMount.energy > 0) {
+        hpBonus += activeMount.level * 2;
+        if (activeMount.id === 'golden_dragoturkey') {
+          wisBonus += Math.floor(activeMount.level * 0.8);
+        } else if (activeMount.id === 'crimson_dragoturkey') {
+          strBonus += Math.floor(activeMount.level * 0.8);
+        } else if (activeMount.id === 'ebony_dragoturkey') {
+          agiBonus += Math.floor(activeMount.level * 0.8);
+        } else if (activeMount.id === 'plum_dragoturkey') {
+          rawDmg += Math.floor(activeMount.level * 0.3);
+        }
+      }
+    }
+
     // Add equipped Title bonus
     let titleDropRateBonus = 0;
     if (activeTitle) {
@@ -2158,7 +2282,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       luckyStrikeChance, // chance to deal double damage (water magic)
       luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus // bonus additive drop rate multiplier
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -2414,15 +2538,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setScreen('creation');
   };
 
-  const handleLogout = async () => {
-    const client = getSupabase();
-    if (client) {
-      await client.auth.signOut();
-    }
-    localStorage.removeItem('dofus_idle_guestMode');
-    setGuestMode(false);
-    setSessionUser(null);
-    setScreen('auth');
+  const resetAllCharacterStates = () => {
     setActiveCharId(null);
     setCharName('');
     setLevel(1);
@@ -2445,6 +2561,28 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setAlmanaxBuff(null);
     setLastAlmanaxClaimedDate(null);
     setAlmatokens(0);
+    setAlignment('neutral');
+    setAlignmentLevel(1);
+    setAlignmentXp(0);
+    setAlignmentDailyOrder(null);
+    setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
+    setKolossokens(0);
+    setColosseumRating(1000);
+    setActiveColosseumMatch(null);
+    setMounts({});
+    setEquippedMount(null);
+  };
+
+  const handleLogout = async () => {
+    const client = getSupabase();
+    if (client) {
+      await client.auth.signOut();
+    }
+    localStorage.removeItem('dofus_idle_guestMode');
+    setGuestMode(false);
+    setSessionUser(null);
+    setScreen('auth');
+    resetAllCharacterStates();
   };
 
   const handleLoadCharacter = (char: IdleCharacterData) => {
@@ -2662,6 +2800,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       setAlignmentDailyOrder(char.friends.alignmentDailyOrder || null);
             setKolossokens(char.friends.kolossokens || 0);
       setColosseumRating(char.friends.colosseumRating || 1000);
+      setMounts(char.friends.mounts || {});
+      setEquippedMount(char.friends.equippedMount || null);
       if (char.friends.zoneControl) {
         setZoneControl(char.friends.zoneControl);
       } else {
@@ -2669,6 +2809,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
             setKolossokens(0);
       setColosseumRating(1000);
       setActiveColosseumMatch(null);
+      setMounts({});
+      setEquippedMount(null);
       }
     } else {
       setPrestigeLevel(0);
@@ -2695,6 +2837,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
             setKolossokens(0);
       setColosseumRating(1000);
       setActiveColosseumMatch(null);
+      setMounts({});
+      setEquippedMount(null);
     }
 
     // Offline progress check
@@ -2973,6 +3117,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   // Unified save game handler (Supabase + localStorage fallback)
   const saveGame = useCallback(async () => {
     if (screen !== 'game') return;
+    if (offlineReport) return;
     const charData: IdleCharacterData = {
       id: activeCharId || undefined,
       user_id: getUserId(),
@@ -3012,7 +3157,11 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         alignment,
         alignmentLevel,
         alignmentXp,
-        alignmentDailyOrder
+        alignmentDailyOrder,
+        kolossokens,
+        colosseumRating,
+        mounts,
+        equippedMount
       }
     };
 
@@ -3020,7 +3169,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -3442,6 +3591,66 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       });
       return nextPets;
     });
+  };
+
+  const buyDragoturkey = (templateId: string) => {
+    const template = ITEMS_DATABASE[templateId];
+    if (!template) return;
+    if (gold < template.price) {
+      alert("Not enough gold to buy this mount!");
+      return;
+    }
+    setGold((prev: any) => prev - template.price);
+    const newId = `mount_${templateId}_${Date.now()}`;
+    setMounts(prev => ({
+      ...prev,
+      [newId]: {
+        id: templateId,
+        name: template.name,
+        level: 1,
+        xp: 0,
+        energy: 1000,
+        active: false
+      }
+    }));
+    addLog(`🐴 Purchased a brand new ${template.name}! Check your Stable!`, 'success');
+  };
+
+  const equipMount = (mountKey: string) => {
+    setEquippedMount(mountKey);
+    addLog(`🐴 Mounted your ${mounts[mountKey]?.name || 'Dragoturkey'}!`, 'info');
+  };
+
+  const unequipMount = () => {
+    setEquippedMount(null);
+    addLog(`🐴 Unequipped mount.`, 'info');
+  };
+
+  const feedMount = (mountKey: string, foodType: 'wheat' | 'fish') => {
+    const mount = mounts[mountKey];
+    if (!mount) return;
+    const foodId = foodType === 'wheat' ? 'wheat' : 'fish';
+    const currentQty = inventory[foodId] || 0;
+    if (currentQty <= 0) {
+      alert(`You do not have any ${foodType} to feed the mount!`);
+      return;
+    }
+    if (mount.energy >= 1000) {
+      alert("This mount is already full of energy!");
+      return;
+    }
+    setInventory(prev => ({
+      ...prev,
+      [foodId]: prev[foodId] - 1
+    }));
+    setMounts(prev => ({
+      ...prev,
+      [mountKey]: {
+        ...prev[mountKey],
+        energy: Math.min(1000, prev[mountKey].energy + 20)
+      }
+    }));
+    addLog(`🐴 Fed your mount 1x ${foodType}. (+20 Energy)`, 'success');
   };
 
   const breakItemIntoRunes = (instance: EquipmentItem) => {
@@ -3884,10 +4093,15 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
 
   const handleAttackPrism = (zoneId: string) => {
     if (alignment === 'neutral') return;
-    if (activeMonster) {
-      alert("Finish your current combat first!");
+    if (activeDungeonId) {
+      alert("Finish your current dungeon run first!");
       return;
     }
+    if (activeMonster && !adventurePaused && activeMonster.type !== 'prism_guard') {
+      alert("Please pause your adventure first before attacking the Prism!");
+      return;
+    }
+    setAdventurePaused(false);
     if (isRecovering) {
       alert("Recovering from defeat... Please wait.");
       return;
@@ -4552,6 +4766,42 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     setGold((prev: any) => prev + finalGold);
     checkLevelUp(xp + finalXp);
     gainMasteryXp(monster.type, 10);
+    
+    // Share XP with active Dragoturkey mount
+    if (equippedMount && mounts[equippedMount]) {
+      setMounts(prev => {
+        const mount = prev[equippedMount];
+        if (!mount) return prev;
+        const nextEnergy = Math.max(0, mount.energy - 1);
+        let nextXp = mount.xp;
+        let nextLevel = mount.level;
+        if (mount.energy > 0) {
+          const mountXpGained = Math.round(finalXp * 0.20);
+          nextXp += mountXpGained;
+          while (nextLevel < 100) {
+            const xpNeededForNext = Math.round(200 * Math.pow(nextLevel, 1.8));
+            if (nextXp >= xpNeededForNext) {
+              nextXp -= xpNeededForNext;
+              nextLevel += 1;
+              setTimeout(() => {
+                addLog(`🐴 Your mount ${mount.name} leveled up! Now Level ${nextLevel}!`, 'info');
+              }, 100);
+            } else {
+              break;
+            }
+          }
+        }
+        return {
+          ...prev,
+          [equippedMount]: {
+            ...mount,
+            energy: nextEnergy,
+            xp: nextXp,
+            level: nextLevel
+          }
+        };
+      });
+    }
     setAchievementStats(prev => ({
       ...prev,
       monstersKilled: {
@@ -4700,6 +4950,10 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
   const handleToolUpgrade = (resourceId: string) => {
     const currentLvl = toolsUpgrade[resourceId] || 1;
+    if (currentLvl >= 10) {
+      alert("This tool is already at maximum level (10)!");
+      return;
+    }
     const cost = Math.round(50 * Math.pow(1.8, currentLvl));
     if (gold >= cost) {
       setGold(prev => prev - cost);
@@ -5055,6 +5309,9 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
     addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
     setOfflineReport(null);
+    setTimeout(() => {
+      saveGame();
+    }, 100);
   };
 
   const handlePrestigeRebirth = async () => {
@@ -5740,8 +5997,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                 onClick={async () => {
                   await saveGame();
                   setScreen('creation');
-                  setActiveCharId(null);
-                  setCharName('');
+                  resetAllCharacterStates();
                 }}
                 style={{
                   padding: '8px 12px',
@@ -6390,7 +6646,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                             <div style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: '4px 0' }}>{toolName}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '8px' }}>Lvl {lvl} (+{speedBonus}% Speed) • {cycleTime}s</div>
                             <button
-                              disabled={isLocked || gold < cost}
+                              disabled={isLocked || lvl >= 10 || gold < cost}
                               onClick={() => handleToolUpgrade(res.id)}
                               style={{
                                 width: '100%',
@@ -6398,13 +6654,13 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                 borderRadius: '4px',
                                 border: 'none',
                                 background: 'rgba(255,255,255,0.08)',
-                                color: gold >= cost ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                color: (gold >= cost && lvl < 10) ? 'var(--c-gold)' : 'var(--c-text-muted)',
                                 fontWeight: 'bold',
                                 fontSize: '0.7rem',
-                                cursor: isLocked || gold < cost ? 'not-allowed' : 'pointer'
+                                cursor: isLocked || lvl >= 10 || gold < cost ? 'not-allowed' : 'pointer'
                               }}
                             >
-                              Upgrade ({cost}g)
+                              {lvl >= 10 ? 'MAX LEVEL' : `Upgrade (${cost}g)`}
                             </button>
                           </div>
                         );
@@ -8308,16 +8564,55 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '10px' }}>
                   {/* Top Intro Card */}
                   <div className="glass-panel" style={{ padding: '20px', textAlign: 'left' }}>
-                    <h2 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      🐾 Pets & Hatchery
-                    </h2>
-                    <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
-                      Acquire classic Dofus companion pets, hatch them from eggs, and feed them raw materials. Feeding consumes food and grants XP. Level up your pets (up to level 50) to unlock major character stat bonuses! <strong style={{ color: '#fff' }}>Only one pet can be active at a time.</strong>
-                    </p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                      <div>
+                        <h2 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          🐾 Companion Pets & Mounts
+                        </h2>
+                        <p style={{ margin: '0', fontSize: '0.85rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+                          Hatch companion pets or train Dragoturkey mounts to gain powerful level-scaling stat bonuses!
+                        </p>
+                      </div>
+                      
+                      {/* Sub-tab Navigation */}
+                      <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '4px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                        <button
+                          onClick={() => setPetsSubTab('pets')}
+                          style={{
+                            padding: '6px 12px',
+                            fontSize: '0.8rem',
+                            fontWeight: 'bold',
+                            border: 'none',
+                            borderRadius: '6px',
+                            background: petsSubTab === 'pets' ? 'var(--c-gold)' : 'transparent',
+                            color: petsSubTab === 'pets' ? '#000' : 'var(--c-text-muted)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          🐾 Pets & Hatchery
+                        </button>
+                        <button
+                          onClick={() => setPetsSubTab('mounts')}
+                          style={{
+                            padding: '6px 12px',
+                            fontSize: '0.8rem',
+                            fontWeight: 'bold',
+                            border: 'none',
+                            borderRadius: '6px',
+                            background: petsSubTab === 'mounts' ? 'var(--c-gold)' : 'transparent',
+                            color: petsSubTab === 'mounts' ? '#000' : 'var(--c-text-muted)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          🐴 Stable & Mounts
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-                    {/* LEFT COLUMN: PET SHOP & EGG HATCHERY */}
+                  {petsSubTab === 'pets' ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                      {/* LEFT COLUMN: PET SHOP & EGG HATCHERY */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                       {/* Hatchery Card */}
                       <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
@@ -8362,7 +8657,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                           🏪 Pet Shop
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                          {Object.entries(PET_TEMPLATES).map(([id, template]) => (
+                          {Object.entries(PET_TEMPLATES).filter(([id]) => id !== 'cawwot').map(([id, template]) => (
                             <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(0,0,0,0.15)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
                               <div style={{ textAlign: 'left', maxWidth: '70%' }}>
                                 <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -8518,6 +8813,209 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                       </div>
                     </div>
                   </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                      {/* LEFT COLUMN: MOUNT SHOP */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                        <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                            🏪 Dragoturkey Dealer
+                          </h3>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            {[
+                              { id: 'golden_dragoturkey', name: 'Golden Dragoturkey', price: 3000, reqLvl: 60, statsDesc: '+2 HP/lvl, +0.8 Wisdom/lvl', emoji: '🐴', color: '#fbbf24' },
+                              { id: 'crimson_dragoturkey', name: 'Crimson Dragoturkey', price: 3000, reqLvl: 60, statsDesc: '+2 HP/lvl, +0.8 Strength/lvl', emoji: '🐴', color: '#ef4444' },
+                              { id: 'ebony_dragoturkey', name: 'Ebony Dragoturkey', price: 3000, reqLvl: 60, statsDesc: '+2 HP/lvl, +0.8 Agility/lvl', emoji: '🐴', color: '#a855f7' },
+                              { id: 'plum_dragoturkey', name: 'Plum Dragoturkey', price: 6000, reqLvl: 80, statsDesc: '+2 HP/lvl, +0.3 Dmg/lvl, +1 Range', emoji: '🐴', color: '#ec4899' },
+                            ].map(item => {
+                              const isLevelMet = level >= item.reqLvl;
+                              const canBuy = gold >= item.price && isLevelMet;
+                              return (
+                                <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'rgba(0,0,0,0.15)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                  <div style={{ textAlign: 'left', maxWidth: '70%' }}>
+                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: item.color, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      <span>{item.emoji}</span>
+                                      <span>{item.name}</span>
+                                    </div>
+                                    <p style={{ margin: '4px 0 0 0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                      Requires Level {item.reqLvl} to mount.
+                                    </p>
+                                    <div style={{ fontSize: '0.7rem', color: '#10b981', marginTop: '4px', fontWeight: 'bold' }}>
+                                      {item.statsDesc}
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => buyDragoturkey(item.id)}
+                                    disabled={!canBuy}
+                                    style={{
+                                      padding: '6px 12px',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 'bold',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '2px',
+                                      alignItems: 'center',
+                                      background: canBuy ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      color: canBuy ? '#000' : 'var(--c-text-muted)',
+                                      border: 'none',
+                                      borderRadius: '4px',
+                                      cursor: canBuy ? 'pointer' : 'not-allowed'
+                                    }}
+                                  >
+                                    <span>Purchase</span>
+                                    <span style={{ fontSize: '0.65rem' }}>{item.price}g</span>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* RIGHT COLUMN: STABLE (OWNED MOUNTS) */}
+                      <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                          🐴 My Stable
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {Object.keys(mounts).length > 0 ? (
+                            Object.entries(mounts).map(([key, mount]) => {
+                              const isEquipped = equippedMount === key;
+                              const nextXp = Math.round(200 * Math.pow(mount.level, 1.8));
+                              const xpPercent = mount.level >= 100 ? 100 : (mount.xp / nextXp) * 100;
+                              
+                              // Check food quantities
+                              const wheatQty = inventory['wheat'] || 0;
+                              const fishQty = inventory['fish'] || 0;
+
+                              // Mount details color
+                              const mountColor = mount.id.includes('golden') ? '#fbbf24' :
+                                                 mount.id.includes('crimson') ? '#ef4444' :
+                                                 mount.id.includes('ebony') ? '#a855f7' : '#ec4899';
+
+                              return (
+                                <div key={key} style={{ padding: '12px', background: isEquipped ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: isEquipped ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                      <span style={{ fontSize: '2rem' }}>🐴</span>
+                                      <div>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: isEquipped ? 'var(--c-gold)' : '#fff' }}>
+                                          {mount.name} {isEquipped && '🌟 (Mounted)'}
+                                        </div>
+                                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Level {mount.level} / 100</div>
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px' }}>
+                                      {isEquipped ? (
+                                        <button
+                                          onClick={unequipMount}
+                                          style={{ padding: '4px 8px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                        >
+                                          Dismount
+                                        </button>
+                                      ) : (
+                                        <button
+                                          onClick={() => equipMount(key)}
+                                          style={{ padding: '4px 8px', fontSize: '0.7rem', fontWeight: 'bold', background: 'var(--c-gold)', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                        >
+                                          Mount
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Stats details */}
+                                  <div style={{ fontSize: '0.75rem', background: 'rgba(0,0,0,0.2)', padding: '6px 10px', borderRadius: '4px' }}>
+                                    <strong style={{ color: mountColor }}>Stat Bonuses:</strong>{' '}
+                                    {mount.energy === 0 ? (
+                                      <span style={{ color: 'var(--c-red)' }}>Deactivated (0 Energy!)</span>
+                                    ) : (
+                                      <span>
+                                        +{mount.level * 2} HP
+                                        {mount.id === 'golden_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Wisdom`}
+                                        {mount.id === 'crimson_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Strength`}
+                                        {mount.id === 'ebony_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Agility`}
+                                        {mount.id === 'plum_dragoturkey' && `, +${Math.floor(mount.level * 0.3)} Damage, +1 Range`}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* Energy Bar */}
+                                  <div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', marginBottom: '2px' }}>
+                                      <span>Energy:</span>
+                                      <span style={{ fontWeight: 'bold', color: mount.energy > 200 ? 'var(--c-green)' : 'var(--c-red)' }}>
+                                        {mount.energy} / 1000
+                                      </span>
+                                    </div>
+                                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                      <div style={{ width: `${(mount.energy / 1000) * 100}%`, height: '100%', background: mount.energy > 500 ? 'var(--c-green)' : mount.energy > 200 ? '#f59e0b' : 'var(--c-red)', transition: 'width 0.3s ease' }} />
+                                    </div>
+                                  </div>
+
+                                  {/* XP Bar */}
+                                  {mount.level < 100 && (
+                                    <div>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', marginBottom: '2px' }}>
+                                        <span>Training Progress (Earns 20% Combat XP):</span>
+                                        <span>{mount.xp} / {nextXp} XP</span>
+                                      </div>
+                                      <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                        <div style={{ width: `${xpPercent}%`, height: '100%', background: '#a855f7', transition: 'width 0.3s ease' }} />
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Feed Controls */}
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '8px', marginTop: '4px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                      Feed with: Wheat ({wheatQty}) | Fish ({fishQty})
+                                    </span>
+                                    <div style={{ display: 'flex', gap: '6px' }}>
+                                      <button
+                                        onClick={() => feedMount(key, 'wheat')}
+                                        disabled={wheatQty <= 0 || mount.energy >= 1000}
+                                        style={{
+                                          padding: '4px 8px',
+                                          fontSize: '0.7rem',
+                                          background: wheatQty > 0 && mount.energy < 1000 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(255,255,255,0.05)',
+                                          color: wheatQty > 0 && mount.energy < 1000 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                          border: 'none',
+                                          borderRadius: '4px',
+                                          cursor: wheatQty > 0 && mount.energy < 1000 ? 'pointer' : 'default'
+                                        }}
+                                      >
+                                        🌾 Feed Wheat
+                                      </button>
+                                      <button
+                                        onClick={() => feedMount(key, 'fish')}
+                                        disabled={fishQty <= 0 || mount.energy >= 1000}
+                                        style={{
+                                          padding: '4px 8px',
+                                          fontSize: '0.7rem',
+                                          background: fishQty > 0 && mount.energy < 1000 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(255,255,255,0.05)',
+                                          color: fishQty > 0 && mount.energy < 1000 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                          border: 'none',
+                                          borderRadius: '4px',
+                                          cursor: fishQty > 0 && mount.energy < 1000 ? 'pointer' : 'default'
+                                        }}
+                                      >
+                                        🐟 Feed Fish
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          ) : (
+                            <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                              🐴 Your Stable is currently empty. Purchase a mount from the Dragoturkey Dealer on the left!
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

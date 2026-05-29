@@ -10,7 +10,7 @@ export interface ItemStats {
   range?: number;
 }
 
-export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource';
+export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource' | 'mount';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export interface Item {
@@ -428,6 +428,50 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     price: 3000,
     icon: '🧥',
     levelRequired: 100,
+  },
+  golden_dragoturkey: {
+    id: 'golden_dragoturkey',
+    name: 'Golden Dragoturkey',
+    type: 'mount',
+    rarity: 'rare',
+    stats: {},
+    description: 'A beautiful golden mount. Grants HP and Wisdom as it levels up.',
+    price: 3000,
+    icon: '🐴',
+    levelRequired: 60,
+  },
+  crimson_dragoturkey: {
+    id: 'crimson_dragoturkey',
+    name: 'Crimson Dragoturkey',
+    type: 'mount',
+    rarity: 'rare',
+    stats: {},
+    description: 'A powerful crimson mount. Grants HP and Strength as it levels up.',
+    price: 3000,
+    icon: '🐴',
+    levelRequired: 60,
+  },
+  ebony_dragoturkey: {
+    id: 'ebony_dragoturkey',
+    name: 'Ebony Dragoturkey',
+    type: 'mount',
+    rarity: 'rare',
+    stats: {},
+    description: 'A swift ebony mount. Grants HP and Agility as it levels up.',
+    price: 3000,
+    icon: '🐴',
+    levelRequired: 60,
+  },
+  plum_dragoturkey: {
+    id: 'plum_dragoturkey',
+    name: 'Plum Dragoturkey',
+    type: 'mount',
+    rarity: 'epic',
+    stats: {},
+    description: 'A rare plum mount. Grants HP, Power, and Range as it levels up.',
+    price: 6000,
+    icon: '🐴',
+    levelRequired: 80,
   },
 };
 

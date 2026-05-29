@@ -251,6 +251,8 @@ export interface IdleCharacterData {
     zoneControl?: Record<string, number>;
     kolossokens?: number;
     colosseumRating?: number;
+    mounts?: Record<string, { id: string; name: string; level: number; xp: number; energy: number; active: boolean }>;
+    equippedMount?: string | null;
   };
 }
 
@@ -336,7 +338,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000 };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -366,7 +368,9 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           alignmentDailyOrder: row.friends.alignmentDailyOrder || null,
           zoneControl: row.friends.zoneControl || { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 },
           kolossokens: row.friends.kolossokens || 0,
-          colosseumRating: row.friends.colosseumRating || 1000
+          colosseumRating: row.friends.colosseumRating || 1000,
+          mounts: row.friends.mounts || {},
+          equippedMount: row.friends.equippedMount || null
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -399,7 +403,9 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             alignmentDailyOrder: parsed.alignmentDailyOrder || null,
             zoneControl: parsed.zoneControl || { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 },
             kolossokens: parsed.kolossokens || 0,
-            colosseumRating: parsed.colosseumRating || 1000
+            colosseumRating: parsed.colosseumRating || 1000,
+            mounts: parsed.mounts || {},
+            equippedMount: parsed.equippedMount || null
           };
         } catch {}
       }
