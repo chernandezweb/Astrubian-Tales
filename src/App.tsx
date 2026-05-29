@@ -1745,6 +1745,18 @@ export const App: React.FC = () => {
   const [activeMonster, setActiveMonster] = useState<any>(null);
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
+
+  // Combat Challenges
+  const CHALLENGES = [
+    { name: 'Blitzkrieg', description: 'Defeat the monster in 3 turns or fewer.', icon: '⚡', bonus: 0.30 },
+    { name: 'Barbarian', description: 'Do not heal yourself during this fight.', icon: '🪓', bonus: 0.30 },
+    { name: 'Focus', description: 'Do not cast the same spell twice in a row.', icon: '👁️', bonus: 0.25 },
+    { name: 'Tightrope', description: 'Do not dodge any monster attacks.', icon: '🕸️', bonus: 0.25 },
+    { name: 'Survivor', description: 'Finish the fight with at least 80% HP.', icon: '🛡️', bonus: 0.30 }
+  ];
+  const [activeChallenge, setActiveChallenge] = useState<any>(null);
+  const [challengeTurns, setChallengeTurns] = useState(0);
+  const [lastSpellCast, setLastSpellCast] = useState('');
   const performCombatActionRef = useRef<() => void>(() => { });
   const nextBreadUseAtRef = useRef(0);
   const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
@@ -2873,13 +2885,28 @@ export const App: React.FC = () => {
     };
     setActiveMonster(newMonster);
     activeMonsterRef.current = newMonster;
+
+    // Roll random challenge (60% chance to have a challenge in regular combat, 100% in dungeons)
+    const hasChallenge = activeDungeonId || Math.random() < 0.6;
+    if (hasChallenge) {
+      const randomChall = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
+      setActiveChallenge({
+        ...randomChall,
+        status: 'active'
+      });
+    } else {
+      setActiveChallenge(null);
+    }
+    setChallengeTurns(0);
+    setLastSpellCast('');
+
     if (activeDungeonId) {
       const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
       addLog(`⚔️ Dungeon Stage ${dungeonStage + 1}/${dungeon?.stages.length}: A wild ${template.name} (Lvl ${template.level}) appears!`, 'info');
     } else {
       addLog(`⚔️ A wild ${template.name} (Lvl ${template.level}) appears!`, 'info');
     }
-  }, [selectedZone, activeDungeonId, dungeonStage]);
+  }, [selectedZone, activeDungeonId, dungeonStage, CHALLENGES]);
 
   // Initialize monster on zone change or startup
   useEffect(() => {
@@ -3623,6 +3650,23 @@ export const App: React.FC = () => {
       const availableSpells = classTemplate.spells.filter(s => !s.levelRequired || level >= s.levelRequired);
       const spell = availableSpells.length > 0 ? availableSpells[Math.floor(Math.random() * availableSpells.length)] : classTemplate.spells[0];
 
+      // Focus challenge check
+      if (activeChallenge?.name === 'Focus') {
+        if (lastSpellCast === spell.name) {
+          setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+        }
+        setLastSpellCast(spell.name);
+      }
+
+      // Barbarian challenge check
+      if (activeChallenge?.name === 'Barbarian') {
+        const isHealingSpell = (spell.healMin && spell.healMax) ||
+          (selectedClassId === 'sacrier' && (spell.name === "Sacrier's Foot" || spell.name === "Attraction"));
+        if (isHealingSpell) {
+          setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+        }
+      }
+
       // Check Crit
       const isCrit = Math.random() < computedStats.critChance;
       const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
@@ -3754,6 +3798,10 @@ export const App: React.FC = () => {
       addLog(`🛡️ Dodged! You completely avoided ${currentMonster.name}'s hit.`, 'info');
       addFloatingText('DODGED 🛡️', '#3b82f6', 'player');
 
+      if (activeChallenge?.name === 'Tightrope') {
+        setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+      }
+
       // Update monster HP state even on dodge
       setActiveMonster((prev: any) => {
         if (!prev || !prev.drops) {
@@ -3782,6 +3830,10 @@ export const App: React.FC = () => {
       setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
       addLog(`🍞 Auto-consumed 1 Bread to heal ${healQty} HP! Bread cooldown: ${BREAD_COOLDOWN_MS / 1000}s.`, 'success');
       addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
+
+      if (activeChallenge?.name === 'Barbarian') {
+        setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+      }
     }
 
     // Trigger player hit animation
@@ -3805,6 +3857,15 @@ export const App: React.FC = () => {
 
     addLog(`💥 ${currentMonster.name} hits you for ${mitigatedDamage} damage.`, 'damage');
     addFloatingText(`-${mitigatedDamage} HP`, '#ef4444', 'player');
+
+    // Increment turns and check Blitzkrieg
+    setChallengeTurns((prev: any) => {
+      const nextTurns = prev + 1;
+      if (activeChallenge?.name === 'Blitzkrieg' && nextTurns > 3) {
+        setActiveChallenge((c: any) => c ? { ...c, status: 'failed' } : null);
+      }
+      return nextTurns;
+    });
 
     // C. Check if Player died
     if (nextPlayerHp <= 0) {
@@ -3869,13 +3930,45 @@ export const App: React.FC = () => {
       setCraftedInventory(prev => [...prev, ...equipmentLooted]);
     }
 
-    // XP and Gold scaling with Wisdom
+    // Determine challenge success
+    let isChallengeSuccess = false;
+    let challengeBonusText = '';
+    let finalXp = 0;
+    let finalGold = 0;
+
     const prestigeXpMult = 1 + (prestigeLevel * 0.05);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult;
-    const finalXp = Math.round(monster.xpReward * xpScale);
-    const finalGold = monster.goldReward;
+    const baseFinalXp = Math.round(monster.xpReward * xpScale);
+    const baseFinalGold = monster.goldReward;
 
-    setGold(prev => prev + finalGold);
+    if (activeChallenge) {
+      if (activeChallenge.name === 'Survivor') {
+        const hpPercent = currentHp / computedStats.maxHp;
+        if (hpPercent >= 0.8 && activeChallenge.status !== 'failed') {
+          isChallengeSuccess = true;
+        }
+      } else if (activeChallenge.status === 'active') {
+        isChallengeSuccess = true;
+      }
+
+      if (isChallengeSuccess) {
+        setActiveChallenge((prev: any) => prev ? { ...prev, status: 'success' } : null);
+        const challengeXpBonus = Math.round(baseFinalXp * activeChallenge.bonus);
+        const challengeGoldBonus = Math.round(baseFinalGold * activeChallenge.bonus);
+        finalXp = baseFinalXp + challengeXpBonus;
+        finalGold = baseFinalGold + challengeGoldBonus;
+        challengeBonusText = ` 🎯 Challenge Complete (+${activeChallenge.bonus * 100}%: +${challengeXpBonus} XP, +${challengeGoldBonus} Gold)`;
+      } else {
+        setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+        finalXp = baseFinalXp;
+        finalGold = baseFinalGold;
+      }
+    } else {
+      finalXp = baseFinalXp;
+      finalGold = baseFinalGold;
+    }
+
+    setGold((prev: any) => prev + finalGold);
     checkLevelUp(xp + finalXp);
     gainMasteryXp(monster.type, 10);
     setAchievementStats(prev => ({
@@ -3888,7 +3981,7 @@ export const App: React.FC = () => {
     trackQuestKill(monster.type, 1);
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
-    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXp} XP and ${finalGold} Gold.${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
+    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXp} XP and ${finalGold} Gold.${challengeBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
     addFloatingText(`+${finalXp} XP 🏆`, '#c084fc', 'player');
 
     if (finalGold > 0) {
@@ -3947,6 +4040,7 @@ export const App: React.FC = () => {
     setActiveMonster(null);
     activeMonsterRef.current = null;
     setCombatProgress(0);
+    setActiveChallenge(null);
     setIsRecovering(true);
     setRecoveryProgress(0);
     if (activeDungeonId) {
@@ -5064,6 +5158,62 @@ export const App: React.FC = () => {
                       minHeight: '200px'
                     }}
                   >
+
+                    {activeChallenge && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '10px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          background: 'rgba(15, 23, 42, 0.95)',
+                          border: activeChallenge.status === 'success' 
+                            ? '1px solid #10b981' 
+                            : activeChallenge.status === 'failed' 
+                              ? '1px solid #ef4444' 
+                              : '1px solid var(--c-gold)',
+                          boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                          zIndex: 20,
+                          pointerEvents: 'none',
+                          maxWidth: '85%',
+                          width: 'max-content'
+                        }}
+                      >
+                        <span style={{ fontSize: '1.2rem' }}>{activeChallenge.emoji}</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#fff' }}>
+                              Challenge: {activeChallenge.name}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: '0.65rem',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                textTransform: 'uppercase',
+                                fontWeight: 'bold',
+                                color: '#fff',
+                                background: activeChallenge.status === 'success'
+                                  ? '#10b981'
+                                  : activeChallenge.status === 'failed'
+                                    ? '#ef4444'
+                                    : 'var(--c-gold)'
+                              }}
+                            >
+                              {activeChallenge.status}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'left' }}>
+                            {activeChallenge.description} (+{activeChallenge.bonus * 100}% rewards)
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Render Combat Floating Text */}
                     {floatingTexts.map(t => (
