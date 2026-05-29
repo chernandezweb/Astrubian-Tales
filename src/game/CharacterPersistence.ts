@@ -221,6 +221,8 @@ export interface IdleCharacterData {
     pets?: Record<string, { id: string; name: string; level: number; xp: number; active: boolean }>;
     petEggs?: Record<string, number>;
     completedAchievements?: string[];
+    activeQuests?: Record<string, number[]>;
+    completedQuests?: string[];
     activeTitle?: string | null;
     achievementStats?: {
       monstersKilled?: Record<string, number>;
@@ -312,7 +314,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 } };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 } };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -326,6 +328,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           pets: row.friends.pets || {},
           petEggs: row.friends.petEggs || {},
           completedAchievements: row.friends.completedAchievements || [],
+          activeQuests: row.friends.activeQuests || {},
+          completedQuests: row.friends.completedQuests || [],
           activeTitle: row.friends.activeTitle || null,
           achievementStats: row.friends.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }
         };
@@ -344,6 +348,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             pets: parsed.pets || {},
             petEggs: parsed.petEggs || {},
             completedAchievements: parsed.completedAchievements || [],
+            activeQuests: parsed.activeQuests || {},
+            completedQuests: parsed.completedQuests || [],
             activeTitle: parsed.activeTitle || null,
             achievementStats: parsed.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }
           };

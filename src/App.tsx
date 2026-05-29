@@ -22,7 +22,8 @@ import {
   Mail,
   Key,
   LogOut,
-  Trash2
+  Trash2,
+  BookOpen
 } from 'lucide-react';
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
@@ -200,19 +201,31 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
     name: 'The Chosen One',
     bonusText: '+1 AP',
     applyBonus: (stats) => { stats.ap = (stats.ap || 0) + 1; }
+  },
+  questing_pioneer: {
+    id: 'questing_pioneer',
+    name: 'Questing Pioneer',
+    bonusText: '+5 Wisdom',
+    applyBonus: (stats) => { stats.wisdom = (stats.wisdom || 0) + 5; }
+  },
+  astrubian_knight: {
+    id: 'astrubian_knight',
+    name: 'Astrubian Knight',
+    bonusText: '+1 MP',
+    applyBonus: (stats) => { stats.mp = (stats.mp || 0) + 1; }
   }
 };
 
 export interface Achievement {
   id: string;
   name: string;
-  category: 'level' | 'combat' | 'gathering' | 'crafting' | 'pet';
+  category: 'level' | 'combat' | 'gathering' | 'crafting' | 'pet' | 'quest';
   description: string;
   targetCount: number;
   xpReward: number;
   goldReward: number;
   titleReward?: string; // id of title
-  checkProgress: (stats: any, charLevel: number, mastery: any, pets: any) => number;
+  checkProgress: (stats: any, charLevel: number, mastery: any, pets: any, completedQuests?: string[]) => number;
 }
 
 export const ACHIEVEMENTS_DATABASE: Achievement[] = [
@@ -340,6 +353,28 @@ export const ACHIEVEMENTS_DATABASE: Achievement[] = [
       if (petList.length === 0) return 0;
       return Math.max(...petList.map((p: any) => p.level || 1));
     }
+  },
+  {
+    id: 'complete_5_quests',
+    name: 'Questing Pioneer',
+    category: 'quest',
+    description: 'Complete 5 Dofus campaign quests.',
+    targetCount: 5,
+    xpReward: 5000,
+    goldReward: 1500,
+    titleReward: 'questing_pioneer',
+    checkProgress: (stats, lvl, mastery, pets, completedQuests) => completedQuests ? completedQuests.length : 0
+  },
+  {
+    id: 'complete_10_quests',
+    name: 'Astrubian Knight',
+    category: 'quest',
+    description: 'Complete all 10 Dofus campaign quests.',
+    targetCount: 10,
+    xpReward: 20000,
+    goldReward: 5000,
+    titleReward: 'astrubian_knight',
+    checkProgress: (stats, lvl, mastery, pets, completedQuests) => completedQuests ? completedQuests.length : 0
   }
 ];
 
@@ -423,6 +458,107 @@ interface MonsterTemplate {
   goldReward: number;
   drops: { item: string; chance: number; qty: [number, number] }[];
 }
+
+interface QuestObjective {
+  type: 'gather' | 'defeat' | 'level';
+  target: string;
+  qtyRequired: number;
+}
+
+interface Quest {
+  id: string;
+  title: string;
+  npcName: string;
+  npcEmoji: string;
+  description: string;
+  introDialogue: string;
+  completeDialogue: string;
+  minLevel: number;
+  objectives: QuestObjective[];
+  rewards: {
+    gold?: number;
+    xp?: number;
+    items?: Record<string, number>;
+  };
+}
+
+const QUESTS_DATABASE: Quest[] = [
+  {
+    id: 'welcome_astrub',
+    title: 'Welcome to Astrub',
+    npcName: 'Acidrik Gobbling',
+    npcEmoji: '🧙‍♂️',
+    description: 'Learn the basics by gathering some starting materials around Astrub forest.',
+    introDialogue: 'Aha, a new adventurer! Before you go fighting dragons and looking for Dofus eggs, gather some basic resources to prove your worth.',
+    completeDialogue: 'Magnificent! You have the patience of an alchemist. Here is a small reward to get you started.',
+    minLevel: 1,
+    objectives: [
+      { type: 'gather', target: 'wheat', qtyRequired: 15 },
+      { type: 'gather', target: 'wood', qtyRequired: 10 }
+    ],
+    rewards: {
+      gold: 50,
+      xp: 200,
+      items: { bread: 3 }
+    }
+  },
+  {
+    id: 'gobball_threat',
+    title: 'The Gobball Threat',
+    npcName: 'Kerubim Crepin',
+    npcEmoji: '🐱',
+    description: 'Astrub pastures are overrun with Gobballs. Defeat them to protect the fields!',
+    introDialogue: 'Hello my little feather! The pastures outside the town are crawling with nasty Gobballs. Be a dear and thin their numbers, will you?',
+    completeDialogue: 'Purr-fect! That should keep the fields safe for a while. Take these keys, they might be useful!',
+    minLevel: 5,
+    objectives: [
+      { type: 'defeat', target: 'gobball', qtyRequired: 10 }
+    ],
+    rewards: {
+      gold: 150,
+      xp: 600,
+      items: { gobball_dungeon_key: 1 }
+    }
+  },
+  {
+    id: 'deep_mines',
+    title: 'Deep Mines Exploration',
+    npcName: 'Lava Miner',
+    npcEmoji: '⛏️',
+    description: 'Gather Iron to help build weapons for the local town guard.',
+    introDialogue: 'Hey! The town guard needs iron ore to forge defensive shields. Head down to the mines and fetch me some raw Iron.',
+    completeDialogue: 'A fine haul of iron ore! The guard will be well-equipped. Take this rune for forgemagic as payment.',
+    minLevel: 10,
+    objectives: [
+      { type: 'gather', target: 'iron', qtyRequired: 20 }
+    ],
+    rewards: {
+      gold: 250,
+      xp: 1200,
+      items: { rune_fo: 2 }
+    }
+  },
+  {
+    id: 'eternal_harvest_preview',
+    title: 'The Eternal Harvest',
+    npcName: 'Otomaï',
+    npcEmoji: '🧪',
+    description: 'Otomaï needs the souls of powerful monsters to complete his grand alchemical experiments.',
+    introDialogue: 'Greetings, traveler. I am conducting research on ecosystem energetics. Bring me the souls of some legendary monsters to unlock raw stats!',
+    completeDialogue: 'Extraordinary! The energy signature is immaculate. This will go far in my studies. Here is a precious Dofus as promised.',
+    minLevel: 30,
+    objectives: [
+      { type: 'defeat', target: 'gobball_royal', qtyRequired: 1 },
+      { type: 'defeat', target: 'royal_crackler', qtyRequired: 1 },
+      { type: 'defeat', target: 'sunflower_giant', qtyRequired: 1 }
+    ],
+    rewards: {
+      gold: 2000,
+      xp: 20000,
+      items: { cawwot_dofus: 1 }
+    }
+  }
+];
 
 interface EquipmentItem {
   id: string;
@@ -1417,11 +1553,13 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests'>('adventure');
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
   const [completedAchievements, setCompletedAchievements] = useState<string[]>([]);
+  const [activeQuests, setActiveQuests] = useState<Record<string, number[]>>({});
+  const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
     monstersKilled: Record<string, number>;
@@ -2131,6 +2269,16 @@ export const App: React.FC = () => {
       } else {
         setCompletedAchievements([]);
       }
+      if (char.friends.activeQuests) {
+        setActiveQuests(char.friends.activeQuests);
+      } else {
+        setActiveQuests({});
+      }
+      if (char.friends.completedQuests) {
+        setCompletedQuests(char.friends.completedQuests);
+      } else {
+        setCompletedQuests([]);
+      }
       if (char.friends.activeTitle !== undefined) {
         setActiveTitle(char.friends.activeTitle);
       } else {
@@ -2152,6 +2300,8 @@ export const App: React.FC = () => {
       setPets({});
       setPetEggs({});
       setCompletedAchievements([]);
+      setActiveQuests({});
+      setCompletedQuests([]);
       setActiveTitle(null);
       setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
     }
@@ -2203,8 +2353,8 @@ export const App: React.FC = () => {
             const finalQty = Math.round(harvests * baseQty * multiplier * (1 + offlineDoubleYieldChance));
             resourcesGathered[activeGatherIdVal] = finalQty;
 
-            // Offline key drops (nerfed 10x)
-            const keyDropChance = 0.002 + (toolLvl * 0.0002);
+            // Offline key drops (nerfed further to 0.01% baseline + 0.001% per level)
+            const keyDropChance = 0.0001 + (toolLvl * 0.00001);
             const keysQty = Math.floor(harvests * keyDropChance);
             if (keysQty > 0) {
               let keyDropped = '';
@@ -2354,6 +2504,8 @@ export const App: React.FC = () => {
         pets,
         petEggs,
         completedAchievements,
+        activeQuests,
+        completedQuests,
         activeTitle,
         achievementStats
       }
@@ -2363,7 +2515,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeTitle, achievementStats]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, activeTitle, achievementStats]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -2388,7 +2540,7 @@ export const App: React.FC = () => {
   }, [saveGame]);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -2905,7 +3057,7 @@ export const App: React.FC = () => {
   const claimAchievementReward = (ach: Achievement) => {
     if (completedAchievements.includes(ach.id)) return;
 
-    const progress = ach.checkProgress(achievementStats, level, mastery, pets);
+    const progress = ach.checkProgress(achievementStats, level, mastery, pets, completedQuests);
     if (progress < ach.targetCount) {
       addLog(`❌ You have not completed this achievement yet!`, 'damage');
       return;
@@ -2928,6 +3080,120 @@ export const App: React.FC = () => {
         addFloatingText(`+${ach.goldReward} Gold 🪙`, '#fbbf24', 'player');
       }, 300);
     }
+  };
+
+  const acceptQuest = (questId: string) => {
+    const quest = QUESTS_DATABASE.find(q => q.id === questId);
+    if (!quest) return;
+    if (level < quest.minLevel) {
+      addLog(`❌ You need to be at least Level ${quest.minLevel} to accept this quest!`, 'damage');
+      return;
+    }
+    if (activeQuests[questId]) return;
+    setActiveQuests(prev => ({
+      ...prev,
+      [questId]: quest.objectives.map(() => 0)
+    }));
+    addLog(`📜 Quest Accepted: ${quest.title} (from ${quest.npcName})!`, 'info');
+  };
+
+  const trackQuestKill = (monsterId: string, count: number = 1) => {
+    setActiveQuests(prev => {
+      const updated = { ...prev };
+      let changed = false;
+      Object.entries(updated).forEach(([qId, progressArr]) => {
+        const quest = QUESTS_DATABASE.find(q => q.id === qId);
+        if (!quest) return;
+        const newProgress = [...progressArr];
+        quest.objectives.forEach((obj, idx) => {
+          if (obj.type === 'defeat') {
+            const isMatch = obj.target === monsterId || 
+                            (obj.target === 'gobball' && (monsterId === 'royal_gobball' || monsterId === 'gobball_royal')) ||
+                            (obj.target === 'gobball_royal' && monsterId === 'royal_gobball') ||
+                            (obj.target === 'royal_gobball' && monsterId === 'gobball_royal');
+            if (isMatch) {
+              const oldProgress = newProgress[idx] || 0;
+              if (oldProgress < obj.qtyRequired) {
+                newProgress[idx] = Math.min(obj.qtyRequired, oldProgress + count);
+                changed = true;
+              }
+            }
+          }
+        });
+        updated[qId] = newProgress;
+      });
+      return changed ? updated : prev;
+    });
+  };
+
+  const claimQuestReward = (questId: string) => {
+    const quest = QUESTS_DATABASE.find(q => q.id === questId);
+    if (!quest) return;
+    if (!activeQuests[questId]) return;
+
+    // Check objectives
+    const progress = activeQuests[questId];
+    let allMet = true;
+
+    quest.objectives.forEach((obj, idx) => {
+      if (obj.type === 'defeat') {
+        if ((progress[idx] || 0) < obj.qtyRequired) allMet = false;
+      } else if (obj.type === 'gather') {
+        const currentQty = inventory[obj.target] || 0;
+        if (currentQty < obj.qtyRequired) allMet = false;
+      } else if (obj.type === 'level') {
+        if (level < obj.qtyRequired) allMet = false;
+      }
+    });
+
+    if (!allMet) {
+      addLog(`❌ You have not completed all objectives for ${quest.title} yet!`, 'damage');
+      return;
+    }
+
+    // Deduct gather items
+    setInventory(prev => {
+      const nextInv = { ...prev };
+      quest.objectives.forEach(obj => {
+        if (obj.type === 'gather') {
+          nextInv[obj.target] = Math.max(0, (nextInv[obj.target] || 0) - obj.qtyRequired);
+        }
+      });
+      return nextInv;
+    });
+
+    // Award rewards
+    if (quest.rewards.gold) {
+      setGold(prev => prev + quest.rewards.gold!);
+      addFloatingText(`+${quest.rewards.gold} Gold 🪙`, '#fbbf24', 'player');
+    }
+    if (quest.rewards.xp) {
+      checkLevelUp(xp + quest.rewards.xp);
+      addFloatingText(`+${quest.rewards.xp} XP 📜`, '#c084fc', 'player');
+    }
+    if (quest.rewards.items) {
+      setInventory(prev => {
+        const nextInv = { ...prev };
+        Object.entries(quest.rewards.items!).forEach(([iKey, qty]) => {
+          nextInv[iKey] = (nextInv[iKey] || 0) + qty;
+        });
+        return nextInv;
+      });
+      const itemsList = Object.entries(quest.rewards.items!)
+        .map(([k, q]) => `${q}x ${k.replace('_', ' ')}`)
+        .join(', ');
+      addLog(`🎁 Received quest rewards: ${itemsList}`, 'success');
+    }
+
+    // Move to completed
+    setCompletedQuests(prev => [...prev, questId]);
+    setActiveQuests(prev => {
+      const nextActive = { ...prev };
+      delete nextActive[questId];
+      return nextActive;
+    });
+
+    addLog(`📜 Quest Completed: ${quest.title}! Thank you for your help!`, 'success');
   };
 
   const equipTitle = (titleId: string | null) => {
@@ -3003,8 +3269,8 @@ export const App: React.FC = () => {
             const nextInv = { ...inv };
             nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
 
-            // Nerfed 10x
-            const keyDropChance = 0.002 + (yieldLvl * 0.0002);
+            // Nerfed further to avoid flooding keys (0.01% baseline + 0.001% per level)
+            const keyDropChance = 0.0001 + (yieldLvl * 0.00001);
             if (Math.random() < keyDropChance) {
               let keyDropped = '';
               if (activeGatherId === 'wheat' || activeGatherId === 'fish') {
@@ -3371,6 +3637,7 @@ export const App: React.FC = () => {
         [monster.type]: (prev.monstersKilled[monster.type] || 0) + 1
       }
     }));
+    trackQuestKill(monster.type, 1);
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
     addLog(`🏆 Defeated ${monster.name}! Earned ${finalXp} XP and ${finalGold} Gold.${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
@@ -4454,6 +4721,11 @@ export const App: React.FC = () => {
                 <button className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
                   <Award size={18} />
                   <span>Succès ⭐</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'quests' ? 'active' : ''}`} onClick={() => handleTabChange('quests')}>
+                  <BookOpen size={18} />
+                  <span>Quests 📜</span>
                 </button>
               </div>
 
@@ -7127,7 +7399,7 @@ export const App: React.FC = () => {
                     </h3>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
                       {ACHIEVEMENTS_DATABASE.map(ach => {
-                        const progress = ach.checkProgress(achievementStats, level, mastery, pets);
+                        const progress = ach.checkProgress(achievementStats, level, mastery, pets, completedQuests);
                         const isCompleted = progress >= ach.targetCount;
                         const isClaimed = completedAchievements.includes(ach.id);
                         const percent = Math.min(100, (progress / ach.targetCount) * 100);
@@ -7209,6 +7481,260 @@ export const App: React.FC = () => {
                       })}
                     </div>
                   </div>
+                </div>
+              )}
+
+              {activeTab === 'quests' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                  
+                  {/* Campaign Header banner */}
+                  <div className="glass-panel" style={{
+                    padding: '24px',
+                    textAlign: 'left',
+                    background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.05), rgba(168, 85, 247, 0.03))',
+                    border: '1px solid var(--c-gold)',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '16px'
+                  }}>
+                    <div>
+                      <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: 'var(--c-gold)', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                        📜 Dofus Campaign & Quests
+                      </h2>
+                      <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                        Visit famous NPCs in Astrub, accept their challenges, and prove your dedication to earn rare items, kamas, and experience.
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', gap: '16px', fontSize: '0.85rem' }}>
+                      <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                        <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Active Quests</span>
+                        <strong style={{ color: '#fff', fontSize: '1.2rem' }}>{Object.keys(activeQuests).length}</strong>
+                      </div>
+                      <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                        <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Completed</span>
+                        <strong style={{ color: 'var(--c-green)', fontSize: '1.2rem' }}>{completedQuests.length}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quests Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                    {QUESTS_DATABASE.map(quest => {
+                      const isActive = !!activeQuests[quest.id];
+                      const isCompleted = completedQuests.includes(quest.id);
+                      
+                      // Calculate progress
+                      let objectivesMetCount = 0;
+                      const activeProg = activeQuests[quest.id] || [];
+
+                      const renderedObjectives = quest.objectives.map((obj, idx) => {
+                        let current = 0;
+                        if (obj.type === 'defeat') {
+                          current = activeProg[idx] || 0;
+                        } else if (obj.type === 'gather') {
+                          current = inventory[obj.target] || 0;
+                        } else if (obj.type === 'level') {
+                          current = level;
+                        }
+                        
+                        const met = current >= obj.qtyRequired;
+                        if (met) objectivesMetCount++;
+
+                        const displayTarget = obj.target.replace('_', ' ');
+
+                        return (
+                          <div key={idx} style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            fontSize: '0.8rem',
+                            padding: '6px 8px',
+                            background: met ? 'rgba(34, 197, 94, 0.05)' : 'rgba(0, 0, 0, 0.2)',
+                            borderRadius: '4px',
+                            borderLeft: met ? '3px solid var(--c-green)' : '3px solid rgba(255,255,255,0.1)',
+                            marginBottom: '6px'
+                          }}>
+                            <span style={{ color: met ? '#86efac' : 'var(--c-text-muted)' }}>
+                              {obj.type === 'gather' ? `🌾 Gather ${displayTarget}` : obj.type === 'defeat' ? `⚔️ Defeat ${displayTarget}` : `⭐ Reach Level ${obj.qtyRequired}`}
+                            </span>
+                            <strong style={{ color: met ? 'var(--c-green)' : '#fff' }}>
+                              {current} / {obj.qtyRequired}
+                            </strong>
+                          </div>
+                        );
+                      });
+
+                      const allObjectivesMet = isActive && objectivesMetCount === quest.objectives.length;
+
+                      return (
+                        <div key={quest.id} className="glass-panel" style={{
+                          padding: '20px',
+                          textAlign: 'left',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          background: isCompleted ? 'rgba(34, 197, 94, 0.02)' : 'rgba(15, 23, 42, 0.2)',
+                          border: isCompleted 
+                            ? '1px solid rgba(34, 197, 94, 0.25)' 
+                            : allObjectivesMet 
+                              ? '1px solid var(--c-gold)' 
+                              : '1px solid var(--c-border)',
+                          boxShadow: allObjectivesMet ? '0 0 15px rgba(251, 191, 36, 0.15)' : 'none',
+                          borderRadius: '10px',
+                          gap: '12px'
+                        }}>
+                          {/* Top Info */}
+                          <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                              <h3 style={{ fontSize: '1.05rem', fontWeight: 'bold', margin: '0', color: isCompleted ? 'var(--c-green)' : '#fff' }}>
+                                {quest.title}
+                              </h3>
+                              <span style={{
+                                fontSize: '0.65rem',
+                                background: isCompleted ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.05)',
+                                color: isCompleted ? 'var(--c-green)' : 'var(--c-text-muted)',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                textTransform: 'uppercase',
+                                fontWeight: 'bold'
+                              }}>
+                                {isCompleted ? 'Completed ✓' : isActive ? 'Active 📜' : `Min Lvl ${quest.minLevel}`}
+                              </span>
+                            </div>
+                            
+                            {/* NPC Dialogue Box */}
+                            <div style={{
+                              display: 'flex',
+                              gap: '10px',
+                              background: 'rgba(0,0,0,0.25)',
+                              padding: '10px',
+                              borderRadius: '6px',
+                              border: '1px solid rgba(255,255,255,0.05)',
+                              marginBottom: '10px'
+                            }}>
+                              <span style={{ fontSize: '1.8rem', alignSelf: 'center' }}>{quest.npcEmoji}</span>
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>{quest.npcName}</span>
+                                <p style={{ margin: '3px 0 0 0', fontSize: '0.72rem', fontStyle: 'italic', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                  "{isCompleted ? quest.completeDialogue : quest.introDialogue}"
+                                </p>
+                              </div>
+                            </div>
+
+                            <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.7)', margin: '0 0 10px 0', lineHeight: '1.4' }}>
+                              {quest.description}
+                            </p>
+
+                            {/* Objectives list */}
+                            {isActive && (
+                              <div style={{ marginTop: '8px' }}>
+                                <h4 style={{ fontSize: '0.72rem', color: 'var(--c-gold)', textTransform: 'uppercase', marginBottom: '6px', fontWeight: 'bold' }}>Objectives:</h4>
+                                {renderedObjectives}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Rewards & Action Button */}
+                          <div style={{
+                            borderTop: '1px solid rgba(255,255,255,0.06)',
+                            paddingTop: '10px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginTop: 'auto',
+                            gap: '10px'
+                          }}>
+                            <div>
+                              <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '2px' }}>Rewards:</span>
+                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                                {quest.rewards.gold && <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>+{quest.rewards.gold}g</span>}
+                                {quest.rewards.xp && <span style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 'bold' }}>+{quest.rewards.xp} XP</span>}
+                                {quest.rewards.items && Object.entries(quest.rewards.items).map(([iKey, qty]) => (
+                                  <span key={iKey} style={{ fontSize: '0.7rem', color: 'var(--c-blue)', fontWeight: 'bold' }}>
+                                    +{qty} {iKey.replace('_', ' ')}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div>
+                              {isCompleted ? (
+                                <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', fontWeight: 'bold' }}>✓ Completed</span>
+                              ) : isActive ? (
+                                allObjectivesMet ? (
+                                  <button
+                                    onClick={() => claimQuestReward(quest.id)}
+                                    className="btn"
+                                    style={{
+                                      padding: '8px 16px',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 'bold',
+                                      background: 'var(--c-green)',
+                                      color: '#000',
+                                      border: 'none',
+                                      borderRadius: '4px',
+                                      cursor: 'pointer',
+                                      boxShadow: '0 0 10px rgba(34, 197, 94, 0.4)'
+                                    }}
+                                  >
+                                    Claim Reward 🎁
+                                  </button>
+                                ) : (
+                                  <button
+                                    disabled
+                                    style={{
+                                      padding: '8px 16px',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 'bold',
+                                      background: 'rgba(255,255,255,0.05)',
+                                      color: 'var(--c-text-muted)',
+                                      border: 'none',
+                                      borderRadius: '4px'
+                                    }}
+                                  >
+                                    In Progress
+                                  </button>
+                                )
+                              ) : level >= quest.minLevel ? (
+                                <button
+                                  onClick={() => acceptQuest(quest.id)}
+                                  className="btn btn-primary"
+                                  style={{
+                                    padding: '8px 16px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold'
+                                  }}
+                                >
+                                  Accept Quest 📜
+                                </button>
+                              ) : (
+                                <button
+                                  disabled
+                                  style={{
+                                    padding: '8px 16px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    background: 'rgba(255,255,255,0.05)',
+                                    color: 'var(--c-text-muted)',
+                                    border: 'none',
+                                    borderRadius: '4px'
+                                  }}
+                                >
+                                  Lvl {quest.minLevel} Required
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                        </div>
+                      );
+                    })}
+                  </div>
+
                 </div>
               )}
             </div>
