@@ -1590,7 +1590,38 @@ const GATHER_RESOURCES = [
   { id: 'iron', name: 'Iron Ore', emoji: '⛏️', duration: 8.0, levelReq: 8, color: '#94a3b8' },
   { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', duration: 10.0, levelReq: 12, color: '#22c55e' }
 ];
+interface AlmanaxOffering {
+  id: string;
+  itemName: string;
+  itemEmoji: string;
+  quantity: number;
+  rewardXp: number;
+  rewardGold: number;
+  buffType: 'xp_bonus' | 'gather_speed' | 'damage_bonus';
+  buffName: string;
+  buffDesc: string;
+}
 
+const ALMANAX_OFFERINGS: AlmanaxOffering[] = [
+  { id: 'wheat', itemName: 'Golden Wheat', itemEmoji: '🌾', quantity: 15, rewardXp: 800, rewardGold: 300, buffType: 'gather_speed', buffName: 'Gatherer\'s Speed', buffDesc: '+20% faster harvesting speed' },
+  { id: 'wood', itemName: 'Ash Wood', itemEmoji: '🪓', quantity: 12, rewardXp: 1200, rewardGold: 450, buffType: 'gather_speed', buffName: 'Lumberjack\'s Haste', buffDesc: '+20% faster harvesting speed' },
+  { id: 'fish', itemName: 'Astrub Gudgeon', itemEmoji: '🐟', quantity: 10, rewardXp: 1500, rewardGold: 600, buffType: 'damage_bonus', buffName: 'Sufokian Fury', buffDesc: '+10% increased damage' },
+  { id: 'iron', itemName: 'Iron Ore', itemEmoji: '⛏️', quantity: 8, rewardXp: 2000, rewardGold: 800, buffType: 'damage_bonus', buffName: 'Miner\'s Might', buffDesc: '+10% increased damage' },
+  { id: 'sunflower_seed', itemName: 'Sunflower Seeds', itemEmoji: '🌻', quantity: 20, rewardXp: 2500, rewardGold: 1000, buffType: 'xp_bonus', buffName: 'Alchemist\'s Insight', buffDesc: '+20% extra combat experience (XP)' },
+  { id: 'gobball_leather', itemName: 'Gobball Leather', itemEmoji: '🐏', quantity: 10, rewardXp: 1800, rewardGold: 700, buffType: 'xp_bonus', buffName: 'Pasture Blessing', buffDesc: '+20% extra combat experience (XP)' },
+  { id: 'tofu_feather', itemName: 'Tofu Feather', itemEmoji: '🪶', quantity: 12, rewardXp: 1600, rewardGold: 600, buffType: 'gather_speed', buffName: 'Tofu Fleetness', buffDesc: '+20% faster harvesting speed' },
+  { id: 'coconut', itemName: 'Coconut', itemEmoji: '🥥', quantity: 5, rewardXp: 3500, rewardGold: 1500, buffType: 'damage_bonus', buffName: 'Moon Island Vitality', buffDesc: '+10% increased damage' },
+  { id: 'kaniger_fur', itemName: 'Kaniger Fur', itemEmoji: '🐆', quantity: 3, rewardXp: 4500, rewardGold: 2000, buffType: 'xp_bonus', buffName: 'Wild Hunter Blessing', buffDesc: '+20% extra combat experience (XP)' }
+];
+
+const getDailyAlmanaxIndex = () => {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const diff = now.getTime() - start.getTime();
+  const oneDay = 1000 * 60 * 60 * 24;
+  const dayOfYear = Math.floor(diff / oneDay);
+  return dayOfYear % ALMANAX_OFFERINGS.length;
+};
 
 export const App: React.FC = () => {
   // --- AUTHENTICATION STATE ---
@@ -1670,7 +1701,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax'>('adventure');
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
@@ -1679,6 +1710,9 @@ export const App: React.FC = () => {
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [completedBounties, setCompletedBounties] = useState<string[]>([]);
   const [spellLevels, setSpellLevels] = useState<Record<string, number>>({});
+  const [almanaxOffering, setAlmanaxOffering] = useState<AlmanaxOffering | null>(null);
+  const [almanaxBuff, setAlmanaxBuff] = useState<{ type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number } | null>(null);
+  const [lastAlmanaxClaimedDate, setLastAlmanaxClaimedDate] = useState<string | null>(null);
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -2240,6 +2274,9 @@ export const App: React.FC = () => {
     setCombatLogs([]);
     setIsRecovering(false);
     setSpellLevels({});
+    setAlmanaxOffering(null);
+    setAlmanaxBuff(null);
+    setLastAlmanaxClaimedDate(null);
   };
 
   const handleLoadCharacter = (char: IdleCharacterData) => {
@@ -2436,6 +2473,16 @@ export const App: React.FC = () => {
       } else {
         setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
       }
+      if (char.friends.lastAlmanaxClaimedDate) {
+        setLastAlmanaxClaimedDate(char.friends.lastAlmanaxClaimedDate);
+      } else {
+        setLastAlmanaxClaimedDate(null);
+      }
+      if (char.friends.almanaxBuff) {
+        setAlmanaxBuff(char.friends.almanaxBuff);
+      } else {
+        setAlmanaxBuff(null);
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
@@ -2449,6 +2496,9 @@ export const App: React.FC = () => {
       setSpellLevels({});
       setActiveTitle(null);
       setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
+      setAlmanaxOffering(null);
+      setAlmanaxBuff(null);
+      setLastAlmanaxClaimedDate(null);
     }
 
     // Offline progress check
@@ -2758,7 +2808,9 @@ export const App: React.FC = () => {
         completedBounties,
         spellLevels,
         activeTitle,
-        achievementStats
+        achievementStats,
+        lastAlmanaxClaimedDate,
+        almanaxBuff
       }
     };
 
@@ -2791,7 +2843,7 @@ export const App: React.FC = () => {
   }, [saveGame]);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -4476,7 +4528,9 @@ export const App: React.FC = () => {
         petEggs: {},
         completedAchievements: [],
         activeTitle: null,
-        achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }
+        achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 },
+        lastAlmanaxClaimedDate: null,
+        almanaxBuff: null
       }
     };
 
