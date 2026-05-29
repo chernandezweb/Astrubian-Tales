@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -39,6 +39,7 @@ import craImg from './assets/cra.png';
 import eniripsaImg from './assets/eniripsa.png';
 import sacrierImg from './assets/sacrier.png';
 import gobballImg from './assets/gobball.png';
+import royalGobballImg from './assets/royal-gobball.png';
 import tofuImg from './assets/tofu.png';
 import sunflowerImg from './assets/sunflower.png';
 import cracklerImg from './assets/crackler.png';
@@ -669,7 +670,7 @@ const MONSTERS: MonsterTemplate[] = [
     name: 'Royal Gobball (Boss)',
     level: 20,
     maxHp: 320,
-    img: gobballImg, // Reuses gobball but styled differently
+    img: royalGobballImg,
     avatar: '👑🐑',
     color: '#f59e0b',
     damageMin: 18,
@@ -1320,8 +1321,8 @@ const SETS_DATABASE: EquipmentSet[] = [
 const GATHER_RESOURCES = [
   { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', duration: 3.5, levelReq: 1, color: '#fbbf24' },
   { id: 'wood', name: 'Ash Wood', emoji: '🪓', duration: 5.0, levelReq: 3, color: '#a16207' },
-  { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', duration: 4.5, levelReq: 5, color: '#60a5fa' },
-  { id: 'iron', name: 'Iron Ore', emoji: '⛏️', duration: 7.5, levelReq: 8, color: '#94a3b8' },
+  { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', duration: 6.5, levelReq: 5, color: '#60a5fa' },
+  { id: 'iron', name: 'Iron Ore', emoji: '⛏️', duration: 8.0, levelReq: 8, color: '#94a3b8' },
   { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', duration: 10.0, levelReq: 12, color: '#22c55e' }
 ];
 
@@ -1680,7 +1681,7 @@ export const App: React.FC = () => {
 
   const totalEquipStats = useMemo(() => {
     const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
-    
+
     // Add base equipment stats
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.stats) {
@@ -2050,7 +2051,7 @@ export const App: React.FC = () => {
         if (migratedBreadCount > 0) {
           loadedInv.bread = (loadedInv.bread || 0) + migratedBreadCount;
         }
-        
+
         // Auto-migrate any Dofus/Trophy items stuck in material inventory
         Object.entries(loadedInv).forEach(([key, qty]) => {
           if (qty > 0) {
@@ -2071,7 +2072,7 @@ export const App: React.FC = () => {
       } else if (migratedBreadCount > 0) {
         setInventory(prev => ({ ...prev, bread: (prev.bread || 0) + migratedBreadCount }));
       }
-      
+
       setCraftedInventory(resolvedBag);
       if (char.friends.shopUpgrades) setShopUpgrades(char.friends.shopUpgrades);
       if (char.friends.toolsUpgrade) setToolsUpgrade(char.friends.toolsUpgrade);
@@ -2169,13 +2170,13 @@ export const App: React.FC = () => {
           isGathering = true;
           focusName = `Gathering ${activeGatherIdVal.replace('_', ' ')}`;
           const toolLvl = char.friends?.toolsUpgrade?.[activeGatherIdVal] || 1;
-          
+
           const resource = GATHER_RESOURCES.find(r => r.id === activeGatherIdVal);
           const baseDuration = resource ? resource.duration : 3.5;
           const offlineMasteryLvl = char.friends?.mastery?.[activeGatherIdVal]?.level || 1;
           const offlineMasterySpeedMult = 1 - (offlineMasteryLvl - 1) * 0.005;
           const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult);
-          
+
           const harvests = Math.floor(cappedSeconds / gatherInterval);
           if (harvests > 0) {
             masteryXpGained[activeGatherIdVal] = harvests * 5;
@@ -2184,9 +2185,9 @@ export const App: React.FC = () => {
             const offlineDoubleYieldChance = (offlineMasteryLvl - 1) * 0.005;
             const finalQty = Math.round(harvests * baseQty * multiplier * (1 + offlineDoubleYieldChance));
             resourcesGathered[activeGatherIdVal] = finalQty;
-            
-            // Offline key drops
-            const keyDropChance = 0.02 + (toolLvl * 0.002);
+
+            // Offline key drops (nerfed 10x)
+            const keyDropChance = 0.002 + (toolLvl * 0.0002);
             const keysQty = Math.floor(harvests * keyDropChance);
             if (keysQty > 0) {
               let keyDropped = '';
@@ -2772,7 +2773,7 @@ export const App: React.FC = () => {
           const yieldLvl = toolsUpgrade[activeGatherId] || 1;
           const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
           const multiplier = Math.floor((yieldLvl - 1) / 5) + 1;
-          
+
           const doubleYieldChance = (masteryLvl - 1) * 0.005;
           const isDoubleYield = Math.random() < doubleYieldChance;
           let finalQty = baseQty * multiplier;
@@ -2794,7 +2795,8 @@ export const App: React.FC = () => {
             const nextInv = { ...inv };
             nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
 
-            const keyDropChance = 0.02 + (yieldLvl * 0.002);
+            // Nerfed 10x
+            const keyDropChance = 0.002 + (yieldLvl * 0.0002);
             if (Math.random() < keyDropChance) {
               let keyDropped = '';
               if (activeGatherId === 'wheat' || activeGatherId === 'fish') {
@@ -3114,7 +3116,7 @@ export const App: React.FC = () => {
         let qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
         const bonusQty = Math.floor(chanceQtyBonus) + (Math.random() < (chanceQtyBonus % 1) ? 1 : 0);
         qty += bonusQty;
-        
+
         const recipe = RECIPES.find(r => r.id === drop.item);
         if (recipe && recipe.slot !== 'key') {
           for (let i = 0; i < qty; i++) {
@@ -3666,7 +3668,7 @@ export const App: React.FC = () => {
       ) : screen === 'auth' ? (
         <div className="glass-panel" style={{ maxWidth: '440px', margin: '80px auto', padding: '32px' }}>
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '280px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+            <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
             <h2 style={{ fontSize: '1.25rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px' }}>
               Account Login / Creation
             </h2>
@@ -3777,7 +3779,7 @@ export const App: React.FC = () => {
       ) : screen === 'creation' ? (
         <div className="glass-panel" style={{ maxWidth: '640px', margin: '60px auto', padding: '32px' }}>
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '280px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+            <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
             <h2 style={{ fontSize: '1.4rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px' }}>
               Select or Create Character
             </h2>
@@ -4972,78 +4974,78 @@ export const App: React.FC = () => {
                           const canAddAny = getAffordableCharacteristicGain(currentStat, statPoints, Number.MAX_SAFE_INTEGER).gain > 0;
 
                           return (
-                          <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                            <div>
-                              <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
-                              <div style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                Next +1 costs {nextCost} point{nextCost > 1 ? 's' : ''}
+                            <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                              <div>
+                                <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
+                                <div style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                  Next +1 costs {nextCost} point{nextCost > 1 ? 's' : ''}
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
+                                  {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
+                                    <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
+                                  )}
+                                  {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
+                                    <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
+                                  )}
+                                </div>
+                                <div style={{ display: 'flex', gap: '4px' }}>
+                                  <button
+                                    disabled={!canAddOne}
+                                    onClick={() => handleAssignStat(statKey, 1)}
+                                    title={`Add 1 stat for ${nextCost} point${nextCost > 1 ? 's' : ''}`}
+                                    style={{
+                                      background: canAddOne ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      border: 'none',
+                                      borderRadius: '4px',
+                                      padding: '4px 8px',
+                                      cursor: canAddOne ? 'pointer' : 'not-allowed',
+                                      color: canAddOne ? '#000' : 'var(--c-text-muted)',
+                                      fontWeight: 'bold',
+                                      fontSize: '0.7rem'
+                                    }}
+                                  >
+                                    +1
+                                  </button>
+                                  <button
+                                    disabled={!canAddTen}
+                                    onClick={() => handleAssignStat(statKey, 10)}
+                                    title="Add 10 stat points at the current soft-cap costs"
+                                    style={{
+                                      background: canAddTen ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      border: 'none',
+                                      borderRadius: '4px',
+                                      padding: '4px 8px',
+                                      cursor: canAddTen ? 'pointer' : 'not-allowed',
+                                      color: canAddTen ? '#000' : 'var(--c-text-muted)',
+                                      fontWeight: 'bold',
+                                      fontSize: '0.7rem'
+                                    }}
+                                  >
+                                    +10
+                                  </button>
+                                  <button
+                                    disabled={!canAddAny}
+                                    onClick={() => handleAssignStat(statKey, Number.MAX_SAFE_INTEGER)}
+                                    title="Allocate all remaining points"
+                                    style={{
+                                      background: canAddAny ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      border: 'none',
+                                      borderRadius: '4px',
+                                      padding: '4px 8px',
+                                      cursor: canAddAny ? 'pointer' : 'not-allowed',
+                                      color: canAddAny ? '#000' : 'var(--c-text-muted)',
+                                      fontWeight: 'bold',
+                                      fontSize: '0.7rem'
+                                    }}
+                                  >
+                                    +MAX
+                                  </button>
+                                </div>
                               </div>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
-                                {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
-                                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
-                                )}
-                                {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
-                                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
-                                )}
-                              </div>
-                              <div style={{ display: 'flex', gap: '4px' }}>
-                                <button
-                                  disabled={!canAddOne}
-                                  onClick={() => handleAssignStat(statKey, 1)}
-                                  title={`Add 1 stat for ${nextCost} point${nextCost > 1 ? 's' : ''}`}
-                                  style={{
-                                    background: canAddOne ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    padding: '4px 8px',
-                                    cursor: canAddOne ? 'pointer' : 'not-allowed',
-                                    color: canAddOne ? '#000' : 'var(--c-text-muted)',
-                                    fontWeight: 'bold',
-                                    fontSize: '0.7rem'
-                                  }}
-                                >
-                                  +1
-                                </button>
-                                <button
-                                  disabled={!canAddTen}
-                                  onClick={() => handleAssignStat(statKey, 10)}
-                                  title="Add 10 stat points at the current soft-cap costs"
-                                  style={{
-                                    background: canAddTen ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    padding: '4px 8px',
-                                    cursor: canAddTen ? 'pointer' : 'not-allowed',
-                                    color: canAddTen ? '#000' : 'var(--c-text-muted)',
-                                    fontWeight: 'bold',
-                                    fontSize: '0.7rem'
-                                  }}
-                                >
-                                  +10
-                                </button>
-                                <button
-                                  disabled={!canAddAny}
-                                  onClick={() => handleAssignStat(statKey, Number.MAX_SAFE_INTEGER)}
-                                  title="Allocate all remaining points"
-                                  style={{
-                                    background: canAddAny ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    padding: '4px 8px',
-                                    cursor: canAddAny ? 'pointer' : 'not-allowed',
-                                    color: canAddAny ? '#000' : 'var(--c-text-muted)',
-                                    fontWeight: 'bold',
-                                    fontSize: '0.7rem'
-                                  }}
-                                >
-                                  +MAX
-                                </button>
-                              </div>
-                            </div>
-                          </div>
                           );
                         })}
                       </div>
@@ -5270,7 +5272,7 @@ export const App: React.FC = () => {
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Equipped Gear</h3>
 
-                       <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
                         {/* Hat and Cloak slots */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                           {/* HAT SLOT */}
@@ -5585,7 +5587,7 @@ export const App: React.FC = () => {
                           { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑' },
                           { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳' },
                           { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍' }
-                        ].filter(mat => (inventory[mat.id] || 0) > 0 || ['wheat','bread','wood','fish','gudgeon_soup','fried_gudgeon','iron','sunflower_seed','tofu_feather','gobball_leather','royal_horn'].includes(mat.id)).map(mat => {
+                        ].filter(mat => (inventory[mat.id] || 0) > 0).map(mat => {
                           const isEdible = ['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
@@ -5629,15 +5631,23 @@ export const App: React.FC = () => {
                         const matList = [
                           { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', price: 1 },
                           { id: 'bread', name: 'Astrubian Bread', emoji: '🍞', price: 15 },
-                          { id: 'wood', name: 'Ash Wood', emoji: '🪓', price: 5 },
-                          { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', price: 4 },
+                          { id: 'wood', name: 'Ash Wood', emoji: '🪓', price: 3 },
+                          { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', price: 5 },
                           { id: 'gudgeon_soup', name: 'Astrubian Gudgeon Soup', emoji: '🥣', price: 35 },
                           { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤', price: 15 },
-                          { id: 'iron', name: 'Iron Ore', emoji: '⛏️', price: 10 },
-                          { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', price: 8 },
+                          { id: 'iron', name: 'Iron Ore', emoji: '⛏️', price: 8 },
+                          { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', price: 12 },
                           { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶', price: 4 },
                           { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑', price: 8 },
-                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑', price: 50 }
+                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑', price: 50 },
+                          { id: 'blop_petal', name: 'Blop Petal', emoji: '🌸', price: 12 },
+                          { id: 'kaniger_fur', name: 'Kaniger Fur', emoji: '🐅', price: 18 },
+                          { id: 'coconut', name: 'Coconut', emoji: '🥥', price: 15 },
+                          { id: 'moon_comb', name: 'Moon Comb', emoji: '🍯', price: 30 },
+                          { id: 'grozilla_scale', name: 'Grozilla Scale', emoji: '🦖', price: 100 },
+                          { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑', price: 120 },
+                          { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳', price: 110 },
+                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍', price: 130 }
                         ];
                         const mat = matList.find(m => m.id === selectedInventoryItem);
                         if (!mat) return null;
@@ -5759,7 +5769,7 @@ export const App: React.FC = () => {
                       });
 
                       return stackedBag.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
                           {stackedBag.map(({ item, count, instances }) => {
                             const rarityColor = item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                             return (
@@ -5860,7 +5870,7 @@ export const App: React.FC = () => {
                   {/* Left Column: Online Players */}
                   <div className="glass-panel" style={{ padding: '20px' }}>
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      👥 Online Players ({onlinePlayers.length})
+                      👥 Idle Players ({onlinePlayers.length})
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
                       {onlinePlayers.length > 0 ? (
@@ -6417,7 +6427,7 @@ export const App: React.FC = () => {
                               <p style={{ margin: '6px 0 10px 0', fontSize: '0.75rem', color: 'var(--c-text-muted)', lineHeight: '1.4' }}>
                                 {ach.description}
                               </p>
-                              
+
                               {/* Progress bar */}
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
                                 <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>

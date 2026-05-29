@@ -398,16 +398,16 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
       console.error('Fetch leaderboard error:', error);
       return [];
     }
-    // XP required for one full prestige cycle (levels 1 → 50)
+    // XP required for one full prestige cycle (levels 1 → 100)
     const xpPerPrestigeCycle = (() => {
       let t = 0;
-      for (let i = 1; i < 50; i++) t += Math.round(50 * Math.pow(i, 1.5));
+      for (let i = 1; i < 100; i++) t += Math.round(150 * Math.pow(i, 2.2));
       return t;
     })();
     const computeTotalXp = (lvl: number, xp: number, lifetimeXp: number = 0, prestige: number = 0) => {
       const prestigeFloor = prestige * xpPerPrestigeCycle;
       let total = Math.max(lifetimeXp, prestigeFloor);
-      for (let i = 1; i < lvl; i++) total += Math.round(50 * Math.pow(i, 1.5));
+      for (let i = 1; i < lvl; i++) total += Math.round(150 * Math.pow(i, 2.2));
       return total + xp;
     };
     const sorted = (data || []).sort((a: any, b: any) => {

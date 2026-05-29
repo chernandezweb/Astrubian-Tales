@@ -528,3 +528,20 @@ body {
     width: 100% !important;
   }
 }
+
+@media (max-width: 480px) {
+  .gear-item-card {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  .gear-item-card > div:last-child {
+    width: 100% !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    display: flex !important;
+  }
+  .gear-item-card > div:last-child button {
+    width: 48% !important;
+  }
+}
