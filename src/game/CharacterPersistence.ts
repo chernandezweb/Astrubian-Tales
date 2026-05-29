@@ -223,6 +223,7 @@ export interface IdleCharacterData {
     completedAchievements?: string[];
     activeQuests?: Record<string, number[]>;
     completedQuests?: string[];
+    completedBounties?: string[];
     activeTitle?: string | null;
     achievementStats?: {
       monstersKilled?: Record<string, number>;
@@ -330,6 +331,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           completedAchievements: row.friends.completedAchievements || [],
           activeQuests: row.friends.activeQuests || {},
           completedQuests: row.friends.completedQuests || [],
+          completedBounties: row.friends.completedBounties || [],
           activeTitle: row.friends.activeTitle || null,
           achievementStats: row.friends.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }
         };
@@ -350,6 +352,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             completedAchievements: parsed.completedAchievements || [],
             activeQuests: parsed.activeQuests || {},
             completedQuests: parsed.completedQuests || [],
+            completedBounties: parsed.completedBounties || [],
             activeTitle: parsed.activeTitle || null,
             achievementStats: parsed.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }
           };

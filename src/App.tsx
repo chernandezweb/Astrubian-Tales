@@ -482,6 +482,75 @@ interface Quest {
   };
 }
 
+interface Bounty {
+  id: string;
+  name: string;
+  emoji: string;
+  level: number;
+  hp: number;
+  damage: number;
+  xpReward: number;
+  goldReward: number;
+  description: string;
+  location: string;
+  bgGradient: string;
+}
+
+const BOUNTIES_DATABASE: Bounty[] = [
+  {
+    id: 'frakacia',
+    name: 'Frakacia Kopula',
+    emoji: '🧙‍♀️',
+    level: 15,
+    hp: 450,
+    damage: 18,
+    xpReward: 3500,
+    goldReward: 800,
+    description: 'A rogue magician outlaw terrorizing the Astrub Forest. Known to use poison and fire magic.',
+    location: 'Astrub Forest',
+    bgGradient: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(0, 0, 0, 0.45))'
+  },
+  {
+    id: 'ogress',
+    name: 'The Ogress of Astrub',
+    emoji: '👹',
+    level: 30,
+    hp: 1200,
+    damage: 45,
+    xpReward: 8000,
+    goldReward: 2000,
+    description: 'An aggressive giantess hiding deep in the Gobball Pastures. She crushes travelers with heavy logs.',
+    location: 'Gobball Pastures',
+    bgGradient: 'linear-gradient(135deg, rgba(217, 119, 6, 0.15), rgba(0, 0, 0, 0.45))'
+  },
+  {
+    id: 'padgref',
+    name: 'Padgref the Great',
+    emoji: '💀',
+    level: 60,
+    hp: 3500,
+    damage: 90,
+    xpReward: 25000,
+    goldReward: 6000,
+    description: 'A corrupted skeletal knight guarding the Sidimote Moors. Steals life force and has high armor.',
+    location: 'Sidimote Moors',
+    bgGradient: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(0, 0, 0, 0.45))'
+  },
+  {
+    id: 'fuji',
+    name: 'Fuji Snowfoux',
+    emoji: '🦊',
+    level: 100,
+    hp: 8500,
+    damage: 220,
+    xpReward: 120000,
+    goldReward: 15000,
+    description: 'A mythical, rabid snow beast lurking in the Frozen Peaks. Fast, elusive, and extremely dangerous.',
+    location: 'Frozen Peaks',
+    bgGradient: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(0, 0, 0, 0.45))'
+  }
+];
+
 const QUESTS_DATABASE: Quest[] = [
   {
     id: 'welcome_astrub',
@@ -1389,6 +1458,54 @@ const RECIPES: EquipmentItem[] = [
     stats: { hp: 150, mp: 1, intelligence: 25, strength: 25, wisdom: 15 },
     cost: { soft_oak_bark: 20, kimbo_fur: 5 },
     setName: 'soft_oak_set'
+  },
+  {
+    id: 'scroll_vitality',
+    name: 'Vitality Scroll',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { bread: 50, gudgeon_soup: 20 }
+  },
+  {
+    id: 'scroll_strength',
+    name: 'Strength Scroll',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { wood: 100, gobball_leather: 20 }
+  },
+  {
+    id: 'scroll_intelligence',
+    name: 'Intelligence Scroll',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { sunflower_seed: 100, tofu_feather: 20 }
+  },
+  {
+    id: 'scroll_agility',
+    name: 'Agility Scroll',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { fried_gudgeon: 50, blop_petal: 20 }
+  },
+  {
+    id: 'scroll_chance',
+    name: 'Chance Scroll',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { coconut: 50, moon_comb: 10 }
+  },
+  {
+    id: 'scroll_wisdom',
+    name: 'Wisdom Scroll',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    cost: { wheat: 100, iron: 20 }
   }
 ];
 
@@ -1560,6 +1677,8 @@ export const App: React.FC = () => {
   const [completedAchievements, setCompletedAchievements] = useState<string[]>([]);
   const [activeQuests, setActiveQuests] = useState<Record<string, number[]>>({});
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
+  const [completedBounties, setCompletedBounties] = useState<string[]>([]);
+  const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
     monstersKilled: Record<string, number>;
@@ -2279,6 +2398,11 @@ export const App: React.FC = () => {
       } else {
         setCompletedQuests([]);
       }
+      if (char.friends.completedBounties) {
+        setCompletedBounties(char.friends.completedBounties);
+      } else {
+        setCompletedBounties([]);
+      }
       if (char.friends.activeTitle !== undefined) {
         setActiveTitle(char.friends.activeTitle);
       } else {
@@ -2302,6 +2426,7 @@ export const App: React.FC = () => {
       setCompletedAchievements([]);
       setActiveQuests({});
       setCompletedQuests([]);
+      setCompletedBounties([]);
       setActiveTitle(null);
       setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
     }
@@ -2360,7 +2485,7 @@ export const App: React.FC = () => {
               let keyDropped = '';
               if (activeGatherIdVal === 'wheat' || activeGatherIdVal === 'fish') {
                 keyDropped = 'tofu_dungeon_key';
-              } else if (activeGatherIdVal === 'wood' || activeGatherIdVal === 'iron') {
+              } else if (activeGatherIdVal === 'wood') {
                 keyDropped = 'gobball_dungeon_key';
               } else if (activeGatherIdVal === 'sunflower_seed') {
                 keyDropped = 'crackler_dungeon_key';
@@ -2506,6 +2631,7 @@ export const App: React.FC = () => {
         completedAchievements,
         activeQuests,
         completedQuests,
+        completedBounties,
         activeTitle,
         achievementStats
       }
@@ -2515,7 +2641,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, activeTitle, achievementStats]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, activeTitle, achievementStats]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -3196,6 +3322,23 @@ export const App: React.FC = () => {
     addLog(`📜 Quest Completed: ${quest.title}! Thank you for your help!`, 'success');
   };
 
+  const claimBounty = (bountyId: string) => {
+    const bounty = BOUNTIES_DATABASE.find(b => b.id === bountyId);
+    if (!bounty) return;
+    if (completedBounties.includes(bountyId)) return;
+    if (level < bounty.level) {
+      addLog(`❌ You must be at least level ${bounty.level} to hunt ${bounty.name}!`, 'damage');
+      return;
+    }
+    // Award rewards
+    setGold(prev => prev + bounty.goldReward);
+    addFloatingText(`+${bounty.goldReward} Gold 🪙`, '#fbbf24', 'player');
+    checkLevelUp(xp + bounty.xpReward);
+    addFloatingText(`+${bounty.xpReward} XP ☠️`, '#c084fc', 'player');
+    setCompletedBounties(prev => [...prev, bountyId]);
+    addLog(`☠️ Bounty Claimed: ${bounty.emoji} ${bounty.name} — +${bounty.goldReward}g & +${bounty.xpReward} XP!`, 'success');
+  };
+
   const equipTitle = (titleId: string | null) => {
     setActiveTitle(titleId);
     if (titleId) {
@@ -3275,7 +3418,7 @@ export const App: React.FC = () => {
               let keyDropped = '';
               if (activeGatherId === 'wheat' || activeGatherId === 'fish') {
                 keyDropped = 'tofu_dungeon_key';
-              } else if (activeGatherId === 'wood' || activeGatherId === 'iron') {
+              } else if (activeGatherId === 'wood') {
                 keyDropped = 'gobball_dungeon_key';
               } else if (activeGatherId === 'sunflower_seed') {
                 keyDropped = 'crackler_dungeon_key';
@@ -3828,6 +3971,41 @@ export const App: React.FC = () => {
 
   const handleUseBread = () => {
     handleUseFood('bread');
+  };
+
+  const handleUseScroll = (scrollId: string) => {
+    if ((inventory[scrollId] || 0) <= 0) return;
+
+    let statKey: CharacterStatKey | null = null;
+    let statName = '';
+    let amount = 1;
+
+    if (scrollId === 'scroll_vitality') { statKey = 'vitality'; statName = 'Vitality'; amount = 2; }
+    else if (scrollId === 'scroll_strength') { statKey = 'strength'; statName = 'Strength'; }
+    else if (scrollId === 'scroll_intelligence') { statKey = 'intelligence'; statName = 'Intelligence'; }
+    else if (scrollId === 'scroll_agility') { statKey = 'agility'; statName = 'Agility'; }
+    else if (scrollId === 'scroll_chance') { statKey = 'chance'; statName = 'Chance'; }
+    else if (scrollId === 'scroll_wisdom') { statKey = 'wisdom'; statName = 'Wisdom'; }
+
+    if (!statKey) return;
+
+    const currentBase = baseStats[statKey] || 0;
+    if (currentBase >= 101) {
+      addLog(`❌ Your base ${statName} is already at or above the 101 scrolling limit!`, 'damage');
+      return;
+    }
+
+    const nextBase = Math.min(101, currentBase + amount);
+    const added = nextBase - currentBase;
+
+    setBaseStats(prev => ({
+      ...prev,
+      [statKey!]: nextBase
+    }));
+
+    setInventory(prev => ({ ...prev, [scrollId]: Math.max(0, (prev[scrollId] || 0) - 1) }));
+    addLog(`📜 Consumed 1x ${statName} Scroll! Base ${statName} increased by +${added} (New Base: ${nextBase}/101)!`, 'success');
+    addFloatingText(`+${added} ${statName} 📜`, '#10b981', 'player', true);
   };
 
   const handleCraft = (recipe: EquipmentItem, quantity = 1) => {
@@ -6456,8 +6634,15 @@ export const App: React.FC = () => {
                           { id: 'rune_damage', name: 'Do Rune', emoji: '⚔️' },
                           { id: 'rune_ap', name: 'Ga Pa Rune', emoji: '⚡' },
                           { id: 'rune_mp', name: 'Ga Pme Rune', emoji: '🏃' }
-                        ].filter(mat => (inventory[mat.id] || 0) > 0).map(mat => {
-                          const isEdible = ['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && (inventory[mat.id] || 0) > 0;
+                        ].concat([
+                          { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜' },
+                          { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜' },
+                          { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜' },
+                          { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜' },
+                          { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜' },
+                          { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜' }
+                        ]).filter(mat => (inventory[mat.id] || 0) > 0).map(mat => {
+                          const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
                           const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
@@ -6470,12 +6655,12 @@ export const App: React.FC = () => {
                               }}
                               style={{
                                 cursor: 'pointer',
-                                border: isSelected ? '1px solid var(--c-gold)' : isEdible ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--c-border)',
-                                background: isSelected ? 'rgba(251, 191, 36, 0.05)' : isEdible ? 'rgba(16, 185, 129, 0.05)' : 'rgba(0,0,0,0.15)',
+                                border: isSelected ? '1px solid var(--c-gold)' : isConsumable ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--c-border)',
+                                background: isSelected ? 'rgba(251, 191, 36, 0.05)' : isConsumable ? 'rgba(16, 185, 129, 0.05)' : 'rgba(0,0,0,0.15)',
                                 transition: 'all 0.2s',
                                 position: 'relative'
                               }}
-                              title={isEdible ? 'Click to Eat / Sell' : 'Click to Sell'}
+                              title={isConsumable ? 'Click to Eat / Sell' : 'Click to Sell'}
                             >
                               <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
                               <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
@@ -6530,7 +6715,13 @@ export const App: React.FC = () => {
                           { id: 'grozilla_scale', name: 'Grozilla Scale', emoji: '🦖', price: 100 },
                           { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑', price: 120 },
                           { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳', price: 110 },
-                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍', price: 130 }
+                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍', price: 130 },
+                           { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜', price: 500 },
+                           { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜', price: 500 },
+                           { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜', price: 500 },
+                           { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜', price: 500 },
+                           { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜', price: 500 },
+                           { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜', price: 500 }
                         ];
                         const mat = matList.find(m => m.id === selectedInventoryItem);
                         if (!mat) return null;
@@ -6577,6 +6768,24 @@ export const App: React.FC = () => {
                                   }}
                                 >
                                   {isFoodCoolingDown ? `Cooldown ${Math.ceil(breadCooldownRemainingMs / 1000)}s` : `Eat (${mat.id === 'gudgeon_soup' ? '+45% HP' : mat.id === 'fried_gudgeon' ? '+25% HP' : '+35% HP'})`}
+                                </button>
+                              )}
+                              {mat.id.startsWith('scroll_') && count > 0 && (
+                                <button
+                                  onClick={() => handleUseScroll(mat.id)}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px',
+                                    background: 'var(--c-green)',
+                                    color: '#000',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Use Scroll (+1 Stat Base)
                                 </button>
                               )}
                               <button
@@ -7733,6 +7942,137 @@ export const App: React.FC = () => {
                         </div>
                       );
                     })}
+                  </div>
+
+                  {/* Bounty Board Section */}
+                  <div className="glass-panel" style={{
+                    padding: '24px',
+                    background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.05), rgba(0, 0, 0, 0.3))',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    borderRadius: '12px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+                      <div>
+                        <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ef4444', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                          ☠️ Bounty Board
+                        </h2>
+                        <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                          Outlaws with bounties on their heads. Hunt them for massive kamas and XP rewards.
+                        </p>
+                      </div>
+                      <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)' }}>
+                        <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Bounties Claimed</span>
+                        <strong style={{ color: '#ef4444', fontSize: '1.2rem' }}>{completedBounties.length} / {BOUNTIES_DATABASE.length}</strong>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                      {BOUNTIES_DATABASE.map(bounty => {
+                        const isClaimed = completedBounties.includes(bounty.id);
+                        const canHunt = level >= bounty.level;
+                        return (
+                          <div key={bounty.id} style={{
+                            background: isClaimed ? 'rgba(34, 197, 94, 0.03)' : bounty.bgGradient,
+                            border: isClaimed ? '1px solid rgba(34, 197, 94, 0.25)' : canHunt ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid var(--c-border)',
+                            borderRadius: '10px',
+                            padding: '16px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
+                            position: 'relative',
+                            overflow: 'hidden'
+                          }}>
+                            {/* Wanted Poster Header */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontSize: '2.5rem', filter: isClaimed ? 'grayscale(1) opacity(0.5)' : 'none' }}>{bounty.emoji}</span>
+                              <div>
+                                <div style={{ fontWeight: 'bold', fontSize: '1rem', color: isClaimed ? 'var(--c-text-muted)' : '#fff' }}>
+                                  {isClaimed && <span style={{ textDecoration: 'line-through' }}>{bounty.name}</span>}
+                                  {!isClaimed && bounty.name}
+                                </div>
+                                <div style={{ fontSize: '0.7rem', color: canHunt ? '#ef4444' : 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                                  {isClaimed ? '✓ Bounty Claimed' : `Min Level ${bounty.level} • ${bounty.location}`}
+                                </div>
+                              </div>
+                              {!isClaimed && (
+                                <div style={{
+                                  marginLeft: 'auto',
+                                  background: 'rgba(239,68,68,0.15)',
+                                  border: '1px solid rgba(239,68,68,0.3)',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.65rem',
+                                  fontWeight: 'bold',
+                                  color: '#fca5a5',
+                                  textTransform: 'uppercase'
+                                }}>WANTED</div>
+                              )}
+                            </div>
+
+                            <p style={{ margin: '0', fontSize: '0.77rem', color: 'rgba(255,255,255,0.6)', lineHeight: '1.4', fontStyle: 'italic' }}>
+                              "{bounty.description}"
+                            </p>
+
+                            {/* Combat Stats */}
+                            {!isClaimed && (
+                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '0.72rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', padding: '2px 8px', borderRadius: '4px', color: '#fca5a5' }}>
+                                  ❤️ {bounty.hp} HP
+                                </span>
+                                <span style={{ fontSize: '0.72rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', padding: '2px 8px', borderRadius: '4px', color: '#fca5a5' }}>
+                                  ⚔️ {bounty.damage} Dmg
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Rewards & Button */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px', marginTop: 'auto', gap: '8px' }}>
+                              <div>
+                                <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '3px' }}>Bounty Reward:</span>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                  <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>+{bounty.goldReward}g</span>
+                                  <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#c084fc' }}>+{bounty.xpReward} XP</span>
+                                </div>
+                              </div>
+                              {isClaimed ? (
+                                <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', fontWeight: 'bold' }}>✓ Collected</span>
+                              ) : canHunt ? (
+                                <button
+                                  onClick={() => claimBounty(bounty.id)}
+                                  style={{
+                                    padding: '8px 14px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    background: 'linear-gradient(135deg, #ef4444, #b91c1c)',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 0 12px rgba(239,68,68,0.35)',
+                                    transition: 'all 0.2s'
+                                  }}
+                                >
+                                  Hunt ☠️
+                                </button>
+                              ) : (
+                                <button disabled style={{
+                                  padding: '8px 14px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 'bold',
+                                  background: 'rgba(255,255,255,0.05)',
+                                  color: 'var(--c-text-muted)',
+                                  border: 'none',
+                                  borderRadius: '6px',
+                                  cursor: 'not-allowed'
+                                }}>
+                                  Lvl {bounty.level} Req
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
                 </div>
