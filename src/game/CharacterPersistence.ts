@@ -226,6 +226,20 @@ export interface IdleCharacterData {
     completedBounties?: string[];
     spellLevels?: Record<string, number>;
     activeTitle?: string | null;
+    alignment?: 'neutral' | 'bonta' | 'brakmar';
+    alignmentLevel?: number;
+    alignmentXp?: number;
+    alignmentDailyOrder?: {
+      targetType: 'gather' | 'hunt';
+      targetId: string;
+      targetName: string;
+      quantityNeeded: number;
+      quantityDone: number;
+      rewardXp: number;
+      rewardGold: number;
+      lastGeneratedDate?: string;
+      completed?: boolean;
+    } | null;
     achievementStats?: {
       monstersKilled?: Record<string, number>;
       resourcesGathered?: Record<string, number>;
@@ -319,7 +333,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, almatokens: 0 };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, almatokens: 0, alignment: 'neutral', alignmentLevel: 1, alignmentXp: 0, alignmentDailyOrder: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -342,7 +356,11 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           achievementStats: row.friends.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 },
           almanaxBuff: row.friends.almanaxBuff || null,
           lastAlmanaxClaimedDate: row.friends.lastAlmanaxClaimedDate || null,
-          almatokens: row.friends.almatokens || 0
+          almatokens: row.friends.almatokens || 0,
+          alignment: row.friends.alignment || 'neutral',
+          alignmentLevel: row.friends.alignmentLevel || 1,
+          alignmentXp: row.friends.alignmentXp || 0,
+          alignmentDailyOrder: row.friends.alignmentDailyOrder || null
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -368,7 +386,11 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             achievementStats: parsed.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 },
             almanaxBuff: parsed.almanaxBuff || null,
             lastAlmanaxClaimedDate: parsed.lastAlmanaxClaimedDate || null,
-            almatokens: parsed.almatokens || 0
+            almatokens: parsed.almatokens || 0,
+            alignment: parsed.alignment || 'neutral',
+            alignmentLevel: parsed.alignmentLevel || 1,
+            alignmentXp: parsed.alignmentXp || 0,
+            alignmentDailyOrder: parsed.alignmentDailyOrder || null
           };
         } catch {}
       }
