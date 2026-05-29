@@ -248,6 +248,7 @@ export interface IdleCharacterData {
     almanaxBuff?: { type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number } | null;
     lastAlmanaxClaimedDate?: string | null;
     almatokens?: number;
+    zoneControl?: Record<string, number>;
   };
 }
 
@@ -333,7 +334,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, almatokens: 0, alignment: 'neutral', alignmentLevel: 1, alignmentXp: 0, alignmentDailyOrder: null };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 } };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -360,7 +361,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           alignment: row.friends.alignment || 'neutral',
           alignmentLevel: row.friends.alignmentLevel || 1,
           alignmentXp: row.friends.alignmentXp || 0,
-          alignmentDailyOrder: row.friends.alignmentDailyOrder || null
+          alignmentDailyOrder: row.friends.alignmentDailyOrder || null,
+          zoneControl: row.friends.zoneControl || { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -390,7 +392,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             alignment: parsed.alignment || 'neutral',
             alignmentLevel: parsed.alignmentLevel || 1,
             alignmentXp: parsed.alignmentXp || 0,
-            alignmentDailyOrder: parsed.alignmentDailyOrder || null
+            alignmentDailyOrder: parsed.alignmentDailyOrder || null,
+            zoneControl: parsed.zoneControl || { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }
           };
         } catch {}
       }

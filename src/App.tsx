@@ -714,6 +714,25 @@ const getGatherSpeedMultiplier = (toolLevel: number) => {
   return Math.max(0.12, 1 - (toolLevel - 1) * 0.12);
 };
 
+const getZoneIdForCombat = (index: number): string => {
+  if (index <= 3) return 'astrub_fields';
+  if (index <= 5) return 'astrub_mines';
+  if (index <= 7) return 'astrub_forest';
+  if (index <= 9) return 'jelly_peninsula';
+  return 'frozen_peaks';
+};
+
+const getZoneIdForGather = (nodeId: string): string => {
+  if (nodeId === 'wheat' || nodeId === 'fish' || nodeId === 'sunflower_seed') return 'astrub_fields';
+  if (nodeId === 'wood') return 'astrub_forest';
+  if (nodeId === 'iron') return 'astrub_mines';
+  return 'astrub_fields';
+};
+
+const getZoneName = (zoneId: string): string => {
+  return zoneId.replace('_', ' ').replace(/(^\w|\s\w)/g, m => m.toUpperCase());
+};
+
 const getGatherDurationSeconds = (baseDuration: number, toolLevel: number) => {
   return baseDuration * getGatherSpeedMultiplier(toolLevel);
 };
@@ -1813,7 +1832,15 @@ export const App: React.FC = () => {
     lastGeneratedDate?: string;
     completed?: boolean;
   } | null>(null);
-  const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
+    const [activePrismZone, setActivePrismZone] = useState<string | null>(null);
+  const [zoneControl, setZoneControl] = useState<Record<string, number>>({
+    'astrub_forest': 50,
+    'astrub_mines': 50,
+    'astrub_fields': 50,
+    'jelly_peninsula': 50,
+    'frozen_peaks': 50,
+  });
+const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment'>('campaign');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -2594,6 +2621,11 @@ export const App: React.FC = () => {
       setAlignmentLevel(char.friends.alignmentLevel || 1);
       setAlignmentXp(char.friends.alignmentXp || 0);
       setAlignmentDailyOrder(char.friends.alignmentDailyOrder || null);
+      if (char.friends.zoneControl) {
+        setZoneControl(char.friends.zoneControl);
+      } else {
+        setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
@@ -2615,6 +2647,7 @@ export const App: React.FC = () => {
       setAlignmentLevel(1);
       setAlignmentXp(0);
       setAlignmentDailyOrder(null);
+      setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
     }
 
     // Offline progress check
@@ -2923,6 +2956,7 @@ export const App: React.FC = () => {
         completedQuests,
         completedBounties,
         spellLevels,
+        zoneControl,
         activeTitle,
         achievementStats,
         lastAlmanaxClaimedDate,
@@ -2939,7 +2973,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -3064,7 +3098,37 @@ export const App: React.FC = () => {
       }
     }
     if (!template) {
+      if (activePrismZone) {
+      const zoneLevelMap: Record<string, { level: number; hp: number; damage: number }> = {
+        'astrub_forest': { level: 20, hp: 600, damage: 45 },
+        'astrub_fields': { level: 35, hp: 1200, damage: 75 },
+        'astrub_mines': { level: 50, hp: 2400, damage: 130 },
+        'jelly_peninsula': { level: 65, hp: 4500, damage: 240 },
+        'frozen_peaks': { level: 85, hp: 9000, damage: 480 },
+      };
+      const stats = zoneLevelMap[activePrismZone] || { level: 20, hp: 500, damage: 40 };
+      const enemyFaction = alignment === 'bonta' ? 'Brakmar' : 'Bonta';
+      const emoji = alignment === 'bonta' ? '👹' : '🕊️';
+      template = {
+        type: 'prism_guard',
+        name: `${enemyFaction} Prism Warden`,
+        level: stats.level,
+        maxHp: stats.hp,
+        hp: stats.hp,
+        damageMin: Math.round(stats.damage * 0.8),
+        damageMax: Math.round(stats.damage * 1.2),
+        xpReward: Math.round(180 * Math.pow(stats.level, 1.8)),
+        goldReward: stats.level * 60,
+        img: alignment === 'bonta' ? sacrierImg : iopImg, // enemy faction representation
+        avatar: emoji,
+        color: alignment === 'bonta' ? '#ef4444' : '#60a5fa',
+        drops: [
+          { item: 'kamas', chance: 1.0, qty: [stats.level * 40, stats.level * 80] }
+        ]
+      } as any;
+    } else {
       template = MONSTERS[selectedZone];
+    }
     }
     if (!template) return;
     const newMonster = {
@@ -3659,7 +3723,55 @@ export const App: React.FC = () => {
     addLog(`☠️ Bounty Claimed: ${bounty.emoji} ${bounty.name} — +${bounty.goldReward}g & +${bounty.xpReward} XP!`, 'success');
   };
 
-  const joinFaction = (faction: 'bonta' | 'brakmar') => {
+    const handleAttackPrism = (zoneId: string) => {
+    if (alignment === 'neutral') return;
+    if (activeMonster) {
+      alert("Finish your current combat first!");
+      return;
+    }
+    if (isRecovering) {
+      alert("Recovering from defeat... Please wait.");
+      return;
+    }
+    setActivePrismZone(zoneId);
+    // Spawns the monster warden
+    const zoneLevelMap: Record<string, { level: number; hp: number; damage: number }> = {
+      'astrub_forest': { level: 20, hp: 600, damage: 45 },
+      'astrub_fields': { level: 35, hp: 1200, damage: 75 },
+      'astrub_mines': { level: 50, hp: 2400, damage: 130 },
+      'jelly_peninsula': { level: 65, hp: 4500, damage: 240 },
+      'frozen_peaks': { level: 85, hp: 9000, damage: 480 },
+    };
+    const stats = zoneLevelMap[zoneId] || { level: 20, hp: 500, damage: 40 };
+    const enemyFaction = alignment === 'bonta' ? 'Brakmar' : 'Bonta';
+    const emoji = alignment === 'bonta' ? '👹' : '🕊️';
+    const newMonster = {
+      type: 'prism_guard',
+      name: `${enemyFaction} Prism Warden`,
+      level: stats.level,
+      maxHp: stats.hp,
+      hp: stats.hp,
+      damageMin: Math.round(stats.damage * 0.8),
+      damageMax: Math.round(stats.damage * 1.2),
+      xpReward: Math.round(180 * Math.pow(stats.level, 1.8)),
+      goldReward: stats.level * 60,
+      img: alignment === 'bonta' ? sacrierImg : iopImg,
+      avatar: emoji,
+      color: alignment === 'bonta' ? '#ef4444' : '#60a5fa',
+      drops: [
+        { item: 'kamas', chance: 1.0, qty: [stats.level * 40, stats.level * 80] }
+      ]
+    };
+    setActiveMonster(newMonster);
+    activeMonsterRef.current = newMonster;
+    setChallengeTurns(0);
+    setLastSpellCast('');
+    addLog(`🛡️ Territory War Prism Battle! Attacking the ${enemyFaction} Prism in ${getZoneName(zoneId)} (Lvl ${stats.level})!`, 'info');
+    setScreen('game'); // redirect to combat view
+  };
+
+
+const joinFaction = (faction: 'bonta' | 'brakmar') => {
     const capitalized = faction === 'bonta' ? 'Bonta 🕊️' : 'Brakmar 👹';
     if (!window.confirm(`Are you sure you want to pledge your allegiance to the city of ${capitalized}? You will be granted unique alignment titles and quests.`)) {
       return;
@@ -3810,7 +3922,9 @@ export const App: React.FC = () => {
           const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
           const multiplier = Math.floor((yieldLvl - 1) / 5) + 1;
 
-          const doubleYieldChance = (masteryLvl - 1) * 0.005;
+          const gatherZoneId = getZoneIdForGather(activeGatherId);
+          const isFactionZoneControlled = (alignment === 'bonta' && (zoneControl[gatherZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[gatherZoneId] || 50) < 50);
+          const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0);
           const isDoubleYield = Math.random() < doubleYieldChance;
           let finalQty = baseQty * multiplier;
           if (isDoubleYield) {
@@ -3835,6 +3949,14 @@ export const App: React.FC = () => {
           }
 
           let extraLootMsg = isDoubleYield ? ' (Double Yield! ✨)' : '';
+          if (alignment !== 'neutral') {
+            setZoneControl(prev => {
+              const currentVal = prev[gatherZoneId] || 50;
+              const shift = alignment === 'bonta' ? 0.2 : -0.2;
+              const newVal = Math.max(0, Math.min(100, currentVal + shift));
+              return { ...prev, [gatherZoneId]: newVal };
+            });
+          }
           setInventory(inv => {
             const nextInv = { ...inv };
             nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
@@ -4187,7 +4309,9 @@ export const App: React.FC = () => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
     const monsterMasteryLvl = mastery[monster.type]?.level || 1;
     const masteryProspectingMult = 1 + (monsterMasteryLvl - 1) * 0.005;
-    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult;
+    const combatZoneId = activePrismZone || getZoneIdForCombat(selectedZone);
+    const isFactionCombatZoneControlled = (alignment === 'bonta' && (zoneControl[combatZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[combatZoneId] || 50) < 50);
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0);
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
@@ -4236,7 +4360,7 @@ export const App: React.FC = () => {
 
     const prestigeXpMult = 1 + (prestigeLevel * 0.05);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult;
-    const baseFinalXp = Math.round(monster.xpReward * xpScale);
+    const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0));
     const baseFinalGold = monster.goldReward;
 
     if (activeChallenge) {
@@ -4278,6 +4402,24 @@ export const App: React.FC = () => {
     }));
     trackQuestKill(monster.type, 1);
 
+    if (alignment !== 'neutral') {
+      const zoneId = activePrismZone || getZoneIdForCombat(selectedZone);
+      setZoneControl(prev => {
+        const currentVal = prev[zoneId] || 50;
+        const shift = alignment === 'bonta' ? (activePrismZone ? 10.0 : 0.2) : (activePrismZone ? -10.0 : -0.2);
+        const newVal = Math.max(0, Math.min(100, currentVal + shift));
+        return { ...prev, [zoneId]: newVal };
+      });
+      if (activePrismZone) {
+        // Complete Prism battle rewards
+        const rankXpGained = 150 + alignmentLevel * 15;
+        const almatokensGained = 10;
+        setAlignmentXp(prev => prev + rankXpGained);
+        setAlmatokens(prev => prev + almatokensGained);
+        addLog(`🛡️ Territory War Victory! Secured +10% control of ${getZoneName(activePrismZone)} for your faction! (+${rankXpGained} Rank XP, +${almatokensGained} Almatokens)`, 'success');
+        setActivePrismZone(null);
+      }
+    }
     if (alignmentDailyOrder && alignmentDailyOrder.targetType === 'hunt' && alignmentDailyOrder.targetId === monster.type) {
       setAlignmentDailyOrder(prevOrder => {
         if (!prevOrder) return null;
@@ -4349,6 +4491,10 @@ export const App: React.FC = () => {
     setActiveChallenge(null);
     setIsRecovering(true);
     setRecoveryProgress(0);
+    if (activePrismZone) {
+      addLog(`🛡️ Territory War Defeat! Failed to secure the Prism in ${getZoneName(activePrismZone)}!`, 'defeat');
+      setActivePrismZone(null);
+    }
     if (activeDungeonId) {
       setActiveDungeonId(null);
       setDungeonStage(0);
@@ -9002,6 +9148,98 @@ export const App: React.FC = () => {
                                 </div>
                               </div>
                             )}
+                          </div>
+
+                          {/* Faction Conquest / Prism Wars Panel */}
+                          <div className="glass-panel" style={{
+                            padding: '24px',
+                            background: 'linear-gradient(135deg, rgba(255,255,255,0.01), rgba(255,255,255,0.03))',
+                            border: '1px solid var(--c-border)',
+                            borderRadius: '12px',
+                            marginTop: '20px'
+                          }}>
+                            <h3 style={{ fontSize: '1.15rem', fontWeight: 'bold', color: 'var(--c-gold)', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              ⚔️ Territory Faction Conquest
+                            </h3>
+                            <p style={{ margin: '0 0 20px 0', color: 'var(--c-text-muted)', fontSize: '0.82rem', lineHeight: '1.5' }}>
+                              Secure strategic zones across the World of Twelve. Defeating monsters or gathering materials in these zones shifts control to your faction. Controlling a zone grants permanent passive bonuses when active in that zone!
+                            </p>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                              {Object.keys(zoneControl).map(zoneId => {
+                                const bontaVal = zoneControl[zoneId] || 50;
+                                const brakmarVal = 100 - bontaVal;
+                                const activeZoneControlled = (alignment === 'bonta' && bontaVal > 50) || (alignment === 'brakmar' && bontaVal < 50);
+                                
+                                // Map zoneId to local description & level
+                                const zoneMetadata: Record<string, { level: number; bonus: string }> = {
+                                  'astrub_fields': { level: 1, bonus: '+15% Crop/Fish Yield' },
+                                  'astrub_forest': { level: 15, bonus: '+15% Gathering double yield' },
+                                  'astrub_mines': { level: 30, bonus: '+15% Ore Mining count' },
+                                  'jelly_peninsula': { level: 50, bonus: '+15% Prospecting Charm drop rates' },
+                                  'frozen_peaks': { level: 75, bonus: '+15% Combat Experience XP' },
+                                };
+                                const meta = zoneMetadata[zoneId] || { level: 1, bonus: 'No bonus' };
+
+                                return (
+                                  <div key={zoneId} style={{
+                                    background: 'rgba(0,0,0,0.2)',
+                                    border: activeZoneControlled ? `1px solid ${alignment === 'bonta' ? '#3b82f6' : '#ef4444'}` : '1px solid rgba(255,255,255,0.05)',
+                                    padding: '16px',
+                                    borderRadius: '8px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '12px'
+                                  }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                      <div>
+                                        <h4 style={{ margin: '0', fontSize: '0.9rem', color: '#fff', fontWeight: 'bold', textTransform: 'capitalize' }}>
+                                          {zoneId.replace('_', ' ')}
+                                        </h4>
+                                        <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                          Min Level {meta.level} • <strong style={{ color: activeZoneControlled ? 'var(--c-green)' : 'var(--c-text-muted)' }}>Bonus: {meta.bonus}</strong>
+                                        </span>
+                                      </div>
+
+                                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                        <span style={{ fontSize: '0.72rem', color: '#60a5fa', fontWeight: 'bold' }}>🕊️ Bonta {Math.round(bontaVal)}%</span>
+                                        <span style={{ fontSize: '0.72rem', color: '#f87171', fontWeight: 'bold' }}>👹 Brakmar {Math.round(brakmarVal)}%</span>
+                                      </div>
+                                    </div>
+
+                                    {/* Slider representing control */}
+                                    <div style={{ width: '100%', height: '8px', background: '#ef4444', borderRadius: '4px', overflow: 'hidden', display: 'flex' }}>
+                                      <div style={{ width: `${bontaVal}%`, background: '#3b82f6', height: '100%' }} />
+                                    </div>
+
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+                                      <span style={{ fontSize: '0.72rem', color: activeZoneControlled ? 'var(--c-green)' : 'var(--c-text-muted)' }}>
+                                        {activeZoneControlled ? '✅ Controlled (Buff Active)' : '❌ Contested / Guarded'}
+                                      </span>
+
+                                      <button
+                                        onClick={() => handleAttackPrism(zoneId)}
+                                        style={{
+                                          padding: '6px 12px',
+                                          fontSize: '0.75rem',
+                                          fontWeight: 'bold',
+                                          background: 'rgba(255,255,255,0.05)',
+                                          border: '1px solid rgba(255,255,255,0.1)',
+                                          color: '#fff',
+                                          borderRadius: '4px',
+                                          cursor: 'pointer',
+                                          transition: 'all 0.2s'
+                                        }}
+                                        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                                        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+                                      >
+                                        Attack Prism ⚔️
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         </div>
                       )}
