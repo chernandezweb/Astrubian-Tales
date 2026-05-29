@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -2448,9 +2448,99 @@ export const App: React.FC = () => {
         const itemsLooted: Record<string, number> = {};
         const resourcesGathered: Record<string, number> = {};
         const masteryXpGained: Record<string, number> = {};
+        const equipmentLootedOffline: EquipmentItem[] = [];
 
         const prestigeXpMult = 1 + (charPrestige * 0.05);
         const prestigeProspectingMult = 1 + (charPrestige * 0.05);
+
+        // Calculate player stats for offline simulation
+        const baseClass = CLASSES[char.class_name as any] || CLASSES.iop;
+        let playerMaxHp = baseClass.baseHp + (char.base_stats?.vitality || 0) * 5;
+        let playerStrength = (char.base_stats?.strength || 0) + (baseClass.statBonuses.strength || 0);
+        let playerIntelligence = (char.base_stats?.intelligence || 0) + (baseClass.statBonuses.intelligence || 0);
+        let playerAgility = (char.base_stats?.agility || 0) + (baseClass.statBonuses.agility || 0);
+        let playerChance = (char.base_stats?.chance || 0) + (baseClass.statBonuses.chance || 0);
+        let playerWisdom = (char.base_stats?.wisdom || 0) + (baseClass.statBonuses.wisdom || 0);
+        let playerDamage = 0;
+        let playerAp = baseClass.baseAp;
+        let playerMp = baseClass.baseMp;
+
+        Object.values(resolvedEquipped).forEach(item => {
+          if (item && item.stats) {
+            playerMaxHp += item.stats.hp || 0;
+            playerStrength += item.stats.strength || 0;
+            playerIntelligence += item.stats.intelligence || 0;
+            playerAgility += item.stats.agility || 0;
+            playerChance += item.stats.chance || 0;
+            playerWisdom += item.stats.wisdom || 0;
+            playerDamage += item.stats.damage || 0;
+            playerAp += item.stats.ap || 0;
+            playerMp += item.stats.mp || 0;
+          }
+        });
+
+        const setCounts: Record<string, number> = {};
+        Object.values(resolvedEquipped).forEach(item => {
+          if (item && item.id) {
+            const baseId = item.id.split('-')[0];
+            const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(baseId));
+            if (matchingSet) {
+              setCounts[matchingSet.id] = (setCounts[matchingSet.id] || 0) + 1;
+            }
+          }
+        });
+        Object.entries(setCounts).forEach(([setId, count]) => {
+          const setDef = SETS_DATABASE.find(s => s.id === setId);
+          if (setDef) {
+            const sortedBonuses = [...setDef.bonuses].sort((a, b) => b.count - a.count);
+            const activeBonus = sortedBonuses.find(b => count >= b.count);
+            if (activeBonus) {
+              playerMaxHp += activeBonus.stats.hp || 0;
+              playerStrength += activeBonus.stats.strength || 0;
+              playerIntelligence += activeBonus.stats.intelligence || 0;
+              playerAgility += activeBonus.stats.agility || 0;
+              playerChance += activeBonus.stats.chance || 0;
+              playerWisdom += activeBonus.stats.wisdom || 0;
+              playerDamage += activeBonus.stats.damage || 0;
+              playerAp += activeBonus.stats.ap || 0;
+              playerMp += activeBonus.stats.mp || 0;
+            }
+          }
+        });
+
+        const primaryStatKey = char.class_name === 'iop' ? 'strength' :
+          char.class_name === 'cra' ? 'agility' :
+          char.class_name === 'eniripsa' ? 'intelligence' :
+          'strength'; // sacrier
+        const primaryStatVal = primaryStatKey === 'strength' ? playerStrength :
+          primaryStatKey === 'agility' ? playerAgility :
+          primaryStatKey === 'intelligence' ? playerIntelligence : playerStrength;
+
+        const availableSpells = baseClass.spells.filter(s => !s.levelRequired || (char.level || 1) >= s.levelRequired);
+        const averageBaseDmg = availableSpells.reduce((acc, s) => acc + (s.damageMin + s.damageMax) / 2, 0) / (availableSpells.length || 1);
+        const playerAvgDmg = Math.round((averageBaseDmg + playerDamage) * (1 + primaryStatVal / 100));
+
+        const extraAp = Math.max(0, playerAp - 6);
+        const doubleCastChance = extraAp * 0.15;
+        const playerDmgPerTurn = playerAvgDmg * (1 + doubleCastChance);
+
+        const getOfflineWinRate = (monster: any) => {
+          const monsterAvgDmg = (monster.damageMin + monster.damageMax) / 2;
+          const strengthReduction = Math.min(0.35, (playerStrength / (playerStrength + 1000)) * 0.35);
+          const mitigatedMonsterDmg = Math.max(1, Math.round(monsterAvgDmg * (1 - strengthReduction)));
+
+          const dodgeChance = playerMp * 0.05;
+          const monsterDmgPerTurn = mitigatedMonsterDmg * (1 - dodgeChance);
+
+          const playerTurnsToKill = monster.maxHp / playerDmgPerTurn;
+          const monsterTurnsToKill = playerMaxHp / monsterDmgPerTurn;
+
+          if (playerTurnsToKill >= monsterTurnsToKill) {
+            return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
+          } else {
+            return Math.min(0.95, 1 - (playerTurnsToKill / monsterTurnsToKill) * 0.2);
+          }
+        };
 
         const activeGatherIdVal = char.friends?.activeGatherId || null;
         const adventurePausedVal = char.friends?.adventurePaused !== undefined ? char.friends.adventurePaused : false;
@@ -2501,7 +2591,8 @@ export const App: React.FC = () => {
             const zoneIdx = char.map_x !== undefined ? char.map_x : 0;
             const monster = MONSTERS[zoneIdx] || MONSTERS[0];
             const combatCycles = Math.floor(cappedSeconds / 12);
-            const wins = Math.floor(combatCycles * 0.95 * 0.5); // 50% efficiency while gathering
+            const winRate = getOfflineWinRate(monster);
+            const wins = Math.floor(combatCycles * winRate * 0.5); // 50% efficiency while gathering
 
             if (wins > 0) {
               masteryXpGained[monster.type] = wins * 8;
@@ -2521,7 +2612,8 @@ export const App: React.FC = () => {
           focusName = `Fighting ${monster.name}`;
 
           const combatCycles = Math.floor(cappedSeconds / 12);
-          const wins = Math.floor(combatCycles * 0.95);
+          const winRate = getOfflineWinRate(monster);
+          const wins = Math.floor(combatCycles * winRate);
 
           if (wins > 0) {
             masteryXpGained[monster.type] = wins * 8;
@@ -2545,20 +2637,32 @@ export const App: React.FC = () => {
                   }
                 }
                 if (dropQty > 0) {
-                  itemsLooted[drop.item] = dropQty;
+                  const recipe = RECIPES.find(r => r.id === drop.item);
+                  const isEquip = recipe && recipe.slot !== 'key';
+                  if (isEquip) {
+                    for (let i = 0; i < dropQty; i++) {
+                      equipmentLootedOffline.push({
+                        ...recipe,
+                        id: `${recipe.id}-${Date.now()}-offline-${i}`
+                      });
+                    }
+                  } else {
+                    itemsLooted[drop.item] = (itemsLooted[drop.item] || 0) + dropQty;
+                  }
                 }
               });
             }
           }
         }
 
-        if (xpGained > 0 || goldGained > 0 || Object.keys(resourcesGathered).length > 0 || Object.keys(itemsLooted).length > 0) {
+        if (xpGained > 0 || goldGained > 0 || Object.keys(resourcesGathered).length > 0 || Object.keys(itemsLooted).length > 0 || equipmentLootedOffline.length > 0) {
           setOfflineReport({
             durationText,
             xp: xpGained,
             gold: goldGained,
             resources: resourcesGathered,
             items: itemsLooted,
+            equipment: equipmentLootedOffline,
             isGathering,
             focusName,
             masteryXp: masteryXpGained
@@ -3236,7 +3340,8 @@ export const App: React.FC = () => {
             const isMatch = obj.target === monsterId ||
               (obj.target === 'gobball' && (monsterId === 'royal_gobball' || monsterId === 'gobball_royal')) ||
               (obj.target === 'gobball_royal' && monsterId === 'royal_gobball') ||
-              (obj.target === 'royal_gobball' && monsterId === 'gobball_royal');
+              (obj.target === 'royal_gobball' && monsterId === 'gobball_royal') ||
+              (obj.target === 'sunflower_giant' && monsterId === 'sunflower');
             if (isMatch) {
               const oldProgress = newProgress[idx] || 0;
               if (oldProgress < obj.qtyRequired) {
@@ -4155,6 +4260,9 @@ export const App: React.FC = () => {
         return nextInv;
       });
     }
+    if (offlineReport.equipment && offlineReport.equipment.length > 0) {
+      setCraftedInventory(prev => [...prev, ...offlineReport.equipment]);
+    }
 
     addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
     setOfflineReport(null);
@@ -4649,7 +4757,8 @@ export const App: React.FC = () => {
                 </div>
 
                 {((offlineReport.resources && Object.keys(offlineReport.resources).length > 0) ||
-                  (offlineReport.items && Object.keys(offlineReport.items).length > 0)) && (
+                  (offlineReport.items && Object.keys(offlineReport.items).length > 0) ||
+                  (offlineReport.equipment && offlineReport.equipment.length > 0)) && (
                     <div style={{ textAlign: 'left', marginBottom: '24px' }}>
                       <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', marginBottom: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '4px' }}>
                         Loot & Resources Harvested
@@ -4665,6 +4774,12 @@ export const App: React.FC = () => {
                           <div key={item} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>⚔️ {item}:</span>
                             <strong style={{ color: 'var(--c-blue)' }}>+{qty as number}</strong>
+                          </div>
+                        ))}
+                        {offlineReport.equipment && offlineReport.equipment.map((eq: any, idx: number) => (
+                          <div key={idx} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span>🛡️ {eq.name}:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+1</strong>
                           </div>
                         ))}
                       </div>
