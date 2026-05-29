@@ -1976,6 +1976,66 @@ export const App: React.FC = () => {
   const [purchasedStatsCount, setPurchasedStatsCount] = useState(0);
   const [baseStats, setBaseStats] = useState(normalizeBaseStats());
 
+  // In-app Custom Dialog Modals
+  interface CustomConfirmConfig {
+    isOpen: boolean;
+    message: string;
+    onConfirm: () => void;
+    onCancel?: () => void;
+  }
+
+  interface CustomPromptConfig {
+    isOpen: boolean;
+    message: string;
+    defaultValue: string;
+    onConfirm: (val: string) => void;
+    onCancel?: () => void;
+  }
+
+  const [confirmConfig, setConfirmConfig] = useState<CustomConfirmConfig>({
+    isOpen: false,
+    message: '',
+    onConfirm: () => {},
+  });
+
+  const [promptConfig, setPromptConfig] = useState<CustomPromptConfig>({
+    isOpen: false,
+    message: '',
+    defaultValue: '',
+    onConfirm: () => {},
+  });
+
+  const showConfirm = (message: string, onConfirm: () => void, onCancel?: () => void) => {
+    setConfirmConfig({
+      isOpen: true,
+      message,
+      onConfirm: () => {
+        setConfirmConfig(prev => ({ ...prev, isOpen: false }));
+        onConfirm();
+      },
+      onCancel: () => {
+        setConfirmConfig(prev => ({ ...prev, isOpen: false }));
+        if (onCancel) onCancel();
+      }
+    });
+  };
+
+  const showPrompt = (message: string, defaultValue: string, onConfirm: (val: string) => void, onCancel?: () => void) => {
+    setPromptConfig({
+      isOpen: true,
+      message,
+      defaultValue,
+      onConfirm: (val) => {
+        setPromptConfig(prev => ({ ...prev, isOpen: false }));
+        onConfirm(val);
+      },
+      onCancel: () => {
+        setPromptConfig(prev => ({ ...prev, isOpen: false }));
+        if (onCancel) onCancel();
+      }
+    });
+  };
+
   const [currentHp, setCurrentHp] = useState(100);
 
   // Equipment slots
@@ -3338,7 +3398,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
 
   const handleDeleteCharacter = async (charId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this character? This cannot be undone!')) {
+    showConfirm('Are you sure you want to delete this character? This cannot be undone!', async () => {
       const success = await deleteCharacter(charId);
       if (success) {
         addLog('🗑️ Character deleted successfully.', 'defeat');
@@ -3348,7 +3408,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       } else {
         alert('Failed to delete character.');
       }
-    }
+    });
   };
 
   // Unified save game handler (Supabase + localStorage fallback)
@@ -4509,25 +4569,23 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
 
 const joinFaction = (faction: 'bonta' | 'brakmar') => {
     const capitalized = faction === 'bonta' ? 'Bonta 🕊️' : 'Brakmar 👹';
-    if (!window.confirm(`Are you sure you want to pledge your allegiance to the city of ${capitalized}? You will be granted unique alignment titles and quests.`)) {
-      return;
-    }
-    setAlignment(faction);
-    setAlignmentLevel(1);
-    setAlignmentXp(0);
-    setAlignmentDailyOrder(null);
-    addLog(`🛡️ You have aligned with ${capitalized}! Welcome to the ranks!`, 'success');
+    showConfirm(`Are you sure you want to pledge your allegiance to the city of ${capitalized}? You will be granted unique alignment titles and quests.`, () => {
+      setAlignment(faction);
+      setAlignmentLevel(1);
+      setAlignmentXp(0);
+      setAlignmentDailyOrder(null);
+      addLog(`🛡️ You have aligned with ${capitalized}! Welcome to the ranks!`, 'success');
+    });
   };
 
   const abandonFaction = () => {
-    if (!window.confirm(`⚠️ WARNING: Are you sure you want to abandon your city alliance? You will lose all your alignment ranks, titles, and progress, and return to Neutral state.`)) {
-      return;
-    }
-    setAlignment('neutral');
-    setAlignmentLevel(1);
-    setAlignmentXp(0);
-    setAlignmentDailyOrder(null);
-    addLog(`🕊️ You have returned to a Neutral alignment state.`, 'info');
+    showConfirm('⚠️ WARNING: Are you sure you want to abandon your city alliance? You will lose all your alignment ranks, titles, and progress, and return to Neutral state.', () => {
+      setAlignment('neutral');
+      setAlignmentLevel(1);
+      setAlignmentXp(0);
+      setAlignmentDailyOrder(null);
+      addLog(`🕊️ You have returned to a Neutral alignment state.`, 'info');
+    });
   };
 
   const handleBuyHdvListing = (listing: any) => {
@@ -4657,12 +4715,11 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
   };
 
   const handleLeaveGuild = () => {
-    if (!window.confirm("Are you sure you want to leave your Guild? Any placed Perceptors will be lost!")) {
-      return;
-    }
-    setGuild(null);
-    setPerceptors([]);
-    addLog("🏰 You have left the Guild.", 'info');
+    showConfirm('Are you sure you want to leave your Guild? Any placed Perceptors will be lost!', () => {
+      setGuild(null);
+      setPerceptors([]);
+      addLog("🏰 You have left the Guild.", 'info');
+    });
   };
 
   const handleUpgradeGuild = (key: string) => {
@@ -5697,7 +5754,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
   };
 
   const handleResetAttributes = () => {
-    if (window.confirm("Are you sure you want to reset your attribute points?")) {
+    showConfirm('Are you sure you want to reset your attribute points?', () => {
       const allocatedPoints =
         getCharacteristicInvestmentCost(baseStats.vitality) +
         getCharacteristicInvestmentCost(baseStats.strength) +
@@ -5708,7 +5765,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       setStatPoints(prev => prev + allocatedPoints);
       setBaseStats(normalizeBaseStats());
       addLog("🔄 Reset all attribute points successfully!", 'info');
-    }
+    });
   };
 
   const handleUseFood = (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon') => {
@@ -5936,7 +5993,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
   const handlePrestigeRebirth = async () => {
     if (level < 100) return;
     const tokensEarned = Math.max(10, calculateAscensionTokens(gold, level));
-    if (window.confirm(`Are you sure you want to perform a Prestige Rebirth?\n\nYour level, gold, baseline stats, inventory, and gathering tools will be reset to 1/0/default.\n\nBut you will permanently gain +5% Damage/XP/Prospecting per prestige level AND receive +${tokensEarned} Zaap Anomaly Tokens for the anomaly prestige store!`)) {
+    showConfirm(`Are you sure you want to perform a Prestige Rebirth? Your level, gold, baseline stats, inventory, and gathering tools will be reset to 1/0/default. But you will permanently gain +5% Damage/XP/Prospecting per prestige level AND receive +${tokensEarned} Zaap Anomaly Tokens for the anomaly prestige store!`, async () => {
       const nextPrestige = prestigeLevel + 1;
       const xpThisPrestige = computeTotalXP(level, xp, 0);
       setLifetimeXp(prev => prev + xpThisPrestige);
@@ -5961,7 +6018,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
         await saveGame();
         addLog(`⭐ REBIRTH SUCCESSFUL! You are now Prestige ${nextPrestige} and earned +${tokensEarned} Anomaly Tokens!`, 'success');
       }, 500);
-    }
+    });
   };
 
   const handleBuyPrestigeUpgrade = (upgradeId: string) => {
@@ -6059,7 +6116,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
   // Reset/Restart Game (Deletes the active character and goes back to selection)
   const handleRestartGame = async () => {
-    if (window.confirm('Are you sure you want to delete this character and restart? All progress will be lost!')) {
+    showConfirm('Are you sure you want to delete this character and restart? All progress will be lost!', async () => {
       if (activeCharId) {
         await deleteCharacter(activeCharId);
       }
@@ -6089,7 +6146,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       const userId = getUserId();
       const chars = await loadIdleCharacters(userId);
       setSavedCharacters(chars);
-    }
+    });
   };
 
   return (
@@ -11908,7 +11965,136 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
           </div>
         </>
       )}
+        {/* ── Custom Confirm Modal ─────────────────────────────── */}
+        {confirmConfig.isOpen && (
+          <div style={{
+            position: 'fixed', inset: 0, zIndex: 99999,
+            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '20px'
+          }}>
+            <div style={{
+              background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+              border: '1px solid rgba(255,200,50,0.3)',
+              borderRadius: '16px',
+              padding: '32px',
+              maxWidth: '480px',
+              width: '100%',
+              boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,50,0.1)',
+              animation: 'fadeIn 0.2s ease'
+            }}>
+              <div style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '12px' }}>⚠️</div>
+              <p style={{
+                color: '#e8dfc0', fontSize: '1rem', lineHeight: '1.6',
+                textAlign: 'center', margin: '0 0 28px 0'
+              }}>
+                {confirmConfig.message}
+              </p>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                <button
+                  onClick={confirmConfig.onCancel}
+                  style={{
+                    padding: '10px 28px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)',
+                    background: 'rgba(255,255,255,0.05)', color: '#aaa', cursor: 'pointer',
+                    fontSize: '0.95rem', fontWeight: 600, transition: 'all 0.2s'
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmConfig.onConfirm}
+                  style={{
+                    padding: '10px 28px', borderRadius: '8px', border: 'none',
+                    background: 'linear-gradient(135deg, #f0a500, #e67e00)',
+                    color: '#1a1a00', cursor: 'pointer',
+                    fontSize: '0.95rem', fontWeight: 700, transition: 'all 0.2s'
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(1.15)')}
+                  onMouseLeave={e => (e.currentTarget.style.filter = 'brightness(1)')}
+                >
+                  Confirm
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Custom Prompt Modal ──────────────────────────────── */}
+        {promptConfig.isOpen && (
+          <div style={{
+            position: 'fixed', inset: 0, zIndex: 99999,
+            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '20px'
+          }}>
+            <div style={{
+              background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+              border: '1px solid rgba(255,200,50,0.3)',
+              borderRadius: '16px',
+              padding: '32px',
+              maxWidth: '440px',
+              width: '100%',
+              boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,50,0.1)',
+            }}>
+              <p style={{
+                color: '#e8dfc0', fontSize: '1rem', lineHeight: '1.6',
+                textAlign: 'center', margin: '0 0 16px 0'
+              }}>
+                {promptConfig.message}
+              </p>
+              <input
+                type="number"
+                autoFocus
+                defaultValue={promptConfig.defaultValue}
+                id="custom-prompt-input"
+                style={{
+                  width: '100%', padding: '10px 14px', borderRadius: '8px',
+                  border: '1px solid rgba(255,200,50,0.4)',
+                  background: 'rgba(0,0,0,0.4)', color: '#fff',
+                  fontSize: '1rem', marginBottom: '20px', boxSizing: 'border-box'
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    const val = (document.getElementById('custom-prompt-input') as HTMLInputElement)?.value || '';
+                    promptConfig.onConfirm(val);
+                  } else if (e.key === 'Escape') {
+                    promptConfig.onCancel?.();
+                  }
+                }}
+              />
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                <button
+                  onClick={promptConfig.onCancel}
+                  style={{
+                    padding: '10px 28px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)',
+                    background: 'rgba(255,255,255,0.05)', color: '#aaa', cursor: 'pointer',
+                    fontSize: '0.95rem', fontWeight: 600
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    const val = (document.getElementById('custom-prompt-input') as HTMLInputElement)?.value || '';
+                    promptConfig.onConfirm(val);
+                  }}
+                  style={{
+                    padding: '10px 28px', borderRadius: '8px', border: 'none',
+                    background: 'linear-gradient(135deg, #f0a500, #e67e00)',
+                    color: '#1a1a00', cursor: 'pointer',
+                    fontSize: '0.95rem', fontWeight: 700
+                  }}
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
     </div>
+
   );
 };
 
