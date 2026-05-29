@@ -233,6 +233,7 @@ export interface IdleCharacterData {
     };
     almanaxBuff?: { type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number } | null;
     lastAlmanaxClaimedDate?: string | null;
+    almatokens?: number;
   };
 }
 
@@ -318,7 +319,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, almatokens: 0 };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -340,7 +341,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           activeTitle: row.friends.activeTitle || null,
           achievementStats: row.friends.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 },
           almanaxBuff: row.friends.almanaxBuff || null,
-          lastAlmanaxClaimedDate: row.friends.lastAlmanaxClaimedDate || null
+          lastAlmanaxClaimedDate: row.friends.lastAlmanaxClaimedDate || null,
+          almatokens: row.friends.almatokens || 0
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -365,7 +367,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             activeTitle: parsed.activeTitle || null,
             achievementStats: parsed.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 },
             almanaxBuff: parsed.almanaxBuff || null,
-            lastAlmanaxClaimedDate: parsed.lastAlmanaxClaimedDate || null
+            lastAlmanaxClaimedDate: parsed.lastAlmanaxClaimedDate || null,
+            almatokens: parsed.almatokens || 0
           };
         } catch {}
       }

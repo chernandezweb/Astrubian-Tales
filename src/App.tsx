@@ -23,7 +23,8 @@ import {
   Key,
   LogOut,
   Trash2,
-  BookOpen
+  BookOpen,
+  Calendar
 } from 'lucide-react';
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
@@ -155,6 +156,19 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
       stats.chance = (stats.chance || 0) + level;
       stats.luckDropRate = (stats.luckDropRate || 0) + (level * 0.015);
     }
+  },
+  cawwot: {
+    id: 'cawwot',
+    name: 'Cawwot Pet',
+    emoji: '🥕',
+    foodId: 'wheat',
+    foodName: 'Golden Wheat',
+    eggCost: 0,
+    description: 'A magical orange rabbit. Eats wheat and grants +1 Wisdom per level.',
+    getBonusText: (level) => `+${level} Wisdom`,
+    applyBonus: (level, stats) => {
+      stats.wisdom = (stats.wisdom || 0) + level;
+    }
   }
 };
 
@@ -213,6 +227,15 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
     name: 'Astrubian Knight',
     bonusText: '+1 MP',
     applyBonus: (stats) => { stats.mp = (stats.mp || 0) + 1; }
+  },
+  sovereign: {
+    id: 'sovereign',
+    name: 'Sovereign',
+    bonusText: '+15 Wisdom & +25 Max HP',
+    applyBonus: (stats) => {
+      stats.wisdom = (stats.wisdom || 0) + 15;
+      stats.maxHp = (stats.maxHp || 0) + 25;
+    }
   }
 };
 
@@ -1713,6 +1736,7 @@ export const App: React.FC = () => {
   const [almanaxOffering, setAlmanaxOffering] = useState<AlmanaxOffering | null>(null);
   const [almanaxBuff, setAlmanaxBuff] = useState<{ type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number } | null>(null);
   const [lastAlmanaxClaimedDate, setLastAlmanaxClaimedDate] = useState<string | null>(null);
+  const [almatokens, setAlmatokens] = useState<number>(0);
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -2277,6 +2301,7 @@ export const App: React.FC = () => {
     setAlmanaxOffering(null);
     setAlmanaxBuff(null);
     setLastAlmanaxClaimedDate(null);
+    setAlmatokens(0);
   };
 
   const handleLoadCharacter = (char: IdleCharacterData) => {
@@ -2483,6 +2508,11 @@ export const App: React.FC = () => {
       } else {
         setAlmanaxBuff(null);
       }
+      if (typeof (char.friends as any).almatokens === 'number') {
+        setAlmatokens((char.friends as any).almatokens);
+      } else {
+        setAlmatokens(0);
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
@@ -2499,6 +2529,7 @@ export const App: React.FC = () => {
       setAlmanaxOffering(null);
       setAlmanaxBuff(null);
       setLastAlmanaxClaimedDate(null);
+      setAlmatokens(0);
     }
 
     // Offline progress check
@@ -2810,7 +2841,8 @@ export const App: React.FC = () => {
         activeTitle,
         achievementStats,
         lastAlmanaxClaimedDate,
-        almanaxBuff
+        almanaxBuff,
+        almatokens
       }
     };
 
@@ -2818,7 +2850,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -2841,6 +2873,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveGameRef.current = saveGame;
   }, [saveGame]);
+
+  // Load daily Almanax offering on mount
+  useEffect(() => {
+    const idx = getDailyAlmanaxIndex();
+    setAlmanaxOffering(ALMANAX_OFFERINGS[idx]);
+  }, []);
 
   // Tab change handler that triggers autosave first
   const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax') => {
@@ -4200,6 +4238,90 @@ export const App: React.FC = () => {
     }
   };
 
+  // --- ALMANAX SYSTEM ACTIONS ---
+  const claimAlmanaxDaily = () => {
+    if (!almanaxOffering) return;
+    const itemQty = inventory[almanaxOffering.id] || 0;
+    if (itemQty < almanaxOffering.quantity) {
+      addLog(`❌ Insufficient materials to make offering! Requires ${almanaxOffering.quantity}x ${almanaxOffering.itemName}.`, 'damage');
+      return;
+    }
+    if (lastAlmanaxClaimedDate) {
+      addLog("❌ You have already claimed today's Almanax blessing!", "damage");
+      return;
+    }
+
+    // Deduct items
+    setInventory(prev => ({
+      ...prev,
+      [almanaxOffering.id]: Math.max(0, (prev[almanaxOffering.id] || 0) - almanaxOffering.quantity)
+    }));
+
+    // Award rewards
+    setAlmatokens(prev => prev + 1);
+    setGold(prev => prev + almanaxOffering.rewardGold);
+    
+    // Add XP
+    const newXp = xp + almanaxOffering.rewardXp;
+    checkLevelUp(newXp);
+    addLog(`☀️ Offering accepted! Earned 1x Almatoken, +${almanaxOffering.rewardXp} XP, and +${almanaxOffering.rewardGold} Kamas.`, 'success');
+    addFloatingText('+1 Almatoken 🪙', '#fbbf24', 'player', false);
+
+    // Apply blessing buff (1 hour = 3600 seconds)
+    const newBuff = {
+      type: almanaxOffering.buffType,
+      name: almanaxOffering.buffName,
+      desc: almanaxOffering.buffDesc,
+      timeLeft: 3600
+    };
+    setAlmanaxBuff(newBuff);
+
+    // Mark as claimed for today
+    const todayStr = new Date().toDateString();
+    setLastAlmanaxClaimedDate(todayStr);
+  };
+
+  const buyShopItem = (itemId: string) => {
+    if (itemId === 'egg') {
+      if (almatokens >= 5) {
+        setAlmatokens(prev => prev - 5);
+        setPetEggs(prev => ({
+          ...prev,
+          cawwot: (prev.cawwot || 0) + 1
+        }));
+        addLog('🪙 Purchased Cawwot Pet Egg for 5 Almatokens! You can hatch it in the Pets tab.', 'success');
+        addFloatingText('Egg Purchased! 🥚', '#fbbf24', 'player', false);
+      } else {
+        addLog('❌ Not enough Almatokens to buy Cawwot Pet Egg!', 'damage');
+      }
+    } else if (itemId === 'title') {
+      if (almatokens >= 15) {
+        setAlmatokens(prev => prev - 15);
+        setActiveTitle('Sovereign');
+        addLog('🪙 Purchased and unlocked the "Sovereign" title for 15 Almatokens!', 'success');
+        addFloatingText('Title Unlocked! 👑', '#fbbf24', 'player', false);
+      } else {
+        addLog('❌ Not enough Almatokens to buy Sovereign Title!', 'damage');
+      }
+    } else if (itemId === 'buff') {
+      if (almatokens >= 2) {
+        setAlmatokens(prev => prev - 2);
+        // Apply blessing buff (1 hour = 3600 seconds)
+        const newBuff = {
+          type: 'xp_bonus' as const,
+          name: 'Almanax Double Blessing',
+          desc: '+25% combat XP and gathering speed boost',
+          timeLeft: 3600
+        };
+        setAlmanaxBuff(newBuff);
+        addLog('🪙 Purchased Almanax Blessing (+25% XP and speed buff for 1 hour) for 2 Almatokens!', 'success');
+        addFloatingText('Blessing Active! ☀️', '#fbbf24', 'player', false);
+      } else {
+        addLog('❌ Not enough Almatokens to buy Almanax Blessing!', 'damage');
+      }
+    }
+  };
+
   // --- CRAFTING LOGIC ---
   const canCraft = (recipe: EquipmentItem, quantity = 1) => {
     return Object.entries(recipe.cost).every(([mat, qty]) => (inventory[mat] || 0) >= qty * quantity);
@@ -4530,7 +4652,8 @@ export const App: React.FC = () => {
         activeTitle: null,
         achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 },
         lastAlmanaxClaimedDate: null,
-        almanaxBuff: null
+        almanaxBuff: null,
+        almatokens: 0
       }
     };
 
@@ -5211,6 +5334,11 @@ export const App: React.FC = () => {
                 <button className={`tab-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
                   <Zap size={18} />
                   <span>Spells ⚡</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'almanax' ? 'active' : ''}`} onClick={() => handleTabChange('almanax')}>
+                  <Calendar size={18} />
+                  <span>Almanax ☀️</span>
                 </button>
               </div>
 
@@ -8592,6 +8720,151 @@ export const App: React.FC = () => {
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'almanax' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                  {/* Almanax Header Banner */}
+                  <div className="glass-panel" style={{
+                    padding: '24px',
+                    background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.1) 0%, rgba(0,0,0,0.4) 100%)',
+                    border: '1px solid rgba(251, 191, 36, 0.25)',
+                    borderRadius: '12px',
+                    position: 'relative'
+                  }}>
+                    <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: 'var(--c-gold)', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🗓️ The Almanax & Meridias
+                    </h2>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Each day has its own Meridia protector and a specific offering request. Bring the offering to receive your daily Almanax blessing and earn valuable Almatokens.
+                    </p>
+                    <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+                      <span className="badge" style={{ background: 'rgba(251,191,36,0.15)', color: 'var(--c-gold)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🪙 Almatokens Owned: {almatokens}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                    {/* Offering & Claim Meridia Card */}
+                    <div className="glass-panel" style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px' }}>
+                      <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
+                        Today's Meridia Quest
+                      </h3>
+                      {almanaxOffering ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                          <div style={{ background: 'rgba(251,191,36,0.05)', borderLeft: '3px solid var(--c-gold)', padding: '12px', borderRadius: '4px' }}>
+                            <strong style={{ color: 'var(--c-gold)', fontSize: '0.9rem', display: 'block', marginBottom: '4px' }}>
+                              Offering of the Day
+                            </strong>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                              Make an offering to receive a {almanaxOffering.buffName} blessing ({almanaxOffering.buffDesc}).
+                            </span>
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px', borderRadius: '6px' }}>
+                            <div>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'block', textTransform: 'uppercase' }}>Required Offering:</span>
+                              <strong style={{ fontSize: '0.9rem', color: '#fff' }}>
+                                {almanaxOffering.quantity}x {almanaxOffering.itemName}
+                              </strong>
+                            </div>
+                            <span style={{
+                              fontSize: '0.75rem',
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              background: (inventory[almanaxOffering.id] || 0) >= almanaxOffering.quantity ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
+                              color: (inventory[almanaxOffering.id] || 0) >= almanaxOffering.quantity ? 'var(--c-green)' : 'var(--c-red)',
+                              fontWeight: 'bold'
+                            }}>
+                              Have: {inventory[almanaxOffering.id] || 0}
+                            </span>
+                          </div>
+
+                          <div style={{ background: 'rgba(16,185,129,0.05)', borderLeft: '3px solid var(--c-green)', padding: '12px', borderRadius: '4px' }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', display: 'block', fontWeight: 'bold' }}>Reward:</span>
+                            <span style={{ fontSize: '0.8rem', color: '#fff' }}>
+                              🎁 1x Almatoken, +{almanaxOffering.rewardXp} XP, +{almanaxOffering.rewardGold} Kamas, & Daily Blessing Buff
+                            </span>
+                          </div>
+
+                          <button
+                            onClick={claimAlmanaxDaily}
+                            disabled={(inventory[almanaxOffering.id] || 0) < almanaxOffering.quantity || !!lastAlmanaxClaimedDate}
+                            className="btn btn-primary"
+                            style={{
+                              padding: '12px',
+                              width: '100%',
+                              fontWeight: 'bold',
+                              marginTop: '5px',
+                              background: lastAlmanaxClaimedDate ? 'rgba(255,255,255,0.05)' : undefined,
+                              border: lastAlmanaxClaimedDate ? '1px solid rgba(255,255,255,0.1)' : undefined,
+                              color: lastAlmanaxClaimedDate ? 'var(--c-text-muted)' : undefined,
+                              cursor: ((inventory[almanaxOffering.id] || 0) < almanaxOffering.quantity || !!lastAlmanaxClaimedDate) ? 'not-allowed' : 'pointer'
+                            }}
+                          >
+                            {lastAlmanaxClaimedDate ? 'Already Claimed Today' : 'Make Offering & Claim Reward'}
+                          </button>
+                        </div>
+                      ) : (
+                        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--c-text-muted)' }}>
+                          Loading today's Meridia offering...
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Almatoken Shop Card */}
+                    <div className="glass-panel" style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px' }}>
+                      <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: 'var(--c-gold)', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
+                        Almatoken Shop
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {[
+                          { id: 'egg', name: 'Cawwot Pet Egg', cost: 5, desc: 'Hatch a legendary Cawwot pet (+wisdom).' },
+                          { id: 'title', name: 'Sovereign Title', cost: 15, desc: 'Unlock a prestigious character title.' },
+                          { id: 'buff', name: 'Almanax Blessing', cost: 2, desc: '1-hour double speed & XP boost.' }
+                        ].map(item => {
+                          const canAffordItem = almatokens >= item.cost;
+                          return (
+                            <div key={item.id} style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              padding: '10px',
+                              background: 'rgba(0,0,0,0.15)',
+                              border: '1px solid rgba(255,255,255,0.03)',
+                              borderRadius: '6px'
+                            }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '70%' }}>
+                                <strong style={{ color: '#fff', fontSize: '0.85rem' }}>{item.name}</strong>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>{item.desc}</span>
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                                <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                                  🪙 {item.cost}
+                                </span>
+                                <button
+                                  onClick={() => buyShopItem(item.id)}
+                                  disabled={!canAffordItem}
+                                  className="btn btn-secondary"
+                                  style={{
+                                    padding: '4px 10px',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: !canAffordItem ? 'not-allowed' : 'pointer',
+                                    opacity: !canAffordItem ? 0.5 : 1
+                                  }}
+                                >
+                                  Buy
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
