@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -1428,6 +1428,7 @@ export const App: React.FC = () => {
   const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
   const [onlinePlayers, setOnlinePlayers] = useState<any[]>([]);
+  const [allCharactersList, setAllCharactersList] = useState<any[]>([]);
 
   // PWA Download/Install prompt state & listener
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -2359,6 +2360,7 @@ export const App: React.FC = () => {
   const loadLeaderboardData = useCallback(async () => {
     setLoadingLeaderboard(true);
     const data = await fetchLeaderboard();
+    setAllCharactersList(data);
     setLeaderboardData(data.slice(0, 10));
     setLoadingLeaderboard(false);
   }, []);
@@ -4390,6 +4392,74 @@ export const App: React.FC = () => {
                     )}
                   </div>
 
+                  {/* Quick Heal Shortcuts */}
+                  {(() => {
+                    const foods = [
+                      { id: 'bread', name: 'Bread', emoji: '🍞', heal: '35%', desc: 'Bread' },
+                      { id: 'gudgeon_soup', name: 'Soup', emoji: '🥣', heal: '45%', desc: 'Soup' },
+                      { id: 'fried_gudgeon', name: 'Fish', emoji: '🍤', heal: '25%', desc: 'Fish' }
+                    ].filter(f => (inventory[f.id] || 0) > 0);
+
+                    if (foods.length === 0) return null;
+
+                    return (
+                      <div className="glass-panel" style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                          ⚡ Quick Heal:
+                        </span>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {foods.map(food => {
+                            const count = inventory[food.id] || 0;
+                            const isBreadCooldown = food.id === 'bread' && breadCooldownRemainingMs > 0;
+                            const isCooling = isBreadCooldown;
+
+                            return (
+                              <button
+                                key={food.id}
+                                disabled={isCooling || currentHp >= computedStats.maxHp}
+                                onClick={() => handleUseFood(food.id as any)}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '6px 12px',
+                                  background: isCooling ? 'rgba(255,255,255,0.05)' : currentHp >= computedStats.maxHp ? 'rgba(0,0,0,0.2)' : 'rgba(16, 185, 129, 0.12)',
+                                  border: isCooling ? '1px solid rgba(255,255,255,0.05)' : currentHp >= computedStats.maxHp ? '1px solid var(--c-border)' : '1px solid rgba(16, 185, 129, 0.4)',
+                                  color: isCooling ? 'var(--c-text-muted)' : currentHp >= computedStats.maxHp ? 'var(--c-text-muted)' : '#4ade80',
+                                  borderRadius: '6px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 'bold',
+                                  cursor: isCooling || currentHp >= computedStats.maxHp ? 'not-allowed' : 'pointer',
+                                  transition: 'all 0.2s'
+                                }}
+                              >
+                                <span>{food.emoji}</span>
+                                <span>
+                                  {food.name} ({food.heal})
+                                </span>
+                                <span style={{
+                                  background: 'rgba(0,0,0,0.3)',
+                                  padding: '1px 5px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.65rem',
+                                  color: 'var(--c-text-muted)',
+                                  fontWeight: 'normal'
+                                }}>
+                                  x{count}
+                                </span>
+                                {isCooling && (
+                                  <span style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginLeft: '2px' }}>
+                                    ({Math.ceil(breadCooldownRemainingMs / 1000)}s)
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Fight Action Console Logs */}
                   <div className="glass-panel" style={{ padding: '16px', background: '#070a12', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Adventure Combat Console</h4>
@@ -5870,27 +5940,66 @@ export const App: React.FC = () => {
                   {/* Left Column: Online Players */}
                   <div className="glass-panel" style={{ padding: '20px' }}>
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      👥 Idle Players ({onlinePlayers.length})
+                      👥 Idle Players ({allCharactersList.length})
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
-                      {onlinePlayers.length > 0 ? (
-                        onlinePlayers.map(player => (
-                          <div key={player.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
-                              <span style={{ fontSize: '1.25rem' }}>{player.avatar || '👤'}</span>
-                              <div>
-                                <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: player.color }}>{player.name}</div>
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>{player.className ? player.className.toUpperCase() : ''} • Level {player.level}</div>
+                      {allCharactersList.length > 0 ? (
+                        allCharactersList.map((player, idx) => {
+                          const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
+                          
+                          let combatText = '';
+                          let gatherText = '';
+
+                          const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
+                          const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+
+                          if (!player.friends?.adventurePaused) {
+                            combatText = `⚔️ Fighting ${monster.name}`;
+                          }
+                          if (player.friends?.activeGatherId) {
+                            const resource = GATHER_RESOURCES.find(r => r.id === player.friends.activeGatherId);
+                            gatherText = `⛏️ Harvesting ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
+                          }
+
+                          return (
+                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
+                                <span style={{ fontSize: '1.25rem' }}>{classInfo.avatar || '👤'}</span>
+                                <div>
+                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color }}>
+                                    {player.name}
+                                    {player.friends?.prestige > 0 && (
+                                      <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem', marginLeft: '4px' }}>
+                                        ★{player.friends.prestige}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
+                                {combatText && (
+                                  <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--c-red)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                    {combatText}
+                                  </span>
+                                )}
+                                {gatherText && (
+                                  <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.15)', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                    {gatherText}
+                                  </span>
+                                )}
+                                {!combatText && !gatherText && (
+                                  <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(34, 197, 94, 0.15)', color: 'var(--c-green)', fontWeight: 'bold' }}>
+                                    💤 Idle
+                                  </span>
+                                )}
                               </div>
                             </div>
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: player.isCombat ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)', color: player.isCombat ? 'var(--c-red)' : 'var(--c-green)', fontWeight: 'bold' }}>
-                              {player.isCombat ? '⚔️ In Combat' : '💤 Idle'}
-                            </span>
-                          </div>
-                        ))
+                          );
+                        })
                       ) : (
                         <div style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '24px' }}>
-                          No other players currently online in Astrub.
+                          No characters found in the database.
                         </div>
                       )}
                     </div>

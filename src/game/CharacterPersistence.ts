@@ -392,7 +392,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     if (!client) return [];
     const { data, error } = await client
       .from('characters')
-      .select('name, class_name, level, xp, gold, friends')
+      .select('name, class_name, level, xp, gold, map_x, friends')
       .limit(100);
     if (error) {
       console.error('Fetch leaderboard error:', error);
