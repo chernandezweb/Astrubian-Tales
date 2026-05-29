@@ -1670,7 +1670,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells'>('adventure');
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
@@ -1678,6 +1678,7 @@ export const App: React.FC = () => {
   const [activeQuests, setActiveQuests] = useState<Record<string, number[]>>({});
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [completedBounties, setCompletedBounties] = useState<string[]>([]);
+  const [spellLevels, setSpellLevels] = useState<Record<string, number>>({});
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -2238,6 +2239,7 @@ export const App: React.FC = () => {
     activeMonsterRef.current = null;
     setCombatLogs([]);
     setIsRecovering(false);
+    setSpellLevels({});
   };
 
   const handleLoadCharacter = (char: IdleCharacterData) => {
@@ -2415,6 +2417,11 @@ export const App: React.FC = () => {
       } else {
         setCompletedBounties([]);
       }
+      if (char.friends.spellLevels) {
+        setSpellLevels(char.friends.spellLevels);
+      } else {
+        setSpellLevels({});
+      }
       if (char.friends.activeTitle !== undefined) {
         setActiveTitle(char.friends.activeTitle);
       } else {
@@ -2439,6 +2446,7 @@ export const App: React.FC = () => {
       setActiveQuests({});
       setCompletedQuests([]);
       setCompletedBounties([]);
+      setSpellLevels({});
       setActiveTitle(null);
       setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 });
     }
@@ -2748,6 +2756,7 @@ export const App: React.FC = () => {
         activeQuests,
         completedQuests,
         completedBounties,
+        spellLevels,
         activeTitle,
         achievementStats
       }
@@ -2757,7 +2766,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, activeTitle, achievementStats]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -2782,7 +2791,7 @@ export const App: React.FC = () => {
   }, [saveGame]);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -3471,6 +3480,31 @@ export const App: React.FC = () => {
     addLog(`☠️ Bounty Claimed: ${bounty.emoji} ${bounty.name} — +${bounty.goldReward}g & +${bounty.xpReward} XP!`, 'success');
   };
 
+  const upgradeSpell = (spellName: string) => {
+    const currentLvl = spellLevels[spellName] || 1;
+    if (currentLvl >= 5) {
+      addLog(`❌ ${spellName} is already at max level (5)!`, 'info');
+      return;
+    }
+    const upgradeCost = currentLvl * 1000;
+    const reqCharLevel = currentLvl * 15;
+    if (gold < upgradeCost) {
+      addLog(`❌ Not enough Kamas! Upgrading ${spellName} requires ${upgradeCost} Kamas.`, 'damage');
+      return;
+    }
+    if (level < reqCharLevel) {
+      addLog(`❌ Level too low! Upgrading ${spellName} to Lvl ${currentLvl + 1} requires character level ${reqCharLevel}.`, 'damage');
+      return;
+    }
+    setGold(prev => prev - upgradeCost);
+    setSpellLevels(prev => ({
+      ...prev,
+      [spellName]: currentLvl + 1
+    }));
+    addFloatingText(`-${upgradeCost} Kamas 🪙`, '#ef4444', 'player');
+    addLog(`⚡ Upgraded Spell: ${spellName} to Level ${currentLvl + 1}!`, 'success');
+  };
+
   const equipTitle = (titleId: string | null) => {
     setActiveTitle(titleId);
     if (titleId) {
@@ -3712,10 +3746,13 @@ export const App: React.FC = () => {
       // Lucky Strike (Chance/Water): chance to deal double damage, rolls independently of crit
       const isLuckyStrike = !isCrit && Math.random() < (computedStats.luckyStrikeChance || 0);
 
+      const spellLevel = spellLevels[spell.name] || 1;
+      const spellLevelMult = 1 + (spellLevel - 1) * 0.15;
+
       const prestigeDmgMult = 1 + (prestigeLevel * 0.05);
       const monsterMasteryLvl = mastery[currentMonster.type]?.level || 1;
       const masteryDmgMult = 1 + (monsterMasteryLvl - 1) * 0.005;
-      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult);
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
 
@@ -3725,7 +3762,7 @@ export const App: React.FC = () => {
         const baseHeal = Math.floor(Math.random() * (spell.healMax - spell.healMin + 1)) + spell.healMin;
         // Chance-scaled spells use chance for healing, otherwise intelligence
         const healStat = spell.scalingStat === 'chance' ? computedStats.chance : computedStats.intelligence;
-        const finalHeal = Math.round(baseHeal * (1 + healStat / 100));
+        const finalHeal = Math.round(baseHeal * (1 + healStat / 100) * spellLevelMult);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
         addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
         setPlayerFlashHeal(true);
@@ -4378,6 +4415,7 @@ export const App: React.FC = () => {
       setCurrentHp(CLASSES[selectedClassId].baseHp);
       setActiveDungeonId(null);
       setDungeonStage(0);
+      setSpellLevels({});
 
       setTimeout(async () => {
         await saveGame();
@@ -4484,6 +4522,7 @@ export const App: React.FC = () => {
       activeMonsterRef.current = null;
       setCombatLogs([]);
       setIsRecovering(false);
+      setSpellLevels({});
 
       // Reload characters list
       const userId = getUserId();
@@ -5113,6 +5152,11 @@ export const App: React.FC = () => {
                 <button className={`tab-btn ${activeTab === 'quests' ? 'active' : ''}`} onClick={() => handleTabChange('quests')}>
                   <BookOpen size={18} />
                   <span>Quests 📜</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
+                  <Zap size={18} />
+                  <span>Spells ⚡</span>
                 </button>
               </div>
 
@@ -8340,6 +8384,161 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
+                </div>
+              )}
+
+              {activeTab === 'spells' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                  {/* Spells Banner */}
+                  <div className="glass-panel" style={{
+                    padding: '24px',
+                    background: `linear-gradient(135deg, ${classTemplate.color}20, rgba(0,0,0,0.4))`,
+                    border: `1px solid ${classTemplate.color}40`,
+                    borderRadius: '12px'
+                  }}>
+                    <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: 'var(--c-gold)', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      ⚡ Spell Upgrades
+                    </h2>
+                    <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Improve your class abilities. Upgrading spells increases their base damage and healing values by <strong style={{ color: 'var(--c-green)' }}>+15% per level</strong> (max level 5).
+                    </p>
+                  </div>
+
+                  {/* Spells Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                    {classTemplate.spells.map((spell) => {
+                      const currentLvl = spellLevels[spell.name] || 1;
+                      const isUnlocked = level >= (spell.levelRequired || 1);
+                      const upgradeCost = currentLvl * 1000;
+                      const reqCharLevel = currentLvl * 15;
+                      const isMaxLevel = currentLvl >= 5;
+                      const canAfford = gold >= upgradeCost;
+                      const isCharLvlMet = level >= reqCharLevel;
+
+                      // Calculate current and next level damage/heal
+                      const spellLevelMult = 1 + (currentLvl - 1) * 0.15;
+                      const nextSpellLevelMult = 1 + currentLvl * 0.15;
+
+                      const curMinDmg = Math.round(spell.damageMin * spellLevelMult);
+                      const curMaxDmg = Math.round(spell.damageMax * spellLevelMult);
+                      const nextMinDmg = Math.round(spell.damageMin * nextSpellLevelMult);
+                      const nextMaxDmg = Math.round(spell.damageMax * nextSpellLevelMult);
+
+                      const curMinHeal = spell.healMin ? Math.round(spell.healMin * spellLevelMult) : null;
+                      const curMaxHeal = spell.healMax ? Math.round(spell.healMax * spellLevelMult) : null;
+                      const nextMinHeal = spell.healMin ? Math.round(spell.healMin * nextSpellLevelMult) : null;
+                      const nextMaxHeal = spell.healMax ? Math.round(spell.healMax * nextSpellLevelMult) : null;
+
+                      return (
+                        <div
+                          key={spell.name}
+                          style={{
+                            background: 'rgba(0,0,0,0.25)',
+                            border: `1px solid ${isUnlocked ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.03)'}`,
+                            borderRadius: '10px',
+                            padding: '18px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '12px',
+                            opacity: isUnlocked ? 1 : 0.5,
+                            position: 'relative'
+                          }}
+                        >
+                          {/* Spell Info Header */}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontSize: '2rem' }}>{spell.emoji}</span>
+                              <div>
+                                <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: isUnlocked ? spell.color : 'var(--c-text-muted)' }}>
+                                  {spell.name}
+                                </h3>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                                  Lvl {currentLvl} / 5
+                                </span>
+                              </div>
+                            </div>
+                            <div>
+                              <span style={{
+                                fontSize: '0.65rem',
+                                padding: '3px 8px',
+                                borderRadius: '4px',
+                                background: isUnlocked ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                color: isUnlocked ? 'var(--c-green)' : 'var(--c-red)',
+                                fontWeight: 'bold',
+                                textTransform: 'uppercase'
+                              }}>
+                                {isUnlocked ? 'Unlocked' : `Requires Lvl ${spell.levelRequired}`}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Spell Description/Stats */}
+                          <div style={{ background: 'rgba(0,0,0,0.15)', padding: '10px', borderRadius: '6px', fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span style={{ color: 'var(--c-text-muted)' }}>Damage Range:</span>
+                              <strong style={{ color: '#fff' }}>
+                                {curMinDmg} - {curMaxDmg} {!isMaxLevel && <span style={{ color: 'var(--c-green)', fontSize: '0.75rem' }}>→ {nextMinDmg} - {nextMaxDmg}</span>}
+                              </strong>
+                            </div>
+
+                            {curMinHeal && (
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span style={{ color: 'var(--c-text-muted)' }}>Healing Range:</span>
+                                <strong style={{ color: 'var(--c-green)' }}>
+                                  {curMinHeal} - {curMaxHeal} {!isMaxLevel && <span style={{ color: '#60a5fa', fontSize: '0.75rem' }}>→ {nextMinHeal} - {nextMaxHeal}</span>}
+                                </strong>
+                              </div>
+                            )}
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '6px', marginTop: '2px' }}>
+                              <span style={{ color: 'var(--c-text-muted)' }}>Scaling:</span>
+                              <strong style={{ color: 'var(--c-gold)' }}>
+                                {spell.scalingStat ? spell.scalingStat.toUpperCase() : classTemplate.scalingAttribute.split(' ')[0].toUpperCase()}
+                              </strong>
+                            </div>
+                          </div>
+
+                          {/* Upgrade controls */}
+                          {isUnlocked && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '12px', gap: '10px' }}>
+                              {!isMaxLevel ? (
+                                <>
+                                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Upgrade Cost:</span>
+                                    <strong style={{ color: canAfford ? 'var(--c-gold)' : 'var(--c-red)', fontSize: '0.85rem' }}>
+                                      🪙 {upgradeCost.toLocaleString()} Kamas
+                                    </strong>
+                                    <span style={{ fontSize: '0.65rem', color: isCharLvlMet ? 'var(--c-green)' : 'var(--c-red)' }}>
+                                      {isCharLvlMet ? '✓ Level Met' : `Requires Lvl ${reqCharLevel}`}
+                                    </span>
+                                  </div>
+
+                                  <button
+                                    onClick={() => upgradeSpell(spell.name)}
+                                    disabled={!canAfford || !isCharLvlMet}
+                                    className="btn btn-primary"
+                                    style={{
+                                      padding: '8px 14px',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 'bold',
+                                      cursor: (!canAfford || !isCharLvlMet) ? 'not-allowed' : 'pointer',
+                                      opacity: (!canAfford || !isCharLvlMet) ? 0.5 : 1
+                                    }}
+                                  >
+                                    Upgrade ⚡
+                                  </button>
+                                </>
+                              ) : (
+                                <div style={{ width: '100%', textAlign: 'center', padding: '6px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '4px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                                  <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', fontWeight: 'bold' }}>✨ MAX LEVEL REACHED (5)</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
