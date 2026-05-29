@@ -865,6 +865,86 @@ const getGatherSpeedBonusPercent = (toolLevel: number) => {
   return Math.round((1 / getGatherSpeedMultiplier(toolLevel) - 1) * 100);
 };
 
+const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) => {
+  // Deterministic generation
+  const seed = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + (zoneId === 'astrub_forest' ? 1 : zoneId === 'astrub_fields' ? 2 : zoneId === 'astrub_mines' ? 3 : zoneId === 'jelly_peninsula' ? 4 : 5)) * 43758.5453);
+  const landmarks = [
+    "Hollow Log", "Broken Wagon", "Glowing Totem", "Skeleton Remains", "Sacred Tomb", 
+    "Discarded Shield", "Mystic Runestone", "Lost Toy", "Campfire Ashes", "Old Well",
+    "Mossy Barrel", "Rusty Anchor", "Wooden Bench", "Weathered Signpost", "Suspicious Sack",
+    "Ancient Statue", "Fallen Column", "Giant Mushroom", "Abandoned Cart", "Stray Wheelbarrow"
+  ];
+  const landscapeTypes = [
+    "dense dark foliage", "rocky dirt path", "windy open clearing", "muddy crossroad", 
+    "quiet sunlit grove", "grassy rolling hill", "misty stone ruins", "barren excavation pit"
+  ];
+  const landscapeIdx = Math.floor(seed * landscapeTypes.length) % landscapeTypes.length;
+  const landmarkIdx = Math.floor(seed * landmarks.length) % landmarks.length;
+  
+  return {
+    landscape: landscapeTypes[landscapeIdx],
+    landmark: landmarks[landmarkIdx]
+  };
+};
+
+const generateTreasureHunt = (zoneId?: string) => {
+  const zones = ['astrub_forest', 'astrub_fields', 'astrub_mines', 'jelly_peninsula', 'frozen_peaks'];
+  const finalZoneId = zoneId || zones[Math.floor(Math.random() * zones.length)];
+  
+  const startX = Math.floor(Math.random() * 9) - 4; // -4 to 4
+  const startY = Math.floor(Math.random() * 9) - 4;
+  
+  let curX = startX;
+  let curY = startY;
+  
+  const clues: {
+    dir: 'N' | 'S' | 'E' | 'W';
+    distance: number;
+    targetCoords: [number, number];
+    landmark: string;
+    text: string;
+  }[] = [];
+  
+  const numSteps = 3 + Math.floor(Math.random() * 3); // 3 to 5 steps
+  
+  for (let i = 0; i < numSteps; i++) {
+    const dirs: ('N' | 'S' | 'E' | 'W')[] = ['N', 'S', 'E', 'W'];
+    const lastClue = clues[clues.length - 1];
+    let dir = dirs[Math.floor(Math.random() * dirs.length)];
+    if (lastClue) {
+      const opposites = { 'N': 'S', 'S': 'N', 'E': 'W', 'W': 'E' };
+      while (dir === opposites[lastClue.dir]) {
+        dir = dirs[Math.floor(Math.random() * dirs.length)];
+      }
+    }
+    
+    const distance = 1 + Math.floor(Math.random() * 4); // 1 to 4 steps
+    
+    if (dir === 'N') curY += distance;
+    else if (dir === 'S') curY -= distance;
+    else if (dir === 'E') curX += distance;
+    else if (dir === 'W') curX -= distance;
+    
+    const { landmark } = getLandmarksForCoordinate(curX, curY, finalZoneId);
+    clues.push({
+      dir,
+      distance,
+      targetCoords: [curX, curY],
+      landmark,
+      text: `From current marker, go ${dir === 'N' ? 'North' : dir === 'S' ? 'South' : dir === 'E' ? 'East' : 'West'} to find: ${landmark}`
+    });
+  }
+  
+  return {
+    zoneId: finalZoneId,
+    startCoords: [startX, startY],
+    currentCoords: [startX, startY],
+    clues,
+    currentStep: 0,
+    digReady: false
+  };
+};
+
 const getCharacteristicPointCost = (currentValue: number) => {
   if (currentValue < 100) return 1;
   if (currentValue < 200) return 2;
@@ -2950,7 +3030,9 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       }
       setGuild(char.friends.guild || null);
       setPerceptors(char.friends.perceptors || []);
-            setKolossokens(char.friends.kolossokens || 0);
+      setRosesOfSands(char.friends.rosesOfSands || 0);
+      setActiveTreasureHunt(char.friends.activeTreasureHunt || null);
+      setKolossokens(char.friends.kolossokens || 0);
       setColosseumRating(char.friends.colosseumRating || 1000);
       setMounts(char.friends.mounts || {});
       setEquippedMount(char.friends.equippedMount || null);
@@ -2958,11 +3040,6 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         setZoneControl(char.friends.zoneControl);
       } else {
         setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
-            setKolossokens(0);
-      setColosseumRating(1000);
-      setActiveColosseumMatch(null);
-      setMounts({});
-      setEquippedMount(null);
       }
     } else {
       setPrestigeLevel(0);
@@ -2989,7 +3066,9 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       setHdvListings(generateMockListings());
       setGuild(null);
       setPerceptors([]);
-            setKolossokens(0);
+      setRosesOfSands(0);
+      setActiveTreasureHunt(null);
+      setKolossokens(0);
       setColosseumRating(1000);
       setActiveColosseumMatch(null);
       setMounts({});
@@ -3468,7 +3547,26 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   // Spawn monster in active zone
   const spawnMonster = useCallback(() => {
     let template = null;
-    if (activeDungeonId) {
+    if (activeTreasureHunt && activeTreasureHunt.status === 'fighting') {
+      const chestLvl = activeTreasureHunt.level || 20;
+      const hp = 300 + chestLvl * 65;
+      const dmg = 15 + chestLvl * 3.5;
+      template = {
+        type: 'treasure_chest',
+        name: `Giant Treasure Chest`,
+        level: chestLvl,
+        maxHp: hp,
+        hp: hp,
+        damageMin: Math.round(dmg * 0.8),
+        damageMax: Math.round(dmg * 1.2),
+        xpReward: Math.round(150 * Math.pow(chestLvl, 1.8)),
+        goldReward: chestLvl * 35,
+        img: '📦',
+        avatar: '📦',
+        color: '#a855f7',
+        drops: []
+      } as any;
+    } else if (activeDungeonId) {
       const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
       if (dungeon) {
         const mobType = dungeon.stages[dungeonStage];
@@ -5323,6 +5421,29 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
         setActivePrismZone(null);
       }
     }
+    if (monster.type === 'treasure_chest') {
+      const huntLvl = activeTreasureHunt?.level || 20;
+      const rosesGained = Math.floor(Math.random() * (huntLvl * 1.5)) + Math.round(huntLvl * 0.5) + 12;
+      
+      let chestId = 'sand_chest';
+      if (huntLvl >= 100) {
+        chestId = 'legendary_dragon_chest';
+      } else if (huntLvl >= 50) {
+        chestId = 'gilded_chest';
+      }
+
+      setRosesOfSands(prev => prev + rosesGained);
+      setInventory(prev => ({
+        ...prev,
+        [chestId]: (prev[chestId] || 0) + 1
+      }));
+      setActiveTreasureHunt(null);
+      
+      setTimeout(() => {
+        addLog(`🎁 Treasure Hunt Complete! Defeated the Giant Chest and found: +${rosesGained} Roses of the Sands and 1x ${chestId.replace('_', ' ')}!`, 'success');
+      }, 50);
+    }
+
     if (alignmentDailyOrder && alignmentDailyOrder.targetType === 'hunt' && alignmentDailyOrder.targetId === monster.type) {
       setAlignmentDailyOrder(prevOrder => {
         if (!prevOrder) return null;
@@ -5403,6 +5524,9 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       setActiveDungeonId(null);
       setDungeonStage(0);
       addLog(`💀 Defeated in the dungeon by ${monster.name}! Dungeon run failed.`, 'defeat');
+    } else if (monster.type === 'treasure_chest') {
+      setActiveTreasureHunt(null);
+      addLog(`💀 Defeated by the Giant Chest! The treasure slipped away... Treasure Hunt failed!`, 'defeat');
     } else {
       addLog(`💀 Defeated by ${monster.name}! Recovering health to fight again...`, 'defeat');
     }
@@ -6779,18 +6903,24 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                     {/* Right side: Monster Card */}
                     {activeMonster ? (
                       <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
-                        <img
-                          src={activeMonster.img}
-                          alt={activeMonster.name}
-                          style={{
-                            width: '72px',
-                            height: '72px',
-                            objectFit: 'contain',
-                            filter: selectedZone === 3 ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))',
-                            transform: 'scaleX(-1)', // Monster facing player
-                            mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
-                          }}
-                        />
+                        {activeMonster.img && (activeMonster.img.startsWith('/') || activeMonster.img.includes('data:') || activeMonster.img.includes('blob:') || activeMonster.img.includes('static') || activeMonster.img.includes('assets/')) ? (
+                          <img
+                            src={activeMonster.img}
+                            alt={activeMonster.name}
+                            style={{
+                              width: '72px',
+                              height: '72px',
+                              objectFit: 'contain',
+                              filter: selectedZone === 3 ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))',
+                              transform: 'scaleX(-1)', // Monster facing player
+                              mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
+                            }}
+                          />
+                        ) : (
+                          <div style={{ fontSize: '3.5rem', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'center', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))' }}>
+                            {activeMonster.img || '👾'}
+                          </div>
+                        )}
                         <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold', color: activeMonster.color }}>
                           {activeMonster.name}
                         </h3>
@@ -10379,6 +10509,22 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                       }}
                     >
                       🛡️ Alignment Order
+                    </button>
+                    <button
+                      onClick={() => setQuestsSubTab('treasureHunt')}
+                      style={{
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: questsSubTab === 'treasureHunt' ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                        border: questsSubTab === 'treasureHunt' ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🗺️ Treasure Hunt
                     </button>
                   </div>
 
