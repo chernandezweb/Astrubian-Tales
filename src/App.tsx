@@ -1952,6 +1952,11 @@ export const App: React.FC = () => {
   const [hdvSubTab, setHdvSubTab] = useState<'buy' | 'sell'>('buy');
   const [hdvCategoryFilter, setHdvCategoryFilter] = useState<'all' | 'resources' | 'runes' | 'pet_items' | 'equipment'>('all');
   const [hdvListings, setHdvListings] = useState<any[]>([]);
+
+  // Guild & Perceptor States
+  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'guild'>('leaderboard');
+  const [guild, setGuild] = useState<any | null>(null);
+  const [perceptors, setPerceptors] = useState<any[]>([]);
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
@@ -2173,6 +2178,17 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     chanceBonus += baseStats.chance + powerLevel * 5;
     wisBonus += baseStats.wisdom;
 
+    // Guild Passive Upgrades
+    if (guild && guild.upgrades) {
+      const gWis = guild.upgrades.wisdom || 0;
+      const gPower = guild.upgrades.power || 0;
+      wisBonus += gWis;
+      strBonus += gPower * 2;
+      intBonus += gPower * 2;
+      agiBonus += gPower * 2;
+      chanceBonus += gPower * 2;
+    }
+
     // Add equipped item bonuses
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.stats) {
@@ -2298,15 +2314,16 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       luckyStrikeChance, // chance to deal double damage (water magic)
       luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus // bonus additive drop rate multiplier
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
     const prestigeProspectingFlat = (prestigeUpgrades?.prospecting || 0) * 15;
+    const guildProspectingFlat = guild && guild.upgrades ? (guild.upgrades.prospecting || 0) * 3 : 0;
     const luckBonus = 1 + (computedStats.luckDropRate || 0);
     const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * luckBonus;
-    return baseProspecting + (prestigeProspectingFlat * 0.01);
-  }, [computedStats.mp, computedStats.luckDropRate, prestigeLevel, shopUpgrades.prospectingMultiplier, prestigeUpgrades]);
+    return baseProspecting + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01);
+  }, [computedStats.mp, computedStats.luckDropRate, prestigeLevel, shopUpgrades.prospectingMultiplier, prestigeUpgrades, guild]);
 
   const totalEquipStats = useMemo(() => {
     const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
@@ -2591,6 +2608,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setPrestigeTokens(0);
     setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 });
     setHdvListings([]);
+    setGuild(null);
+    setPerceptors([]);
   };
 
   const handleLogout = async () => {
@@ -2926,6 +2945,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       } else {
         setHdvListings(generateMockListings());
       }
+      setGuild(char.friends.guild || null);
+      setPerceptors(char.friends.perceptors || []);
             setKolossokens(char.friends.kolossokens || 0);
       setColosseumRating(char.friends.colosseumRating || 1000);
       setMounts(char.friends.mounts || {});
@@ -2963,6 +2984,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       setAlignmentDailyOrder(null);
       setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
       setHdvListings(generateMockListings());
+      setGuild(null);
+      setPerceptors([]);
             setKolossokens(0);
       setColosseumRating(1000);
       setActiveColosseumMatch(null);
@@ -3303,7 +3326,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings, guild, perceptors]);
 
   // Simulated AI buyers for player listings in HDV
   useEffect(() => {
@@ -4296,7 +4319,87 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     addLog(`🛡️ Territory War Prism Battle! Attacking the ${enemyFaction} Prism in ${getZoneName(zoneId)} (Lvl ${stats.level})!`, 'info');
     setScreen('game'); // redirect to combat view
   };
+  const handleGuildAndPerceptorRewards = (
+    baseXp: number,
+    baseGold: number,
+    monster: any | null,
+    isDungeon = false
+  ) => {
+    let finalXpGained = baseXp;
+    let finalGoldGained = baseGold;
 
+    // 1. Guild XP Contribution
+    if (guild) {
+      const contributionPercent = guild.xpContribution ?? 10;
+      const contributedXp = Math.round(baseXp * (contributionPercent / 100));
+      finalXpGained = Math.max(0, baseXp - contributedXp);
+
+      // If we contribute XP, add it to the guild
+      setGuild((prev: any) => {
+        if (!prev) return null;
+        let newXp = (prev.xp || 0) + contributedXp;
+        let newLevel = prev.level || 1;
+        let newPoints = prev.points || 0;
+        
+        // Guild level up logic
+        while (true) {
+          const neededXp = newLevel * 2000;
+          if (newXp >= neededXp) {
+            newXp -= neededXp;
+            newLevel += 1;
+            newPoints += 5;
+            setTimeout(() => {
+              addLog(`🏰 Guild Leveled Up! [${prev.name}] is now Level ${newLevel}! (+5 Guild Points)`, 'success');
+            }, 10);
+          } else {
+            break;
+          }
+        }
+        return {
+          ...prev,
+          xp: newXp,
+          level: newLevel,
+          points: newPoints
+        };
+      });
+    }
+
+    // 2. Perceptor passive rewards (10% extra gold + 10% items)
+    const currentZone = selectedZone;
+    const perceptorIndex = perceptors.findIndex(p => p.zoneId === currentZone);
+    if (perceptorIndex !== -1 && monster) {
+      const extraGoldCollected = Math.round(baseGold * 0.1);
+      
+      const perceptorLoot: Record<string, number> = {};
+      if (monster.drops) {
+        monster.drops.forEach((drop: any) => {
+          if (Math.random() < 0.1) {
+            const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
+            perceptorLoot[drop.item] = (perceptorLoot[drop.item] || 0) + qty;
+          }
+        });
+      }
+
+      setPerceptors((prev: any[]) => {
+        const copy = [...prev];
+        const p = copy[perceptorIndex];
+        if (p) {
+          const updatedInv = { ...p.inventory };
+          Object.entries(perceptorLoot).forEach(([itemId, qty]) => {
+            updatedInv[itemId] = (updatedInv[itemId] || 0) + qty;
+          });
+          copy[perceptorIndex] = {
+            ...p,
+            gold: (p.gold || 0) + extraGoldCollected,
+            inventory: updatedInv
+          };
+        }
+        return copy;
+      });
+    }
+
+    return { finalXpGained, finalGoldGained };
+  };
 
 const joinFaction = (faction: 'bonta' | 'brakmar') => {
     const capitalized = faction === 'bonta' ? 'Bonta 🕊️' : 'Brakmar 👹';
@@ -4409,6 +4512,142 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
     setHdvListings(prev => [newListing, ...prev]);
     addLog(`🪙 HDV: Listed ${quantity}x [${newListing.name}] for ${price}g. (Deposit: -5g)`, 'success');
+  };
+
+  const handleCreateGuild = (name: string, emblem: string) => {
+    if (!name.trim()) {
+      alert("Guild name cannot be empty!");
+      return;
+    }
+    if (gold < 5000) {
+      alert("You need 5,000 Gold to register a Guild!");
+      return;
+    }
+    setGold(prev => prev - 5000);
+    setGuild({
+      name: name.trim(),
+      emblem,
+      level: 1,
+      xp: 0,
+      points: 0,
+      xpContribution: 10,
+      upgrades: { wisdom: 0, prospecting: 0, power: 0, perceptorSlots: 1 }
+    });
+    addLog(`🏰 Registered Guild [${name.trim()}] ${emblem}!`, 'success');
+  };
+
+  const handleJoinGuild = (aiGuild: any) => {
+    setGuild({
+      name: aiGuild.name,
+      emblem: aiGuild.emblem,
+      level: aiGuild.level,
+      xp: 0,
+      points: 0,
+      xpContribution: 10,
+      upgrades: aiGuild.upgrades,
+      isAiGuild: true
+    });
+    addLog(`🏰 Joined Guild [${aiGuild.name}] ${aiGuild.emblem}!`, 'success');
+  };
+
+  const handleLeaveGuild = () => {
+    if (!window.confirm("Are you sure you want to leave your Guild? Any placed Perceptors will be lost!")) {
+      return;
+    }
+    setGuild(null);
+    setPerceptors([]);
+    addLog("🏰 You have left the Guild.", 'info');
+  };
+
+  const handleUpgradeGuild = (key: string) => {
+    if (!guild || guild.isAiGuild) return;
+    if (guild.points < 1) {
+      alert("No Guild Points available!");
+      return;
+    }
+    const maxVal = key === 'perceptorSlots' ? 3 : 30;
+    const currentVal = guild.upgrades[key] || 0;
+    if (currentVal >= maxVal) {
+      alert("Upgrade already at maximum level!");
+      return;
+    }
+
+    setGuild((prev: any) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        points: prev.points - 1,
+        upgrades: {
+          ...prev.upgrades,
+          [key]: currentVal + 1
+        }
+      };
+    });
+    addLog(`🏰 Upgraded Guild ${key.toUpperCase()}!`, 'success');
+  };
+
+  const handlePlacePerceptor = () => {
+    if (!guild) {
+      alert("You must be in a Guild to place a Tax Collector!");
+      return;
+    }
+    if (gold < 200) {
+      alert("Placing a Tax Collector costs 200 Gold!");
+      return;
+    }
+    const zoneIdStr = getZoneIdForCombat(selectedZone);
+    const currentZonePercept = perceptors.find(p => p.zoneId === zoneIdStr);
+    if (currentZonePercept) {
+      alert("You already have a Tax Collector in this zone!");
+      return;
+    }
+    const maxSlots = guild.upgrades?.perceptorSlots || 1;
+    if (perceptors.length >= maxSlots) {
+      alert(`Max Tax Collector limit reached (${maxSlots})! Upgrade Guild Perceptor Slots to place more.`);
+      return;
+    }
+
+    setGold(prev => prev - 200);
+    const newPerceptor = {
+      id: `percept-${Date.now()}`,
+      zoneId: zoneIdStr,
+      zoneName: getZoneName(zoneIdStr),
+      gold: 0,
+      inventory: {} as Record<string, number>
+    };
+
+    setPerceptors(prev => [...prev, newPerceptor]);
+    addLog(`🛡️ Placed a Guild Tax Collector in ${getZoneName(zoneIdStr)}!`, 'success');
+  };
+
+  const handleCollectPerceptor = (pId: string, silent = false) => {
+    const percept = perceptors.find(p => p.id === pId);
+    if (!percept) return;
+
+    if (percept.gold > 0) {
+      setGold(prev => prev + percept.gold);
+    }
+
+    // Merge materials
+    setInventory(prev => {
+      const copy = { ...prev };
+      Object.entries(percept.inventory).forEach(([itemId, qty]) => {
+        copy[itemId] = (copy[itemId] || 0) + (qty as number);
+      });
+      return copy;
+    });
+
+    // Clear bag
+    setPerceptors(prev => prev.map(p => p.id === pId ? { ...p, gold: 0, inventory: {} } : p));
+    if (!silent) {
+      addLog(`🛡️ Collected resources and gold from Tax Collector in ${percept.zoneName}!`, 'success');
+    }
+  };
+
+  const handleRecallPerceptor = (pId: string) => {
+    handleCollectPerceptor(pId, true);
+    setPerceptors(prev => prev.filter(p => p.id !== pId));
+    addLog(`🛡️ Recalled Tax Collector and returned gathered loot.`, 'info');
   };
 
   const handleRequestDailyOrder = () => {
@@ -5009,8 +5248,9 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       finalGold = baseFinalGold;
     }
 
-    setGold((prev: any) => prev + finalGold);
-    checkLevelUp(xp + finalXp);
+    const { finalXpGained, finalGoldGained } = handleGuildAndPerceptorRewards(finalXp, finalGold, monster, false);
+    setGold((prev: any) => prev + finalGoldGained);
+    checkLevelUp(xp + finalXpGained);
     gainMasteryXp(monster.type, 10);
     
     // Share XP with active Dragoturkey mount
@@ -5022,7 +5262,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
         let nextXp = mount.xp;
         let nextLevel = mount.level;
         if (mount.energy > 0) {
-          const mountXpGained = Math.round(finalXp * 0.20);
+          const mountXpGained = Math.round(finalXpGained * 0.20);
           nextXp += mountXpGained;
           while (nextLevel < 100) {
             const xpNeededForNext = Math.round(200 * Math.pow(nextLevel, 1.8));
@@ -5116,8 +5356,9 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
     const finalXp = dungeon.chestReward.xp;
     const finalGold = dungeon.chestReward.gold;
-    setGold(prev => prev + finalGold);
-    checkLevelUp(xp + finalXp);
+    const { finalXpGained, finalGoldGained } = handleGuildAndPerceptorRewards(finalXp, finalGold, null, true);
+    setGold(prev => prev + finalGoldGained);
+    checkLevelUp(xp + finalXpGained);
 
     let dofusLooted = null;
     if (dungeon.chestReward.dofusDropRate) {
@@ -8793,7 +9034,28 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
               )}
 
               {activeTab === 'social' && (
-                <div className="social-grid">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                  {/* Social Sub-tabs Navigation */}
+                  <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '10px' }}>
+                    <button
+                      onClick={() => setSocialSubTab('leaderboard')}
+                      className={`tab-btn ${socialSubTab === 'leaderboard' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Leaderboard 🏆
+                    </button>
+                    <button
+                      onClick={() => setSocialSubTab('guild')}
+                      className={`tab-btn ${socialSubTab === 'guild' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Guild & Perceptors 👥
+                    </button>
+                  </div>
+
+                  {socialSubTab === 'leaderboard' ? (
+                    <div className="social-grid">
                   {/* Left Column: Online Players */}
                   <div className="glass-panel" style={{ padding: '20px' }}>
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -9025,8 +9287,300 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                         </table>
                       </div>
                     </div>
-
                   </div>
+                </div>
+                ) : (
+                    <div className="guild-container" style={{ display: 'flex', flexDirection: 'column', gap: '20px', textAlign: 'left' }}>
+                      {!guild ? (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                          
+                          {/* Create a Guild */}
+                          <div className="glass-panel" style={{ padding: '20px' }}>
+                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                              🏰 Register a New Guild
+                            </h3>
+                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginBottom: '16px', lineHeight: '1.4' }}>
+                              Establish your own guild! As the Guild Leader, you can allocate Guild Points to upgrades like Wisdom, Prospecting, and Tax Collector capacity.
+                            </p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <div>
+                                <label style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '4px' }}>Guild Name</label>
+                                <input
+                                  type="text"
+                                  id="guild-name-input"
+                                  placeholder="e.g. The Astrubian Knights"
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px',
+                                    background: 'rgba(0,0,0,0.2)',
+                                    border: '1px solid var(--c-border)',
+                                    borderRadius: '4px',
+                                    color: '#fff',
+                                    fontSize: '0.85rem'
+                                  }}
+                                />
+                              </div>
+                              <div>
+                                <label style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '4px' }}>Guild Emblem Emoji</label>
+                                <select
+                                  id="guild-emblem-input"
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px',
+                                    background: 'rgba(0,0,0,0.2)',
+                                    border: '1px solid var(--c-border)',
+                                    borderRadius: '4px',
+                                    color: '#fff',
+                                    fontSize: '0.85rem'
+                                  }}
+                                >
+                                  <option value="🛡️">🛡️ Shield</option>
+                                  <option value="⚔️">⚔️ Swords</option>
+                                  <option value="🐉">🐉 Dragon</option>
+                                  <option value="🦁">🦁 Lion</option>
+                                  <option value="🦅">🦅 Eagle</option>
+                                  <option value="👑">👑 Crown</option>
+                                  <option value="🍀">🍀 Clover</option>
+                                  <option value="🔥">🔥 Fire</option>
+                                </select>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  const nameVal = (document.getElementById('guild-name-input') as HTMLInputElement)?.value || '';
+                                  const emblemVal = (document.getElementById('guild-emblem-input') as HTMLSelectElement)?.value || '🛡️';
+                                  handleCreateGuild(nameVal, emblemVal);
+                                }}
+                                className="btn btn-primary"
+                                style={{ padding: '10px', fontWeight: 'bold', marginTop: '8px' }}
+                              >
+                                Create Guild (5,000g)
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Join a Guild */}
+                          <div className="glass-panel" style={{ padding: '20px' }}>
+                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                              🏰 Join an Adventurer Guild
+                            </h3>
+                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginBottom: '16px', lineHeight: '1.4' }}>
+                              Join an existing guild of legendary AI adventurers to benefit from their shared passive guild upgrades immediately!
+                            </p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              {[
+                                { name: 'Astrub Guardians', emblem: '🦁', level: 12, upgrades: { wisdom: 5, prospecting: 4, power: 3, perceptorSlots: 1 } },
+                                { name: 'Brakmar Vanguard', emblem: '👹', level: 25, upgrades: { wisdom: 10, prospecting: 8, power: 12, perceptorSlots: 2 } },
+                                { name: 'Bonta Elite', emblem: '🕊️', level: 28, upgrades: { wisdom: 12, prospecting: 10, power: 10, perceptorSlots: 2 } }
+                              ].map((aiG, idx) => (
+                                <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                  <div>
+                                    <strong style={{ color: '#fff', fontSize: '0.85rem' }}>{aiG.emblem} {aiG.name}</strong>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                      Lvl {aiG.level} • Wisdom +{aiG.upgrades.wisdom * 2} • Prospecting +{aiG.upgrades.prospecting * 3}
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => handleJoinGuild(aiG)}
+                                    className="btn btn-secondary"
+                                    style={{ padding: '4px 8px', fontSize: '0.75rem' }}
+                                  >
+                                    Join
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                        </div>
+                      ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                          
+                          {/* Guild Info & Settings */}
+                          <div className="glass-panel" style={{ padding: '20px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+                              <div>
+                                <h3 style={{ margin: '0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <span>{guild.emblem}</span> {guild.name}
+                                </h3>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                  {guild.isAiGuild ? 'AI Adventurer Guild' : 'Player-Led Guild'}
+                                </span>
+                              </div>
+                              <button
+                                onClick={handleLeaveGuild}
+                                className="btn"
+                                style={{ padding: '4px 10px', fontSize: '0.7rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: 'var(--c-red)' }}
+                              >
+                                Leave Guild 🚪
+                              </button>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
+                                <span>Guild Level:</span>
+                                <strong style={{ color: '#fff' }}>Lvl {guild.level}</strong>
+                              </div>
+                              
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                  <span>XP Progress:</span>
+                                  <span>{guild.xp} / {guild.level * 2000} XP</span>
+                                </div>
+                                <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                  <div style={{ height: '100%', width: `${Math.min(100, (guild.xp / (guild.level * 2000)) * 100)}%`, background: 'var(--c-gold)' }} />
+                                </div>
+                              </div>
+
+                              {!guild.isAiGuild && (
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
+                                  <span>Guild Upgrade Points:</span>
+                                  <strong style={{ color: 'var(--c-gold)' }}>✨ {guild.points || 0} pts</strong>
+                                </div>
+                              )}
+                            </div>
+
+                            <div style={{ borderTop: '1px solid var(--c-border)', paddingTop: '16px' }}>
+                              <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '6px' }}>
+                                <span>XP Contribution Rate:</span>
+                                <strong style={{ color: 'var(--c-gold)' }}>{guild.xpContribution || 0}%</strong>
+                              </label>
+                              <input
+                                type="range"
+                                min="0"
+                                max="90"
+                                step="5"
+                                value={guild.xpContribution || 0}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value);
+                                  setGuild((prev: any) => prev ? { ...prev, xpContribution: val } : null);
+                                }}
+                                style={{ width: '100%', accentColor: 'var(--c-gold)' }}
+                              />
+                              <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '4px', textAlign: 'center' }}>
+                                {guild.xpContribution > 0 ? `Contributing ${guild.xpContribution}% of all combat and dungeon XP to the guild.` : 'Not contributing XP to the guild.'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Guild Upgrades list */}
+                          <div className="glass-panel" style={{ padding: '20px' }}>
+                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                              ✨ Guild passive upgrades
+                            </h3>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              {[
+                                { id: 'wisdom', name: 'Guild Wisdom', desc: 'Grants +2 Wisdom per level.', benefit: `+${(guild.upgrades?.wisdom || 0) * 2} Wisdom`, max: 30 },
+                                { id: 'prospecting', name: 'Guild Prospecting', desc: 'Grants +3 Prospecting per level.', benefit: `+${(guild.upgrades?.prospecting || 0) * 3} Prospecting`, max: 30 },
+                                { id: 'power', name: 'Guild Power', desc: 'Grants +2 Power (all elemental attributes) per level.', benefit: `+${(guild.upgrades?.power || 0) * 2} Power`, max: 30 },
+                                { id: 'perceptorSlots', name: 'Tax Collectors Limit', desc: 'Allows placing additional Tax Collectors.', benefit: `${guild.upgrades?.perceptorSlots || 1} / 3 slots`, max: 3 }
+                              ].map(upg => {
+                                const currentLevel = guild.upgrades?.[upg.id] || 0;
+                                const isMax = currentLevel >= upg.max;
+                                return (
+                                  <div key={upg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.01)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                    <div style={{ maxWidth: '65%' }}>
+                                      <strong style={{ color: '#fff', fontSize: '0.8rem' }}>{upg.name} <span style={{ color: 'var(--c-gold)' }}>Lvl {currentLevel}</span></strong>
+                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{upg.desc}</div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', fontWeight: 'bold', marginTop: '4px' }}>Active: {upg.benefit}</div>
+                                    </div>
+                                    <button
+                                      onClick={() => handleUpgradeGuild(upg.id)}
+                                      disabled={guild.isAiGuild || (guild.points || 0) < 1 || isMax}
+                                      className="btn btn-secondary"
+                                      style={{ padding: '6px 12px', fontSize: '0.75rem', opacity: (guild.isAiGuild || (guild.points || 0) < 1 || isMax) ? 0.5 : 1 }}
+                                    >
+                                      {isMax ? 'MAX' : '+1 lvl'}
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Tax Collectors (Perceptors) */}
+                          <div className="glass-panel" style={{ padding: '20px', gridColumn: '1 / -1' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                              <div>
+                                <h3 style={{ margin: '0', fontSize: '1.1rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                                  🛡️ Tax Collectors (Perceptors)
+                                </h3>
+                                <p style={{ margin: '4px 0 0 0', fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                  Deploy perceptors in combat zones to passively collect extra Gold and materials from every fight in that zone.
+                                </p>
+                              </div>
+                              <button
+                                onClick={handlePlacePerceptor}
+                                className="btn btn-primary"
+                                style={{ padding: '8px 14px', fontSize: '0.8rem' }}
+                              >
+                                Deploy Tax Collector here (200g)
+                              </button>
+                            </div>
+
+                            {perceptors && perceptors.length > 0 ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                                {perceptors.map((p, idx) => {
+                                  const totalItems = Object.values(p.inventory || {}).reduce((acc: number, cur: any) => acc + cur, 0) as number;
+                                  return (
+                                    <div key={p.id} style={{ padding: '14px', background: 'rgba(0,0,0,0.15)', borderRadius: '8px', border: '1px solid var(--c-border)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <strong style={{ color: '#fff', fontSize: '0.85rem' }}>🛡️ Perceptor #{idx + 1}</strong>
+                                        <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)', background: 'rgba(251, 191, 36, 0.08)', padding: '2px 6px', borderRadius: '4px' }}>{p.zoneName}</span>
+                                      </div>
+
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: 'var(--c-text-muted)', background: 'rgba(0,0,0,0.1)', padding: '8px', borderRadius: '4px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                          <span>Gold Collected:</span>
+                                          <strong style={{ color: 'var(--c-gold)' }}>{(p.gold || 0).toLocaleString()}g</strong>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                          <span>Loot Gathered:</span>
+                                          <strong style={{ color: '#fff' }}>{totalItems} items</strong>
+                                        </div>
+                                        {totalItems > 0 && (
+                                          <div style={{ fontSize: '0.7rem', display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '6px' }}>
+                                            {Object.entries(p.inventory || {}).map(([itemId, qty]) => (
+                                              <span key={itemId} style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 4px', borderRadius: '2px', color: '#fff' }}>
+                                                {itemId.replace('_', ' ')} x{qty as number}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      <div style={{ display: 'flex', gap: '8px' }}>
+                                        <button
+                                          onClick={() => handleCollectPerceptor(p.id)}
+                                          disabled={(p.gold || 0) === 0 && totalItems === 0}
+                                          className="btn btn-secondary"
+                                          style={{ flex: 1, padding: '6px', fontSize: '0.75rem', opacity: ((p.gold || 0) === 0 && totalItems === 0) ? 0.5 : 1 }}
+                                        >
+                                          Collect Loot
+                                        </button>
+                                        <button
+                                          onClick={() => handleRecallPerceptor(p.id)}
+                                          className="btn"
+                                          style={{ padding: '6px', fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--c-red)' }}
+                                        >
+                                          Recall
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div style={{ textAlign: 'center', padding: '30px', color: 'var(--c-text-muted)', border: '1px dashed var(--c-border)', borderRadius: '8px', fontSize: '0.85rem' }}>
+                                No Tax Collectors deployed. Deploy one in your current zone to start gathering passive loot!
+                              </div>
+                            )}
+                          </div>
+
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                 </div>
               )}
 
