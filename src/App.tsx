@@ -3749,10 +3749,13 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     const statKey = runeTemplate.statKey;
     const currentVal = (itemInstance.stats as any)[statKey] || 0;
 
+    const baseItemDef = ITEMS_DATABASE[itemInstance.id];
+    const baseStatVal = baseItemDef && baseItemDef.stats ? (baseItemDef.stats as any)[statKey] || 0 : 0;
     let maxCap = 50;
-    if (statKey === 'hp') maxCap = 200;
-    else if (statKey === 'wisdom') maxCap = 30;
-    else if (statKey === 'ap' || statKey === 'mp') maxCap = 1;
+    if (statKey === 'hp') maxCap = Math.max(200, baseStatVal + 100);
+    else if (statKey === 'wisdom') maxCap = Math.max(30, baseStatVal + 10);
+    else if (statKey === 'ap' || statKey === 'mp') maxCap = Math.max(1, baseStatVal);
+    else maxCap = Math.max(50, baseStatVal + 20);
 
     if (currentVal >= maxCap) {
       addLog(`❌ This item's ${statKey.toUpperCase()} is already at or above the maximum maging limit (${maxCap})!`, 'info');
@@ -7039,10 +7042,13 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                   {activeItem && activeRune ? (
                                     (() => {
                                       const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
+                                      const baseItemDef = ITEMS_DATABASE[activeItem.id];
+                                      const baseStatVal = baseItemDef && baseItemDef.stats ? (baseItemDef.stats as any)[activeRune.statKey] || 0 : 0;
                                       let maxCap = 50;
-                                      if (activeRune.statKey === 'hp') maxCap = 200;
-                                      else if (activeRune.statKey === 'wisdom') maxCap = 30;
-                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
+                                      if (activeRune.statKey === 'hp') maxCap = Math.max(200, baseStatVal + 100);
+                                      else if (activeRune.statKey === 'wisdom') maxCap = Math.max(30, baseStatVal + 10);
+                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = Math.max(1, baseStatVal);
+                                      else maxCap = Math.max(50, baseStatVal + 20);
 
                                       const percentOfCap = currentVal / maxCap;
                                       let successChance = 0.85 - percentOfCap * 0.55;
@@ -7072,10 +7078,13 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                   {activeItem && activeRune ? (
                                     (() => {
                                       const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
+                                      const baseItemDef = ITEMS_DATABASE[activeItem.id];
+                                      const baseStatVal = baseItemDef && baseItemDef.stats ? (baseItemDef.stats as any)[activeRune.statKey] || 0 : 0;
                                       let maxCap = 50;
-                                      if (activeRune.statKey === 'hp') maxCap = 200;
-                                      else if (activeRune.statKey === 'wisdom') maxCap = 30;
-                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
+                                      if (activeRune.statKey === 'hp') maxCap = Math.max(200, baseStatVal + 100);
+                                      else if (activeRune.statKey === 'wisdom') maxCap = Math.max(30, baseStatVal + 10);
+                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = Math.max(1, baseStatVal);
+                                      else maxCap = Math.max(50, baseStatVal + 20);
 
                                       return (
                                         <div style={{ fontSize: '0.8rem', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
