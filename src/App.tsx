@@ -1991,6 +1991,9 @@ export const App: React.FC = () => {
   const [equippedMount, setEquippedMount] = useState<string | null>(null);
   const [petsSubTab, setPetsSubTab] = useState<'pets' | 'mounts'>('pets');
 
+  const [rosesOfSands, setRosesOfSands] = useState<number>(0);
+  const [activeTreasureHunt, setActiveTreasureHunt] = useState<any | null>(null);
+
   const [zoneControl, setZoneControl] = useState<Record<string, number>>({
     'astrub_forest': 50,
     'astrub_mines': 50,
@@ -1999,7 +2002,7 @@ export const App: React.FC = () => {
     'frozen_peaks': 50,
   });
 const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
-  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment'>('campaign');
+  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt'>('campaign');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
     monstersKilled: Record<string, number>;
@@ -3318,7 +3321,12 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         kolossokens,
         colosseumRating,
         mounts,
-        equippedMount
+        equippedMount,
+        hdvListings,
+        guild,
+        perceptors,
+        rosesOfSands,
+        activeTreasureHunt
       }
     };
 
@@ -3326,7 +3334,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings, guild, perceptors]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings, guild, perceptors, rosesOfSands, activeTreasureHunt]);
 
   // Simulated AI buyers for player listings in HDV
   useEffect(() => {
