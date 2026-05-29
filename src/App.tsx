@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -2926,13 +2926,13 @@ export const App: React.FC = () => {
 
     // Determine how many feeds are needed to reach max level
     let feedsPossible = Math.min(amount, foodQty);
-    
+
     // Simulate feeds one by one to see how many we actually need to reach lvl 50
     let tempXp = pet.xp;
     let tempLvl = pet.level;
     let nextXp = Math.round(30 * Math.pow(tempLvl, 1.5));
     let feedsNeeded = 0;
-    
+
     while (tempLvl < 50 && feedsNeeded < feedsPossible) {
       tempXp += 20;
       feedsNeeded++;
@@ -3116,7 +3116,7 @@ export const App: React.FC = () => {
     if (roll < successChance) {
       let increment = 1;
       if (statKey === 'hp') increment = 10;
-      
+
       setCraftedInventory(prev => {
         return prev.map(inst => {
           if (inst.id === selectedMageItemInstanceId) {
@@ -3146,7 +3146,7 @@ export const App: React.FC = () => {
       if (otherStats.length > 0 && Math.random() < 0.4) {
         lostStat = otherStats[Math.floor(Math.random() * otherStats.length)];
         lostAmt = lostStat === 'hp' ? 10 : 1;
-        
+
         setCraftedInventory(prev => {
           return prev.map(inst => {
             if (inst.id === selectedMageItemInstanceId) {
@@ -3233,10 +3233,10 @@ export const App: React.FC = () => {
         const newProgress = [...progressArr];
         quest.objectives.forEach((obj, idx) => {
           if (obj.type === 'defeat') {
-            const isMatch = obj.target === monsterId || 
-                            (obj.target === 'gobball' && (monsterId === 'royal_gobball' || monsterId === 'gobball_royal')) ||
-                            (obj.target === 'gobball_royal' && monsterId === 'royal_gobball') ||
-                            (obj.target === 'royal_gobball' && monsterId === 'gobball_royal');
+            const isMatch = obj.target === monsterId ||
+              (obj.target === 'gobball' && (monsterId === 'royal_gobball' || monsterId === 'gobball_royal')) ||
+              (obj.target === 'gobball_royal' && monsterId === 'royal_gobball') ||
+              (obj.target === 'royal_gobball' && monsterId === 'gobball_royal');
             if (isMatch) {
               const oldProgress = newProgress[idx] || 0;
               if (oldProgress < obj.qtyRequired) {
@@ -5474,486 +5474,486 @@ export const App: React.FC = () => {
                     <>
                       <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
 
-                  {/* Search and Filters */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
-                    <div style={{ flex: 1, minWidth: '200px' }}>
-                      <input
-                        type="text"
-                        placeholder="Search recipes..."
-                        value={craftingSearch}
-                        onChange={e => setCraftingSearch(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 14px',
-                          background: 'rgba(0,0,0,0.3)',
-                          border: '1px solid var(--c-border)',
-                          borderRadius: '6px',
-                          color: '#fff',
-                          outline: 'none',
-                          fontSize: '0.85rem'
-                        }}
-                      />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        {['all', 'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'key'].map(slot => (
-                          <button
-                            key={slot}
-                            onClick={() => setCraftingFilter(slot)}
+                      {/* Search and Filters */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
+                        <div style={{ flex: 1, minWidth: '200px' }}>
+                          <input
+                            type="text"
+                            placeholder="Search recipes..."
+                            value={craftingSearch}
+                            onChange={e => setCraftingSearch(e.target.value)}
                             style={{
-                              padding: '8px 12px',
-                              background: craftingFilter === slot ? 'var(--c-gold)' : 'rgba(255,255,255,0.03)',
-                              border: `1px solid ${craftingFilter === slot ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                              color: craftingFilter === slot ? '#020617' : 'var(--c-text-muted)',
+                              width: '100%',
+                              padding: '10px 14px',
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid var(--c-border)',
                               borderRadius: '6px',
-                              cursor: 'pointer',
-                              fontSize: '0.75rem',
-                              fontWeight: 'bold',
-                              textTransform: 'uppercase'
+                              color: '#fff',
+                              outline: 'none',
+                              fontSize: '0.85rem'
                             }}
-                          >
-                            {slot}
-                          </button>
-                        ))}
+                          />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                            {['all', 'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'key'].map(slot => (
+                              <button
+                                key={slot}
+                                onClick={() => setCraftingFilter(slot)}
+                                style={{
+                                  padding: '8px 12px',
+                                  background: craftingFilter === slot ? 'var(--c-gold)' : 'rgba(255,255,255,0.03)',
+                                  border: `1px solid ${craftingFilter === slot ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                                  color: craftingFilter === slot ? '#020617' : 'var(--c-text-muted)',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 'bold',
+                                  textTransform: 'uppercase'
+                                }}
+                              >
+                                {slot}
+                              </button>
+                            ))}
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                            {['all', 'strength', 'intelligence', 'agility', 'chance', 'wisdom', 'hp', 'ap', 'mp'].map(stat => (
+                              <button
+                                key={stat}
+                                onClick={() => setCraftingStatFilter(stat)}
+                                style={{
+                                  padding: '6px 10px',
+                                  background: craftingStatFilter === stat ? 'var(--c-green)' : 'rgba(255,255,255,0.03)',
+                                  border: `1px solid ${craftingStatFilter === stat ? 'var(--c-green)' : 'var(--c-border)'}`,
+                                  color: craftingStatFilter === stat ? '#020617' : 'var(--c-text-muted)',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 'bold',
+                                  textTransform: 'capitalize'
+                                }}
+                              >
+                                {stat === 'all' ? 'All Stats' : stat}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        {['all', 'strength', 'intelligence', 'agility', 'chance', 'wisdom', 'hp', 'ap', 'mp'].map(stat => (
-                          <button
-                            key={stat}
-                            onClick={() => setCraftingStatFilter(stat)}
-                            style={{
-                              padding: '6px 10px',
-                              background: craftingStatFilter === stat ? 'var(--c-green)' : 'rgba(255,255,255,0.03)',
-                              border: `1px solid ${craftingStatFilter === stat ? 'var(--c-green)' : 'var(--c-border)'}`,
-                              color: craftingStatFilter === stat ? '#020617' : 'var(--c-text-muted)',
-                              borderRadius: '6px',
-                              cursor: 'pointer',
-                              fontSize: '0.7rem',
-                              fontWeight: 'bold',
-                              textTransform: 'capitalize'
-                            }}
-                          >
-                            {stat === 'all' ? 'All Stats' : stat}
-                          </button>
-                        ))}
+
+                      <div className="responsive-grid-2">
+                        {RECIPES.filter(recipe => {
+                          if (recipe.slot === 'dofus') return false; // Hide Dofus eggs from workshop crafting
+                          const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
+                          const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+                          const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
+                          return matchesSearch && matchesSlot && matchesStat;
+                        }).map(recipe => {
+                          const craftable = canCraft(recipe);
+                          const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                          const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
+                          const bagCount = recipe.slot === 'key'
+                            ? (inventory[recipe.id] || 0)
+                            : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+                          const totalOwned = (isEquipped ? 1 : 0) + bagCount;
+
+                          return (
+                            <div
+                              key={recipe.id}
+                              className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
+                              style={{
+                                padding: '16px',
+                                background: 'rgba(0,0,0,0.15)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                                gap: '12px'
+                              }}
+                            >
+                              <div>
+                                <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
+                                    <div>
+                                      <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
+                                        {recipe.name}
+                                      </h4>
+                                      {totalOwned > 0 && (
+                                        <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
+                                          Owned in Inventory: {totalOwned}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
+                                    {recipe.slot}
+                                  </span>
+                                </div>
+
+                                {recipe.setName && (() => {
+                                  const setDef = SETS_DATABASE.find(s => s.id === recipe.setName);
+                                  return setDef ? (
+                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '8px' }}>
+                                      📦 Part of {setDef.name}
+                                    </div>
+                                  ) : null;
+                                })()}
+
+                                {/* Stat bonuses description */}
+                                <div style={{ fontSize: '0.75rem', color: '#fff', marginBottom: '10px' }}>
+                                  Buffs:{' '}
+                                  {Object.entries(recipe.stats).map(([stat, val]) => (
+                                    <span key={stat} style={{ marginRight: '8px', color: '#22c55e', fontWeight: 'bold' }}>
+                                      +{val} {stat.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+
+                                {/* Material costs */}
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                  {Object.entries(recipe.cost).map(([mat, qty]) => {
+                                    const currentQty = inventory[mat] || 0;
+                                    const isEnough = currentQty >= qty;
+                                    return (
+                                      <span
+                                        key={mat}
+                                        style={{
+                                          fontSize: '0.65rem',
+                                          background: isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                                          color: isEnough ? 'var(--c-green)' : 'var(--c-red)',
+                                          padding: '2px 6px',
+                                          borderRadius: '4px',
+                                          border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
+                                        }}
+                                      >
+                                        {mat.replace('_', ' ')}: {currentQty}/{qty}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              {(() => {
+                                const maxQty = getMaxCraftQuantity(recipe);
+                                return (
+                                  <div style={{ display: 'flex', gap: '8px' }}>
+                                    <button
+                                      disabled={!craftable}
+                                      onClick={() => handleCraft(recipe, 1)}
+                                      style={{
+                                        flex: 1,
+                                        padding: '8px',
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                        color: craftable ? '#020617' : 'var(--c-text-muted)',
+                                        fontWeight: 'bold',
+                                        fontSize: '0.72rem',
+                                        cursor: craftable ? 'pointer' : 'not-allowed',
+                                        transition: 'background 0.2s',
+                                        textAlign: 'center'
+                                      }}
+                                    >
+                                      🔨 Craft 1
+                                    </button>
+                                    <button
+                                      disabled={maxQty <= 1}
+                                      onClick={() => handleCraft(recipe, maxQty)}
+                                      style={{
+                                        flex: 1,
+                                        padding: '8px',
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                        color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
+                                        fontWeight: 'bold',
+                                        fontSize: '0.72rem',
+                                        cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
+                                        transition: 'background 0.2s',
+                                        textAlign: 'center'
+                                      }}
+                                    >
+                                      ⚡ Craft Max ({maxQty})
+                                    </button>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          );
+                        })}
                       </div>
-                    </div>
-                  </div>
+                    </>
+                  )}
 
-                  <div className="responsive-grid-2">
-                    {RECIPES.filter(recipe => {
-                      if (recipe.slot === 'dofus') return false; // Hide Dofus eggs from workshop crafting
-                      const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                      const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                      const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
-                      return matchesSearch && matchesSlot && matchesStat;
-                    }).map(recipe => {
-                      const craftable = canCraft(recipe);
-                      const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                      const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
-                      const bagCount = recipe.slot === 'key'
-                        ? (inventory[recipe.id] || 0)
-                        : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
-                      const totalOwned = (isEquipped ? 1 : 0) + bagCount;
+                  {craftingSubTab === 'forgemagic' && (
+                    <div className="glass-panel" style={{ padding: '24px', border: '1px solid var(--c-border)' }}>
+                      <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>✨ Forgemagic Workshop</h3>
+                      <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--c-text-muted)' }}>
+                        Apply magic runes to improve equipment stats. Runes are obtained by breaking down crafted items in your bag. Maging can fail, which may degrade other stats (sink)!
+                      </p>
 
-                      return (
-                        <div
-                          key={recipe.id}
-                          className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
-                          style={{
-                            padding: '16px',
-                            background: 'rgba(0,0,0,0.15)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'space-between',
-                            gap: '12px'
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
-                                <div>
-                                  <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                    {recipe.name}
-                                  </h4>
-                                  {totalOwned > 0 && (
-                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
-                                      Owned in Inventory: {totalOwned}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                        {/* Top Row: Visual Fusion Chamber (Full Width) */}
+                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '20px', borderRadius: '12px', border: '1px solid var(--c-border)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                          <h4 style={{ margin: '0 0 4px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center', letterSpacing: '0.5px' }}>🔨 Fusion Chamber</h4>
+
+                          {(() => {
+                            const activeItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+                            const activeRune = selectedRuneKey ? RUNE_TEMPLATES[selectedRuneKey] : null;
+
+                            return (
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', alignItems: 'center' }}>
+                                {/* Column 1: Visual slots & Success odds */}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', justifyContent: 'center' }}>
+                                  {/* Visual Slots */}
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px', background: 'rgba(0,0,0,0.4)', padding: '12px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                                    {/* Item Slot */}
+                                    <div style={{
+                                      width: '58px',
+                                      height: '58px',
+                                      background: activeItem ? 'rgba(251, 191, 36, 0.05)' : 'rgba(255,255,255,0.02)',
+                                      border: `2px solid ${activeItem ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                                      borderRadius: '8px',
+                                      display: 'flex',
+                                      justifyContent: 'center',
+                                      alignItems: 'center',
+                                      position: 'relative',
+                                      boxShadow: activeItem ? '0 0 10px rgba(251,191,36,0.15)' : 'none'
+                                    }} title={activeItem ? activeItem.name : 'Select Item'}>
+                                      {activeItem ? (
+                                        <ItemIcon slot={activeItem.slot} rarity={activeItem.rarity} size={38} />
+                                      ) : (
+                                        <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>👕</span>
+                                      )}
+                                    </div>
+
+                                    <span style={{ fontSize: '1.2rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>+</span>
+
+                                    {/* Rune Slot */}
+                                    <div style={{
+                                      width: '58px',
+                                      height: '58px',
+                                      background: activeRune ? 'rgba(34, 197, 94, 0.05)' : 'rgba(255,255,255,0.02)',
+                                      border: `2px solid ${activeRune ? '#22c55e' : 'var(--c-border)'}`,
+                                      borderRadius: '8px',
+                                      display: 'flex',
+                                      justifyContent: 'center',
+                                      alignItems: 'center',
+                                      position: 'relative',
+                                      boxShadow: activeRune ? '0 0 10px rgba(34,197,94,0.15)' : 'none'
+                                    }} title={activeRune ? activeRune.name : 'Select Rune'}>
+                                      {activeRune ? (
+                                        <span style={{ fontSize: '1.8rem' }}>{activeRune.emoji}</span>
+                                      ) : (
+                                        <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>💎</span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {activeItem && activeRune ? (
+                                    (() => {
+                                      const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
+                                      let maxCap = 50;
+                                      if (activeRune.statKey === 'hp') maxCap = 200;
+                                      else if (activeRune.statKey === 'wisdom') maxCap = 30;
+                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
+
+                                      const percentOfCap = currentVal / maxCap;
+                                      let successChance = 0.85 - percentOfCap * 0.55;
+                                      if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') {
+                                        successChance = 0.05;
+                                      }
+                                      const isCapped = currentVal >= maxCap;
+
+                                      return (
+                                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '6px 16px', borderRadius: '6px', textAlign: 'center', width: '100%', maxWidth: '200px' }}>
+                                          <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginBottom: '1px' }}>SUCCESS PROBABILITY</div>
+                                          <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: isCapped ? 'var(--c-red)' : successChance > 0.65 ? 'var(--c-green)' : 'var(--c-gold)' }}>
+                                            {isCapped ? '0% (Capped)' : `${Math.round(successChance * 100)}%`}
+                                          </div>
+                                        </div>
+                                      );
+                                    })()
+                                  ) : (
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
+                                      Place elements in chamber.
                                     </div>
                                   )}
                                 </div>
-                              </div>
-                              <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
-                                {recipe.slot}
-                              </span>
-                            </div>
 
-                            {recipe.setName && (() => {
-                              const setDef = SETS_DATABASE.find(s => s.id === recipe.setName);
-                              return setDef ? (
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '8px' }}>
-                                  📦 Part of {setDef.name}
-                                </div>
-                              ) : null;
-                            })()}
+                                {/* Column 2: Fusing Details & Runecraft action */}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                  {activeItem && activeRune ? (
+                                    (() => {
+                                      const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
+                                      let maxCap = 50;
+                                      if (activeRune.statKey === 'hp') maxCap = 200;
+                                      else if (activeRune.statKey === 'wisdom') maxCap = 30;
+                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
 
-                            {/* Stat bonuses description */}
-                            <div style={{ fontSize: '0.75rem', color: '#fff', marginBottom: '10px' }}>
-                              Buffs:{' '}
-                              {Object.entries(recipe.stats).map(([stat, val]) => (
-                                <span key={stat} style={{ marginRight: '8px', color: '#22c55e', fontWeight: 'bold' }}>
-                                  +{val} {stat.toUpperCase()}
-                                </span>
-                              ))}
-                            </div>
+                                      return (
+                                        <div style={{ fontSize: '0.8rem', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                          <div style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>{activeItem.name}</div>
+                                          <div style={{ color: '#fff', fontSize: '0.75rem', marginTop: '2px' }}>Fusing: <span style={{ color: '#60a5fa' }}>{activeRune.name}</span></div>
+                                          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+                                            <span>Current: <strong style={{ color: 'var(--c-green)' }}>+{currentVal}</strong></span>
+                                            <span>Limit: <strong>{maxCap}</strong></span>
+                                          </div>
+                                        </div>
+                                      );
+                                    })()
+                                  ) : (
+                                    <div style={{ height: '54px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', fontSize: '0.75rem', color: 'var(--c-text-muted)', border: '1px dashed var(--c-border)', textAlign: 'center' }}>
+                                      Select an item and rune below.
+                                    </div>
+                                  )}
 
-                            {/* Material costs */}
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                              {Object.entries(recipe.cost).map(([mat, qty]) => {
-                                const currentQty = inventory[mat] || 0;
-                                const isEnough = currentQty >= qty;
-                                return (
-                                  <span
-                                    key={mat}
+                                  <button
+                                    onClick={applyRuneToItem}
+                                    disabled={!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0}
                                     style={{
-                                      fontSize: '0.65rem',
-                                      background: isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                      color: isEnough ? 'var(--c-green)' : 'var(--c-red)',
-                                      padding: '2px 6px',
-                                      borderRadius: '4px',
-                                      border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
+                                      width: '100%',
+                                      padding: '10px 14px',
+                                      borderRadius: '6px',
+                                      background: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'rgba(255,255,255,0.04)' : 'linear-gradient(to bottom, #15803d, #166534)',
+                                      color: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'var(--c-text-muted)' : '#fff',
+                                      border: `1px solid ${(!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'transparent' : '#14532d'}`,
+                                      fontWeight: 'bold',
+                                      cursor: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'not-allowed' : 'pointer',
+                                      transition: 'all 0.2s',
+                                      fontSize: '0.85rem',
+                                      textTransform: 'uppercase',
+                                      letterSpacing: '0.5px',
+                                      boxShadow: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.3)'
                                     }}
                                   >
-                                    {mat.replace('_', ' ')}: {currentQty}/{qty}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </div>
+                                    ⚡ Fusionner (Fuse)
+                                  </button>
+                                </div>
 
-                          {(() => {
-                            const maxQty = getMaxCraftQuantity(recipe);
-                            return (
-                              <div style={{ display: 'flex', gap: '8px' }}>
-                                <button
-                                  disabled={!craftable}
-                                  onClick={() => handleCraft(recipe, 1)}
-                                  style={{
-                                    flex: 1,
+                                {/* Column 3: Historique Log console */}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                  <div style={{ fontSize: '0.7rem', fontWeight: 'bold', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                    📜 Historique (Maging Logs)
+                                  </div>
+                                  <div style={{
+                                    height: '94px',
+                                    overflowY: 'auto',
+                                    background: '#070a12',
+                                    borderRadius: '6px',
+                                    border: '1px solid var(--c-border)',
                                     padding: '8px',
-                                    borderRadius: '4px',
-                                    border: 'none',
-                                    background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                    color: craftable ? '#020617' : 'var(--c-text-muted)',
-                                    fontWeight: 'bold',
-                                    fontSize: '0.72rem',
-                                    cursor: craftable ? 'pointer' : 'not-allowed',
-                                    transition: 'background 0.2s',
-                                    textAlign: 'center'
-                                  }}
-                                >
-                                  🔨 Craft 1
-                                </button>
-                                <button
-                                  disabled={maxQty <= 1}
-                                  onClick={() => handleCraft(recipe, maxQty)}
-                                  style={{
-                                    flex: 1,
-                                    padding: '8px',
-                                    borderRadius: '4px',
-                                    border: 'none',
-                                    background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                    color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
-                                    fontWeight: 'bold',
-                                    fontSize: '0.72rem',
-                                    cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
-                                    transition: 'background 0.2s',
-                                    textAlign: 'center'
-                                  }}
-                                >
-                                  ⚡ Craft Max ({maxQty})
-                                </button>
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '4px',
+                                    fontFamily: 'monospace',
+                                    fontSize: '0.7rem',
+                                    lineHeight: '1.2'
+                                  }}>
+                                    {mageHistory.length === 0 ? (
+                                      <span style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic' }}>Console idle. Awaiting fusion...</span>
+                                    ) : (
+                                      mageHistory.map((h, i) => (
+                                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: h.color }}>
+                                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '6px' }}>{h.text}</span>
+                                          <span style={{ opacity: 0.4, fontSize: '0.6rem', flexShrink: 0 }}>{h.timestamp}</span>
+                                        </div>
+                                      ))
+                                    )}
+                                  </div>
+                                </div>
                               </div>
                             );
                           })()}
                         </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
 
-              {craftingSubTab === 'forgemagic' && (
-                <div className="glass-panel" style={{ padding: '24px', border: '1px solid var(--c-border)' }}>
-                  <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>✨ Forgemagic Workshop</h3>
-                  <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--c-text-muted)' }}>
-                    Apply magic runes to improve equipment stats. Runes are obtained by breaking down crafted items in your bag. Maging can fail, which may degrade other stats (sink)!
-                  </p>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    {/* Top Row: Visual Fusion Chamber (Full Width) */}
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '20px', borderRadius: '12px', border: '1px solid var(--c-border)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <h4 style={{ margin: '0 0 4px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center', letterSpacing: '0.5px' }}>🔨 Fusion Chamber</h4>
-
-                      {(() => {
-                        const activeItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
-                        const activeRune = selectedRuneKey ? RUNE_TEMPLATES[selectedRuneKey] : null;
-
-                        return (
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', alignItems: 'center' }}>
-                            {/* Column 1: Visual slots & Success odds */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', justifyContent: 'center' }}>
-                              {/* Visual Slots */}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', background: 'rgba(0,0,0,0.4)', padding: '12px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.03)' }}>
-                                {/* Item Slot */}
-                                <div style={{
-                                  width: '58px',
-                                  height: '58px',
-                                  background: activeItem ? 'rgba(251, 191, 36, 0.05)' : 'rgba(255,255,255,0.02)',
-                                  border: `2px solid ${activeItem ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                                  borderRadius: '8px',
-                                  display: 'flex',
-                                  justifyContent: 'center',
-                                  alignItems: 'center',
-                                  position: 'relative',
-                                  boxShadow: activeItem ? '0 0 10px rgba(251,191,36,0.15)' : 'none'
-                                }} title={activeItem ? activeItem.name : 'Select Item'}>
-                                  {activeItem ? (
-                                    <ItemIcon slot={activeItem.slot} rarity={activeItem.rarity} size={38} />
-                                  ) : (
-                                    <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>👕</span>
-                                  )}
-                                </div>
-
-                                <span style={{ fontSize: '1.2rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>+</span>
-
-                                {/* Rune Slot */}
-                                <div style={{
-                                  width: '58px',
-                                  height: '58px',
-                                  background: activeRune ? 'rgba(34, 197, 94, 0.05)' : 'rgba(255,255,255,0.02)',
-                                  border: `2px solid ${activeRune ? '#22c55e' : 'var(--c-border)'}`,
-                                  borderRadius: '8px',
-                                  display: 'flex',
-                                  justifyContent: 'center',
-                                  alignItems: 'center',
-                                  position: 'relative',
-                                  boxShadow: activeRune ? '0 0 10px rgba(34,197,94,0.15)' : 'none'
-                                }} title={activeRune ? activeRune.name : 'Select Rune'}>
-                                  {activeRune ? (
-                                    <span style={{ fontSize: '1.8rem' }}>{activeRune.emoji}</span>
-                                  ) : (
-                                    <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>💎</span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {activeItem && activeRune ? (
-                                (() => {
-                                  const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
-                                  let maxCap = 50;
-                                  if (activeRune.statKey === 'hp') maxCap = 200;
-                                  else if (activeRune.statKey === 'wisdom') maxCap = 30;
-                                  else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
-
-                                  const percentOfCap = currentVal / maxCap;
-                                  let successChance = 0.85 - percentOfCap * 0.55;
-                                  if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') {
-                                    successChance = 0.05;
-                                  }
-                                  const isCapped = currentVal >= maxCap;
-
+                        {/* Bottom Row: Selector lists side-by-side */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                          {/* Left: Select Item to Mage */}
+                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                            <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>1. Select Item to Mage</h4>
+                            {craftedInventory.length === 0 ? (
+                              <p style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                                No equipment in your bag. Craft gear first, or break it for runes!
+                              </p>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
+                                {craftedInventory.map(inst => {
+                                  const isSelected = selectedMageItemInstanceId === inst.id;
                                   return (
-                                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '6px 16px', borderRadius: '6px', textAlign: 'center', width: '100%', maxWidth: '200px' }}>
-                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginBottom: '1px' }}>SUCCESS PROBABILITY</div>
-                                      <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: isCapped ? 'var(--c-red)' : successChance > 0.65 ? 'var(--c-green)' : 'var(--c-gold)' }}>
-                                        {isCapped ? '0% (Capped)' : `${Math.round(successChance * 100)}%`}
+                                    <div
+                                      key={inst.id}
+                                      onClick={() => {
+                                        setSelectedMageItemInstanceId(inst.id);
+                                      }}
+                                      style={{
+                                        padding: '10px',
+                                        borderRadius: '6px',
+                                        background: isSelected ? 'rgba(251, 191, 36, 0.1)' : 'rgba(255,255,255,0.02)',
+                                        border: `1px solid ${isSelected ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        transition: 'all 0.2s'
+                                      }}
+                                    >
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} />
+                                        <div>
+                                          <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
+                                            {inst.name}
+                                          </div>
+                                          <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', marginTop: '2px' }}>
+                                            {Object.entries(inst.stats).map(([s, v]) => `+${v} ${s.toUpperCase()}`).join(', ') || 'No Stats'}
+                                          </div>
+                                        </div>
                                       </div>
+                                      <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'capitalize' }}>{inst.slot}</span>
                                     </div>
                                   );
-                                })()
-                              ) : (
-                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
-                                  Place elements in chamber.
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Column 2: Fusing Details & Runecraft action */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                              {activeItem && activeRune ? (
-                                (() => {
-                                  const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
-                                  let maxCap = 50;
-                                  if (activeRune.statKey === 'hp') maxCap = 200;
-                                  else if (activeRune.statKey === 'wisdom') maxCap = 30;
-                                  else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
-
-                                  return (
-                                    <div style={{ fontSize: '0.8rem', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                                      <div style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>{activeItem.name}</div>
-                                      <div style={{ color: '#fff', fontSize: '0.75rem', marginTop: '2px' }}>Fusing: <span style={{ color: '#60a5fa' }}>{activeRune.name}</span></div>
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-                                        <span>Current: <strong style={{ color: 'var(--c-green)' }}>+{currentVal}</strong></span>
-                                        <span>Limit: <strong>{maxCap}</strong></span>
-                                      </div>
-                                    </div>
-                                  );
-                                })()
-                              ) : (
-                                <div style={{ height: '54px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', fontSize: '0.75rem', color: 'var(--c-text-muted)', border: '1px dashed var(--c-border)', textAlign: 'center' }}>
-                                  Select an item and rune below.
-                                </div>
-                              )}
-
-                              <button
-                                onClick={applyRuneToItem}
-                                disabled={!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0}
-                                style={{
-                                  width: '100%',
-                                  padding: '10px 14px',
-                                  borderRadius: '6px',
-                                  background: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'rgba(255,255,255,0.04)' : 'linear-gradient(to bottom, #15803d, #166534)',
-                                  color: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'var(--c-text-muted)' : '#fff',
-                                  border: `1px solid ${(!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'transparent' : '#14532d'}`,
-                                  fontWeight: 'bold',
-                                  cursor: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'not-allowed' : 'pointer',
-                                  transition: 'all 0.2s',
-                                  fontSize: '0.85rem',
-                                  textTransform: 'uppercase',
-                                  letterSpacing: '0.5px',
-                                  boxShadow: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.3)'
-                                }}
-                              >
-                                ⚡ Fusionner (Fuse)
-                              </button>
-                            </div>
-
-                            {/* Column 3: Historique Log console */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                              <div style={{ fontSize: '0.7rem', fontWeight: 'bold', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                📜 Historique (Maging Logs)
+                                })}
                               </div>
-                              <div style={{
-                                height: '94px',
-                                overflowY: 'auto',
-                                background: '#070a12',
-                                borderRadius: '6px',
-                                border: '1px solid var(--c-border)',
-                                padding: '8px',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '4px',
-                                fontFamily: 'monospace',
-                                fontSize: '0.7rem',
-                                lineHeight: '1.2'
-                              }}>
-                                {mageHistory.length === 0 ? (
-                                  <span style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic' }}>Console idle. Awaiting fusion...</span>
-                                ) : (
-                                  mageHistory.map((h, i) => (
-                                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: h.color }}>
-                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '6px' }}>{h.text}</span>
-                                      <span style={{ opacity: 0.4, fontSize: '0.6rem', flexShrink: 0 }}>{h.timestamp}</span>
-                                    </div>
-                                  ))
-                                )}
-                              </div>
-                            </div>
+                            )}
                           </div>
-                        );
-                      })()}
-                    </div>
 
-                    {/* Bottom Row: Selector lists side-by-side */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-                      {/* Left: Select Item to Mage */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
-                        <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>1. Select Item to Mage</h4>
-                        {craftedInventory.length === 0 ? (
-                          <p style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
-                            No equipment in your bag. Craft gear first, or break it for runes!
-                          </p>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
-                            {craftedInventory.map(inst => {
-                              const isSelected = selectedMageItemInstanceId === inst.id;
-                              return (
-                                <div
-                                  key={inst.id}
-                                  onClick={() => {
-                                    setSelectedMageItemInstanceId(inst.id);
-                                  }}
-                                  style={{
-                                    padding: '10px',
-                                    borderRadius: '6px',
-                                    background: isSelected ? 'rgba(251, 191, 36, 0.1)' : 'rgba(255,255,255,0.02)',
-                                    border: `1px solid ${isSelected ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    transition: 'all 0.2s'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                    <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} />
-                                    <div>
-                                      <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
-                                        {inst.name}
-                                      </div>
-                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', marginTop: '2px' }}>
-                                        {Object.entries(inst.stats).map(([s, v]) => `+${v} ${s.toUpperCase()}`).join(', ') || 'No Stats'}
-                                      </div>
+                          {/* Right: Select Rune */}
+                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                            <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>2. Select Rune</h4>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
+                              {Object.entries(RUNE_TEMPLATES).map(([rKey, rune]) => {
+                                const qty = inventory[rKey] || 0;
+                                const isSelected = selectedRuneKey === rKey;
+                                return (
+                                  <div
+                                    key={rKey}
+                                    onClick={() => qty > 0 && setSelectedRuneKey(rKey)}
+                                    style={{
+                                      padding: '10px',
+                                      borderRadius: '6px',
+                                      background: isSelected ? 'rgba(34, 197, 94, 0.1)' : qty > 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.2)',
+                                      border: `1px solid ${isSelected ? '#22c55e' : 'var(--c-border)'}`,
+                                      opacity: qty > 0 ? 1 : 0.4,
+                                      cursor: qty > 0 ? 'pointer' : 'not-allowed',
+                                      textAlign: 'center',
+                                      transition: 'all 0.2s'
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{rune.emoji}</div>
+                                    <div style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>{rune.name}</div>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                      Owned: <span style={{ color: qty > 0 ? '#fff' : 'inherit', fontWeight: qty > 0 ? 'bold' : 'normal' }}>{qty}</span>
                                     </div>
                                   </div>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'capitalize' }}>{inst.slot}</span>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
-                        )}
-                      </div>
-
-                      {/* Right: Select Rune */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
-                        <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>2. Select Rune</h4>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
-                          {Object.entries(RUNE_TEMPLATES).map(([rKey, rune]) => {
-                            const qty = inventory[rKey] || 0;
-                            const isSelected = selectedRuneKey === rKey;
-                            return (
-                              <div
-                                key={rKey}
-                                onClick={() => qty > 0 && setSelectedRuneKey(rKey)}
-                                style={{
-                                  padding: '10px',
-                                  borderRadius: '6px',
-                                  background: isSelected ? 'rgba(34, 197, 94, 0.1)' : qty > 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.2)',
-                                  border: `1px solid ${isSelected ? '#22c55e' : 'var(--c-border)'}`,
-                                  opacity: qty > 0 ? 1 : 0.4,
-                                  cursor: qty > 0 ? 'pointer' : 'not-allowed',
-                                  textAlign: 'center',
-                                  transition: 'all 0.2s'
-                                }}
-                              >
-                                <div style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{rune.emoji}</div>
-                                <div style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>{rune.name}</div>
-                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                  Owned: <span style={{ color: qty > 0 ? '#fff' : 'inherit', fontWeight: qty > 0 ? 'bold' : 'normal' }}>{qty}</span>
-                                </div>
-                              </div>
-                            );
-                          })}
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
 
               {/* TAB 4: SHOP & STAT TRAINING */}
               {activeTab === 'shop' && (
@@ -6716,12 +6716,12 @@ export const App: React.FC = () => {
                           { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑', price: 120 },
                           { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳', price: 110 },
                           { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍', price: 130 },
-                           { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜', price: 500 },
-                           { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜', price: 500 },
-                           { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜', price: 500 },
-                           { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜', price: 500 },
-                           { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜', price: 500 },
-                           { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜', price: 500 }
+                          { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜', price: 500 },
+                          { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜', price: 500 },
+                          { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜', price: 500 },
+                          { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜', price: 500 },
+                          { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜', price: 500 },
+                          { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜', price: 500 }
                         ];
                         const mat = matList.find(m => m.id === selectedInventoryItem);
                         if (!mat) return null;
@@ -6979,13 +6979,13 @@ export const App: React.FC = () => {
                   {/* Left Column: Online Players */}
                   <div className="glass-panel" style={{ padding: '20px' }}>
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      👥 Idle Players ({allCharactersList.length})
+                      👥 Players ({allCharactersList.length})
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
                       {allCharactersList.length > 0 ? (
                         allCharactersList.map((player, idx) => {
                           const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
-                          
+
                           let combatText = '';
                           let gatherText = '';
 
@@ -7695,7 +7695,7 @@ export const App: React.FC = () => {
 
               {activeTab === 'quests' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
-                  
+
                   {/* Campaign Header banner */}
                   <div className="glass-panel" style={{
                     padding: '24px',
@@ -7735,7 +7735,7 @@ export const App: React.FC = () => {
                     {QUESTS_DATABASE.map(quest => {
                       const isActive = !!activeQuests[quest.id];
                       const isCompleted = completedQuests.includes(quest.id);
-                      
+
                       // Calculate progress
                       let objectivesMetCount = 0;
                       const activeProg = activeQuests[quest.id] || [];
@@ -7749,7 +7749,7 @@ export const App: React.FC = () => {
                         } else if (obj.type === 'level') {
                           current = level;
                         }
-                        
+
                         const met = current >= obj.qtyRequired;
                         if (met) objectivesMetCount++;
 
@@ -7787,10 +7787,10 @@ export const App: React.FC = () => {
                           flexDirection: 'column',
                           justifyContent: 'space-between',
                           background: isCompleted ? 'rgba(34, 197, 94, 0.02)' : 'rgba(15, 23, 42, 0.2)',
-                          border: isCompleted 
-                            ? '1px solid rgba(34, 197, 94, 0.25)' 
-                            : allObjectivesMet 
-                              ? '1px solid var(--c-gold)' 
+                          border: isCompleted
+                            ? '1px solid rgba(34, 197, 94, 0.25)'
+                            : allObjectivesMet
+                              ? '1px solid var(--c-gold)'
                               : '1px solid var(--c-border)',
                           boxShadow: allObjectivesMet ? '0 0 15px rgba(251, 191, 36, 0.15)' : 'none',
                           borderRadius: '10px',
@@ -7814,7 +7814,7 @@ export const App: React.FC = () => {
                                 {isCompleted ? 'Completed ✓' : isActive ? 'Active 📜' : `Min Lvl ${quest.minLevel}`}
                               </span>
                             </div>
-                            
+
                             {/* NPC Dialogue Box */}
                             <div style={{
                               display: 'flex',
