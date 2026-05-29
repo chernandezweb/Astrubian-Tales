@@ -214,6 +214,8 @@ export interface IdleCharacterData {
     toolsUpgrade: Record<string, number>;
     purchasedStatsCount?: number;
     prestige?: number;
+    prestigeTokens?: number;
+    prestigeUpgrades?: Record<string, number>;
     lifetimeXp?: number;
     activeGatherId?: string | null;
     adventurePaused?: boolean;
@@ -338,7 +340,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -346,6 +348,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           toolsUpgrade: row.friends.toolsUpgrade || {},
           purchasedStatsCount: row.friends.purchasedStatsCount || 0,
           prestige: row.friends.prestige || 0,
+          prestigeTokens: row.friends.prestigeTokens || 0,
+          prestigeUpgrades: row.friends.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 },
           lifetimeXp: row.friends.lifetimeXp || 0,
           activeGatherId: row.friends.activeGatherId || null,
           adventurePaused: row.friends.adventurePaused !== undefined ? row.friends.adventurePaused : false,
@@ -381,6 +385,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             toolsUpgrade: parsed.toolsUpgrade || {},
             purchasedStatsCount: parsed.purchasedStatsCount || 0,
             prestige: parsed.prestige || 0,
+            prestigeTokens: parsed.prestigeTokens || 0,
+            prestigeUpgrades: parsed.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 },
             lifetimeXp: parsed.lifetimeXp || 0,
             activeGatherId: parsed.activeGatherId || null,
             adventurePaused: parsed.adventurePaused !== undefined ? parsed.adventurePaused : false,

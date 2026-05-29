@@ -29,6 +29,7 @@ import {
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
 import { ITEMS_DATABASE } from './game/Items';
+import { calculateAscensionTokens } from './game/AdvancedSystems';
 
 // Import Supabase configuration and database persistence
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession } from './game/Multiplayer';
@@ -1944,7 +1945,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly'>('adventure');
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
@@ -2013,6 +2014,14 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [showInstallBanner, setShowInstallBanner] = useState(true);
   const [isKicked, setIsKicked] = useState(false);
   const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
+  const [prestigeTokens, setPrestigeTokens] = useState<number>(0);
+  const [prestigeUpgrades, setPrestigeUpgrades] = useState<Record<string, number>>({
+    xp: 0,
+    prospecting: 0,
+    kamas: 0,
+    gathering: 0,
+    power: 0
+  });
   const [lifetimeXp, setLifetimeXp] = useState<number>(0);
   const [offlineReport, setOfflineReport] = useState<any>(null);
   useEffect(() => {
@@ -2125,6 +2134,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
 
   const computedStats = useMemo(() => {
     let hpBonus = 0;
+    const powerLevel = prestigeUpgrades?.power || 0;
     let strBonus = 0;
     let intBonus = 0;
     let agiBonus = 0;
@@ -2151,10 +2161,10 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
 
     // Allocate from stat points trained
     hpBonus += baseStats.vitality * 5;
-    strBonus += baseStats.strength;
-    intBonus += baseStats.intelligence;
-    agiBonus += baseStats.agility;
-    chanceBonus += baseStats.chance;
+    strBonus += baseStats.strength + powerLevel * 5;
+    intBonus += baseStats.intelligence + powerLevel * 5;
+    agiBonus += baseStats.agility + powerLevel * 5;
+    chanceBonus += baseStats.chance + powerLevel * 5;
     wisBonus += baseStats.wisdom;
 
     // Add equipped item bonuses
@@ -2282,14 +2292,15 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       luckyStrikeChance, // chance to deal double damage (water magic)
       luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus // bonus additive drop rate multiplier
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
-    // Chance stat adds a flat drop rate bonus on top of prospecting
+    const prestigeProspectingFlat = (prestigeUpgrades?.prospecting || 0) * 15;
     const luckBonus = 1 + (computedStats.luckDropRate || 0);
-    return (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * luckBonus;
-  }, [computedStats.mp, computedStats.luckDropRate, prestigeLevel, shopUpgrades.prospectingMultiplier]);
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * luckBonus;
+    return baseProspecting + (prestigeProspectingFlat * 0.01);
+  }, [computedStats.mp, computedStats.luckDropRate, prestigeLevel, shopUpgrades.prospectingMultiplier, prestigeUpgrades]);
 
   const totalEquipStats = useMemo(() => {
     const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
@@ -2571,6 +2582,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setActiveColosseumMatch(null);
     setMounts({});
     setEquippedMount(null);
+    setPrestigeTokens(0);
+    setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 });
   };
 
   const handleLogout = async () => {
@@ -2715,6 +2728,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       } else {
         setPrestigeLevel(0);
       }
+      setPrestigeTokens(char.friends.prestigeTokens || 0);
+      setPrestigeUpgrades(char.friends.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 });
       setLifetimeXp(char.friends.lifetimeXp || 0);
       if (char.friends.mastery) {
         const mergedMastery = getInitialMasteryState();
@@ -2860,16 +2875,18 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         const masteryXpGained: Record<string, number> = {};
         const equipmentLootedOffline: EquipmentItem[] = [];
 
-        const prestigeXpMult = 1 + (charPrestige * 0.05);
-        const prestigeProspectingMult = 1 + (charPrestige * 0.05);
+        const offlinePrestigeUpgrades = char.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 };
+        const prestigeXpMult = 1 + (charPrestige * 0.05) + ((offlinePrestigeUpgrades.xp || 0) * 0.10);
+        const prestigeProspectingMult = 1 + (charPrestige * 0.05) + ((offlinePrestigeUpgrades.prospecting || 0) * 0.15);
 
         // Calculate player stats for offline simulation
         const baseClass = CLASSES[char.class_name as any] || CLASSES.iop;
         let playerMaxHp = baseClass.baseHp + (char.base_stats?.vitality || 0) * 5;
-        let playerStrength = (char.base_stats?.strength || 0) + (baseClass.statBonuses.strength || 0);
-        let playerIntelligence = (char.base_stats?.intelligence || 0) + (baseClass.statBonuses.intelligence || 0);
-        let playerAgility = (char.base_stats?.agility || 0) + (baseClass.statBonuses.agility || 0);
-        let playerChance = (char.base_stats?.chance || 0) + (baseClass.statBonuses.chance || 0);
+        const powerLvl = offlinePrestigeUpgrades.power || 0;
+        let playerStrength = (char.base_stats?.strength || 0) + (baseClass.statBonuses.strength || 0) + powerLvl * 5;
+        let playerIntelligence = (char.base_stats?.intelligence || 0) + (baseClass.statBonuses.intelligence || 0) + powerLvl * 5;
+        let playerAgility = (char.base_stats?.agility || 0) + (baseClass.statBonuses.agility || 0) + powerLvl * 5;
+        let playerChance = (char.base_stats?.chance || 0) + (baseClass.statBonuses.chance || 0) + powerLvl * 5;
         let playerWisdom = (char.base_stats?.wisdom || 0) + (baseClass.statBonuses.wisdom || 0);
         let playerDamage = 0;
         let playerAp = baseClass.baseAp;
@@ -2967,7 +2984,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
           const baseDuration = resource ? resource.duration : 3.5;
           const offlineMasteryLvl = char.friends?.mastery?.[activeGatherIdVal]?.level || 1;
           const offlineMasterySpeedMult = 1 - (offlineMasteryLvl - 1) * 0.005;
-          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult);
+          const offlinePrestigeGatherSpeedMult = 1 - ((offlinePrestigeUpgrades.gathering || 0) * 0.05);
+          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult * offlinePrestigeGatherSpeedMult);
 
           const harvests = Math.floor(cappedSeconds / gatherInterval);
           if (harvests > 0) {
@@ -3137,6 +3155,8 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         toolsUpgrade,
         purchasedStatsCount,
         prestige: prestigeLevel,
+        prestigeTokens,
+        prestigeUpgrades,
         lifetimeXp,
         activeGatherId,
         adventurePaused,
@@ -3169,7 +3189,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -3200,7 +3220,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -4284,7 +4304,8 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     const timer = setInterval(() => {
       const toolLvl = toolsUpgrade[activeGatherId] || 1;
       const masteryLvl = mastery[activeGatherId]?.level || 1;
-      const masterySpeedMult = 1 - (masteryLvl - 1) * 0.005;
+      const prestigeGatherSpeedMult = 1 - ((prestigeUpgrades?.gathering || 0) * 0.05);
+      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult;
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
@@ -4731,10 +4752,11 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     let finalXp = 0;
     let finalGold = 0;
 
-    const prestigeXpMult = 1 + (prestigeLevel * 0.05);
+    const prestigeXpMult = 1 + (prestigeLevel * 0.05) + ((prestigeUpgrades?.xp || 0) * 0.10);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult;
     const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0));
-    const baseFinalGold = monster.goldReward;
+    const goldScale = 1 + ((prestigeUpgrades?.kamas || 0) * 0.10);
+    const baseFinalGold = Math.round(monster.goldReward * goldScale);
 
     if (activeChallenge) {
       if (activeChallenge.name === 'Survivor') {
@@ -5316,17 +5338,23 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
   const handlePrestigeRebirth = async () => {
     if (level < 100) return;
-    if (window.confirm('Are you sure you want to perform a Prestige Rebirth? Your level will be reset to 1 and your attribute points will clear, but you will permanently gain +5% Damage, +5% XP, and +5% Prospecting!')) {
+    const tokensEarned = Math.max(10, calculateAscensionTokens(gold, level));
+    if (window.confirm(`Are you sure you want to perform a Prestige Rebirth?\n\nYour level, gold, baseline stats, inventory, and gathering tools will be reset to 1/0/default.\n\nBut you will permanently gain +5% Damage/XP/Prospecting per prestige level AND receive +${tokensEarned} Zaap Anomaly Tokens for the anomaly prestige store!`)) {
       const nextPrestige = prestigeLevel + 1;
-      // Bank the full XP accumulated this prestige cycle before resetting
       const xpThisPrestige = computeTotalXP(level, xp, 0);
       setLifetimeXp(prev => prev + xpThisPrestige);
       setPrestigeLevel(nextPrestige);
+      setPrestigeTokens(prev => prev + tokensEarned);
       setPurchasedStatsCount(0);
       setLevel(1);
       setXp(0);
+      setGold(100);
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0 });
+      setCraftedInventory([]);
+      setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setCurrentHp(CLASSES[selectedClassId].baseHp);
       setActiveDungeonId(null);
       setDungeonStage(0);
@@ -5334,8 +5362,26 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
       setTimeout(async () => {
         await saveGame();
-        addLog(`⭐ REBIRTH SUCCESSFUL! You are now Prestige ${nextPrestige}!`, 'success');
+        addLog(`⭐ REBIRTH SUCCESSFUL! You are now Prestige ${nextPrestige} and earned +${tokensEarned} Anomaly Tokens!`, 'success');
       }, 500);
+    }
+  };
+
+  const handleBuyPrestigeUpgrade = (upgradeId: string) => {
+    const currentLevel = prestigeUpgrades[upgradeId] || 0;
+    const cost = Math.round(10 * Math.pow(1.5, currentLevel));
+    if (prestigeTokens >= cost) {
+      setPrestigeTokens(prev => prev - cost);
+      setPrestigeUpgrades(prev => ({
+        ...prev,
+        [upgradeId]: currentLevel + 1
+      }));
+      setTimeout(async () => {
+        await saveGame();
+        addLog(`🌌 Upgraded permanent attribute ${upgradeId.toUpperCase()} to level ${currentLevel + 1}!`, 'success');
+      }, 100);
+    } else {
+      alert("You need more Zaap Anomaly Tokens to purchase this upgrade!");
     }
   };
 
@@ -6084,6 +6130,11 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                 <button className={`tab-btn ${activeTab === 'almanax' ? 'active' : ''}`} onClick={() => handleTabChange('almanax')}>
                   <Calendar size={18} />
                   <span>Almanax ☀️</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'anomaly' ? 'active' : ''}`} onClick={() => handleTabChange('anomaly')}>
+                  <Sparkles size={18} />
+                  <span>Zaap Anomaly 🌌</span>
                 </button>
               </div>
 
@@ -10461,6 +10512,146 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                     fontWeight: 'bold',
                                     cursor: !canAffordItem ? 'not-allowed' : 'pointer',
                                     opacity: !canAffordItem ? 0.5 : 1
+                                  }}
+                                >
+                                  Buy
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'anomaly' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                  {/* Zaap Anomaly Prestige Banner */}
+                  <div className="glass-panel" style={{
+                    padding: '24px',
+                    background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(0,0,0,0.5) 100%)',
+                    border: '1px solid rgba(168, 85, 247, 0.35)',
+                    borderRadius: '12px',
+                    position: 'relative'
+                  }}>
+                    <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#c084fc', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🌌 Zaap Anomaly Prestige
+                    </h2>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Prestige Rebirth resets your level, gold, baseline stats, inventory, and gathering tool upgrades back to default. In return, you receive permanent global stat multipliers and Zaap Anomaly Tokens used to purchase prestige upgrades.
+                    </p>
+                    <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+                      <span className="badge" style={{ background: 'rgba(168, 85, 247, 0.2)', color: '#e9d5ff', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🌌 Zaap Anomaly Tokens Owned: {prestigeTokens}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        ⭐ Prestige Level: {prestigeLevel}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                    {/* Rebirth Card */}
+                    <div className="glass-panel" style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px' }}>
+                      <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
+                        Prestige Rebirth
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', textAlign: 'center' }}>
+                        <div style={{ fontSize: '2.5rem', margin: '10px 0' }}>⭐</div>
+                        <h4 style={{ fontSize: '1.15rem', margin: '0 0 4px 0', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                          Available Rebirth Reward
+                        </h4>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
+                          Requires Level 100. Resets current progress for permanent prestige multipliers.
+                        </p>
+                        
+                        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '6px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Rebirth Tokens to Gain:</span>
+                            <strong style={{ color: '#e9d5ff' }}>+{level >= 100 ? Math.max(10, calculateAscensionTokens(gold, level)) : 0} Anomaly Tokens</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Prestige Damage Bonus:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}% ({(prestigeLevel + 1) * 5}% next)</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Prestige XP Boost:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}% ({(prestigeLevel + 1) * 5}% next)</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span>Prestige Prospecting:</span>
+                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}% ({(prestigeLevel + 1) * 5}% next)</strong>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={handlePrestigeRebirth}
+                          disabled={level < 100}
+                          className="btn btn-primary"
+                          style={{
+                            padding: '12px',
+                            width: '100%',
+                            fontWeight: 'bold',
+                            marginTop: '10px',
+                            background: level >= 100 ? undefined : 'rgba(255,255,255,0.05)',
+                            border: level >= 100 ? undefined : '1px solid rgba(255,255,255,0.1)',
+                            color: level >= 100 ? undefined : 'var(--c-text-muted)',
+                            cursor: level < 100 ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          {level >= 100 ? 'Ascend / Rebirth Now!' : 'Requires Level 100 to Rebirth'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Upgrades Card */}
+                    <div className="glass-panel" style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px' }}>
+                      <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: '#c084fc', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
+                        Anomaly Prestige Store
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '350px' }}>
+                        {[
+                          { id: 'xp', name: 'Wisdom of the Anomaly', desc: 'Increases combat & gathering XP by +10% per level.', multiplier: '10% XP' },
+                          { id: 'prospecting', name: 'Luck of the Anomaly', desc: 'Increases prospecting rate by +15 flat per level.', multiplier: '+15 Prospecting' },
+                          { id: 'kamas', name: 'Greed of the Anomaly', desc: 'Increases combat kamas drop by +10% per level.', multiplier: '10% Kamas' },
+                          { id: 'gathering', name: 'Synergy of the Anomaly', desc: 'Reduces gathering duration by -5% per level.', multiplier: '-5% Time' },
+                          { id: 'power', name: 'Power of the Anomaly', desc: 'Adds +5 to Strength, Intelligence, Agility, and Chance per level.', multiplier: '+5 Stats' }
+                        ].map(upgrade => {
+                          const currentLvl = prestigeUpgrades[upgrade.id] || 0;
+                          const cost = Math.round(10 * Math.pow(1.5, currentLvl));
+                          const canAfford = prestigeTokens >= cost;
+                          return (
+                            <div key={upgrade.id} style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              padding: '10px',
+                              background: 'rgba(168, 85, 247, 0.05)',
+                              border: '1px solid rgba(168, 85, 247, 0.1)',
+                              borderRadius: '6px'
+                            }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '70%' }}>
+                                <strong style={{ color: '#fff', fontSize: '0.85rem' }}>
+                                  {upgrade.name} <span style={{ color: '#c084fc', fontSize: '0.75rem' }}>Lvl {currentLvl}</span>
+                                </strong>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{upgrade.desc}</span>
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                                  🌌 {cost} Tokens
+                                </span>
+                                <button
+                                  onClick={() => handleBuyPrestigeUpgrade(upgrade.id)}
+                                  disabled={!canAfford}
+                                  className="btn btn-secondary"
+                                  style={{
+                                    padding: '4px 10px',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: !canAfford ? 'not-allowed' : 'pointer',
+                                    opacity: !canAfford ? 0.5 : 1
                                   }}
                                 >
                                   Buy
