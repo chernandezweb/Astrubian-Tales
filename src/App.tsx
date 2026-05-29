@@ -4254,16 +4254,19 @@ export const App: React.FC = () => {
               <div className="active-focus-container">
                 <h4 style={{ fontSize: '0.75rem', color: 'var(--c-gold)', textTransform: 'uppercase', marginBottom: '8px' }}>Active Focus</h4>
                 <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ color: 'var(--c-text-muted)' }}>Gathering:</span>
-                    <strong style={{ color: activeGatherId ? 'var(--c-gold)' : '#ef4444' }}>
-                      {activeGatherId ? GATHER_RESOURCES.find(r => r.id === activeGatherId)?.emoji + ' Auto' : 'Paused'}
+                    <strong style={{ color: activeGatherId ? 'var(--c-gold)' : 'var(--c-text-muted)' }}>
+                      {(() => {
+                        const resource = activeGatherId ? GATHER_RESOURCES.find(r => r.id === activeGatherId) : null;
+                        return resource ? `${resource.emoji} ${resource.name.replace('Golden ', '').replace('Ash ', '')}` : 'Paused';
+                      })()}
                     </strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ color: 'var(--c-text-muted)' }}>Adventure:</span>
-                    <strong style={{ color: isRecovering ? 'var(--c-red)' : adventurePaused ? '#ef4444' : 'var(--c-green)' }}>
-                      {isRecovering ? '💀 Recovery' : adventurePaused ? 'Paused' : '⚔️ Fighting'}
+                    <strong style={{ color: isRecovering ? 'var(--c-red)' : adventurePaused ? 'var(--c-text-muted)' : 'var(--c-green)' }}>
+                      {isRecovering ? '💀 Recovery' : adventurePaused ? 'Paused' : `⚔️ ${activeMonster ? activeMonster.name.replace('Astrub ', '').replace('Wild ', '') : (MONSTERS[selectedZone]?.name.replace('Astrub ', '').replace('Wild ', '') || 'Monster')}`}
                     </strong>
                   </div>
                 </div>
@@ -5476,7 +5479,7 @@ export const App: React.FC = () => {
                         <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>
                           🥚 Equipped Dofus & Trophies (Up to 6)
                         </h4>
-                        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'nowrap', gap: '10px' }}>
                           {['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].map((slotKey, idx) => {
                             const item = equipped[slotKey];
                             const isSelected = selectedEquipSlot === slotKey;
@@ -5487,7 +5490,10 @@ export const App: React.FC = () => {
                               <div
                                 key={slotKey}
                                 className={`equip-slot ${item ? 'filled' : ''}`}
-                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                style={{
+                                  flexShrink: 0,
+                                  ...(isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' })
+                                }}
                                 onClick={() => item && setSelectedEquipSlot(isSelected ? null : slotKey)}
                                 title={tooltip}
                               >
@@ -5682,12 +5688,26 @@ export const App: React.FC = () => {
                               <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
                               <div className="inv-badge">{inventory[mat.id] || 0}</div>
                               {isBreadCoolingDown && (
-                                <div style={{ position: 'absolute', left: '8px', right: '8px', bottom: '7px' }}>
-                                  <div style={{ height: '4px', borderRadius: '999px', background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-                                    <div style={{ width: `${breadCooldownPct}%`, height: '100%', background: 'var(--c-gold)', transition: 'width 0.25s linear' }} />
-                                  </div>
-                                  <div style={{ marginTop: '3px', fontSize: '0.56rem', color: 'var(--c-gold)', fontWeight: 'bold', textAlign: 'center' }}>
+                                <div style={{
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  background: 'rgba(7, 10, 18, 0.85)',
+                                  borderRadius: '6px',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  zIndex: 10
+                                }}>
+                                  <span style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
                                     {Math.ceil(breadCooldownRemainingMs / 1000)}s
+                                  </span>
+                                  <div style={{ width: '70%', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
+                                    <div style={{ width: `${breadCooldownPct}%`, height: '100%', background: 'var(--c-gold)', transition: 'width 0.25s linear' }} />
                                   </div>
                                 </div>
                               )}
@@ -5954,11 +5974,11 @@ export const App: React.FC = () => {
                           const monster = MONSTERS[zoneIdx] || MONSTERS[0];
 
                           if (!player.friends?.adventurePaused) {
-                            combatText = `⚔️ Fighting ${monster.name}`;
+                            combatText = `⚔️ ${monster.name}`;
                           }
                           if (player.friends?.activeGatherId) {
                             const resource = GATHER_RESOURCES.find(r => r.id === player.friends.activeGatherId);
-                            gatherText = `⛏️ Harvesting ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
+                            gatherText = `⛏️ ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
                           }
 
                           return (
@@ -5966,15 +5986,20 @@ export const App: React.FC = () => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
                                 <span style={{ fontSize: '1.25rem' }}>{classInfo.avatar || '👤'}</span>
                                 <div>
-                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color }}>
+                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
                                     {player.name}
                                     {player.friends?.prestige > 0 && (
-                                      <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem', marginLeft: '4px' }}>
+                                      <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem' }}>
                                         ★{player.friends.prestige}
                                       </span>
                                     )}
                                   </div>
-                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
+                                  {player.friends?.activeTitle && (
+                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px' }}>
+                                      « {TITLES_DATABASE[player.friends.activeTitle]?.name} »
+                                    </div>
+                                  )}
+                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
                                 </div>
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
@@ -6042,7 +6067,6 @@ export const App: React.FC = () => {
                               <th style={{ padding: '8px' }}>Class</th>
                               <th style={{ padding: '8px' }}>Level</th>
                               <th style={{ padding: '8px' }}>Total XP</th>
-                              <th style={{ padding: '8px' }}>🪙 Gold</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -6056,8 +6080,21 @@ export const App: React.FC = () => {
                                     <td style={{ padding: '8px', fontWeight: 'bold' }}>
                                       {medal || rank}
                                     </td>
-                                    <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                      {row.name}{row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''} {row.name === charName && '(You)'}
+                                    <td style={{ padding: '8px', color: '#fff' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                        {row.name}
+                                        {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
+                                        {row.name === charName && ' (You)'}
+                                      </div>
+                                      {row.friends?.activeTitle && (
+                                        <div style={{
+                                          fontSize: '0.65rem',
+                                          color: 'var(--c-gold)',
+                                          marginTop: '2px'
+                                        }}>
+                                          « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
+                                        </div>
+                                      )}
                                     </td>
                                     <td style={{ padding: '8px', textTransform: 'capitalize' }}>
                                       {row.class_name}
@@ -6068,15 +6105,12 @@ export const App: React.FC = () => {
                                     <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
                                       {totalXp.toLocaleString()}
                                     </td>
-                                    <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                                      {(row.gold ?? 0).toLocaleString()}g
-                                    </td>
                                   </tr>
                                 );
                               })
                             ) : (
                               <tr>
-                                <td colSpan={6} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
                                   No leaderboard data found.
                                 </td>
                               </tr>
@@ -6115,8 +6149,21 @@ export const App: React.FC = () => {
                                       <td style={{ padding: '8px', fontWeight: 'bold' }}>
                                         {medal || rank}
                                       </td>
-                                      <td style={{ padding: '8px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                        {row.name}{row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''} {row.name === charName && '(You)'}
+                                      <td style={{ padding: '8px', color: '#fff' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                          {row.name}
+                                          {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
+                                          {row.name === charName && ' (You)'}
+                                        </div>
+                                        {row.friends?.activeTitle && (
+                                          <div style={{
+                                            fontSize: '0.65rem',
+                                            color: 'var(--c-gold)',
+                                            marginTop: '2px'
+                                          }}>
+                                            « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
+                                          </div>
+                                        )}
                                       </td>
                                       <td style={{ padding: '8px', textTransform: 'capitalize' }}>
                                         {row.class_name}

@@ -34,101 +34,38 @@ const getBackgroundColor = (rarity?: ItemRarity) => {
 export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', size = 48 }) => {
   const color = getRarityColor(rarity);
   const bgColor = getBackgroundColor(rarity);
-  const strokeWidth = 2;
 
-  // Render different SVG paths based on the item slot
-  const renderIconContent = () => {
+  const getEmoji = () => {
     switch (slot.toLowerCase()) {
       case 'hat':
       case 'headgear':
-        return (
-          <path
-            d="M 10 30 C 10 10, 38 10, 38 30 L 44 32 L 44 36 L 4 36 L 4 32 Z"
-            fill="none"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeLinejoin="round"
-          />
-        );
+        return '🎩';
       case 'cloak':
       case 'cape':
-        return (
-          <path
-            d="M 14 10 L 34 10 Q 42 24 38 40 L 10 40 Q 6 24 14 10 Z"
-            fill="none"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeLinejoin="round"
-          />
-        );
+        return '🧥';
       case 'weapon':
       case 'sword':
       case 'wand':
       case 'bow':
-        return (
-          <g>
-            <path d="M 10 38 L 38 10" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-            <path d="M 6 34 L 14 42" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-            <path d="M 32 6 L 42 16 L 38 20 L 28 10 Z" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-          </g>
-        );
+        return '🗡️';
       case 'ring':
-        return (
-          <g>
-            <circle cx="24" cy="24" r="10" fill="none" stroke={color} strokeWidth={strokeWidth} />
-            <circle cx="24" cy="14" r="3" fill={color} />
-          </g>
-        );
+        return '💍';
       case 'amulet':
-        return (
-          <g>
-            <path d="M 14 10 Q 24 30 34 10" fill="none" stroke={color} strokeWidth={strokeWidth} />
-            <circle cx="24" cy="24" r="6" fill="none" stroke={color} strokeWidth={strokeWidth} />
-          </g>
-        );
+        return '📿';
       case 'boots':
-        return (
-          <path
-            d="M 14 10 L 24 10 L 24 24 L 32 24 L 32 38 L 12 38 L 12 10 Z"
-            fill="none"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeLinejoin="round"
-          />
-        );
+      case 'boot':
+        return '🥾';
       case 'belt':
-        return (
-          <g>
-            <path d="M 6 20 L 42 20 L 42 28 L 6 28 Z" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-            <rect x="20" y="18" width="8" height="12" fill="none" stroke={color} strokeWidth={strokeWidth} />
-          </g>
-        );
+        return '🎗️';
       case 'shield':
-        return (
-          <path
-            d="M 10 10 L 38 10 L 38 24 Q 38 38 24 42 Q 10 38 10 24 Z"
-            fill="none"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeLinejoin="round"
-          />
-        );
+        return '🛡️';
       case 'dofus':
       case 'egg':
-        return (
-          <ellipse cx="24" cy="24" rx="12" ry="16" fill="none" stroke={color} strokeWidth={strokeWidth} />
-        );
+        return '🥚';
       case 'key':
-        return (
-          <g>
-            <circle cx="16" cy="24" r="6" fill="none" stroke={color} strokeWidth={strokeWidth} />
-            <path d="M 22 24 L 38 24 L 38 30 L 32 30 L 32 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-          </g>
-        );
-      default: // Generic item
-        return (
-          <rect x="12" y="12" width="24" height="24" rx="4" fill="none" stroke={color} strokeWidth={strokeWidth} />
-        );
+        return '🔑';
+      default:
+        return '📦';
     }
   };
 
@@ -143,17 +80,13 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', siz
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        border: `1px solid ${color}40`, // 40 is approx 25% opacity in hex
+        border: `1px solid ${color}50`, // border colored according to rarity
+        fontSize: `${size * 0.55}px`, // responsive emoji scaling
+        lineHeight: 1,
+        userSelect: 'none'
       }}
     >
-      <svg
-        width={size * 0.7}
-        height={size * 0.7}
-        viewBox="0 0 48 48"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {renderIconContent()}
-      </svg>
+      {getEmoji()}
     </div>
   );
 };
