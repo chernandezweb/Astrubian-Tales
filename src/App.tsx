@@ -1946,6 +1946,12 @@ export const App: React.FC = () => {
 
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly'>('adventure');
+
+  // HDV Marketplace States
+  const [shopSubTab, setShopSubTab] = useState<'stats' | 'hdv'>('stats');
+  const [hdvSubTab, setHdvSubTab] = useState<'buy' | 'sell'>('buy');
+  const [hdvCategoryFilter, setHdvCategoryFilter] = useState<'all' | 'resources' | 'runes' | 'pet_items' | 'equipment'>('all');
+  const [hdvListings, setHdvListings] = useState<any[]>([]);
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
   const [pets, setPets] = useState<Record<string, PetInstance>>({});
   const [petEggs, setPetEggs] = useState<Record<string, number>>({});
@@ -2584,6 +2590,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setEquippedMount(null);
     setPrestigeTokens(0);
     setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 });
+    setHdvListings([]);
   };
 
   const handleLogout = async () => {
@@ -2596,6 +2603,107 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setSessionUser(null);
     setScreen('auth');
     resetAllCharacterStates();
+  };
+
+  const BASE_RESOURCE_PRICES: Record<string, number> = {
+    wheat: 3, bread: 15, fish: 5, gudgeon_soup: 30, fried_gudgeon: 25,
+    wood: 6, iron: 8, sunflower_seed: 4, tofu_feather: 12, gobball_leather: 15,
+    royal_horn: 60, tofu_key: 100, gobball_key: 150, blop_petal: 25,
+    kaniger_fur: 35, coconut: 20, moon_comb: 80, grozilla_scale: 150,
+    kralove_tentacle: 200, soft_oak_bark: 250, kimbo_fur: 300
+  };
+
+  const generateMockListings = () => {
+    const listings: any[] = [];
+    const resources = Object.keys(BASE_RESOURCE_PRICES);
+    const runes = Object.keys(RUNE_TEMPLATES);
+    const pets = Object.keys(PET_TEMPLATES);
+    
+    // Generate mock resources
+    const resCount = 8 + Math.floor(Math.random() * 5);
+    for (let i = 0; i < resCount; i++) {
+      const resId = resources[Math.floor(Math.random() * resources.length)];
+      const basePrice = BASE_RESOURCE_PRICES[resId] || 5;
+      const quantity = [10, 50, 100][Math.floor(Math.random() * 3)];
+      const price = Math.round(basePrice * quantity * (0.8 + Math.random() * 0.5));
+      const seller = `Merchant-${Math.floor(Math.random() * 1000)}`;
+      listings.push({
+        id: `mock-res-${i}-${Date.now()}-${Math.random()}`,
+        name: resId.charAt(0).toUpperCase() + resId.slice(1).replace('_', ' '),
+        itemId: resId,
+        price,
+        quantity,
+        seller,
+        category: 'resources'
+      });
+    }
+
+    // Generate mock runes
+    const runeCount = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < runeCount; i++) {
+      const rKey = runes[Math.floor(Math.random() * runes.length)];
+      const rune = RUNE_TEMPLATES[rKey];
+      let basePrice = 150;
+      if (rKey === 'rune_hp') basePrice = 80;
+      else if (rKey === 'rune_wisdom') basePrice = 400;
+      else if (rKey === 'rune_crit') basePrice = 500;
+      else if (rKey === 'rune_damage') basePrice = 600;
+      else if (rKey === 'rune_ap' || rKey === 'rune_mp') basePrice = 2500;
+      
+      const quantity = [1, 5][Math.floor(Math.random() * 2)];
+      const price = Math.round(basePrice * quantity * (0.9 + Math.random() * 0.3));
+      const seller = `RuneCrafter-${Math.floor(Math.random() * 1000)}`;
+      listings.push({
+        id: `mock-rune-${i}-${Date.now()}-${Math.random()}`,
+        name: rune.name,
+        itemId: rKey,
+        price,
+        quantity,
+        seller,
+        category: 'runes'
+      });
+    }
+
+    // Generate mock pet items
+    const petCount = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < petCount; i++) {
+      const pKey = pets[Math.floor(Math.random() * pets.length)];
+      const pet = PET_TEMPLATES[pKey];
+      const seller = `Zookeeper-${Math.floor(Math.random() * 1000)}`;
+      listings.push({
+        id: `mock-pet-${i}-${Date.now()}-${Math.random()}`,
+        name: `${pet.name} Egg`,
+        itemId: `${pKey}_egg`,
+        price: Math.round(pet.eggCost * (0.95 + Math.random() * 0.2)),
+        quantity: 1,
+        seller,
+        category: 'pet_items'
+      });
+    }
+
+    // Generate mock equipment
+    const equipCount = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < equipCount; i++) {
+      const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+      if (!recipe || recipe.slot === 'key') continue;
+      const baseDef = ITEMS_DATABASE[recipe.id];
+      const lvlReq = baseDef?.levelRequired || 10;
+      const basePrice = lvlReq * 120;
+      const price = Math.round(basePrice * (0.85 + Math.random() * 0.4));
+      const seller = `Smith-${Math.floor(Math.random() * 1000)}`;
+      listings.push({
+        id: `mock-equip-${i}-${Date.now()}-${Math.random()}`,
+        name: recipe.name,
+        itemId: recipe.id,
+        price,
+        quantity: 1,
+        seller,
+        category: 'equipment',
+        originalItem: { ...recipe, id: `${recipe.id}-${Date.now()}-mock-${i}-${Math.random()}` }
+      });
+    }
+
+    return listings;
   };
 
   const handleLoadCharacter = (char: IdleCharacterData) => {
@@ -2813,6 +2921,11 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       setAlignmentLevel(char.friends.alignmentLevel || 1);
       setAlignmentXp(char.friends.alignmentXp || 0);
       setAlignmentDailyOrder(char.friends.alignmentDailyOrder || null);
+      if (char.friends.hdvListings) {
+        setHdvListings([...char.friends.hdvListings, ...generateMockListings()]);
+      } else {
+        setHdvListings(generateMockListings());
+      }
             setKolossokens(char.friends.kolossokens || 0);
       setColosseumRating(char.friends.colosseumRating || 1000);
       setMounts(char.friends.mounts || {});
@@ -2849,6 +2962,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       setAlignmentXp(0);
       setAlignmentDailyOrder(null);
       setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
+      setHdvListings(generateMockListings());
             setKolossokens(0);
       setColosseumRating(1000);
       setActiveColosseumMatch(null);
@@ -3189,7 +3303,24 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings]);
+
+  // Simulated AI buyers for player listings in HDV
+  useEffect(() => {
+    const saleInterval = setInterval(() => {
+      const playerItems = hdvListings.filter(l => l.seller === 'Player');
+      if (playerItems.length === 0) return;
+
+      // 20% chance to buy one player item every 20 seconds
+      if (Math.random() < 0.20) {
+        const randomListing = playerItems[Math.floor(Math.random() * playerItems.length)];
+        setGold(prev => prev + randomListing.price);
+        setHdvListings(prev => prev.filter(l => l.id !== randomListing.id));
+        addLog(`🪙 HDV: Your listing of ${randomListing.quantity}x [${randomListing.name}] was bought by an AI adventurer for ${randomListing.price} Gold!`, 'success');
+      }
+    }, 20000);
+    return () => clearInterval(saleInterval);
+  }, [hdvListings]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4188,6 +4319,96 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     setAlignmentXp(0);
     setAlignmentDailyOrder(null);
     addLog(`🕊️ You have returned to a Neutral alignment state.`, 'info');
+  };
+
+  const handleBuyHdvListing = (listing: any) => {
+    if (gold < listing.price) {
+      alert("You don't have enough Gold!");
+      return;
+    }
+
+    setGold(prev => prev - listing.price);
+    setHdvListings(prev => prev.filter(l => l.id !== listing.id));
+
+    // Grant items
+    if (listing.category === 'equipment' && listing.originalItem) {
+      setCraftedInventory(prev => [...prev, listing.originalItem]);
+    } else if (listing.itemId.endsWith('_egg')) {
+      const eggKey = listing.itemId.replace('_egg', '');
+      setPetEggs(prev => ({ ...prev, [eggKey]: (prev[eggKey] || 0) + 1 }));
+    } else {
+      setInventory(prev => ({ ...prev, [listing.itemId]: (prev[listing.itemId] || 0) + listing.quantity }));
+    }
+
+    addLog(`🪙 HDV: Bought ${listing.quantity}x [${listing.name}] from ${listing.seller} for ${listing.price}g!`, 'success');
+  };
+
+  const handleCancelHdvListing = (listing: any) => {
+    setHdvListings(prev => prev.filter(l => l.id !== listing.id));
+
+    // Return items
+    if (listing.category === 'equipment' && listing.originalItem) {
+      setCraftedInventory(prev => [...prev, listing.originalItem]);
+    } else if (listing.itemId.endsWith('_egg')) {
+      const eggKey = listing.itemId.replace('_egg', '');
+      setPetEggs(prev => ({ ...prev, [eggKey]: (prev[eggKey] || 0) + 1 }));
+    } else {
+      setInventory(prev => ({ ...prev, [listing.itemId]: (prev[listing.itemId] || 0) + listing.quantity }));
+    }
+
+    addLog(`🪙 HDV: Cancelled listing of ${listing.quantity}x [${listing.name}]. Items returned.`, 'info');
+  };
+
+  const handleListHdvItem = (itemType: 'resource' | 'equipment' | 'rune', itemId: string, price: number, quantity: number, originalItem?: any) => {
+    if (price <= 0) {
+      alert("Price must be greater than 0!");
+      return;
+    }
+    const deposit = 5;
+    if (gold < deposit) {
+      alert("You need at least 5 Gold for the listing broker deposit fee!");
+      return;
+    }
+
+    // Deduct items from player inventory/crafted inventory
+    if (itemType === 'equipment') {
+      if (!craftedInventory.find(i => i.id === originalItem.id)) {
+        alert("Item no longer in inventory!");
+        return;
+      }
+      setCraftedInventory(prev => prev.filter(i => i.id !== originalItem.id));
+    } else if (itemId.endsWith('_egg')) {
+      const eggKey = itemId.replace('_egg', '');
+      const currentEggs = petEggs[eggKey] || 0;
+      if (currentEggs < 1) {
+        alert("You don't have this egg!");
+        return;
+      }
+      setPetEggs(prev => ({ ...prev, [eggKey]: currentEggs - 1 }));
+    } else {
+      const currentQty = inventory[itemId] || 0;
+      if (currentQty < quantity) {
+        alert("You don't have enough of this resource!");
+        return;
+      }
+      setInventory(prev => ({ ...prev, [itemId]: currentQty - quantity }));
+    }
+
+    setGold(prev => prev - deposit);
+
+    const newListing = {
+      id: `player-${Date.now()}-${Math.random()}`,
+      name: originalItem ? originalItem.name : (itemId.endsWith('_egg') ? PET_TEMPLATES[itemId.replace('_egg', '')].name + ' Egg' : itemId.charAt(0).toUpperCase() + itemId.slice(1).replace('_', ' ')),
+      itemId,
+      price,
+      quantity,
+      seller: 'Player',
+      category: itemType === 'equipment' ? 'equipment' : (itemId.includes('rune') ? 'runes' : 'resources'),
+      originalItem
+    };
+
+    setHdvListings(prev => [newListing, ...prev]);
+    addLog(`🪙 HDV: Listed ${quantity}x [${newListing.name}] for ${price}g. (Deposit: -5g)`, 'success');
   };
 
   const handleRequestDailyOrder = () => {
@@ -7255,6 +7476,27 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
               {activeTab === 'shop' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
+                  {/* Shop Sub-tabs Navigation */}
+                  <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '10px' }}>
+                    <button
+                      onClick={() => setShopSubTab('stats')}
+                      className={`tab-btn ${shopSubTab === 'stats' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Attribute Training 🪙
+                    </button>
+                    <button
+                      onClick={() => setShopSubTab('hdv')}
+                      className={`tab-btn ${shopSubTab === 'hdv' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Hôtel de Vente (HDV) ⚖️
+                    </button>
+                  </div>
+
+                  {shopSubTab === 'stats' ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
                   {/* Stats Point Allocator */}
                   <div className="shop-grid">
                     <div className="glass-panel" style={{ padding: '20px' }}>
@@ -7590,7 +7832,287 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                     </div>
                   </div>
                 </div>
+              ) : (
+                /* SIMULATED HDV MARKETPLACE UI */
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  <div className="glass-panel" style={{ padding: '20px', background: 'linear-gradient(135deg, rgba(251,191,36,0.03), rgba(0,0,0,0.4))', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      ⚖️ Hôtel de Vente (Simulated Market)
+                    </h3>
+                    <p style={{ margin: '8px 0 0 0', fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+                      Pledge items to sell or browse rare equipment, runes, and resources listed by other adventurers. Simulated AI traders buy listed items over time.
+                    </p>
+                  </div>
+
+                  {/* HDV subtab selection */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        onClick={() => setHdvSubTab('buy')}
+                        className={`tab-btn ${hdvSubTab === 'buy' ? 'active' : ''}`}
+                        style={{ padding: '6px 12px', fontSize: '0.75rem' }}
+                      >
+                        🛒 Browse Listings
+                      </button>
+                      <button
+                        onClick={() => setHdvSubTab('sell')}
+                        className={`tab-btn ${hdvSubTab === 'sell' ? 'active' : ''}`}
+                        style={{ padding: '6px 12px', fontSize: '0.75rem' }}
+                      >
+                        🏷️ List & Sell Items
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        setHdvListings(prev => {
+                          const playerListings = prev.filter(l => l.seller === 'Player');
+                          return [...playerListings, ...generateMockListings()];
+                        });
+                        addLog("⚖️ HDV: Marketplace listings refreshed!", 'info');
+                      }}
+                      className="btn"
+                      style={{ padding: '5px 10px', fontSize: '0.7rem', background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid var(--c-border)', borderRadius: '4px' }}
+                    >
+                      Refresh Listings 🔄
+                    </button>
+                  </div>
+
+                  {/* BUY TAB */}
+                  {hdvSubTab === 'buy' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                      {/* Filter subtabs */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'rgba(0,0,0,0.2)', padding: '6px', borderRadius: '8px' }}>
+                        {[
+                          { id: 'all', name: 'All Categories' },
+                          { id: 'resources', name: 'Resources 🌾' },
+                          { id: 'runes', name: 'Runes 💎' },
+                          { id: 'pet_items', name: 'Pets & Eggs 🐾' },
+                          { id: 'equipment', name: 'Equipment 🛡️' }
+                        ].map(cat => (
+                          <button
+                            key={cat.id}
+                            onClick={() => setHdvCategoryFilter(cat.id as any)}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              fontSize: '0.75rem',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                              background: hdvCategoryFilter === cat.id ? 'var(--c-gold)' : 'transparent',
+                              color: hdvCategoryFilter === cat.id ? '#000' : 'var(--c-text-muted)',
+                              transition: 'all 0.2s'
+                            }}
+                          >
+                            {cat.name}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Listings grid */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                        {hdvListings
+                          .filter(l => hdvCategoryFilter === 'all' || l.category === hdvCategoryFilter)
+                          .map(listing => {
+                            const isPlayer = listing.seller === 'Player';
+                            const canAfford = gold >= listing.price;
+                            
+                            // Determine display emoji
+                            let emoji = '📦';
+                            if (listing.category === 'runes') emoji = '💎';
+                            else if (listing.category === 'pet_items') emoji = '🐾';
+                            else if (listing.category === 'equipment') emoji = '🛡️';
+                            else if (listing.itemId === 'wheat') emoji = '🌾';
+                            else if (listing.itemId === 'bread') emoji = '🍞';
+                            else if (listing.itemId === 'fish') emoji = '🐟';
+
+                            return (
+                              <div
+                                key={listing.id}
+                                className="glass-panel"
+                                style={{
+                                  padding: '12px 16px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '12px',
+                                  border: isPlayer ? '1px solid rgba(251,191,36,0.4)' : '1px solid var(--c-border)',
+                                  background: isPlayer ? 'rgba(251,191,36,0.02)' : 'rgba(0,0,0,0.2)'
+                                }}
+                              >
+                                <div style={{ fontSize: '1.8rem', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', background: 'rgba(0,0,0,0.3)' }}>
+                                  {emoji}
+                                </div>
+                                <div style={{ flex: 1 }}>
+                                  <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    {listing.name}
+                                    {listing.quantity > 1 && <span style={{ color: 'var(--c-gold)', fontSize: '0.8rem' }}>x{listing.quantity}</span>}
+                                  </div>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                    Seller: <span style={{ color: isPlayer ? 'var(--c-gold)' : '#94a3b8', fontWeight: isPlayer ? 'bold' : 'normal' }}>{listing.seller}</span>
+                                    {(() => {
+                                      const baseDef = ITEMS_DATABASE[listing.itemId] || ITEMS_DATABASE[listing.itemId.split('-')[0]];
+                                      return baseDef?.levelRequired ? ` • Lvl ${baseDef.levelRequired}` : '';
+                                    })()}
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.85rem' }}>
+                                    <span>{listing.price}g</span>
+                                  </div>
+                                </div>
+                                
+                                {isPlayer ? (
+                                  <button
+                                    onClick={() => handleCancelHdvListing(listing)}
+                                    className="btn btn-danger"
+                                    style={{ padding: '6px 10px', fontSize: '0.7rem' }}
+                                  >
+                                    Cancel
+                                  </button>
+                                ) : (
+                                  <button
+                                    disabled={!canAfford}
+                                    onClick={() => handleBuyHdvListing(listing)}
+                                    style={{
+                                      padding: '6px 12px',
+                                      fontSize: '0.7rem',
+                                      fontWeight: 'bold',
+                                      borderRadius: '4px',
+                                      border: 'none',
+                                      background: canAfford ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      color: canAfford ? '#000' : 'var(--c-text-muted)',
+                                      cursor: canAfford ? 'pointer' : 'not-allowed'
+                                    }}
+                                  >
+                                    Buy
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+
+                        {hdvListings.filter(l => hdvCategoryFilter === 'all' || l.category === hdvCategoryFilter).length === 0 && (
+                          <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '30px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                            No listings found in this category. Check back later or post your own!
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SELL TAB */}
+                  {hdvSubTab === 'sell' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                      {/* Active Player Listings */}
+                      <div>
+                        <h4 style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '10px', textTransform: 'uppercase' }}>
+                          Your Active Listings
+                        </h4>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {hdvListings.filter(l => l.seller === 'Player').map(listing => (
+                            <div key={listing.id} className="glass-panel" style={{ padding: '10px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(251,191,36,0.01)', border: '1px solid rgba(251,191,36,0.2)' }}>
+                              <div>
+                                <span style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>
+                                  {listing.name} <span style={{ color: 'var(--c-gold)' }}>x{listing.quantity}</span>
+                                </span>
+                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                  Listed for <strong style={{ color: 'var(--c-gold)' }}>{listing.price}g</strong>
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => handleCancelHdvListing(listing)}
+                                style={{ padding: '4px 10px', fontSize: '0.7rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', color: 'var(--c-red)', cursor: 'pointer' }}
+                              >
+                                Cancel & Retrieve
+                              </button>
+                            </div>
+                          ))}
+                          {hdvListings.filter(l => l.seller === 'Player').length === 0 && (
+                            <div style={{ padding: '12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                              You don't have any items listed on the market.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Select item from bag/inventory to list */}
+                      <div>
+                        <h4 style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '10px', textTransform: 'uppercase' }}>
+                          Select an Item from Inventory to Sell
+                        </h4>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', marginBottom: '12px' }}>
+                          Each listing costs a small flat broker deposit fee of <strong>5 Gold</strong>.
+                        </p>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '10px' }}>
+                          {/* 1. Resources & Runes */}
+                          {Object.entries(inventory)
+                            .filter(([_, qty]) => qty > 0)
+                            .map(([itemId, qty]) => {
+                              const basePrice = BASE_RESOURCE_PRICES[itemId] || (itemId.includes('rune') ? 150 : 10);
+                              const isRune = itemId.includes('rune');
+                              const displayName = isRune ? (RUNE_TEMPLATES[itemId]?.name || itemId) : (itemId.charAt(0).toUpperCase() + itemId.slice(1).replace('_', ' '));
+
+                              return (
+                                <div key={itemId} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                                  <div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{displayName}</div>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>You own: {qty}</div>
+                                  </div>
+                                  <button
+                                    onClick={() => {
+                                      const priceStr = prompt(`Set total price for selling this stack of ${displayName} (owned: ${qty}):`, String(Math.round(basePrice * qty * 1.1)));
+                                      if (!priceStr) return;
+                                      const price = parseInt(priceStr, 10);
+                                      if (isNaN(price) || price <= 0) return;
+                                      const qtyStr = prompt(`Enter quantity to list (max ${qty}):`, String(qty));
+                                      if (!qtyStr) return;
+                                      const sellQty = parseInt(qtyStr, 10);
+                                      if (isNaN(sellQty) || sellQty <= 0 || sellQty > qty) return;
+                                      handleListHdvItem('resource', itemId, price, sellQty);
+                                    }}
+                                    className="btn"
+                                    style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
+                                  >
+                                    List stack
+                                  </button>
+                                </div>
+                              );
+                            })}
+
+                          {/* 2. Equipment Items */}
+                          {craftedInventory.map((item, idx) => {
+                            const baseDef = ITEMS_DATABASE[item.id.split('-')[0]];
+                            const lvlReq = baseDef?.levelRequired || 10;
+                            return (
+                              <div key={`${item.id}-${idx}`} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                                <div>
+                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{item.name}</div>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {lvlReq} • {item.slot}</div>
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    const priceStr = prompt(`Set price for ${item.name}:`, String(lvlReq * 150));
+                                    if (!priceStr) return;
+                                    const price = parseInt(priceStr, 10);
+                                    if (isNaN(price) || price <= 0) return;
+                                    handleListHdvItem('equipment', item.id, price, 1, item);
+                                  }}
+                                  className="btn"
+                                  style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
+                                >
+                                  Sell
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
+            </div>
+          )}
 
               {/* TAB 5: INVENTORY & BAG */}
               {activeTab === 'inventory' && (

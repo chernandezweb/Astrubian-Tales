@@ -255,6 +255,7 @@ export interface IdleCharacterData {
     colosseumRating?: number;
     mounts?: Record<string, { id: string; name: string; level: number; xp: number; energy: number; active: boolean }>;
     equippedMount?: string | null;
+    hdvListings?: any[];
   };
 }
 
@@ -340,7 +341,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0 }, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [] };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -374,7 +375,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           kolossokens: row.friends.kolossokens || 0,
           colosseumRating: row.friends.colosseumRating || 1000,
           mounts: row.friends.mounts || {},
-          equippedMount: row.friends.equippedMount || null
+          equippedMount: row.friends.equippedMount || null,
+          hdvListings: row.friends.hdvListings || []
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -411,7 +413,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             kolossokens: parsed.kolossokens || 0,
             colosseumRating: parsed.colosseumRating || 1000,
             mounts: parsed.mounts || {},
-            equippedMount: parsed.equippedMount || null
+            equippedMount: parsed.equippedMount || null,
+            hdvListings: parsed.hdvListings || []
           };
         } catch {}
       }
