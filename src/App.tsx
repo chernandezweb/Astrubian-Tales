@@ -87,6 +87,18 @@ export interface PetTemplate {
   applyBonus: (level: number, stats: any) => void;
 }
 
+export const RUNE_TEMPLATES: Record<string, { name: string; emoji: string; statKey: string; xpGain: number }> = {
+  rune_hp: { name: 'Vi Rune', emoji: '❤️', statKey: 'hp', xpGain: 2 },
+  rune_strength: { name: 'Fo Rune', emoji: '✊', statKey: 'strength', xpGain: 5 },
+  rune_intelligence: { name: 'Ine Rune', emoji: '🔥', statKey: 'intelligence', xpGain: 5 },
+  rune_agility: { name: 'Age Rune', emoji: '🍃', statKey: 'agility', xpGain: 5 },
+  rune_wisdom: { name: 'Sa Rune', emoji: '🎓', statKey: 'wisdom', xpGain: 15 },
+  rune_crit: { name: 'Cri Rune', emoji: '✨', statKey: 'critChance', xpGain: 20 },
+  rune_damage: { name: 'Do Rune', emoji: '⚔️', statKey: 'damage', xpGain: 20 },
+  rune_ap: { name: 'Ga Pa Rune', emoji: '⚡', statKey: 'ap', xpGain: 100 },
+  rune_mp: { name: 'Ga Pme Rune', emoji: '🏃', statKey: 'mp', xpGain: 100 }
+};
+
 export const PET_TEMPLATES: Record<string, PetTemplate> = {
   bow_meow: {
     id: 'bow_meow',
@@ -1496,6 +1508,10 @@ export const App: React.FC = () => {
   // Gathering
   const [activeGatherId, setActiveGatherId] = useState<string | null>(null);
   const [selectedInventoryItem, setSelectedInventoryItem] = useState<string | null>(null);
+  const [selectedMageItemInstanceId, setSelectedMageItemInstanceId] = useState<string | null>(null);
+  const [selectedRuneKey, setSelectedRuneKey] = useState<string | null>(null);
+  const [craftingSubTab, setCraftingSubTab] = useState<'recipes' | 'forgemagic'>('recipes');
+  const [mageHistory, setMageHistory] = useState<{ text: string; color: string; timestamp: string }[]>([]);
 
   const [gatherProgress, setGatherProgress] = useState<Record<string, number>>({
     wheat: 0,
@@ -2613,7 +2629,7 @@ export const App: React.FC = () => {
     addFloatingText(`HATCHED! ${template.emoji}`, '#10b981', 'player', true);
   };
 
-  const feedPet = (eggId: string) => {
+  const feedPet = (eggId: string, amount = 1) => {
     const pet = pets[eggId];
     if (!pet) return;
     const template = PET_TEMPLATES[eggId];
@@ -2630,46 +2646,70 @@ export const App: React.FC = () => {
       return;
     }
 
-    // Deduct food
-    setInventory(prev => ({
-      ...prev,
-      [template.foodId]: Math.max(0, foodQty - 1)
-    }));
-
-    // Grant XP
-    setPets(prev => {
-      const current = prev[eggId];
-      if (!current) return prev;
-      const xpGained = 20;
-      let tempXp = current.xp + xpGained;
-      let tempLvl = current.level;
-      let nextXp = Math.round(30 * Math.pow(tempLvl, 1.5));
-      let leveled = false;
-
+    // Determine how many feeds are needed to reach max level
+    let feedsPossible = Math.min(amount, foodQty);
+    
+    // Simulate feeds one by one to see how many we actually need to reach lvl 50
+    let tempXp = pet.xp;
+    let tempLvl = pet.level;
+    let nextXp = Math.round(30 * Math.pow(tempLvl, 1.5));
+    let feedsNeeded = 0;
+    
+    while (tempLvl < 50 && feedsNeeded < feedsPossible) {
+      tempXp += 20;
+      feedsNeeded++;
       while (tempXp >= nextXp && tempLvl < 50) {
         tempXp -= nextXp;
         tempLvl += 1;
-        leveled = true;
         if (tempLvl >= 50) {
           tempXp = 0;
           break;
         }
         nextXp = Math.round(30 * Math.pow(tempLvl, 1.5));
       }
+    }
 
-      if (leveled) {
-        addLog(`🎉 Your pet ${current.name} leveled up to Level ${tempLvl}! ${template.emoji}`, 'success');
+    if (feedsNeeded <= 0) return;
+
+    // Deduct food
+    setInventory(prev => ({
+      ...prev,
+      [template.foodId]: Math.max(0, foodQty - feedsNeeded)
+    }));
+
+    // Grant XP
+    setPets(prev => {
+      const current = prev[eggId];
+      if (!current) return prev;
+      let finalXp = current.xp + feedsNeeded * 20;
+      let finalLvl = current.level;
+      let finalNextXp = Math.round(30 * Math.pow(finalLvl, 1.5));
+      let leveled = false;
+
+      while (finalXp >= finalNextXp && finalLvl < 50) {
+        finalXp -= finalNextXp;
+        finalLvl += 1;
+        leveled = true;
+        if (finalLvl >= 50) {
+          finalXp = 0;
+          break;
+        }
+        finalNextXp = Math.round(30 * Math.pow(finalLvl, 1.5));
+      }
+
+      if (finalLvl > current.level) {
+        addLog(`🎉 Your pet ${current.name} leveled up to Level ${finalLvl}! ${template.emoji}`, 'success');
         addFloatingText(`PET UP! ${template.emoji}`, '#eab308', 'player', true);
       } else {
-        addLog(`😋 Fed ${current.name} 1x ${template.foodName}. Gained +${xpGained} XP!`, 'info');
+        addLog(`😋 Fed ${current.name} ${feedsNeeded}x ${template.foodName}. Gained +${feedsNeeded * 20} XP!`, 'info');
       }
 
       return {
         ...prev,
         [eggId]: {
           ...current,
-          level: tempLvl,
-          xp: tempLvl >= 50 ? 0 : tempXp
+          level: finalLvl,
+          xp: finalLvl >= 50 ? 0 : finalXp
         }
       };
     });
@@ -2694,6 +2734,172 @@ export const App: React.FC = () => {
       });
       return nextPets;
     });
+  };
+
+  const breakItemIntoRunes = (instance: EquipmentItem) => {
+    // Find the instance in craftedInventory and remove it
+    const index = craftedInventory.findIndex(i => i.id === instance.id);
+    if (index === -1) return;
+
+    // Remove from bag
+    const newBag = [...craftedInventory];
+    newBag.splice(index, 1);
+    setCraftedInventory(newBag);
+
+    // Generate runes based on stats
+    const runesGained: Record<string, number> = {};
+    Object.entries(instance.stats).forEach(([stat, val]) => {
+      if (val <= 0) return;
+      let runeKey = '';
+      if (stat === 'hp') runeKey = 'rune_hp';
+      else if (stat === 'strength') runeKey = 'rune_strength';
+      else if (stat === 'intelligence') runeKey = 'rune_intelligence';
+      else if (stat === 'agility') runeKey = 'rune_agility';
+      else if (stat === 'wisdom') runeKey = 'rune_wisdom';
+      else if (stat === 'critChance') runeKey = 'rune_crit';
+      else if (stat === 'damage') runeKey = 'rune_damage';
+      else if (stat === 'ap') runeKey = 'rune_ap';
+      else if (stat === 'mp') runeKey = 'rune_mp';
+
+      if (runeKey) {
+        let count = 1;
+        if (stat === 'hp') {
+          count = Math.max(1, Math.floor(val / 10) + (Math.random() < 0.5 ? 1 : 0));
+        } else {
+          count = Math.max(1, Math.floor(val / 3) + (Math.random() < 0.5 ? 1 : 0));
+        }
+        runesGained[runeKey] = (runesGained[runeKey] || 0) + count;
+      }
+    });
+
+    if (Math.random() < 0.05) {
+      runesGained['rune_wisdom'] = (runesGained['rune_wisdom'] || 0) + 1;
+    }
+
+    // Apply to inventory
+    setInventory(prev => {
+      const updated = { ...prev };
+      Object.entries(runesGained).forEach(([rKey, qty]) => {
+        updated[rKey] = (updated[rKey] || 0) + qty;
+      });
+      return updated;
+    });
+
+    const runeListText = Object.entries(runesGained)
+      .map(([rKey, qty]) => {
+        const t = RUNE_TEMPLATES[rKey];
+        return `${qty}x ${t.emoji} ${t.name}`;
+      })
+      .join(', ');
+
+    addLog(`🔨 Broke ${instance.name} and extracted: ${runeListText || 'nothing (poor stats)'}!`, 'success');
+  };
+
+  const applyRuneToItem = () => {
+    if (!selectedMageItemInstanceId || !selectedRuneKey) return;
+    const itemInstance = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+    if (!itemInstance) return;
+
+    const runeTemplate = RUNE_TEMPLATES[selectedRuneKey];
+    if (!runeTemplate) return;
+
+    const currentRuneQty = inventory[selectedRuneKey] || 0;
+    if (currentRuneQty <= 0) {
+      addLog(`❌ You don't have any ${runeTemplate.name}!`, 'damage');
+      return;
+    }
+
+    const statKey = runeTemplate.statKey;
+    const currentVal = (itemInstance.stats as any)[statKey] || 0;
+
+    let maxCap = 50;
+    if (statKey === 'hp') maxCap = 200;
+    else if (statKey === 'wisdom') maxCap = 30;
+    else if (statKey === 'ap' || statKey === 'mp') maxCap = 1;
+
+    if (currentVal >= maxCap) {
+      addLog(`❌ This item's ${statKey.toUpperCase()} is already at or above the maximum maging limit (${maxCap})!`, 'info');
+      return;
+    }
+
+    // Deduct Rune
+    setInventory(prev => ({
+      ...prev,
+      [selectedRuneKey]: Math.max(0, currentRuneQty - 1)
+    }));
+
+    const percentOfCap = currentVal / maxCap;
+    let successChance = 0.85 - percentOfCap * 0.55;
+    if (statKey === 'ap' || statKey === 'mp') {
+      successChance = 0.05; // 5% chance for Exo AP/MP!
+    }
+
+    const roll = Math.random();
+    if (roll < successChance) {
+      let increment = 1;
+      if (statKey === 'hp') increment = 10;
+      
+      setCraftedInventory(prev => {
+        return prev.map(inst => {
+          if (inst.id === selectedMageItemInstanceId) {
+            return {
+              ...inst,
+              stats: {
+                ...inst.stats,
+                [statKey]: ((inst.stats as any)[statKey] || 0) + increment
+              }
+            };
+          }
+          return inst;
+        });
+      });
+
+      addLog(`✨ SUCCESS! Applied ${runeTemplate.name} to ${itemInstance.name}. (+${increment} ${statKey.toUpperCase()})`, 'success');
+      addFloatingText(`+${increment} ${statKey.toUpperCase()}!`, '#22c55e', 'player', true);
+      setMageHistory(prev => [
+        { text: `+${increment} ${statKey.toUpperCase()} (${itemInstance.name})`, color: 'var(--c-green)', timestamp: new Date().toLocaleTimeString() },
+        ...prev
+      ].slice(0, 50));
+    } else {
+      const otherStats = Object.keys(itemInstance.stats).filter(k => k !== statKey && ((itemInstance.stats as any)[k] || 0) > 0);
+      let lostStat = '';
+      let lostAmt = 0;
+
+      if (otherStats.length > 0 && Math.random() < 0.4) {
+        lostStat = otherStats[Math.floor(Math.random() * otherStats.length)];
+        lostAmt = lostStat === 'hp' ? 10 : 1;
+        
+        setCraftedInventory(prev => {
+          return prev.map(inst => {
+            if (inst.id === selectedMageItemInstanceId) {
+              return {
+                ...inst,
+                stats: {
+                  ...inst.stats,
+                  [lostStat]: Math.max(0, ((inst.stats as any)[lostStat] || 0) - lostAmt)
+                }
+              };
+            }
+            return inst;
+          });
+        });
+      }
+
+      if (lostStat && lostAmt > 0) {
+        addLog(`💥 FAILURE! ${runeTemplate.name} failed on ${itemInstance.name}. Stats sank: -${lostAmt} ${lostStat.toUpperCase()}`, 'damage');
+        addFloatingText(`-${lostAmt} ${lostStat.toUpperCase()} (Sink)`, '#ef4444', 'player', true);
+        setMageHistory(prev => [
+          { text: `💥 -${lostAmt} ${lostStat.toUpperCase()} (${itemInstance.name}) - ${runeTemplate.name} Failure`, color: 'var(--c-red)', timestamp: new Date().toLocaleTimeString() },
+          ...prev
+        ].slice(0, 50));
+      } else {
+        addLog(`💨 FAILURE! ${runeTemplate.name} failed on ${itemInstance.name}, but no stats sank.`, 'info');
+        setMageHistory(prev => [
+          { text: `💨 Failed: ${runeTemplate.name} on ${itemInstance.name} (No Sink)`, color: '#a855f7', timestamp: new Date().toLocaleTimeString() },
+          ...prev
+        ].slice(0, 50));
+      }
+    }
   };
 
   const claimAchievementReward = (ach: Achievement) => {
@@ -4781,7 +4987,42 @@ export const App: React.FC = () => {
               {/* TAB 3: CRAFTING WORKSHOP */}
               {activeTab === 'crafting' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
+                  <div style={{ display: 'flex', gap: '10px', borderBottom: '2px solid var(--c-border)', paddingBottom: '10px' }}>
+                    <button
+                      onClick={() => setCraftingSubTab('recipes')}
+                      style={{
+                        padding: '10px 20px',
+                        background: craftingSubTab === 'recipes' ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                        color: craftingSubTab === 'recipes' ? '#000' : '#fff',
+                        border: 'none',
+                        borderRadius: '6px 6px 0 0',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🔨 Crafting Recipes
+                    </button>
+                    <button
+                      onClick={() => setCraftingSubTab('forgemagic')}
+                      style={{
+                        padding: '10px 20px',
+                        background: craftingSubTab === 'forgemagic' ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                        color: craftingSubTab === 'forgemagic' ? '#000' : '#fff',
+                        border: 'none',
+                        borderRadius: '6px 6px 0 0',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      ✨ Forgemagic (Smithmagic)
+                    </button>
+                  </div>
+
+                  {craftingSubTab === 'recipes' && (
+                    <>
+                      <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
 
                   {/* Search and Filters */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
@@ -4990,8 +5231,279 @@ export const App: React.FC = () => {
                       );
                     })}
                   </div>
+                </>
+              )}
+
+              {craftingSubTab === 'forgemagic' && (
+                <div className="glass-panel" style={{ padding: '24px', border: '1px solid var(--c-border)' }}>
+                  <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>✨ Forgemagic Workshop</h3>
+                  <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--c-text-muted)' }}>
+                    Apply magic runes to improve equipment stats. Runes are obtained by breaking down crafted items in your bag. Maging can fail, which may degrade other stats (sink)!
+                  </p>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {/* Top Row: Visual Fusion Chamber (Full Width) */}
+                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '20px', borderRadius: '12px', border: '1px solid var(--c-border)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                      <h4 style={{ margin: '0 0 4px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center', letterSpacing: '0.5px' }}>🔨 Fusion Chamber</h4>
+
+                      {(() => {
+                        const activeItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+                        const activeRune = selectedRuneKey ? RUNE_TEMPLATES[selectedRuneKey] : null;
+
+                        return (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', alignItems: 'center' }}>
+                            {/* Column 1: Visual slots & Success odds */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', justifyContent: 'center' }}>
+                              {/* Visual Slots */}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', background: 'rgba(0,0,0,0.4)', padding: '12px 20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                                {/* Item Slot */}
+                                <div style={{
+                                  width: '58px',
+                                  height: '58px',
+                                  background: activeItem ? 'rgba(251, 191, 36, 0.05)' : 'rgba(255,255,255,0.02)',
+                                  border: `2px solid ${activeItem ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                                  borderRadius: '8px',
+                                  display: 'flex',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  position: 'relative',
+                                  boxShadow: activeItem ? '0 0 10px rgba(251,191,36,0.15)' : 'none'
+                                }} title={activeItem ? activeItem.name : 'Select Item'}>
+                                  {activeItem ? (
+                                    <ItemIcon slot={activeItem.slot} rarity={activeItem.rarity} size={38} />
+                                  ) : (
+                                    <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>👕</span>
+                                  )}
+                                </div>
+
+                                <span style={{ fontSize: '1.2rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>+</span>
+
+                                {/* Rune Slot */}
+                                <div style={{
+                                  width: '58px',
+                                  height: '58px',
+                                  background: activeRune ? 'rgba(34, 197, 94, 0.05)' : 'rgba(255,255,255,0.02)',
+                                  border: `2px solid ${activeRune ? '#22c55e' : 'var(--c-border)'}`,
+                                  borderRadius: '8px',
+                                  display: 'flex',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  position: 'relative',
+                                  boxShadow: activeRune ? '0 0 10px rgba(34,197,94,0.15)' : 'none'
+                                }} title={activeRune ? activeRune.name : 'Select Rune'}>
+                                  {activeRune ? (
+                                    <span style={{ fontSize: '1.8rem' }}>{activeRune.emoji}</span>
+                                  ) : (
+                                    <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>💎</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {activeItem && activeRune ? (
+                                (() => {
+                                  const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
+                                  let maxCap = 50;
+                                  if (activeRune.statKey === 'hp') maxCap = 200;
+                                  else if (activeRune.statKey === 'wisdom') maxCap = 30;
+                                  else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
+
+                                  const percentOfCap = currentVal / maxCap;
+                                  let successChance = 0.85 - percentOfCap * 0.55;
+                                  if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') {
+                                    successChance = 0.05;
+                                  }
+                                  const isCapped = currentVal >= maxCap;
+
+                                  return (
+                                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '6px 16px', borderRadius: '6px', textAlign: 'center', width: '100%', maxWidth: '200px' }}>
+                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginBottom: '1px' }}>SUCCESS PROBABILITY</div>
+                                      <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: isCapped ? 'var(--c-red)' : successChance > 0.65 ? 'var(--c-green)' : 'var(--c-gold)' }}>
+                                        {isCapped ? '0% (Capped)' : `${Math.round(successChance * 100)}%`}
+                                      </div>
+                                    </div>
+                                  );
+                                })()
+                              ) : (
+                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
+                                  Place elements in chamber.
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Column 2: Fusing Details & Runecraft action */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                              {activeItem && activeRune ? (
+                                (() => {
+                                  const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
+                                  let maxCap = 50;
+                                  if (activeRune.statKey === 'hp') maxCap = 200;
+                                  else if (activeRune.statKey === 'wisdom') maxCap = 30;
+                                  else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = 1;
+
+                                  return (
+                                    <div style={{ fontSize: '0.8rem', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                      <div style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>{activeItem.name}</div>
+                                      <div style={{ color: '#fff', fontSize: '0.75rem', marginTop: '2px' }}>Fusing: <span style={{ color: '#60a5fa' }}>{activeRune.name}</span></div>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+                                        <span>Current: <strong style={{ color: 'var(--c-green)' }}>+{currentVal}</strong></span>
+                                        <span>Limit: <strong>{maxCap}</strong></span>
+                                      </div>
+                                    </div>
+                                  );
+                                })()
+                              ) : (
+                                <div style={{ height: '54px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', fontSize: '0.75rem', color: 'var(--c-text-muted)', border: '1px dashed var(--c-border)', textAlign: 'center' }}>
+                                  Select an item and rune below.
+                                </div>
+                              )}
+
+                              <button
+                                onClick={applyRuneToItem}
+                                disabled={!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0}
+                                style={{
+                                  width: '100%',
+                                  padding: '10px 14px',
+                                  borderRadius: '6px',
+                                  background: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'rgba(255,255,255,0.04)' : 'linear-gradient(to bottom, #15803d, #166534)',
+                                  color: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'var(--c-text-muted)' : '#fff',
+                                  border: `1px solid ${(!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'transparent' : '#14532d'}`,
+                                  fontWeight: 'bold',
+                                  cursor: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'not-allowed' : 'pointer',
+                                  transition: 'all 0.2s',
+                                  fontSize: '0.85rem',
+                                  textTransform: 'uppercase',
+                                  letterSpacing: '0.5px',
+                                  boxShadow: (!activeItem || !activeRune || (inventory[selectedRuneKey || ''] || 0) <= 0) ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.3)'
+                                }}
+                              >
+                                ⚡ Fusionner (Fuse)
+                              </button>
+                            </div>
+
+                            {/* Column 3: Historique Log console */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <div style={{ fontSize: '0.7rem', fontWeight: 'bold', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                📜 Historique (Maging Logs)
+                              </div>
+                              <div style={{
+                                height: '94px',
+                                overflowY: 'auto',
+                                background: '#070a12',
+                                borderRadius: '6px',
+                                border: '1px solid var(--c-border)',
+                                padding: '8px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '4px',
+                                fontFamily: 'monospace',
+                                fontSize: '0.7rem',
+                                lineHeight: '1.2'
+                              }}>
+                                {mageHistory.length === 0 ? (
+                                  <span style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic' }}>Console idle. Awaiting fusion...</span>
+                                ) : (
+                                  mageHistory.map((h, i) => (
+                                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: h.color }}>
+                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '6px' }}>{h.text}</span>
+                                      <span style={{ opacity: 0.4, fontSize: '0.6rem', flexShrink: 0 }}>{h.timestamp}</span>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Bottom Row: Selector lists side-by-side */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                      {/* Left: Select Item to Mage */}
+                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                        <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>1. Select Item to Mage</h4>
+                        {craftedInventory.length === 0 ? (
+                          <p style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                            No equipment in your bag. Craft gear first, or break it for runes!
+                          </p>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
+                            {craftedInventory.map(inst => {
+                              const isSelected = selectedMageItemInstanceId === inst.id;
+                              return (
+                                <div
+                                  key={inst.id}
+                                  onClick={() => {
+                                    setSelectedMageItemInstanceId(inst.id);
+                                  }}
+                                  style={{
+                                    padding: '10px',
+                                    borderRadius: '6px',
+                                    background: isSelected ? 'rgba(251, 191, 36, 0.1)' : 'rgba(255,255,255,0.02)',
+                                    border: `1px solid ${isSelected ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    transition: 'all 0.2s'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} />
+                                    <div>
+                                      <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
+                                        {inst.name}
+                                      </div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', marginTop: '2px' }}>
+                                        {Object.entries(inst.stats).map(([s, v]) => `+${v} ${s.toUpperCase()}`).join(', ') || 'No Stats'}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'capitalize' }}>{inst.slot}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right: Select Rune */}
+                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                        <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>2. Select Rune</h4>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
+                          {Object.entries(RUNE_TEMPLATES).map(([rKey, rune]) => {
+                            const qty = inventory[rKey] || 0;
+                            const isSelected = selectedRuneKey === rKey;
+                            return (
+                              <div
+                                key={rKey}
+                                onClick={() => qty > 0 && setSelectedRuneKey(rKey)}
+                                style={{
+                                  padding: '10px',
+                                  borderRadius: '6px',
+                                  background: isSelected ? 'rgba(34, 197, 94, 0.1)' : qty > 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.2)',
+                                  border: `1px solid ${isSelected ? '#22c55e' : 'var(--c-border)'}`,
+                                  opacity: qty > 0 ? 1 : 0.4,
+                                  cursor: qty > 0 ? 'pointer' : 'not-allowed',
+                                  textAlign: 'center',
+                                  transition: 'all 0.2s'
+                                }}
+                              >
+                                <div style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{rune.emoji}</div>
+                                <div style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>{rune.name}</div>
+                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                  Owned: <span style={{ color: qty > 0 ? '#fff' : 'inherit', fontWeight: qty > 0 ? 'bold' : 'normal' }}>{qty}</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
+            </div>
+          )}
 
               {/* TAB 4: SHOP & STAT TRAINING */}
               {activeTab === 'shop' && (
@@ -5662,7 +6174,16 @@ export const App: React.FC = () => {
                           { id: 'grozilla_scale', name: 'Grozilla Scale', emoji: '🦖' },
                           { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑' },
                           { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳' },
-                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍' }
+                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍' },
+                          { id: 'rune_hp', name: 'Vi Rune', emoji: '❤️' },
+                          { id: 'rune_strength', name: 'Fo Rune', emoji: '✊' },
+                          { id: 'rune_intelligence', name: 'Ine Rune', emoji: '🔥' },
+                          { id: 'rune_agility', name: 'Age Rune', emoji: '🍃' },
+                          { id: 'rune_wisdom', name: 'Sa Rune', emoji: '🎓' },
+                          { id: 'rune_crit', name: 'Cri Rune', emoji: '✨' },
+                          { id: 'rune_damage', name: 'Do Rune', emoji: '⚔️' },
+                          { id: 'rune_ap', name: 'Ga Pa Rune', emoji: '⚡' },
+                          { id: 'rune_mp', name: 'Ga Pme Rune', emoji: '🏃' }
                         ].filter(mat => (inventory[mat.id] || 0) > 0).map(mat => {
                           const isEdible = ['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
@@ -5907,7 +6428,7 @@ export const App: React.FC = () => {
                                     {Object.keys(item.stats).length === 0 && <span style={{ color: 'var(--c-text-muted)', fontStyle: 'italic' }}>None</span>}
                                   </div>
                                 </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
                                   <button
                                     onClick={() => handleEquip(instances[0])}
                                     style={{
@@ -5919,7 +6440,7 @@ export const App: React.FC = () => {
                                       fontSize: '0.7rem',
                                       fontWeight: 'bold',
                                       cursor: 'pointer',
-                                      width: '80px'
+                                      flex: '1 1 70px'
                                     }}
                                   >
                                     Equip
@@ -5935,10 +6456,27 @@ export const App: React.FC = () => {
                                       fontSize: '0.7rem',
                                       fontWeight: 'bold',
                                       cursor: 'pointer',
-                                      width: '80px'
+                                      flex: '1 1 70px'
                                     }}
                                   >
                                     Sell ({sellValue(item)}g)
+                                  </button>
+                                  <button
+                                    onClick={() => breakItemIntoRunes(instances[0])}
+                                    style={{
+                                      padding: '6px 12px',
+                                      borderRadius: '4px',
+                                      border: 'none',
+                                      background: 'rgba(251, 191, 36, 0.15)',
+                                      color: 'var(--c-gold)',
+                                      fontSize: '0.7rem',
+                                      fontWeight: 'bold',
+                                      cursor: 'pointer',
+                                      flex: '1 1 70px'
+                                    }}
+                                    title="Break item into Runes for Forgemagic"
+                                  >
+                                    Break 🔨
                                   </button>
                                 </div>
                               </div>
@@ -6454,22 +6992,59 @@ export const App: React.FC = () => {
                                   <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
                                     Food: <span style={{ color: '#fff', fontWeight: 'bold' }}>{template.foodName}</span> ({foodQty} owned)
                                   </div>
-                                  <button
-                                    onClick={() => feedPet(pet.id)}
-                                    disabled={foodQty <= 0 || pet.level >= 50}
-                                    style={{
-                                      padding: '4px 10px',
-                                      fontSize: '0.7rem',
-                                      background: foodQty > 0 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      color: foodQty > 0 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
-                                      border: 'none',
-                                      fontWeight: 'bold',
-                                      borderRadius: '4px',
-                                      cursor: foodQty > 0 && pet.level < 50 ? 'pointer' : 'default'
-                                    }}
-                                  >
-                                    😋 Feed (+20 XP)
-                                  </button>
+                                  <div style={{ display: 'flex', gap: '6px' }}>
+                                    <button
+                                      onClick={() => feedPet(pet.id, 1)}
+                                      disabled={foodQty <= 0 || pet.level >= 50}
+                                      style={{
+                                        padding: '4px 8px',
+                                        fontSize: '0.7rem',
+                                        background: foodQty >= 1 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                        color: foodQty >= 1 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
+                                        border: 'none',
+                                        fontWeight: 'bold',
+                                        borderRadius: '4px',
+                                        cursor: foodQty >= 1 && pet.level < 50 ? 'pointer' : 'default'
+                                      }}
+                                      title="Feed 1 food"
+                                    >
+                                      Feed 1
+                                    </button>
+                                    <button
+                                      onClick={() => feedPet(pet.id, 10)}
+                                      disabled={foodQty < 10 || pet.level >= 50}
+                                      style={{
+                                        padding: '4px 8px',
+                                        fontSize: '0.7rem',
+                                        background: foodQty >= 10 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                        color: foodQty >= 10 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
+                                        border: 'none',
+                                        fontWeight: 'bold',
+                                        borderRadius: '4px',
+                                        cursor: foodQty >= 10 && pet.level < 50 ? 'pointer' : 'default'
+                                      }}
+                                      title="Feed 10 food"
+                                    >
+                                      Feed 10
+                                    </button>
+                                    <button
+                                      onClick={() => feedPet(pet.id, foodQty)}
+                                      disabled={foodQty <= 0 || pet.level >= 50}
+                                      style={{
+                                        padding: '4px 8px',
+                                        fontSize: '0.7rem',
+                                        background: foodQty > 0 && pet.level < 50 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(255,255,255,0.05)',
+                                        color: foodQty > 0 && pet.level < 50 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                        border: foodQty > 0 && pet.level < 50 ? '1px solid var(--c-gold)' : 'none',
+                                        fontWeight: 'bold',
+                                        borderRadius: '4px',
+                                        cursor: foodQty > 0 && pet.level < 50 ? 'pointer' : 'default'
+                                      }}
+                                      title="Feed all owned food"
+                                    >
+                                      Feed Max
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                             );
