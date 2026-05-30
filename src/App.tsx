@@ -255,6 +255,15 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
     bonusText: '+5 Dommages',
     applyBonus: (stats) => { stats.damage = (stats.damage || 0) + 5; }
   },
+  archivist: {
+    id: 'archivist',
+    name: 'Monster Archivist',
+    bonusText: '+5 Wisdom, +2% Drop Chance',
+    applyBonus: (stats) => {
+      stats.wisdom = (stats.wisdom || 0) + 5;
+      stats.luckDropRate = (stats.luckDropRate || 0) + 0.02;
+    }
+  },
   sovereign: {
     id: 'sovereign',
     name: 'Sovereign',
@@ -343,6 +352,17 @@ export const ACHIEVEMENTS_DATABASE: Achievement[] = [
     goldReward: 2000,
     titleReward: 'unstoppable',
     checkProgress: (stats) => stats.bestKillStreak || 0
+  },
+  {
+    id: 'bestiary_hunter',
+    name: 'Monster Archivist',
+    category: 'combat',
+    description: 'Reach Hunter tier (50 kills) on 3 different monster types.',
+    targetCount: 3,
+    xpReward: 4000,
+    goldReward: 1500,
+    titleReward: 'archivist',
+    checkProgress: (stats) => Object.values(stats.monstersKilled || {}).filter((k: any) => (k as number) >= 50).length
   },
   {
     id: 'kill_gobball_boss',
@@ -453,13 +473,13 @@ const INITIAL_MASTERIES = [
   // Gathering
   'wheat', 'wood', 'iron', 'fish',
   // Crafting / Food
-  'bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette',
+  'bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew',
   // Crafting / Gear
   'adventure_hat', 'gobball_headgear', 'toady_hat', 'bouftou_cape', 'royal_gobball_ring',
   'crackler_ring', 'royal_crackler_shield', 'cawwot_dofus', 'turquoise_dofus',
   'crimson_dofus', 'moon_dofus', 'vulbis_dofus', 'ochre_dofus',
   // Monsters
-  'tofu', 'sunflower', 'gobball', 'prespic', 'royal_gobball', 'crackler', 'royal_crackler',
+  'tofu', 'sunflower', 'gobball', 'prespic', 'alpha_prespic', 'royal_gobball', 'crackler', 'royal_crackler',
   'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'
 ];
 
@@ -1207,6 +1227,22 @@ const MONSTERS: MonsterTemplate[] = [
     ]
   },
   {
+    type: 'alpha_prespic',
+    name: 'Alpha Prespic (Boss)',
+    level: 18,
+    maxHp: 280,
+    avatar: '🦔👑',
+    color: '#7c3aed',
+    damageMin: 14,
+    damageMax: 22,
+    xpReward: 220,
+    goldReward: 45,
+    drops: [
+      { item: 'prespic_bristle', chance: 0.90, qty: [2, 4] },
+      { item: 'gobball_leather', chance: 0.30, qty: [1, 2] }
+    ]
+  },
+  {
     type: 'royal_gobball',
     name: 'Royal Gobball (Boss)',
     level: 20,
@@ -1418,14 +1454,49 @@ const MONSTERS: MonsterTemplate[] = [
 ];
 
 const getDailyFeaturedMonster = () => {
-  const eligible = MONSTERS.filter(m => !m.name.includes('Ultimate'));
+  const eligible = MONSTERS.filter(m => !m.name.includes('Ultimate') && m.type !== 'alpha_prespic');
   const now = new Date();
   const start = new Date(now.getFullYear(), 0, 0);
   const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86400000);
   return eligible[dayOfYear % eligible.length];
 };
 
+const BESTIARY_TIERS = [
+  { killsRequired: 10, label: 'Novice', xpBonus: 0.05, goldBonus: 0.03 },
+  { killsRequired: 50, label: 'Hunter', xpBonus: 0.10, goldBonus: 0.05 },
+  { killsRequired: 100, label: 'Slayer', xpBonus: 0.15, goldBonus: 0.08 },
+  { killsRequired: 250, label: 'Exterminator', xpBonus: 0.20, goldBonus: 0.10 },
+];
+
+const getBestiaryTierIndex = (killCount: number) => {
+  let tier = -1;
+  for (let i = 0; i < BESTIARY_TIERS.length; i++) {
+    if (killCount >= BESTIARY_TIERS[i].killsRequired) tier = i;
+  }
+  return tier;
+};
+
+const getBestiaryBonus = (killCount: number) => {
+  const tierIdx = getBestiaryTierIndex(killCount);
+  if (tierIdx < 0) return { xpMult: 1, goldMult: 1, tier: null as typeof BESTIARY_TIERS[number] | null };
+  const tier = BESTIARY_TIERS[tierIdx];
+  return { xpMult: 1 + tier.xpBonus, goldMult: 1 + tier.goldBonus, tier };
+};
+
 const DUNGEONS = [
+  {
+    id: 'tofu_dungeon',
+    name: 'Tofu Dungeon',
+    keyRequired: 'tofu_dungeon_key',
+    levelReq: 5,
+    stages: ['tofu', 'tofu', 'sunflower'],
+    description: 'A feathery gauntlet through Astrub fields, ending with an angry Wild Sunflower.',
+    chestReward: {
+      xp: 400,
+      gold: 80,
+      dofusDropRate: { item: 'cawwot_dofus', chance: 0.005 }
+    }
+  },
   {
     id: 'gobball_dungeon',
     name: 'Gobball Dungeon',
@@ -1437,6 +1508,19 @@ const DUNGEONS = [
       xp: 800,
       gold: 150,
       dofusDropRate: { item: 'turquoise_dofus', chance: 0.01 }
+    }
+  },
+  {
+    id: 'prespic_dungeon',
+    name: 'Prespic Thicket Dungeon',
+    keyRequired: 'prespic_dungeon_key',
+    levelReq: 12,
+    stages: ['prespic', 'prespic', 'alpha_prespic'],
+    description: 'Venture into the bristly thicket and confront the Alpha Prespic.',
+    chestReward: {
+      xp: 900,
+      gold: 180,
+      dofusDropRate: { item: 'turquoise_dofus', chance: 0.008 }
     }
   },
   {
@@ -1638,6 +1722,15 @@ const RECIPES: EquipmentItem[] = [
     cost: { tofu_feather: 5, wheat: 8 }
   },
   {
+    id: 'prespic_bristle_stew',
+    name: 'Prespic Bristle Stew',
+    slot: 'food',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Heals 65% Max HP & +5% damage on your next fight',
+    cost: { prespic_bristle: 8, fish: 4, wheat: 6 }
+  },
+  {
     id: 'fish_scale_ring',
     name: 'Gudgeon Scale Ring',
     slot: 'ring',
@@ -1653,6 +1746,24 @@ const RECIPES: EquipmentItem[] = [
     stats: {},
     consumableEffect: 'Opens the Gobball Dungeon',
     cost: { gobball_leather: 15, tofu_feather: 10 }
+  },
+  {
+    id: 'tofu_dungeon_key',
+    name: 'Tofu Dungeon Key',
+    slot: 'key',
+    rarity: 'common',
+    stats: {},
+    consumableEffect: 'Opens the Tofu Dungeon',
+    cost: { tofu_feather: 12, wheat: 8 }
+  },
+  {
+    id: 'prespic_dungeon_key',
+    name: 'Prespic Dungeon Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Prespic Thicket Dungeon',
+    cost: { prespic_bristle: 20, gobball_leather: 5 }
   },
   {
     id: 'crackler_dungeon_key',
@@ -2190,7 +2301,10 @@ export const App: React.FC = () => {
     kralove_tentacle: 0,
     soft_oak_bark: 0,
     kimbo_fur: 0,
-    prespic_bristle: 0
+    prespic_bristle: 0,
+    tofu_dungeon_key: 0,
+    prespic_dungeon_key: 0,
+    prespic_bristle_stew: 0
   });
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
@@ -2337,13 +2451,17 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     { name: 'Tightrope', description: 'Do not dodge any monster attacks.', emoji: '🕸️', bonus: 0.25 },
     { name: 'Survivor', description: 'Finish the fight with at least 80% HP.', emoji: '🛡️', bonus: 0.30 },
     { name: 'Overkill', description: 'Never get hit during this fight.', emoji: '💎', bonus: 0.35 },
-    { name: 'Reckless', description: 'Finish the fight with 25% HP or less.', emoji: '🩸', bonus: 0.25 }
+    { name: 'Reckless', description: 'Finish the fight with 25% HP or less.', emoji: '🩸', bonus: 0.25 },
+    { name: 'Versatile', description: 'Use at least 3 different spells during this fight.', emoji: '🎭', bonus: 0.25 }
   ];
   const [activeChallenge, setActiveChallenge] = useState<any>(null);
   const [challengeTurns, setChallengeTurns] = useState(0);
   const [lastSpellCast, setLastSpellCast] = useState('');
   const [combatKillStreak, setCombatKillStreak] = useState(0);
   const combatTookDamageRef = useRef(false);
+  const spellsUsedThisFightRef = useRef<Set<string>>(new Set());
+  const queuedFightDamageBonusRef = useRef(0);
+  const activeFightDamageBonusRef = useRef(0);
   const performCombatActionRef = useRef<() => void>(() => { });
   const nextBreadUseAtRef = useRef(0);
   const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
@@ -2839,7 +2957,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setStatPoints(0);
     setBaseStats(normalizeBaseStats());
     setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
-    setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
+    setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
     setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -2884,9 +3002,9 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   };
 
   const BASE_RESOURCE_PRICES: Record<string, number> = {
-    wheat: 3, bread: 15, fish: 5, gudgeon_soup: 30, fried_gudgeon: 25, tofu_omelette: 40,
+    wheat: 3, bread: 15, fish: 5, gudgeon_soup: 30, fried_gudgeon: 25, tofu_omelette: 40, prespic_bristle_stew: 55,
     wood: 6, iron: 8, sunflower_seed: 4, tofu_feather: 12, gobball_leather: 15,
-    royal_horn: 60, tofu_key: 100, gobball_key: 150, blop_petal: 25, prespic_bristle: 18,
+    royal_horn: 60, tofu_key: 100, gobball_key: 150, tofu_dungeon_key: 80, prespic_dungeon_key: 120, blop_petal: 25, prespic_bristle: 18,
     kaniger_fur: 35, coconut: 20, moon_comb: 80, grozilla_scale: 150,
     kralove_tentacle: 200, soft_oak_bark: 250, kimbo_fur: 300
   };
@@ -3811,6 +3929,9 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     setChallengeTurns(0);
     setLastSpellCast('');
     combatTookDamageRef.current = false;
+    spellsUsedThisFightRef.current = new Set();
+    activeFightDamageBonusRef.current = queuedFightDamageBonusRef.current;
+    queuedFightDamageBonusRef.current = 0;
 
     if (activeDungeonId) {
       const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
@@ -5211,6 +5332,8 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       const availableSpells = classTemplate.spells.filter(s => !s.levelRequired || level >= s.levelRequired);
       const spell = availableSpells.length > 0 ? availableSpells[Math.floor(Math.random() * availableSpells.length)] : classTemplate.spells[0];
 
+      spellsUsedThisFightRef.current.add(spell.name);
+
       // Focus challenge check
       if (activeChallenge?.name === 'Focus') {
         if (lastSpellCast === spell.name) {
@@ -5282,6 +5405,9 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
+      if (activeFightDamageBonusRef.current > 0) {
+        finalDamage = Math.round(finalDamage * (1 + activeFightDamageBonusRef.current));
+      }
 
       // Apply healing if spell supports it
       let healText = '';
@@ -5528,6 +5654,10 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
         if (hpPercent <= 0.25 && activeChallenge.status !== 'failed') {
           isChallengeSuccess = true;
         }
+      } else if (activeChallenge.name === 'Versatile') {
+        if (spellsUsedThisFightRef.current.size >= 3 && activeChallenge.status !== 'failed') {
+          isChallengeSuccess = true;
+        }
       } else if (activeChallenge.status === 'active') {
         isChallengeSuccess = true;
       }
@@ -5566,6 +5696,25 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       finalGold += Math.round(finalGold * 0.15);
       dailyBonusText = ' ⭐ Monster of the Day (+30% XP, +15% Gold)';
     }
+
+    const prevKills = achievementStats.monstersKilled[monster.type] || 0;
+    const bestiary = getBestiaryBonus(prevKills + 1);
+    let bestiaryBonusText = '';
+    if (bestiary.tier) {
+      finalXp += Math.round(finalXp * (bestiary.xpMult - 1));
+      finalGold += Math.round(finalGold * (bestiary.goldMult - 1));
+      bestiaryBonusText = ` 📖 Bestiary ${bestiary.tier.label} (+${Math.round((bestiary.xpMult - 1) * 100)}% XP)`;
+    }
+
+    const uniqueSpellCount = spellsUsedThisFightRef.current.size;
+    let varietyBonusText = '';
+    if (uniqueSpellCount >= 3) {
+      const varietyMult = uniqueSpellCount >= 5 ? 0.15 : uniqueSpellCount >= 4 ? 0.10 : 0.05;
+      finalXp += Math.round(finalXp * varietyMult);
+      varietyBonusText = ` 🎭 Spell Variety x${uniqueSpellCount} (+${Math.round(varietyMult * 100)}% XP)`;
+    }
+
+    activeFightDamageBonusRef.current = 0;
 
     const { finalXpGained, finalGoldGained } = handleGuildAndPerceptorRewards(finalXp, finalGold, monster, false);
     setGold((prev: any) => prev + finalGoldGained);
@@ -5675,7 +5824,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     }
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
-    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
+    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${bestiaryBonusText}${varietyBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
     addFloatingText(`+${finalXp} XP 🏆`, '#c084fc', 'player');
 
     if (finalGold > 0) {
@@ -5934,9 +6083,10 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     });
   };
 
-  const handleUseFood = (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon' | 'tofu_omelette') => {
+  const handleUseFood = (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon' | 'tofu_omelette' | 'prespic_bristle_stew') => {
     if ((inventory[foodId] || 0) <= 0) return;
-    if (currentHp >= computedStats.maxHp) {
+    const isStew = foodId === 'prespic_bristle_stew';
+    if (currentHp >= computedStats.maxHp && !isStew) {
       addLog("💖 You are already at full health!", 'info');
       return;
     }
@@ -5951,14 +6101,17 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     if (activeChallenge?.name === 'Barbarian') {
       setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
     }
-    const percent = foodId === 'gudgeon_soup' ? 0.45 : foodId === 'fried_gudgeon' ? 0.25 : foodId === 'tofu_omelette' ? 0.55 : 0.35;
-    const emoji = foodId === 'gudgeon_soup' ? '🥣' : foodId === 'fried_gudgeon' ? '🍤' : foodId === 'tofu_omelette' ? '🍳' : '🍞';
-    const name = foodId === 'gudgeon_soup' ? 'Astrubian Gudgeon Soup' : foodId === 'fried_gudgeon' ? 'Fried Gudgeon' : foodId === 'tofu_omelette' ? 'Tofu Omelette' : 'Astrubian Bread';
+    const percent = foodId === 'gudgeon_soup' ? 0.45 : foodId === 'fried_gudgeon' ? 0.25 : foodId === 'tofu_omelette' ? 0.55 : foodId === 'prespic_bristle_stew' ? 0.65 : 0.35;
+    const emoji = foodId === 'gudgeon_soup' ? '🥣' : foodId === 'fried_gudgeon' ? '🍤' : foodId === 'tofu_omelette' ? '🍳' : foodId === 'prespic_bristle_stew' ? '🍲' : '🍞';
+    const name = foodId === 'gudgeon_soup' ? 'Astrubian Gudgeon Soup' : foodId === 'fried_gudgeon' ? 'Fried Gudgeon' : foodId === 'tofu_omelette' ? 'Tofu Omelette' : foodId === 'prespic_bristle_stew' ? 'Prespic Bristle Stew' : 'Astrubian Bread';
 
+    if (isStew) {
+      queuedFightDamageBonusRef.current = 0.05;
+    }
     const healQty = Math.round(computedStats.maxHp * percent);
     setCurrentHp(prev => Math.min(computedStats.maxHp, prev + healQty));
     setInventory(prev => ({ ...prev, [foodId]: Math.max(0, (prev[foodId] || 0) - 1) }));
-    addLog(`${emoji} Consumed 1 ${name} and healed ${healQty} HP!`, 'success');
+    addLog(`${emoji} Consumed 1 ${name} and healed ${healQty} HP!${isStew ? ' Next fight: +5% damage.' : ''}`, 'success');
     addFloatingText(`+${healQty} HP ${emoji}`, '#10b981', 'player', true);
   };
 
@@ -6031,7 +6184,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     if (isInventoryCraftSlot(recipe.slot)) {
       setInventory(prev => ({ ...prev, [recipe.id]: (prev[recipe.id] || 0) + craftedQty }));
       if (recipe.slot === 'food') {
-        const emoji = recipe.id === 'gudgeon_soup' ? '🥣' : recipe.id === 'fried_gudgeon' ? '🍤' : recipe.id === 'tofu_omelette' ? '🍳' : '🍞';
+        const emoji = recipe.id === 'gudgeon_soup' ? '🥣' : recipe.id === 'fried_gudgeon' ? '🍤' : recipe.id === 'tofu_omelette' ? '🍳' : recipe.id === 'prespic_bristle_stew' ? '🍲' : '🍞';
         const actionText = recipe.id === 'bread' ? 'baked' : 'cooked';
         addLog(`🔨 Successfully ${actionText} ${craftedQty}x ${recipe.name}!${doubled ? ' (Double Yield! ✨)' : ''}`, 'success');
         addFloatingText(`${actionText.toUpperCase()}! ${emoji}`, '#10b981', 'player');
@@ -6182,7 +6335,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
-      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setCurrentHp(CLASSES[selectedClassId].baseHp);
@@ -6258,7 +6411,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       bag: [],
       map_x: 0,
       friends: {
-        inventory: { wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 },
+        inventory: { wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 },
         shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
         toolsUpgrade: { wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 },
         purchasedStatsCount: 0,
@@ -6305,7 +6458,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
       setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
-      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
       setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
@@ -7227,7 +7380,8 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                       { id: 'bread', name: 'Bread', emoji: '🍞', heal: '35%', desc: 'Bread' },
                       { id: 'gudgeon_soup', name: 'Soup', emoji: '🥣', heal: '45%', desc: 'Soup' },
                       { id: 'fried_gudgeon', name: 'Fish', emoji: '🍤', heal: '25%', desc: 'Fish' },
-                      { id: 'tofu_omelette', name: 'Omelette', emoji: '🍳', heal: '55%', desc: 'Omelette' }
+                      { id: 'tofu_omelette', name: 'Omelette', emoji: '🍳', heal: '55%', desc: 'Omelette' },
+                      { id: 'prespic_bristle_stew', name: 'Stew', emoji: '🍲', heal: '65%', desc: 'Stew' }
                     ].filter(f => (inventory[f.id] || 0) > 0);
 
                     if (foods.length === 0) return null;
@@ -7308,7 +7462,8 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
                   {/* Zone Selector Bar */}
                   <div className="zones-grid">
-                    {MONSTERS.map((mob, idx) => {
+                    {MONSTERS.filter(mob => mob.type !== 'alpha_prespic').map((mob, idx) => {
+                      const zoneIdx = MONSTERS.indexOf(mob);
                       const featured = getDailyFeaturedMonster();
                       const isFeatured = mob.type === featured.type;
                       const tooltip = `${mob.name}\nLevel: ${mob.level}${isFeatured ? '\n⭐ Monster of the Day (+30% XP, +15% Gold)' : ''}\n\nPotential Drops:\n` + mob.drops.map((d: any) => {
@@ -7319,13 +7474,13 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                       return (
                         <button
                           key={mob.type}
-                          onClick={() => handleZoneSelect(idx)}
+                          onClick={() => handleZoneSelect(zoneIdx)}
                           title={tooltip}
                           style={{
                             padding: '12px 8px',
                             borderRadius: '8px',
-                            border: `1px solid ${selectedZone === idx ? mob.color : isFeatured ? 'rgba(251, 191, 36, 0.5)' : 'var(--c-border)'}`,
-                            background: selectedZone === idx ? 'rgba(255,255,255,0.05)' : isFeatured ? 'rgba(251, 191, 36, 0.06)' : 'rgba(0,0,0,0.15)',
+                            border: `1px solid ${selectedZone === zoneIdx ? mob.color : isFeatured ? 'rgba(251, 191, 36, 0.5)' : 'var(--c-border)'}`,
+                            background: selectedZone === zoneIdx ? 'rgba(255,255,255,0.05)' : isFeatured ? 'rgba(251, 191, 36, 0.06)' : 'rgba(0,0,0,0.15)',
                             cursor: 'pointer',
                             textAlign: 'center',
                             color: '#fff',
@@ -7339,6 +7494,16 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                           <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}{isFeatured ? ' ⭐' : ''}</div>
                           <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
                           <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
+                          {(() => {
+                            const kills = achievementStats.monstersKilled[mob.type] || 0;
+                            const tierIdx = getBestiaryTierIndex(kills);
+                            if (tierIdx < 0) return null;
+                            return (
+                              <div style={{ fontSize: '0.58rem', color: '#a78bfa', fontWeight: 'bold', marginTop: '2px' }}>
+                                📖 {BESTIARY_TIERS[tierIdx].label} ({kills})
+                              </div>
+                            );
+                          })()}
                           <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
                             {mob.drops.map((d: any) => {
                               const activeChance = d.chance * dropChanceMultiplier;
@@ -7400,7 +7565,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                             <div>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <strong style={{ fontSize: '0.85rem', color: isRunActive ? 'var(--c-gold)' : '#fff' }}>
-                                  {dungeon.name} {isRunActive && `(Stage ${dungeonStage + 1}/3 ⚔️)`}
+                                  {dungeon.name} {isRunActive && `(Stage ${dungeonStage + 1}/${dungeon.stages.length} ⚔️)`}
                                 </strong>
                                 <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {dungeon.levelReq}+</span>
                               </div>
@@ -7450,7 +7615,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                     setActiveMonster(null);
                                     activeMonsterRef.current = null;
                                     setCombatProgress(0);
-                                    addLog(`🏰 Entered ${dungeon.name}! Stage 1/3 beginning.`, 'success');
+                                    addLog(`🏰 Entered ${dungeon.name}! Stage 1/${dungeon.stages.length} beginning.`, 'success');
                                   }}
                                   style={{
                                     padding: '5px 10px',
@@ -7467,6 +7632,46 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                 </button>
                               )}
                             </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Monster Bestiary */}
+                  <div className="glass-panel" style={{ padding: '16px', background: 'rgba(0,0,0,0.15)' }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#a78bfa', textTransform: 'uppercase' }}>
+                      📖 Monster Bestiary
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                      Defeat monsters to rank up and earn passive XP/Gold bonuses when fighting that type.
+                      Tiers: {BESTIARY_TIERS.map(t => `${t.killsRequired}=${t.label}`).join(' • ')}
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto' }}>
+                      {MONSTERS.filter(m => m.type !== 'alpha_prespic').map(mob => {
+                        const kills = achievementStats.monstersKilled[mob.type] || 0;
+                        const tierIdx = getBestiaryTierIndex(kills);
+                        const nextTier = BESTIARY_TIERS[tierIdx + 1];
+                        return (
+                          <div
+                            key={mob.type}
+                            title={nextTier ? `${kills}/${nextTier.killsRequired} kills to ${nextTier.label}` : 'Max tier reached!'}
+                            style={{
+                              padding: '6px 10px',
+                              borderRadius: '6px',
+                              background: tierIdx >= 0 ? 'rgba(167, 139, 250, 0.12)' : 'rgba(255,255,255,0.03)',
+                              border: `1px solid ${tierIdx >= 0 ? 'rgba(167, 139, 250, 0.3)' : 'rgba(255,255,255,0.06)'}`,
+                              fontSize: '0.68rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px'
+                            }}
+                          >
+                            <span>{mob.avatar}</span>
+                            <span style={{ color: '#fff', fontWeight: tierIdx >= 0 ? 'bold' : 'normal' }}>
+                              {kills}
+                              {tierIdx >= 0 && <span style={{ color: '#a78bfa', marginLeft: '4px' }}>({BESTIARY_TIERS[tierIdx].label})</span>}
+                            </span>
                           </div>
                         );
                       })}
@@ -9107,6 +9312,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                           { id: 'gudgeon_soup', name: 'Gudgeon Soup', emoji: '🥣' },
                           { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤' },
                           { id: 'tofu_omelette', name: 'Tofu Omelette', emoji: '🍳' },
+                          { id: 'prespic_bristle_stew', name: 'Prespic Bristle Stew', emoji: '🍲' },
                           { id: 'iron', name: 'Iron Ore', emoji: '⛏️' },
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻' },
                           { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶' },
@@ -9200,6 +9406,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                           { id: 'gudgeon_soup', name: 'Astrubian Gudgeon Soup', emoji: '🥣', price: 35 },
                           { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤', price: 15 },
                           { id: 'tofu_omelette', name: 'Tofu Omelette', emoji: '🍳', price: 45 },
+                          { id: 'prespic_bristle_stew', name: 'Prespic Bristle Stew', emoji: '🍲', price: 60 },
                           { id: 'iron', name: 'Iron Ore', emoji: '⛏️', price: 8 },
                           { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', price: 12 },
                           { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶', price: 4 },
