@@ -638,6 +638,28 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '👟',
     levelRequired: 1,
   },
+  elixir_wisdom: {
+    id: 'elixir_wisdom',
+    name: 'Elixir of Wisdom',
+    type: 'resource',
+    rarity: 'rare',
+    stats: {},
+    description: 'A magical potion that grants +15% XP blessing for 1 hour when consumed.',
+    price: 200,
+    icon: '🧪',
+    levelRequired: 1,
+  },
+  golden_tofu_egg: {
+    id: 'golden_tofu_egg',
+    name: 'Golden Tofu Egg',
+    type: 'resource',
+    rarity: 'legendary',
+    stats: {},
+    description: 'A shimmering golden egg. Hatch it in the Pets panel to receive a legendary Golden Tofu companion!',
+    price: 1000,
+    icon: '🥚',
+    levelRequired: 1,
+  },
 };
 
 // Loot table definition

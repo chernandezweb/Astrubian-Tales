@@ -2510,11 +2510,15 @@ export const App: React.FC = () => {
     'frozen_peaks': 50,
   });
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
-  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest'>('campaign');
+  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest' | 'daily'>('campaign');
   const [completedHarvestSouls, setCompletedHarvestSouls] = useState<string[]>([]);
   const [runeSockets, setRuneSockets] = useState<Record<string, string[]>>({
     hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: []
   });
+  const [dailyMedals, setDailyMedals] = useState<number>(0);
+  const [dailyChallenges, setDailyChallenges] = useState<any[]>([]);
+  const [lastChallengeResetDate, setLastChallengeResetDate] = useState<string | null>(null);
+  const [purchasedTitles, setPurchasedTitles] = useState<string[]>([]);
   const [inventorySubTab, setInventorySubTab] = useState<'bag' | 'smithmagic'>('bag');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -4364,6 +4368,211 @@ export const App: React.FC = () => {
       }
     }));
     addLog(`🐴 Purchased a brand new ${template.name}! Check your Stable!`, 'success');
+  };
+
+  const handleStartTreasureHunt = (zoneId: string) => {
+    const hunt = generateTreasureHunt(zoneId);
+    const zoneLevelMap: Record<string, number> = {
+      'astrub_fields': 10,
+      'astrub_forest': 20,
+      'astrub_mines': 35,
+      'jelly_peninsula': 50,
+      'frozen_peaks': 80
+    };
+    const lvl = zoneLevelMap[zoneId] || 10;
+    
+    setActiveTreasureHunt({
+      ...hunt,
+      level: lvl,
+      guessCoords: [...hunt.startCoords],
+      attempts: 4,
+      status: 'active'
+    });
+    
+    addLog(`🗺️ Started a new Treasure Hunt in ${getZoneName(zoneId)} (Lvl ${lvl})! Follow the clues.`, 'success');
+  };
+
+  const handleValidateCheckpoint = () => {
+    if (!activeTreasureHunt || activeTreasureHunt.status !== 'active') return;
+
+    const { clues, currentStep, guessCoords, attempts } = activeTreasureHunt;
+    const currentClue = clues[currentStep];
+    const targetX = currentClue.targetCoords[0];
+    const targetY = currentClue.targetCoords[1];
+    const guessX = guessCoords[0];
+    const guessY = guessCoords[1];
+
+    if (guessX === targetX && guessY === targetY) {
+      const nextStep = currentStep + 1;
+      const isFinalStep = nextStep >= clues.length;
+
+      setActiveTreasureHunt((prev: any) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          currentCoords: [guessX, guessY],
+          currentStep: nextStep,
+          digReady: isFinalStep,
+          status: isFinalStep ? 'digReady' : 'active'
+        };
+      });
+
+      if (isFinalStep) {
+        addLog(`✨ Clue solved! You found the final dig site at [${guessX}, ${guessY}]. Dig up the treasure!`, 'success');
+      } else {
+        addLog(`🔍 Clue solved! Landmark "${currentClue.landmark}" confirmed at [${guessX}, ${guessY}]. Next clue unlocked.`, 'success');
+      }
+    } else {
+      const newAttempts = attempts - 1;
+      if (newAttempts <= 0) {
+        addLog(`💀 Lost all attempts! The clues faded and the treasure hunt failed.`, 'defeat');
+        setActiveTreasureHunt(null);
+      } else {
+        setActiveTreasureHunt((prev: any) => {
+          if (!prev) return null;
+          return {
+            ...prev,
+            attempts: newAttempts
+          };
+        });
+        addLog(`❌ No landmark here matching the clue! Coordinates [${guessX}, ${guessY}] are incorrect. (${newAttempts} attempts remaining)`, 'damage');
+      }
+    }
+  };
+
+  const handleDigTreasure = () => {
+    if (!activeTreasureHunt || !activeTreasureHunt.digReady) return;
+
+    const huntLvl = activeTreasureHunt.level || 20;
+    const hp = 300 + huntLvl * 65;
+    const dmg = 15 + huntLvl * 3.5;
+
+    const newMonster = {
+      type: 'treasure_chest',
+      name: `Giant Treasure Chest`,
+      level: huntLvl,
+      maxHp: hp,
+      hp: hp,
+      damageMin: Math.round(dmg * 0.8),
+      damageMax: Math.round(dmg * 1.2),
+      xpReward: Math.round(150 * Math.pow(huntLvl, 1.8)),
+      goldReward: huntLvl * 35,
+      img: '📦',
+      avatar: '📦',
+      color: '#a855f7',
+      drops: []
+    } as any;
+
+    setActiveTreasureHunt((prev: any) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        status: 'fighting'
+      };
+    });
+
+    setActiveMonster(newMonster);
+    activeMonsterRef.current = newMonster;
+    setChallengeTurns(0);
+    setLastSpellCast('');
+    setAdventurePaused(false);
+    setScreen('game');
+    addLog(`🗺️ Found the chest! Prepare to fight the Giant Treasure Chest (Lvl ${huntLvl})!`, 'info');
+  };
+
+  const handleBuyRoseShopItem = (itemId: string, cost: number) => {
+    if (rosesOfSands < cost) {
+      alert("Not enough Roses of the Sands!");
+      return;
+    }
+    setRosesOfSands(prev => prev - cost);
+    if (itemId.endsWith('dragoturkey')) {
+      const template = ITEMS_DATABASE[itemId];
+      const newId = `mount_${itemId}_${Date.now()}`;
+      setMounts(prev => ({
+        ...prev,
+        [newId]: {
+          id: itemId,
+          name: template?.name || 'Dragoturkey',
+          level: 1,
+          xp: 0,
+          energy: 1000,
+          active: false
+        }
+      }));
+      addLog(`🐴 Purchased a brand new ${template?.name || 'Dragoturkey'} from the Rose Shop! Check your Stable!`, 'success');
+    } else {
+      setInventory(prev => ({
+        ...prev,
+        [itemId]: (prev[itemId] || 0) + (itemId.includes('pack') ? 10 : 1)
+      }));
+      const itemName = ITEMS_DATABASE[itemId]?.name || itemId.replace('_', ' ');
+      addLog(`🛍️ Purchased ${itemId.includes('pack') ? '10x' : '1x'} ${itemName} from the Rose Shop!`, 'success');
+    }
+  };
+
+  const handleOpenChest = (chestId: string) => {
+    if ((inventory[chestId] || 0) <= 0) return;
+
+    setInventory(prev => ({ ...prev, [chestId]: Math.max(0, (prev[chestId] || 0) - 1) }));
+
+    let goldGained = 0;
+    const addedItems: Record<string, number> = {};
+
+    if (chestId === 'sand_chest') {
+      goldGained = Math.floor(Math.random() * 150) + 50;
+      const possible = ['gobball_wool', 'gobball_leather', 'tofu_feather', 'tofu_beak', 'wheat', 'wood', 'iron'];
+      const rolls = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < rolls; i++) {
+        const item = possible[Math.floor(Math.random() * possible.length)];
+        addedItems[item] = (addedItems[item] || 0) + (1 + Math.floor(Math.random() * 3));
+      }
+      if (Math.random() < 0.1) {
+        const rareOptions = ['scroll_vitality', 'rune_vitality', 'rune_strength', 'rune_intelligence', 'rune_agility', 'rune_chance'];
+        const chosen = rareOptions[Math.floor(Math.random() * rareOptions.length)];
+        addedItems[chosen] = (addedItems[chosen] || 0) + 1;
+      }
+    } else if (chestId === 'gilded_chest') {
+      goldGained = Math.floor(Math.random() * 600) + 200;
+      const possible = ['gobball_wool', 'gobball_leather', 'tofu_beak', 'iron', 'blop_petal', 'kaniger_fur', 'coconut', 'sparkling_pebble'];
+      const rolls = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < rolls; i++) {
+        const item = possible[Math.floor(Math.random() * possible.length)];
+        addedItems[item] = (addedItems[item] || 0) + (1 + Math.floor(Math.random() * 4));
+      }
+      if (Math.random() < 0.3) {
+        const rareOptions = ['scroll_strength', 'scroll_intelligence', 'scroll_agility', 'scroll_chance', 'rune_wisdom', 'rune_damage'];
+        const chosen = rareOptions[Math.floor(Math.random() * rareOptions.length)];
+        addedItems[chosen] = (addedItems[chosen] || 0) + 1;
+      }
+    } else if (chestId === 'legendary_dragon_chest') {
+      goldGained = Math.floor(Math.random() * 4000) + 1000;
+      const possible = ['grozilla_scale', 'kralove_tentacle', 'soft_oak_bark', 'kimbo_fur', 'crimson_pebble', 'sparkling_pebble'];
+      const rolls = 4 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < rolls; i++) {
+        const item = possible[Math.floor(Math.random() * possible.length)];
+        addedItems[item] = (addedItems[item] || 0) + (1 + Math.floor(Math.random() * 3));
+      }
+      const scrolls = ['scroll_wisdom', 'scroll_strength', 'scroll_intelligence', 'scroll_agility', 'scroll_chance', 'scroll_vitality'];
+      const runes = ['rune_ap', 'rune_mp', 'rune_damage', 'rune_wisdom'];
+      addedItems[scrolls[Math.floor(Math.random() * scrolls.length)]] = 1;
+      addedItems[runes[Math.floor(Math.random() * runes.length)]] = 1;
+    }
+
+    setGold((prev: any) => prev + goldGained);
+    setInventory(prev => {
+      const next = { ...prev };
+      Object.entries(addedItems).forEach(([id, qty]) => {
+        next[id] = (next[id] || 0) + qty;
+      });
+      return next;
+    });
+
+    const rewardsStr = Object.entries(addedItems)
+      .map(([id, qty]) => `${qty}x ${ITEMS_DATABASE[id]?.name || id.replace('_', ' ')}`)
+      .join(', ');
+
+    addLog(`🎁 Opened 1x ${ITEMS_DATABASE[chestId]?.name || chestId.replace('_', ' ')} and found: +${goldGained} Gold, and: ${rewardsStr}!`, 'success');
   };
 
   const equipMount = (mountKey: string) => {
