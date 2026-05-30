@@ -2801,6 +2801,14 @@ export const App: React.FC = () => {
 
   const [rosesOfSands, setRosesOfSands] = useState<number>(0);
   const [activeTreasureHunt, setActiveTreasureHunt] = useState<any | null>(null);
+  const [treasureHuntResult, setTreasureHuntResult] = useState<{
+    zoneId: string;
+    huntLvl: number;
+    rosesGained: number;
+    chestId: string;
+    chestLabel: string;
+    timestamp: number;
+  } | null>(null);
 
   const [zoneControl, setZoneControl] = useState<Record<string, number>>({
     'astrub_forest': 50,
@@ -4710,6 +4718,7 @@ export const App: React.FC = () => {
       attempts: 6,
       status: 'active'
     });
+    setTreasureHuntResult(null);
 
     addLog(`🗺️ Started a new Treasure Hunt in ${getZoneName(zoneId)} (Lvl ${lvl})! Scan the map and click the landmark that matches the clue.`, 'success');
   };
@@ -4787,6 +4796,8 @@ export const App: React.FC = () => {
 
   const handleDigTreasure = () => {
     if (!activeTreasureHunt || !activeTreasureHunt.digReady) return;
+    // Prevent re-clicking the dig button once the fight has already started
+    if (activeTreasureHunt.status === 'fighting') return;
 
     const huntLvl = activeTreasureHunt.level || 20;
     // Chest is a 'mini-boss' for the zone level: tougher than a normal mob but
@@ -6541,6 +6552,7 @@ export const App: React.FC = () => {
     }
     if (monster.type === 'treasure_chest') {
       const huntLvl = activeTreasureHunt?.level || 20;
+      const huntZoneId = activeTreasureHunt?.zoneId || 'astrub_fields';
       const rosesGained = Math.floor(Math.random() * (huntLvl * 1.5)) + Math.round(huntLvl * 0.5) + 12;
 
       let chestId = 'sand_chest';
@@ -6549,6 +6561,7 @@ export const App: React.FC = () => {
       } else if (huntLvl >= 50) {
         chestId = 'gilded_chest';
       }
+      const chestLabel = chestId.replace(/_/g, ' ').replace(/\b\w/g, m => m.toUpperCase());
 
       setRosesOfSands(prev => prev + rosesGained);
       setInventory(prev => ({
@@ -6556,9 +6569,24 @@ export const App: React.FC = () => {
         [chestId]: (prev[chestId] || 0) + 1
       }));
       setActiveTreasureHunt(null);
+      setTreasureHuntResult({
+        zoneId: huntZoneId,
+        huntLvl,
+        rosesGained,
+        chestId,
+        chestLabel,
+        timestamp: Date.now()
+      });
+      setActiveTab('quests');
+      setQuestsSubTab('treasureHunt');
+
+      addFloatingText(`+${rosesGained} 🌹`, '#e9d5ff', 'player', true);
+      setTimeout(() => {
+        addFloatingText(`+1 ${chestLabel}`, '#fbbf24', 'player', true);
+      }, 250);
 
       setTimeout(() => {
-        addLog(`🎁 Treasure Hunt Complete! Defeated the Giant Chest and found: +${rosesGained} Roses of the Sands and 1x ${chestId.replace('_', ' ')}!`, 'success');
+        addLog(`🎁 Treasure Hunt Complete! Defeated the Giant Chest and found: +${rosesGained} Roses of the Sands and 1x ${chestLabel}!`, 'success');
       }, 50);
     }
 
@@ -12508,6 +12536,85 @@ export const App: React.FC = () => {
                         </div>
                       </div>
 
+                      {/* Treasure Hunt Result Banner */}
+                      {treasureHuntResult && (
+                        <div className="glass-panel" style={{
+                          padding: '20px',
+                          background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(251, 191, 36, 0.1))',
+                          border: '1px solid #fbbf24',
+                          borderRadius: '12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                          boxShadow: '0 0 20px rgba(251, 191, 36, 0.25)',
+                          animation: 'chestShake 0.7s ease-in-out'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                            <span style={{ fontSize: '2.4rem' }}>🎁</span>
+                            <div style={{ flex: 1 }}>
+                              <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#fbbf24', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                Treasure Found!
+                              </h3>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                Cracked open the Lvl {treasureHuntResult.huntLvl} chest in {getZoneName(treasureHuntResult.zoneId)}.
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => setTreasureHuntResult(null)}
+                              style={{
+                                padding: '6px 10px',
+                                fontSize: '0.7rem',
+                                background: 'rgba(255,255,255,0.05)',
+                                border: '1px solid rgba(255,255,255,0.15)',
+                                color: 'var(--c-text-muted)',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontWeight: 'bold'
+                              }}
+                            >
+                              Dismiss ✕
+                            </button>
+                          </div>
+                          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                            <div style={{
+                              flex: '1 1 140px',
+                              padding: '10px 14px',
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid rgba(251, 191, 36, 0.3)',
+                              borderRadius: '8px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px'
+                            }}>
+                              <span style={{ fontSize: '1.6rem' }}>🌹</span>
+                              <div>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Roses of the Sands</div>
+                                <strong style={{ color: '#e9d5ff', fontSize: '1.1rem' }}>+{treasureHuntResult.rosesGained}</strong>
+                              </div>
+                            </div>
+                            <div style={{
+                              flex: '1 1 140px',
+                              padding: '10px 14px',
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid rgba(251, 191, 36, 0.3)',
+                              borderRadius: '8px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px'
+                            }}>
+                              <span style={{ fontSize: '1.6rem' }}>🧰</span>
+                              <div>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Lootable Chest</div>
+                                <strong style={{ color: '#fbbf24', fontSize: '0.95rem' }}>+1 {treasureHuntResult.chestLabel}</strong>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                  Open it from your Inventory.
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                         {/* Hunt Control Panel */}
                         <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', background: 'rgba(0,0,0,0.3)' }}>
@@ -12702,25 +12809,7 @@ export const App: React.FC = () => {
                               })()}
 
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
-                                {activeTreasureHunt.digReady ? (
-                                  <button
-                                    onClick={handleDigTreasure}
-                                    className="btn btn-primary"
-                                    style={{
-                                      padding: '12px',
-                                      fontSize: '0.85rem',
-                                      fontWeight: 'bold',
-                                      background: 'linear-gradient(135deg, #22c55e, #15803d)',
-                                      color: '#000',
-                                      border: 'none',
-                                      borderRadius: '6px',
-                                      cursor: 'pointer',
-                                      boxShadow: '0 0 15px rgba(34, 197, 94, 0.4)'
-                                    }}
-                                  >
-                                    Dig Up Chest 🧰
-                                  </button>
-                                ) : activeTreasureHunt.status === 'fighting' ? (
+                                {activeTreasureHunt.status === 'fighting' ? (
                                   <div style={{
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -12778,6 +12867,24 @@ export const App: React.FC = () => {
                                       ⚔️ Watch the Fight
                                     </button>
                                   </div>
+                                ) : activeTreasureHunt.digReady ? (
+                                  <button
+                                    onClick={handleDigTreasure}
+                                    className="btn btn-primary"
+                                    style={{
+                                      padding: '12px',
+                                      fontSize: '0.85rem',
+                                      fontWeight: 'bold',
+                                      background: 'linear-gradient(135deg, #22c55e, #15803d)',
+                                      color: '#000',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer',
+                                      boxShadow: '0 0 15px rgba(34, 197, 94, 0.4)'
+                                    }}
+                                  >
+                                    Dig Up Chest 🧰
+                                  </button>
                                 ) : (
                                   <button
                                     onClick={handleValidateCheckpoint}
