@@ -2205,6 +2205,214 @@ const SETS_DATABASE: EquipmentSet[] = [
   }
 ];
 
+// ===================== WORLD EVENTS =====================
+interface WorldEvent {
+  id: string;
+  name: string;
+  emoji: string;
+  description: string;
+  color: string;
+  modifiers: {
+    monsterTypes?: string[];       // affected monster types
+    combatXpBonus?: number;        // +X% combat XP for these monsters
+    combatDropBonus?: number;      // +X% drop chance multiplier for these monsters
+    gatheringXpBonus?: number;     // +X% gathering XP
+    gatheringSpeedBonus?: number;  // speed multiplier (0.1 = 10% faster = 0.9x duration)
+    dailyOrderBonus?: number;      // +X% daily order XP+Gold
+    breadHealBonus?: number;       // +X% bread healing multiplier
+    kamasBonus?: number;           // +X% kamas from all combat
+  };
+}
+
+const WORLD_EVENTS: WorldEvent[] = [
+  {
+    id: 'gobball_festival',
+    name: 'Gobball Festival',
+    emoji: '🐑',
+    description: 'The meadows bloom! Gobballs roam in great numbers, offering extra loot and combat XP.',
+    color: '#f8fafc',
+    modifiers: { monsterTypes: ['gobball', 'royal_gobball'], combatXpBonus: 0.20, combatDropBonus: 0.20 }
+  },
+  {
+    id: 'miners_strike',
+    name: "Miners' Strike",
+    emoji: '⛏️',
+    description: 'The miners of Astrub are on strike! Iron is scarce, but those who dig earn +30% Mining XP... albeit 10% slower.',
+    color: '#94a3b8',
+    modifiers: { gatheringXpBonus: 0.30, gatheringSpeedBonus: -0.10 }
+  },
+  {
+    id: 'bontas_triumph',
+    name: "Bonta's Triumph",
+    emoji: '🕊️',
+    description: 'Light shines over Bonta! All Alignment Daily Orders reward double XP and Kamas today.',
+    color: '#93c5fd',
+    modifiers: { dailyOrderBonus: 1.00 }
+  },
+  {
+    id: 'alchemist_frenzy',
+    name: 'Alchemist Frenzy',
+    emoji: '🧪',
+    description: 'The alchemists have concocted a super-formula. All bread and food items restore double HP today.',
+    color: '#86efac',
+    modifiers: { breadHealBonus: 1.00 }
+  },
+  {
+    id: 'tofu_stampede',
+    name: 'Tofu Stampede',
+    emoji: '🐤',
+    description: 'Tofus are running wild through the fields! Extra feathers for everyone!',
+    color: '#fbbf24',
+    modifiers: { monsterTypes: ['tofu'], combatXpBonus: 0.20, combatDropBonus: 0.20 }
+  },
+  {
+    id: 'prespic_prank',
+    name: 'Prespic Prank',
+    emoji: '🦔',
+    description: 'Prespics have stolen a cache of Kamas! Defeat any monster today for +25% Kamas drops.',
+    color: '#a78bfa',
+    modifiers: { kamasBonus: 0.25 }
+  },
+  {
+    id: 'crackler_rampage',
+    name: 'Crackler Rampage',
+    emoji: '🗿',
+    description: 'The stone golems are on a rampage! Cracklers grant +25% XP and +25% Drops.',
+    color: '#cbd5e1',
+    modifiers: { monsterTypes: ['crackler', 'royal_crackler'], combatXpBonus: 0.25, combatDropBonus: 0.25 }
+  },
+];
+
+const getActiveWorldEvent = (): WorldEvent => {
+  const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+  return WORLD_EVENTS[dayIndex % WORLD_EVENTS.length];
+};
+
+const getWorldEventTimeRemaining = (): string => {
+  const now = Date.now();
+  const nextDay = (Math.floor(now / (1000 * 60 * 60 * 24)) + 1) * (1000 * 60 * 60 * 24);
+  const msLeft = nextDay - now;
+  const h = Math.floor(msLeft / 3600000);
+  const m = Math.floor((msLeft % 3600000) / 60000);
+  return `${h}h ${m}m`;
+};
+
+// ===================== LORE CARDS =====================
+interface LoreCard {
+  id: string;
+  name: string;
+  emoji: string;
+  lore: string;
+  unlockDescription: string;
+  passive: {
+    label: string;
+    agility?: number;
+    vitality?: number;
+    wisdom?: number;
+    strength?: number;
+    chance?: number;
+    combatDamagePct?: number;
+    kamasPct?: number;
+    xpPct?: number;
+    allStats?: number;
+  };
+  checkUnlocked: (monstersKilled: Record<string, number>, almanaxCount: number, alignmentLvl: number, prestige: number) => boolean;
+  getProgress: (monstersKilled: Record<string, number>, almanaxCount: number, alignmentLvl: number, prestige: number) => { current: number; needed: number };
+}
+
+const LORE_CARDS: LoreCard[] = [
+  {
+    id: 'tofu',
+    name: 'Tome of the Tofu',
+    emoji: '🐤',
+    lore: 'The Tofu, known as the Eternal Watchbird of Astrub, has been revered since the dawn of civilization. Scholars believe they are messengers of Eniripsa herself, their feathers carrying curative properties. Young adventurers often share their first battle stories of these deceptively quick birds.',
+    unlockDescription: 'Defeat 30 Tofus',
+    passive: { label: '+5 Agility', agility: 5 },
+    checkUnlocked: (mk) => (mk['tofu'] || 0) >= 30,
+    getProgress: (mk) => ({ current: Math.min(mk['tofu'] || 0, 30), needed: 30 })
+  },
+  {
+    id: 'gobball',
+    name: 'Gobball Herder\'s Codex',
+    emoji: '🐑',
+    lore: 'Gobballs were once domesticated cattle, raised in the rolling meadows surrounding Astrub. A magical accident during the Chaos of Ogrest transformed them into ferocious beasts. Despite their aggression, their leather remains essential to Astrubian craftsmen, and gobball steak is still considered a delicacy.',
+    unlockDescription: 'Defeat 50 Gobballs',
+    passive: { label: '+15 Vitality', vitality: 15 },
+    checkUnlocked: (mk) => (mk['gobball'] || 0) >= 50,
+    getProgress: (mk) => ({ current: Math.min(mk['gobball'] || 0, 50), needed: 50 })
+  },
+  {
+    id: 'prespic',
+    name: 'Prespic Field Notes',
+    emoji: '🦔',
+    lore: 'The Prespic is a small but fierce creature native to the Astrub fields. Their bristles are prized by alchemists for brewing stamina potions. Rangers have documented that Prespics communicate through ultra-sonic squeaks, imperceptible to humanoid ears, yet detectable by the Cra\'s elven companions.',
+    unlockDescription: 'Defeat 20 Prespics',
+    passive: { label: '+5 Wisdom', wisdom: 5 },
+    checkUnlocked: (mk) => (mk['prespic'] || 0) >= 20,
+    getProgress: (mk) => ({ current: Math.min(mk['prespic'] || 0, 20), needed: 20 })
+  },
+  {
+    id: 'royal_gobball',
+    name: 'Royal Gobball Chronicle',
+    emoji: '👑🐑',
+    lore: 'Larger than their common kin, Royal Gobballs are the ancient lords of the Gobball herds. A legend says that the first Royal Gobball was touched by the divine light of Osamodas, granting it a golden hide. Their horns are rarer than diamonds and prized by master blacksmiths.',
+    unlockDescription: 'Defeat 10 Royal Gobballs',
+    passive: { label: '+3% Combat Damage', combatDamagePct: 0.03 },
+    checkUnlocked: (mk) => (mk['royal_gobball'] || 0) >= 10,
+    getProgress: (mk) => ({ current: Math.min(mk['royal_gobball'] || 0, 10), needed: 10 })
+  },
+  {
+    id: 'crackler',
+    name: 'Geomancer\'s Crackler Notes',
+    emoji: '🗿',
+    lore: 'Cracklers are living constructs of animated stone, born from the raw magic that seeps through the Astrubian mountains. Geomancers theorize they are the awakened memories of an ancient mountain deity. Their rocky carapaces have been used for construction for centuries, making them both revered and hunted.',
+    unlockDescription: 'Defeat 15 Cracklers',
+    passive: { label: '+5 Strength', strength: 5 },
+    checkUnlocked: (mk) => (mk['crackler'] || 0) >= 15,
+    getProgress: (mk) => ({ current: Math.min(mk['crackler'] || 0, 15), needed: 15 })
+  },
+  {
+    id: 'dark_vlad',
+    name: 'Forbidden Vlad Manuscript',
+    emoji: '🔥💀',
+    lore: 'Dark Vlad was once the most powerful Sacrier in Astrub — until his pact with the Shushu lord Rushu corrupted him beyond redemption. He prowls the deepest caves, fueled by stolen life essence. Scholars who studied his remains report that even his shadow causes spontaneous combustion. Only the bravest adventurers face him.',
+    unlockDescription: 'Defeat 3 Dark Vlads',
+    passive: { label: '+10 All Stats', allStats: 10 },
+    checkUnlocked: (mk) => (mk['dark_vlad'] || 0) >= 3,
+    getProgress: (mk) => ({ current: Math.min(mk['dark_vlad'] || 0, 3), needed: 3 })
+  },
+  {
+    id: 'alignment',
+    name: 'Codex of the Aligned',
+    emoji: '⚖️',
+    lore: 'Choosing an alignment in Astrub is not merely a faction choice — it is a spiritual calling. Warriors of Bonta follow the path of Justice and Light; warriors of Brakmar embrace Power and Chaos. Reaching alignment rank 10 marks an adventurer as a true champion of their chosen order, recognized across all of Astrub.',
+    unlockDescription: 'Reach Alignment Level 10',
+    passive: { label: '+5% Kamas from combat', kamasPct: 0.05 },
+    checkUnlocked: (_, __, alignmentLvl) => alignmentLvl >= 10,
+    getProgress: (_, __, alignmentLvl) => ({ current: Math.min(alignmentLvl, 10), needed: 10 })
+  },
+  {
+    id: 'meridias',
+    name: 'Meridia\'s Almanax Scroll',
+    emoji: '☀️',
+    lore: 'The goddess Meridia, daughter of Enutrof and guardian of calendars, accepts offerings from adventurers daily. Those who persist in their devotion for many consecutive days earn her deepest blessings. The Scroll of Meridia is awarded only to those who have made at least 5 offerings, and their names are carved into the Almanax Hall of Fame.',
+    unlockDescription: 'Claim 5 Almanax Blessings',
+    passive: { label: '+10 Wisdom', wisdom: 10 },
+    checkUnlocked: (_, almanaxCount) => almanaxCount >= 5,
+    getProgress: (_, almanaxCount) => ({ current: Math.min(almanaxCount, 5), needed: 5 })
+  },
+  {
+    id: 'anomaly',
+    name: 'Zaap Anomaly Codex',
+    emoji: '🌌',
+    lore: 'The Zaap network that connects the World of Twelve is not perfectly stable. Some adventurers report accessing "fracture points" in the Zaap grid, where time and space fold back upon themselves. Those who have survived a Prestige Rebirth have glimpsed these anomalies firsthand, and bear a permanent mark of temporal flux.',
+    unlockDescription: 'Perform 1 Prestige Rebirth',
+    passive: { label: '+5% XP from combat', xpPct: 0.05 },
+    checkUnlocked: (_, __, ___, prestige) => prestige >= 1,
+    getProgress: (_, __, ___, prestige) => ({ current: Math.min(prestige, 1), needed: 1 })
+  },
+];
+
 const GATHER_RESOURCES = [
   { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', duration: 3.5, levelReq: 1, color: '#fbbf24' },
   { id: 'wood', name: 'Ash Wood', emoji: '🪓', duration: 5.0, levelReq: 3, color: '#a16207' },
@@ -2519,6 +2727,7 @@ export const App: React.FC = () => {
   const [dailyChallenges, setDailyChallenges] = useState<any[]>([]);
   const [lastChallengeResetDate, setLastChallengeResetDate] = useState<string | null>(null);
   const [purchasedTitles, setPurchasedTitles] = useState<string[]>([]);
+  const [unlockedLoreCards, setUnlockedLoreCards] = useState<string[]>([]);
   const [inventorySubTab, setInventorySubTab] = useState<'bag' | 'smithmagic'>('bag');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -2825,6 +3034,27 @@ export const App: React.FC = () => {
       }
     }
 
+    // Lore Card passive bonuses
+    for (const card of LORE_CARDS) {
+      if (unlockedLoreCards.includes(card.id)) {
+        hpBonus += (card.passive.vitality || 0) * 5;
+        strBonus += card.passive.strength || 0;
+        intBonus += 0; // no int cards yet
+        agiBonus += card.passive.agility || 0;
+        chanceBonus += card.passive.chance || 0;
+        wisBonus += card.passive.wisdom || 0;
+        const all = card.passive.allStats || 0;
+        if (all > 0) {
+          strBonus += all;
+          intBonus += all;
+          agiBonus += all;
+          chanceBonus += all;
+          wisBonus += all;
+          hpBonus += all * 5;
+        }
+      }
+    }
+
     const maxHp = hpBonus;
     // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus
     const luckyStrikeChance = chanceBonus * 0.003;
@@ -2843,7 +3073,7 @@ export const App: React.FC = () => {
       luckyStrikeChance, // chance to deal double damage (water magic)
       luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus // bonus additive drop rate multiplier
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -12102,6 +12332,281 @@ export const App: React.FC = () => {
                           </div>
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Treasure Hunt Tab Content */}
+                  {questsSubTab === 'treasureHunt' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                      {/* Header */}
+                      <div className="glass-panel" style={{
+                        padding: '24px',
+                        background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(0, 0, 0, 0.4))',
+                        border: '1px solid #c084fc',
+                        borderRadius: '12px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '16px'
+                      }}>
+                        <div>
+                          <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#c084fc', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                            🗺️ Treasure Hunts & Rose Shop
+                          </h2>
+                          <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                            Follow mysterious clues to find hidden chests. Defeat the chest to obtain Roses of the Sands and open chests for rare scrolls and materials.
+                          </p>
+                        </div>
+                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid #c084fc' }}>
+                          <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Roses of the Sands</span>
+                          <strong style={{ color: '#e9d5ff', fontSize: '1.2rem' }}>🌹 {rosesOfSands}</strong>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                        {/* Hunt Control Panel */}
+                        <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', background: 'rgba(0,0,0,0.3)' }}>
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#c084fc', margin: '0' }}>
+                            {activeTreasureHunt ? '🔍 Active Treasure Hunt' : '🗺️ Start a Hunt'}
+                          </h3>
+
+                          {!activeTreasureHunt ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '0' }}>
+                                Select a zone to generate a list of clues. You must have reached the zone level requirement.
+                              </p>
+                              {[
+                                { id: 'astrub_fields', name: 'Astrub Fields', req: 10 },
+                                { id: 'astrub_forest', name: 'Astrub Forest', req: 15 },
+                                { id: 'astrub_mines', name: 'Astrub Mines', req: 30 },
+                                { id: 'jelly_peninsula', name: 'Jelly Peninsula', req: 50 },
+                                { id: 'frozen_peaks', name: 'Frozen Peaks', req: 75 }
+                              ].map(z => {
+                                const meetsReq = level >= z.req;
+                                return (
+                                  <div key={z.id} style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    padding: '10px 14px',
+                                    background: 'rgba(255,255,255,0.02)',
+                                    border: '1px solid rgba(255,255,255,0.05)',
+                                    borderRadius: '8px'
+                                  }}>
+                                    <div>
+                                      <strong style={{ color: '#fff', fontSize: '0.85rem' }}>{z.name}</strong>
+                                      <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {z.req}+ Required</span>
+                                    </div>
+                                    <button
+                                      onClick={() => handleStartTreasureHunt(z.id)}
+                                      disabled={!meetsReq}
+                                      className={meetsReq ? 'btn btn-primary' : 'btn'}
+                                      style={{
+                                        padding: '6px 12px',
+                                        fontSize: '0.75rem',
+                                        fontWeight: 'bold',
+                                        cursor: meetsReq ? 'pointer' : 'not-allowed',
+                                        background: meetsReq ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                                        color: meetsReq ? '#fff' : 'var(--c-text-muted)'
+                                      }}
+                                    >
+                                      Start Hunt
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '10px' }}>
+                                <div>
+                                  <span style={{ color: 'var(--c-text-muted)' }}>Zone:</span>{' '}
+                                  <strong style={{ color: '#fff' }}>{getZoneName(activeTreasureHunt.zoneId)}</strong>
+                                </div>
+                                <div>
+                                  <span style={{ color: 'var(--c-text-muted)' }}>Level:</span>{' '}
+                                  <strong style={{ color: '#fff' }}>{activeTreasureHunt.level}</strong>
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>Attempts Remaining:</span>
+                                <strong style={{ color: activeTreasureHunt.attempts <= 1 ? '#f87171' : 'var(--c-gold)', fontSize: '0.9rem' }}>
+                                  {'❤️'.repeat(activeTreasureHunt.attempts)}
+                                </strong>
+                              </div>
+
+                              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '6px', borderLeft: '3px solid #c084fc' }}>
+                                <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', display: 'block', textTransform: 'uppercase' }}>
+                                  Clue {activeTreasureHunt.currentStep + 1} of {activeTreasureHunt.clues.length}:
+                                </span>
+                                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
+                                  {activeTreasureHunt.digReady ? '📍 You found the final dig site! Ready to dig up the chest.' : activeTreasureHunt.clues[activeTreasureHunt.currentStep]?.text}
+                                </p>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', background: 'rgba(0,0,0,0.15)', padding: '8px 12px', borderRadius: '6px' }}>
+                                <div>
+                                  <span style={{ color: 'var(--c-text-muted)' }}>Start:</span>{' '}
+                                  <strong style={{ color: '#fff' }}>[{activeTreasureHunt.startCoords[0]}, {activeTreasureHunt.startCoords[1]}]</strong>
+                                </div>
+                                <div>
+                                  <span style={{ color: 'var(--c-text-muted)' }}>Current Marker:</span>{' '}
+                                  <strong style={{ color: '#fff' }}>[{activeTreasureHunt.currentCoords[0]}, {activeTreasureHunt.currentCoords[1]}]</strong>
+                                </div>
+                              </div>
+
+                              {/* Coordinate Guesser Adjuster */}
+                              {!activeTreasureHunt.digReady && activeTreasureHunt.status === 'active' && (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                  <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Target Coordinate Guess</span>
+                                  <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                                      <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>X (Horizontal)</span>
+                                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0] - 1, prev.guessCoords[1]] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>-1</button>
+                                        <strong style={{ fontSize: '1.1rem', minWidth: '24px', textAlign: 'center', color: '#c084fc' }}>{activeTreasureHunt.guessCoords[0]}</strong>
+                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0] + 1, prev.guessCoords[1]] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>+1</button>
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                                      <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Y (Vertical)</span>
+                                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0], prev.guessCoords[1] - 1] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>-1</button>
+                                        <strong style={{ fontSize: '1.1rem', minWidth: '24px', textAlign: 'center', color: '#c084fc' }}>{activeTreasureHunt.guessCoords[1]}</strong>
+                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0], prev.guessCoords[1] + 1] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>+1</button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+                                {activeTreasureHunt.digReady ? (
+                                  <button
+                                    onClick={handleDigTreasure}
+                                    className="btn btn-primary"
+                                    style={{
+                                      padding: '12px',
+                                      fontSize: '0.85rem',
+                                      fontWeight: 'bold',
+                                      background: 'linear-gradient(135deg, #22c55e, #15803d)',
+                                      color: '#000',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer',
+                                      boxShadow: '0 0 15px rgba(34, 197, 94, 0.4)'
+                                    }}
+                                  >
+                                    Dig Up Chest 🧰
+                                  </button>
+                                ) : activeTreasureHunt.status === 'fighting' ? (
+                                  <div style={{ textAlign: 'center', fontSize: '0.8rem', color: '#a855f7', fontWeight: 'bold' }}>
+                                    ⚔️ Fight in Progress! Check active adventure...
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={handleValidateCheckpoint}
+                                    className="btn btn-primary"
+                                    style={{
+                                      padding: '10px',
+                                      fontSize: '0.8rem',
+                                      fontWeight: 'bold',
+                                      background: 'linear-gradient(135deg, #a855f7, #7e22ce)',
+                                      color: '#fff',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Validate Landmark 🔍
+                                  </button>
+                                )}
+
+                                <button
+                                  onClick={() => {
+                                    if (confirm("Are you sure you want to abandon this treasure hunt?")) {
+                                      setActiveTreasureHunt(null);
+                                    }
+                                  }}
+                                  style={{
+                                    padding: '8px',
+                                    fontSize: '0.75rem',
+                                    background: 'rgba(239, 68, 68, 0.1)',
+                                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                                    color: '#f87171',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    fontWeight: 'bold',
+                                    transition: 'all 0.2s'
+                                  }}
+                                >
+                                  Abandon Hunt 💀
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Rose Shop Panel */}
+                        <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', background: 'rgba(0,0,0,0.3)' }}>
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#c084fc', margin: '0' }}>
+                            🌹 Rose Shop
+                          </h3>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', maxHeight: '420px', paddingRight: '4px' }}>
+                            {[
+                              { id: 'golden_tofu_egg', name: 'Golden Tofu Egg', cost: 1000, desc: 'Hatch it in the Pets panel to receive a Golden Tofu companion!', icon: '🥚' },
+                              { id: 'cawwot_dofus', name: 'Cawwot Dofus', cost: 5000, desc: 'Grants +45 Wisdom.', icon: '🥚' },
+                              { id: 'golden_dragoturkey', name: 'Golden Dragoturkey', cost: 3000, desc: 'Grants HP and Wisdom.', icon: '🐴' },
+                              { id: 'crimson_dragoturkey', name: 'Crimson Dragoturkey', cost: 3000, desc: 'Grants HP and Strength.', icon: '🐴' },
+                              { id: 'ebony_dragoturkey', name: 'Ebony Dragoturkey', cost: 3000, desc: 'Grants HP and Agility.', icon: '🐴' },
+                              { id: 'plum_dragoturkey', name: 'Plum Dragoturkey', cost: 6000, desc: 'Grants HP, Power, and Range.', icon: '🐴' },
+                              { id: 'emerald_dofus', name: 'Emerald Dofus', cost: 15000, desc: 'Grants +200 HP.', icon: '🟢' },
+                              { id: 'turquoise_dofus', name: 'Turquoise Dofus', cost: 25000, desc: 'Grants +40 Agility and Chance.', icon: '🔷' },
+                              { id: 'crimson_dofus', name: 'Crimson Dofus', cost: 40000, desc: 'Grants +50 Strength and Intelligence.', icon: '🔴' },
+                              { id: 'ochre_dofus', name: 'Ochre Dofus', cost: 80000, desc: 'Grants +1 AP.', icon: '🟡' },
+                              { id: 'vulbis_dofus', name: 'Vulbis Dofus', cost: 100000, desc: 'Grants +1 MP.', icon: '🐉' }
+                            ].map(item => {
+                              const canAfford = rosesOfSands >= item.cost;
+                              return (
+                                <div key={item.id} style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '12px',
+                                  padding: '10px',
+                                  background: 'rgba(0,0,0,0.2)',
+                                  border: '1px solid rgba(255,255,255,0.04)',
+                                  borderRadius: '8px'
+                                }}>
+                                  <span style={{ fontSize: '2rem' }}>{item.icon}</span>
+                                  <div style={{ flex: '1' }}>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#fff' }}>{item.name}</div>
+                                    <div style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)', lineHeight: '1.2', marginTop: '2px' }}>{item.desc}</div>
+                                    <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#c084fc', marginTop: '4px' }}>🌹 {item.cost} Roses</div>
+                                  </div>
+                                  <button
+                                    onClick={() => handleBuyRoseShopItem(item.id, item.cost)}
+                                    disabled={!canAfford}
+                                    style={{
+                                      padding: '6px 10px',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 'bold',
+                                      cursor: canAfford ? 'pointer' : 'not-allowed',
+                                      background: canAfford ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                                      color: canAfford ? '#fff' : 'var(--c-text-muted)',
+                                      border: 'none',
+                                      borderRadius: '4px'
+                                    }}
+                                  >
+                                    Buy
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
 
