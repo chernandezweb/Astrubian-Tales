@@ -817,6 +817,23 @@ const GATHER_RESOURCES = [
   { id: 'iron', name: 'Iron Ore', emoji: '⛏️', duration: 8.0, levelReq: 8, color: '#94a3b8' },
   { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', duration: 10.0, levelReq: 12, color: '#22c55e' }
 ];
+
+// ============= HIRELING SYSTEM (A3) =============
+// Passive NPC heroes that gather resources online and offline.
+// Production rate is one resource per HIRELING_SECONDS_PER_UNIT seconds, per hireling.
+const HIRELING_SECONDS_PER_UNIT = 60;
+const HIRELING_HIRE_COST = 5000;
+const HIRELING_MAX_COUNT = 3;
+const HIRELING_NAMES = [
+  'Brikabrok', 'Justice Khan', 'Daria Nallog', 'Pandalf', 'Tichuk',
+  'Kerubim', 'Joris', 'Otomai', 'Mr. Peabody', 'Allister'
+];
+const HIRELING_LEVEL_LOCK = 5; // need character level >= this to start hiring
+const pickHirelingName = (existing: string[]): string => {
+  const free = HIRELING_NAMES.filter(n => !existing.includes(n));
+  if (free.length === 0) return `Recruit ${Math.floor(Math.random() * 999)}`;
+  return free[Math.floor(Math.random() * free.length)];
+};
 interface AlmanaxOffering {
   id: string;
   itemName: string;
@@ -1144,6 +1161,16 @@ export const App: React.FC = () => {
   const [craftingSearch, setCraftingSearch] = useState('');
   const [craftingFilter, setCraftingFilter] = useState('all');
   const [craftingStatFilter, setCraftingStatFilter] = useState('all');
+  // Dofus bad-luck protection: counts failed roll attempts per *_dofus item id.
+  // Each miss adds +1% multiplicative bonus (capped at +400%). Resets on drop.
+  const [dofusPity, setDofusPity] = useState<Record<string, number>>({});
+  // Inventory materials filter (D1)
+  const [inventorySearch, setInventorySearch] = useState('');
+  // Idle auto-pause: if currentHp drops below this fraction of maxHp, pause adventure (0 disables)
+  const [autoPauseHpThreshold, setAutoPauseHpThreshold] = useState<number>(0);
+  // Hireling state (A3) - persistent NPC heroes that gather/craft passively
+  const [hirelings, setHirelings] = useState<{ id: string; name: string; profession: 'gathering' | 'crafting' | 'idle'; targetId: string | null; hiredAt: number }[]>([]);
+  const [hirelingLastTickAt, setHirelingLastTickAt] = useState<number>(Date.now());
 
   // Dungeon gauntlet state
   const [activeDungeon, setActiveDungeon] = useState<'tofu' | 'gobball' | null>(null);
@@ -2129,6 +2156,10 @@ export const App: React.FC = () => {
       setGuild(char.friends.guild || null);
       setPerceptors(char.friends.perceptors || []);
       setRosesOfSands(char.friends.rosesOfSands || 0);
+      setDofusPity(char.friends.dofusPity || {});
+      setAutoPauseHpThreshold(typeof char.friends.autoPauseHpThreshold === 'number' ? char.friends.autoPauseHpThreshold : 0);
+      setHirelings(Array.isArray(char.friends.hirelings) ? char.friends.hirelings : []);
+      setHirelingLastTickAt(typeof char.friends.hirelingLastTickAt === 'number' ? char.friends.hirelingLastTickAt : Date.now());
       setActiveTreasureHunt(char.friends.activeTreasureHunt || null);
       setKolossokens(char.friends.kolossokens || 0);
       setColosseumRating(char.friends.colosseumRating || 1000);
@@ -2166,6 +2197,10 @@ export const App: React.FC = () => {
       setGuild(null);
       setPerceptors([]);
       setRosesOfSands(0);
+      setDofusPity({});
+      setAutoPauseHpThreshold(0);
+      setHirelings([]);
+      setHirelingLastTickAt(Date.now());
       setActiveTreasureHunt(null);
       setKolossokens(0);
       setColosseumRating(1000);
@@ -2373,14 +2408,30 @@ export const App: React.FC = () => {
             goldGained = Math.round(wins * monster.goldReward * prospectingScale * prestigeProspectingMult);
 
             if (monster.drops) {
+              const savedPity: Record<string, number> = { ...(char.friends?.dofusPity || {}) };
+              const offlinePity: Record<string, number> = { ...savedPity };
               monster.drops.forEach((drop: any) => {
-                const finalChance = drop.chance * prospectingScale * prestigeProspectingMult;
+                const isDofusItem = typeof drop.item === 'string' && drop.item.endsWith('_dofus');
+                const baseChance = drop.chance * prospectingScale * prestigeProspectingMult;
                 let dropQty = 0;
+                let dofusHits = 0;
                 for (let w = 0; w < wins; w++) {
+                  const pityCount = isDofusItem ? (offlinePity[drop.item] || 0) : 0;
+                  const pityMult = isDofusItem ? Math.min(5, 1 + pityCount * 0.01) : 1;
+                  const finalChance = baseChance * pityMult;
                   if (Math.random() < finalChance) {
                     const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
                     dropQty += qty;
+                    if (isDofusItem) {
+                      offlinePity[drop.item] = 0;
+                      dofusHits += 1;
+                    }
+                  } else if (isDofusItem) {
+                    offlinePity[drop.item] = pityCount + 1;
                   }
+                }
+                if (isDofusItem && dofusHits === 0 && wins > 0) {
+                  // remembered for save below
                 }
                 if (dropQty > 0) {
                   const recipe = RECIPES.find(r => r.id === drop.item);
@@ -2397,6 +2448,8 @@ export const App: React.FC = () => {
                   }
                 }
               });
+              // Persist pity counters updated during offline accrual
+              setDofusPity(offlinePity);
             }
           }
         }
@@ -2510,7 +2563,11 @@ export const App: React.FC = () => {
         rosesOfSands,
         activeTreasureHunt,
         completedHarvestSouls,
-        runeSockets
+        runeSockets,
+        dofusPity,
+        autoPauseHpThreshold,
+        hirelings,
+        hirelingLastTickAt
       }
     };
 
@@ -2518,7 +2575,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, hdvListings, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt]);
 
   // Simulated AI buyers for player listings in HDV
   useEffect(() => {
@@ -2543,6 +2600,41 @@ export const App: React.FC = () => {
     }, 10000); // Auto-save every 10 seconds
     return () => clearInterval(timer);
   }, [saveGame]);
+
+  // ===== HIRELING ACCRUAL TICK =====
+  // Each hireling produces 1 unit per HIRELING_SECONDS_PER_UNIT seconds, both online
+  // and (on first tick after a fresh load) offline via the same delta calculation.
+  useEffect(() => {
+    if (screen !== 'game') return;
+    if (hirelings.length === 0) return;
+    const tickFn = () => {
+      setHirelingLastTickAt(prevLast => {
+        const now = Date.now();
+        const deltaSec = Math.floor((now - prevLast) / 1000);
+        if (deltaSec < HIRELING_SECONDS_PER_UNIT) return prevLast;
+        const unitsPerHireling = Math.floor(deltaSec / HIRELING_SECONDS_PER_UNIT);
+        const consumedSec = unitsPerHireling * HIRELING_SECONDS_PER_UNIT;
+        const accrual: Record<string, number> = {};
+        let totalNewItems = 0;
+        hirelings.forEach(h => {
+          if (h.profession !== 'gathering' || !h.targetId) return;
+          accrual[h.targetId] = (accrual[h.targetId] || 0) + unitsPerHireling;
+          totalNewItems += unitsPerHireling;
+        });
+        if (totalNewItems > 0) {
+          setInventory(prev => {
+            const next = { ...prev };
+            Object.entries(accrual).forEach(([k, v]) => { next[k] = (next[k] || 0) + v; });
+            return next;
+          });
+        }
+        return prevLast + consumedSec * 1000;
+      });
+    };
+    tickFn();
+    const id = setInterval(tickFn, 30_000);
+    return () => clearInterval(id);
+  }, [screen, hirelings]);
 
   // Load global leaderboard data
   const loadLeaderboardData = useCallback(async () => {
@@ -4121,6 +4213,49 @@ export const App: React.FC = () => {
     saveGame(undefined, updatedPerceptors);
   };
 
+  // ===== HIRELING HANDLERS (A3) =====
+  const handleHireHireling = () => {
+    if (hirelings.length >= HIRELING_MAX_COUNT) {
+      addLog(`🚫 Hireling roster is full (${HIRELING_MAX_COUNT}/${HIRELING_MAX_COUNT}).`, 'damage');
+      return;
+    }
+    if (level < HIRELING_LEVEL_LOCK) {
+      addLog(`🚫 Reach level ${HIRELING_LEVEL_LOCK} before hiring helpers.`, 'damage');
+      return;
+    }
+    if (gold < HIRELING_HIRE_COST) {
+      addLog(`🚫 Not enough Kamas. Need ${HIRELING_HIRE_COST}.`, 'damage');
+      return;
+    }
+    const name = pickHirelingName(hirelings.map(h => h.name));
+    const newH = {
+      id: `hireling-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name,
+      profession: 'idle' as 'idle' | 'gathering' | 'crafting',
+      targetId: null,
+      hiredAt: Date.now()
+    };
+    setGold(prev => prev - HIRELING_HIRE_COST);
+    setHirelings(prev => [...prev, newH]);
+    addLog(`🤝 Hired ${name}! Assign them a gathering target.`, 'success');
+  };
+
+  const handleAssignHireling = (hirelingId: string, targetResourceId: string) => {
+    setHirelings(prev => prev.map(h => h.id === hirelingId
+      ? { ...h, profession: 'gathering' as const, targetId: targetResourceId }
+      : h));
+    setHirelingLastTickAt(Date.now());
+    const res = GATHER_RESOURCES.find(r => r.id === targetResourceId);
+    addLog(`👷 Assigned hireling to gather ${res?.name || targetResourceId}.`, 'info');
+  };
+
+  const handleDismissHireling = (hirelingId: string) => {
+    const target = hirelings.find(h => h.id === hirelingId);
+    if (!target) return;
+    setHirelings(prev => prev.filter(h => h.id !== hirelingId));
+    addLog(`👋 Dismissed ${target.name}.`, 'info');
+  };
+
   const handleRequestDailyOrder = () => {
     if (alignment === 'neutral') return;
     const nextOrder = generateDailyAlignmentOrder(alignment, alignmentLevel);
@@ -4603,6 +4738,14 @@ export const App: React.FC = () => {
     }, 350);
 
     setCurrentHp(nextPlayerHp);
+    // Auto-pause adventure if HP drops below the configured safety threshold (D5)
+    if (autoPauseHpThreshold > 0 && nextPlayerHp > 0 && !adventurePaused) {
+      const hpFraction = nextPlayerHp / Math.max(1, computedStats.maxHp);
+      if (hpFraction <= autoPauseHpThreshold) {
+        setAdventurePaused(true);
+        addLog(`🛡️ Auto-pause triggered (HP at ${Math.round(hpFraction * 100)}% — below ${Math.round(autoPauseHpThreshold * 100)}% threshold).`, 'info');
+      }
+    }
     setActiveMonster((prev: any) => {
       if (!prev || !prev.drops) {
         activeMonsterRef.current = null;
@@ -4653,8 +4796,13 @@ export const App: React.FC = () => {
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
+    const pityUpdates: Record<string, number> = {};
     monster.drops.forEach((drop: any) => {
-      const finalChance = drop.chance * baseProspecting;
+      const isDofusItem = typeof drop.item === 'string' && drop.item.endsWith('_dofus');
+      const pityCount = isDofusItem ? (dofusPity[drop.item] || 0) : 0;
+      // +1% per miss, capped at +400% (every ~4 expected attempts becomes guaranteed in worst-case streak)
+      const pityMult = isDofusItem ? Math.min(5, 1 + pityCount * 0.01) : 1;
+      const finalChance = drop.chance * baseProspecting * pityMult;
       if (Math.random() < finalChance) {
         let qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
         const bonusQty = Math.floor(chanceQtyBonus) + (Math.random() < (chanceQtyBonus % 1) ? 1 : 0);
@@ -4670,8 +4818,23 @@ export const App: React.FC = () => {
           }
         }
         itemsLooted.push({ item: drop.item, qty });
+        if (isDofusItem) {
+          pityUpdates[drop.item] = 0;
+          if (pityCount >= 50) {
+            addLog(`💎 The Eliatropes smiled on you after ${pityCount} attempts!`, 'success');
+          }
+        }
+      } else if (isDofusItem) {
+        pityUpdates[drop.item] = pityCount + 1;
       }
     });
+    if (Object.keys(pityUpdates).length > 0) {
+      setDofusPity(prev => {
+        const next = { ...prev };
+        Object.entries(pityUpdates).forEach(([k, v]) => { next[k] = v; });
+        return next;
+      });
+    }
 
     // Update inventories
     setInventory(prev => {
@@ -6392,7 +6555,7 @@ export const App: React.FC = () => {
                         <div style={{ width: '120px' }}>
                           <Swords size={32} color="var(--c-gold)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
 
-                          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
                             <button
                               onClick={() => setAdventurePaused(!adventurePaused)}
                               style={{
@@ -6404,6 +6567,26 @@ export const App: React.FC = () => {
                             >
                               {adventurePaused ? <Play size={18} color="var(--c-green)" /> : <Pause size={18} color="var(--c-gold)" />}
                             </button>
+                            <select
+                              value={autoPauseHpThreshold}
+                              onChange={(e) => setAutoPauseHpThreshold(Number(e.target.value))}
+                              title="Auto-pause adventure when HP drops below this fraction of your max HP."
+                              style={{
+                                background: 'rgba(0,0,0,0.4)',
+                                color: autoPauseHpThreshold > 0 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                border: '1px solid var(--c-border)',
+                                borderRadius: '4px',
+                                fontSize: '0.65rem',
+                                padding: '2px 4px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <option value={0}>🛡️ Off</option>
+                              <option value={0.15}>🛡️ 15% HP</option>
+                              <option value={0.25}>🛡️ 25% HP</option>
+                              <option value={0.4}>🛡️ 40% HP</option>
+                              <option value={0.6}>🛡️ 60% HP</option>
+                            </select>
                           </div>
 
                           <div className="progress-container">
@@ -8384,7 +8567,25 @@ export const App: React.FC = () => {
 
                     {/* Materials Inventory */}
                     <div className="glass-panel" style={{ padding: '20px' }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Gathered Materials</h3>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Gathered Materials</h3>
+                        <input
+                          type="text"
+                          value={inventorySearch}
+                          onChange={(e) => setInventorySearch(e.target.value)}
+                          placeholder="🔍 Search…"
+                          style={{
+                            background: 'rgba(0,0,0,0.3)',
+                            border: '1px solid var(--c-border)',
+                            borderRadius: '6px',
+                            color: 'var(--c-text)',
+                            padding: '6px 10px',
+                            fontSize: '0.75rem',
+                            width: '160px',
+                            outline: 'none'
+                          }}
+                        />
+                      </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                         {[
@@ -8426,7 +8627,12 @@ export const App: React.FC = () => {
                           { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜' },
                           { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜' },
                           { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜' }
-                        ]).filter(mat => (inventory[mat.id] || 0) > 0).map(mat => {
+                        ]).filter(mat => {
+                          if ((inventory[mat.id] || 0) <= 0) return false;
+                          const q = inventorySearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return mat.name.toLowerCase().includes(q) || mat.id.toLowerCase().includes(q);
+                        }).map(mat => {
                           const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
@@ -9360,6 +9566,115 @@ export const App: React.FC = () => {
 
               {activeTab === 'mastery' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '10px' }}>
+
+                  {/* HIRELING WORKSHOP (A3) */}
+                  <div className="glass-panel" style={{ padding: '20px', textAlign: 'left' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <h2 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        🤝 Hireling Workshop
+                      </h2>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                        {hirelings.length}/{HIRELING_MAX_COUNT} hired
+                      </span>
+                    </div>
+                    <p style={{ margin: '0 0 14px 0', fontSize: '0.85rem', color: 'var(--c-text-muted)', lineHeight: 1.5 }}>
+                      Hire NPC helpers to passively gather resources for you, even while you are away. Each hireling produces <strong style={{ color: '#fff' }}>1 unit per minute</strong> of their assigned resource.
+                    </p>
+
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+                      <button
+                        onClick={handleHireHireling}
+                        disabled={hirelings.length >= HIRELING_MAX_COUNT || gold < HIRELING_HIRE_COST || level < HIRELING_LEVEL_LOCK}
+                        className="btn"
+                        style={{
+                          padding: '8px 14px',
+                          fontSize: '0.8rem',
+                          background: (hirelings.length >= HIRELING_MAX_COUNT || gold < HIRELING_HIRE_COST || level < HIRELING_LEVEL_LOCK) ? 'rgba(255,255,255,0.05)' : 'var(--c-gold)',
+                          color: (hirelings.length >= HIRELING_MAX_COUNT || gold < HIRELING_HIRE_COST || level < HIRELING_LEVEL_LOCK) ? 'var(--c-text-muted)' : '#020617',
+                          border: 'none',
+                          borderRadius: '6px',
+                          fontWeight: 'bold',
+                          cursor: (hirelings.length >= HIRELING_MAX_COUNT || gold < HIRELING_HIRE_COST || level < HIRELING_LEVEL_LOCK) ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        🤝 Hire Helper ({HIRELING_HIRE_COST}g)
+                      </button>
+                      {level < HIRELING_LEVEL_LOCK && (
+                        <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', alignSelf: 'center' }}>
+                          Unlocks at level {HIRELING_LEVEL_LOCK}
+                        </span>
+                      )}
+                    </div>
+
+                    {hirelings.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '30px', color: 'var(--c-text-muted)', border: '1px dashed var(--c-border)', borderRadius: '8px', fontSize: '0.85rem' }}>
+                        No hirelings yet. Hire one to start earning resources passively!
+                      </div>
+                    ) : (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                        {hirelings.map(h => {
+                          const target = GATHER_RESOURCES.find(r => r.id === h.targetId);
+                          return (
+                            <div key={h.id} style={{
+                              background: 'rgba(0,0,0,0.2)',
+                              border: '1px solid var(--c-border)',
+                              borderRadius: '8px',
+                              padding: '12px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px'
+                            }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                                  🧑 {h.name}
+                                </span>
+                                <button
+                                  onClick={() => handleDismissHireling(h.id)}
+                                  title="Dismiss this hireling"
+                                  style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--c-red)', borderRadius: '4px', padding: '2px 8px', fontSize: '0.7rem', cursor: 'pointer' }}
+                                >
+                                  Dismiss ✕
+                                </button>
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                Status: {h.profession === 'gathering' && target
+                                  ? <span style={{ color: '#10b981' }}>Gathering {target.emoji} {target.name}</span>
+                                  : <span style={{ color: '#f59e0b' }}>Idle — pick a target</span>}
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                {GATHER_RESOURCES.map(r => {
+                                  const isActive = h.targetId === r.id;
+                                  const locked = level < r.levelReq;
+                                  return (
+                                    <button
+                                      key={r.id}
+                                      disabled={locked}
+                                      onClick={() => handleAssignHireling(h.id, r.id)}
+                                      title={locked ? `Requires level ${r.levelReq}` : `Assign to gather ${r.name} (1 / 60s)`}
+                                      style={{
+                                        flex: '1 1 auto',
+                                        background: isActive ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.04)',
+                                        border: isActive ? '1px solid var(--c-gold)' : '1px solid var(--c-border)',
+                                        color: locked ? 'var(--c-text-muted)' : '#fff',
+                                        borderRadius: '4px',
+                                        fontSize: '0.7rem',
+                                        padding: '4px 6px',
+                                        cursor: locked ? 'not-allowed' : 'pointer',
+                                        opacity: locked ? 0.4 : 1
+                                      }}
+                                    >
+                                      {r.emoji} {r.name.replace('Golden ', '').replace('Ash ', '')}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="glass-panel" style={{ padding: '20px', textAlign: 'left' }}>
                     <h2 style={{ margin: '0 0 8px 0', fontSize: '1.25rem', color: 'var(--c-gold)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       👑 Skill & Combat Mastery

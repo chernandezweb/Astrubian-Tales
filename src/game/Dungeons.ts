@@ -65,5 +65,31 @@ export const DUNGEONS = [
       gold: 1500,
       dofusDropRate: { item: 'moon_dofus', chance: 0.02 }
     }
+  },
+  {
+    id: 'bouftou_dungeon',
+    name: 'Bouftou Dungeon',
+    keyRequired: 'bouftou_dungeon_key',
+    levelReq: 10,
+    stages: ['bouftou', 'black_bouftou', 'royal_bouftou'],
+    description: 'Trek through the wooly hills and confront the Royal Bouftou.',
+    chestReward: {
+      xp: 950,
+      gold: 200,
+      dofusDropRate: { item: 'cawwot_dofus', chance: 0.012 }
+    }
+  },
+  {
+    id: 'bwork_dungeon',
+    name: 'Bwork Stronghold',
+    keyRequired: 'bwork_dungeon_key',
+    levelReq: 30,
+    stages: ['bwork', 'bwork_warrior', 'bwork_mage', 'bwork_chief'],
+    description: 'Storm the bwork war camp and slay their tribal Chief.',
+    chestReward: {
+      xp: 5500,
+      gold: 700,
+      dofusDropRate: { item: 'crimson_dofus', chance: 0.012 }
+    }
   }
 ];

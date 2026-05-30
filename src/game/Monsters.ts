@@ -18,6 +18,16 @@ import kraloveImg from '../assets/kralove.png';
 import softOakImg from '../assets/soft_oak.png';
 import kimboImg from '../assets/kimbo.png';
 
+// Bouftou & Bwork families currently reuse the closest-themed art until
+// dedicated assets are commissioned (woolly mob -> gobball art, orc-like -> kralove art).
+const bouftouImg = gobballImg;
+const blackBouftouImg = royalGobballImg;
+const royalBouftouImg = royalGobballImg;
+const bworkImg = kanigerImg;
+const bworkWarriorImg = kraloveImg;
+const bworkMageImg = blopImg;
+const bworkChiefImg = grozillaImg;
+
 export const MONSTERS: MonsterTemplate[] = [
   {
     type: 'tofu',
@@ -313,6 +323,136 @@ export const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'kimbo_fur', chance: 0.35, qty: [1, 2] },
       { item: 'ochre_dofus', chance: 0.0025, qty: [1, 1] }
+    ]
+  },
+
+  // ============= BOUFTOU FAMILY (lv 8 - 22) =============
+  {
+    type: 'bouftou',
+    name: 'Bouftou',
+    level: 8,
+    maxHp: 65,
+    img: bouftouImg,
+    avatar: '🐏',
+    color: '#d4a373',
+    damageMin: 6,
+    damageMax: 11,
+    xpReward: 55,
+    goldReward: 10,
+    drops: [
+      { item: 'bouftou_wool', chance: 0.65, qty: [1, 2] },
+      { item: 'wood', chance: 0.20, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'black_bouftou',
+    name: 'Black Bouftou',
+    level: 14,
+    maxHp: 180,
+    img: blackBouftouImg,
+    avatar: '🐏',
+    color: '#1f2937',
+    damageMin: 12,
+    damageMax: 18,
+    xpReward: 130,
+    goldReward: 25,
+    drops: [
+      { item: 'bouftou_wool', chance: 0.55, qty: [1, 2] },
+      { item: 'black_bouftou_horn', chance: 0.30, qty: [1, 1] },
+      { item: 'iron', chance: 0.15, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'royal_bouftou',
+    name: 'Royal Bouftou (Boss)',
+    level: 22,
+    maxHp: 360,
+    img: royalBouftouImg,
+    avatar: '👑🐏',
+    color: '#fde68a',
+    damageMin: 20,
+    damageMax: 30,
+    xpReward: 280,
+    goldReward: 60,
+    drops: [
+      { item: 'bouftou_wool', chance: 0.85, qty: [2, 4] },
+      { item: 'black_bouftou_horn', chance: 0.55, qty: [1, 2] },
+      { item: 'royal_horn', chance: 0.40, qty: [1, 1] },
+      { item: 'cawwot_dofus', chance: 0.002, qty: [1, 1] }
+    ]
+  },
+
+  // ============= BWORK CAMP (lv 30 - 50) =============
+  {
+    type: 'bwork',
+    name: 'Bwork Scout',
+    level: 30,
+    maxHp: 480,
+    img: bworkImg,
+    avatar: '🪓',
+    color: '#65a30d',
+    damageMin: 22,
+    damageMax: 32,
+    xpReward: 480,
+    goldReward: 70,
+    drops: [
+      { item: 'bwork_tooth', chance: 0.60, qty: [1, 2] },
+      { item: 'iron', chance: 0.25, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'bwork_warrior',
+    name: 'Bwork Warrior',
+    level: 38,
+    maxHp: 720,
+    img: bworkWarriorImg,
+    avatar: '⚔️',
+    color: '#16a34a',
+    damageMin: 32,
+    damageMax: 45,
+    xpReward: 750,
+    goldReward: 110,
+    drops: [
+      { item: 'bwork_tooth', chance: 0.55, qty: [1, 2] },
+      { item: 'bwork_axe', chance: 0.20, qty: [1, 1] },
+      { item: 'iron', chance: 0.30, qty: [1, 3] }
+    ]
+  },
+  {
+    type: 'bwork_mage',
+    name: 'Bwork Mage',
+    level: 42,
+    maxHp: 850,
+    img: bworkMageImg,
+    avatar: '🧙‍♂️',
+    color: '#7c3aed',
+    damageMin: 40,
+    damageMax: 55,
+    xpReward: 900,
+    goldReward: 140,
+    drops: [
+      { item: 'bwork_tooth', chance: 0.45, qty: [1, 2] },
+      { item: 'bwork_grimoire', chance: 0.18, qty: [1, 1] },
+      { item: 'sunflower_seed', chance: 0.40, qty: [1, 3] }
+    ]
+  },
+  {
+    type: 'bwork_chief',
+    name: 'Bwork Chief (Boss)',
+    level: 50,
+    maxHp: 1400,
+    img: bworkChiefImg,
+    avatar: '👑🪓',
+    color: '#dc2626',
+    damageMin: 55,
+    damageMax: 75,
+    xpReward: 1800,
+    goldReward: 320,
+    drops: [
+      { item: 'bwork_tooth', chance: 0.85, qty: [2, 4] },
+      { item: 'bwork_axe', chance: 0.45, qty: [1, 2] },
+      { item: 'bwork_chief_skull', chance: 0.35, qty: [1, 1] },
+      { item: 'crimson_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   }
 ];
