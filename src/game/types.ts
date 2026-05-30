@@ -106,7 +106,6 @@ export interface EquipmentItem {
     ap?: number;
     mp?: number;
     chance?: number;
-    range?: number;
   };
   cost: { [key: string]: number };
   setName?: string;

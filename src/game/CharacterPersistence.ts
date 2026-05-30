@@ -269,6 +269,10 @@ export interface IdleCharacterData {
     lastChallengeResetDate?: string | null;
     purchasedTitles?: string[];
     unlockedLoreCards?: string[];
+    dofusPity?: Record<string, number>;
+    autoPauseHpThreshold?: number;
+    hirelings?: { id: string; name: string; profession: 'gathering' | 'crafting' | 'idle'; targetId: string | null; hiredAt: number }[];
+    hirelingLastTickAt?: number;
   };
 }
 

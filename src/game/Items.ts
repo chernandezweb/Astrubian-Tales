@@ -7,7 +7,6 @@ export interface ItemStats {
   wisdom?: number;
   ap?: number;
   mp?: number;
-  range?: number;
 }
 
 export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource' | 'mount';
@@ -157,8 +156,8 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     name: 'Limbo Wand',
     type: 'weapon',
     rarity: 'legendary',
-    stats: { ap: 1, mp: 1, range: 1, intelligence: -15 },
-    description: 'An ethereal wand that exchanges intelligence for swiftness (+1 AP, +1 MP, +1 Range, -15 Intelligence).',
+    stats: { ap: 1, mp: 1, intelligence: -15 },
+    description: 'An ethereal wand that exchanges intelligence for swiftness (+1 AP, +1 MP, -15 Intelligence).',
     price: 2500,
     icon: '🪄',
     levelRequired: 15,

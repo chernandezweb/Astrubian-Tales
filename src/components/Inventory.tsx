@@ -42,7 +42,6 @@ export const Inventory: React.FC<InventoryProps> = ({
           wisdom: 'Wisdom',
           ap: 'AP',
           mp: 'MP',
-          range: 'Range',
         };
         return `${prefix}${val} ${statNames[stat] || stat}`;
       })

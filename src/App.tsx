@@ -51,11 +51,6 @@ import { WORLD_EVENTS, getActiveWorldEvent, getWorldEventTimeRemaining, LORE_CAR
 import type { Spell, ClassTemplate, MonsterTemplate, EquipmentItem } from './game/types';
 
 // Interfaces
-interface Position {
-  x: number;
-  y: number;
-}
-
 interface MasteryData {
   level: number;
   xp: number;
@@ -1517,9 +1512,8 @@ export const App: React.FC = () => {
   }, [computedStats.mp, computedStats.luckDropRate, prestigeLevel, shopUpgrades.prospectingMultiplier, prestigeUpgrades, guild]);
 
   const totalEquipStats = useMemo(() => {
-    const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0, range: 0 };
+    const totals = { hp: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0, ap: 0, mp: 0 };
 
-    // Add base equipment stats
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.stats) {
         totals.hp += item.stats.hp || 0;
@@ -1530,7 +1524,6 @@ export const App: React.FC = () => {
         totals.wisdom += item.stats.wisdom || 0;
         totals.ap += item.stats.ap || 0;
         totals.mp += item.stats.mp || 0;
-        totals.range += item.stats.range || 0;
       }
     });
 
@@ -1560,7 +1553,6 @@ export const App: React.FC = () => {
           totals.wisdom += activeBonus.stats.wisdom || 0;
           totals.ap += activeBonus.stats.ap || 0;
           totals.mp += activeBonus.stats.mp || 0;
-          totals.range += activeBonus.stats.range || 0;
         }
       }
     });
@@ -2693,7 +2685,7 @@ export const App: React.FC = () => {
       x: 0,
       y: 0,
       level,
-      isCombat: !adventurePaused && !isRecovering,
+      isFarming: !adventurePaused && !isRecovering,
       onlineAt: new Date().toISOString()
     };
 
@@ -8544,7 +8536,6 @@ export const App: React.FC = () => {
                             { name: 'Wisdom', value: totalEquipStats.wisdom, label: 'Wisdom', emoji: '🎓' },
                             { name: 'AP', value: totalEquipStats.ap, label: 'AP', emoji: '⚡' },
                             { name: 'MP', value: totalEquipStats.mp, label: 'MP', emoji: '👟' },
-                            { name: 'Range', value: totalEquipStats.range, label: 'Range', emoji: '🎯' },
                           ].filter(stat => stat.value !== 0).map(stat => (
                             <div key={stat.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
                               <span style={{ color: 'var(--c-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>

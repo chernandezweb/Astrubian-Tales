@@ -349,10 +349,10 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                             <MapPin size={10} />
                             {`[${player.mapX}, ${player.mapY}]`}
                           </span>
-                          {player.isCombat && (
+                          {player.isFarming && (
                             <>
                               <span>•</span>
-                              <span style={{ color: '#ef4444', fontWeight: 'bold' }}>In Combat</span>
+                              <span style={{ color: '#10b981', fontWeight: 'bold' }}>Farming</span>
                             </>
                           )}
                         </div>

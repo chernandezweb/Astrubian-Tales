@@ -51,7 +51,6 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
           wisdom: 'Wisdom',
           ap: 'AP',
           mp: 'MP',
-          range: 'Range',
         };
         return `${prefix}${val} ${statNames[stat] || stat}`;
       })

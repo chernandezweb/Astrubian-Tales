@@ -12,27 +12,11 @@ export interface NetworkPlayer {
   x: number;
   y: number;
   level: number;
-  isCombat: boolean;
-  combatId?: string;
-  battleLobby?: NetworkBattle | null;
+  isFarming: boolean;
   onlineAt?: string;
   party?: string[];
   isReady?: boolean;
   sessionId?: string;
-}
-
-export interface NetworkBattle {
-  battleId: string;
-  mapX: number;
-  mapY: number;
-  x: number;
-  y: number;
-  creatorId: string;
-  creatorName: string;
-  mobGroup: any;
-  playersList: string[]; // ids of players joined
-  monsters?: any[];
-  hasStarted?: boolean;
 }
 
 export const clientSessionId = Math.random().toString(36).substring(2, 15) + '-' + Date.now();
@@ -51,27 +35,15 @@ export function getSupabase(): SupabaseClient | null {
   return supabaseClient;
 }
 
-// All broadcast event names used in the game
+// All broadcast event names used in the idle game
 const BROADCAST_EVENTS = [
   'chat',
-  'battle_init',
-  'battle_start',
-  'battle_turn_end',
-  'battle_action',
-  'battle_spell',
-  'battle_victory',
-  'battle_defeat',
-  'battle_join',
-  'battle_leave',
   'player_move',
   'harvest',
   'group_invite',
   'group_accept',
   'group_leave',
-  'group_combat_invite',
   'group_update',
-  'group_combat_decline',
-  'battle_join',
 ] as const;
 
 export function subscribeMultiplayer(
