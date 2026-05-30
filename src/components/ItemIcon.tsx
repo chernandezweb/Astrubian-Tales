@@ -64,6 +64,10 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', siz
         return '🥚';
       case 'key':
         return '🔑';
+      case 'food':
+        return '🍽️';
+      case 'scroll':
+        return '📜';
       default:
         return '📦';
     }
