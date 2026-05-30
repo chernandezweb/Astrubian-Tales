@@ -1056,8 +1056,35 @@ const formatDropQty = (qty: [number, number]) => {
 const BREAD_COOLDOWN_MS = 30_000;
 
 const getGatherSpeedMultiplier = (toolLevel: number) => {
-  return Math.max(0.12, 1 - (toolLevel - 1) * 0.12);
+  return Math.max(0.05, 1 - (toolLevel - 1) * 0.10);
 };
+
+// Strip the unique instance suffix (`<recipeId>-<timestamp>` or `<recipeId>-<timestamp>-<i>`)
+const getBaseRecipeId = (instanceId: string): string => {
+  return instanceId.replace(/-\d+(?:-\d+)?$/, '');
+};
+
+// Estimate an item's level when not catalogued in ITEMS_DATABASE
+const RARITY_LEVEL_FALLBACK: Record<string, number> = {
+  common: 5,
+  rare: 15,
+  epic: 35,
+  legendary: 70,
+};
+
+const RARITY_MAGE_MULTIPLIER: Record<string, number> = {
+  common: 1.35,
+  rare: 1.55,
+  epic: 1.80,
+  legendary: 2.10,
+};
+
+interface MagingCapResult {
+  cap: number;
+  baseStatVal: number;
+  itemLevel: number;
+  isExo: boolean;
+}
 
 const getZoneIdForCombat = (index: number): string => {
   if (index <= 3) return 'astrub_fields';
@@ -2130,6 +2157,44 @@ const RECIPES: EquipmentItem[] = [
     cost: { kaniger_fur: 30, moon_comb: 10, crimson_pebble: 6 }
   }
 ];
+
+function getMagingCap(itemInstance: EquipmentItem, statKey: string): MagingCapResult {
+  const baseRecipeId = getBaseRecipeId(itemInstance.id);
+  const recipe = RECIPES.find(r => r.id === baseRecipeId);
+  const dbItem = ITEMS_DATABASE[baseRecipeId];
+
+  // Base value comes from the recipe definition (the "clean" item), not the maged instance
+  const baseStats = (recipe?.stats || dbItem?.stats || {}) as Record<string, number>;
+  const baseStatVal = baseStats[statKey] || 0;
+
+  const rarity = itemInstance.rarity || recipe?.rarity || 'common';
+  const itemLevel = dbItem?.levelRequired ?? RARITY_LEVEL_FALLBACK[rarity] ?? 5;
+  const rarityMult = RARITY_MAGE_MULTIPLIER[rarity] ?? 1.35;
+
+  const isExo = baseStatVal === 0;
+  let cap = 0;
+
+  if (statKey === 'ap' || statKey === 'mp') {
+    // AP/MP: only +1 over what the item already provides (Exo AP/MP)
+    cap = baseStatVal + 1;
+  } else if (!isExo) {
+    // Stat already on the item — grow proportionally with rarity
+    cap = Math.max(baseStatVal + 1, Math.round(baseStatVal * rarityMult));
+  } else {
+    // Exo stat (not on base item) — small cap that scales with item level
+    if (statKey === 'hp') {
+      cap = Math.max(5, Math.round(itemLevel * 0.8));
+    } else if (statKey === 'wisdom') {
+      cap = Math.max(1, Math.round(itemLevel / 15));
+    } else if (statKey === 'critChance') {
+      cap = Math.max(1, Math.round(itemLevel / 30));
+    } else {
+      cap = Math.max(2, Math.round(itemLevel / 8));
+    }
+  }
+
+  return { cap, baseStatVal, itemLevel, isExo };
+}
 
 interface EquipmentSet {
   id: string;
@@ -4918,16 +4983,10 @@ export const App: React.FC = () => {
     const statKey = runeTemplate.statKey;
     const currentVal = (itemInstance.stats as any)[statKey] || 0;
 
-    const baseItemDef = ITEMS_DATABASE[itemInstance.id];
-    const baseStatVal = baseItemDef && baseItemDef.stats ? (baseItemDef.stats as any)[statKey] || 0 : 0;
-    let maxCap = 50;
-    if (statKey === 'hp') maxCap = Math.max(200, baseStatVal + 100);
-    else if (statKey === 'wisdom') maxCap = Math.max(30, baseStatVal + 10);
-    else if (statKey === 'ap' || statKey === 'mp') maxCap = Math.max(1, baseStatVal);
-    else maxCap = Math.max(50, baseStatVal + 20);
+    const { cap: maxCap } = getMagingCap(itemInstance, statKey);
 
     if (currentVal >= maxCap) {
-      addLog(`❌ This item's ${statKey.toUpperCase()} is already at or above the maximum maging limit (${maxCap})!`, 'info');
+      addLog(`❌ This item's ${statKey.toUpperCase()} is already at or above its maging limit (${maxCap}). The item is too low-level to hold more.`, 'info');
       return;
     }
 
@@ -8773,15 +8832,9 @@ export const App: React.FC = () => {
                                   {activeItem && activeRune ? (
                                     (() => {
                                       const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
-                                      const baseItemDef = ITEMS_DATABASE[activeItem.id];
-                                      const baseStatVal = baseItemDef && baseItemDef.stats ? (baseItemDef.stats as any)[activeRune.statKey] || 0 : 0;
-                                      let maxCap = 50;
-                                      if (activeRune.statKey === 'hp') maxCap = Math.max(200, baseStatVal + 100);
-                                      else if (activeRune.statKey === 'wisdom') maxCap = Math.max(30, baseStatVal + 10);
-                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = Math.max(1, baseStatVal);
-                                      else maxCap = Math.max(50, baseStatVal + 20);
+                                      const { cap: maxCap } = getMagingCap(activeItem, activeRune.statKey);
 
-                                      const percentOfCap = currentVal / maxCap;
+                                      const percentOfCap = maxCap > 0 ? currentVal / maxCap : 1;
                                       let successChance = 0.85 - percentOfCap * 0.55;
                                       if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') {
                                         successChance = 0.05;
@@ -8809,21 +8862,18 @@ export const App: React.FC = () => {
                                   {activeItem && activeRune ? (
                                     (() => {
                                       const currentVal = (activeItem.stats as any)[activeRune.statKey] || 0;
-                                      const baseItemDef = ITEMS_DATABASE[activeItem.id];
-                                      const baseStatVal = baseItemDef && baseItemDef.stats ? (baseItemDef.stats as any)[activeRune.statKey] || 0 : 0;
-                                      let maxCap = 50;
-                                      if (activeRune.statKey === 'hp') maxCap = Math.max(200, baseStatVal + 100);
-                                      else if (activeRune.statKey === 'wisdom') maxCap = Math.max(30, baseStatVal + 10);
-                                      else if (activeRune.statKey === 'ap' || activeRune.statKey === 'mp') maxCap = Math.max(1, baseStatVal);
-                                      else maxCap = Math.max(50, baseStatVal + 20);
+                                      const { cap: maxCap, baseStatVal, itemLevel, isExo } = getMagingCap(activeItem, activeRune.statKey);
 
                                       return (
                                         <div style={{ fontSize: '0.8rem', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
                                           <div style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>{activeItem.name}</div>
+                                          <div style={{ color: 'var(--c-text-muted)', fontSize: '0.7rem' }}>
+                                            Item Lvl ~{itemLevel} • {activeItem.rarity}
+                                          </div>
                                           <div style={{ color: '#fff', fontSize: '0.75rem', marginTop: '2px' }}>Fusing: <span style={{ color: '#60a5fa' }}>{activeRune.name}</span></div>
                                           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-                                            <span>Current: <strong style={{ color: 'var(--c-green)' }}>+{currentVal}</strong></span>
-                                            <span>Limit: <strong>{maxCap}</strong></span>
+                                            <span>Current: <strong style={{ color: 'var(--c-green)' }}>+{currentVal}</strong> / Base: {baseStatVal}</span>
+                                            <span>Limit: <strong>{maxCap}</strong>{isExo && <span style={{ color: 'var(--c-gold)', marginLeft: '4px' }}>(Exo)</span>}</span>
                                           </div>
                                         </div>
                                       );
