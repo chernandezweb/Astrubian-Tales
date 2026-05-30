@@ -8171,24 +8171,29 @@ export const App: React.FC = () => {
                             const count = inventory[food.id] || 0;
                             const isBreadCooldown = food.id === 'bread' && breadCooldownRemainingMs > 0;
                             const isCooling = isBreadCooldown;
+                            // Stew is also useful at full HP (grants +5% damage on the next fight)
+                            const isStew = food.id === 'prespic_bristle_stew';
+                            const fullHpBlock = !isStew && currentHp >= computedStats.maxHp;
+                            const isDisabled = isCooling || fullHpBlock;
 
                             return (
                               <button
                                 key={food.id}
-                                disabled={isCooling || currentHp >= computedStats.maxHp}
+                                disabled={isDisabled}
                                 onClick={() => handleUseFood(food.id as any)}
+                                title={isStew ? 'Heals 65% HP and grants +5% damage for your next fight (usable at full HP).' : undefined}
                                 style={{
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: '6px',
                                   padding: '6px 12px',
-                                  background: isCooling ? 'rgba(255,255,255,0.05)' : currentHp >= computedStats.maxHp ? 'rgba(0,0,0,0.2)' : 'rgba(16, 185, 129, 0.12)',
-                                  border: isCooling ? '1px solid rgba(255,255,255,0.05)' : currentHp >= computedStats.maxHp ? '1px solid var(--c-border)' : '1px solid rgba(16, 185, 129, 0.4)',
-                                  color: isCooling ? 'var(--c-text-muted)' : currentHp >= computedStats.maxHp ? 'var(--c-text-muted)' : '#4ade80',
+                                  background: isCooling ? 'rgba(255,255,255,0.05)' : fullHpBlock ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                                  border: isCooling ? '1px solid rgba(255,255,255,0.05)' : fullHpBlock ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid rgba(16, 185, 129, 0.4)',
+                                  color: isCooling ? 'var(--c-text-muted)' : fullHpBlock ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80',
                                   borderRadius: '6px',
                                   fontSize: '0.75rem',
                                   fontWeight: 'bold',
-                                  cursor: isCooling || currentHp >= computedStats.maxHp ? 'not-allowed' : 'pointer',
+                                  cursor: isDisabled ? 'not-allowed' : 'pointer',
                                   transition: 'all 0.2s'
                                 }}
                               >
@@ -10229,25 +10234,42 @@ export const App: React.FC = () => {
                             </div>
 
                             <div style={{ display: 'flex', gap: '8px' }}>
-                              {['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) && count > 0 && (
-                                <button
-                                  disabled={isFoodCoolingDown}
-                                  onClick={() => handleUseFood(mat.id as 'bread' | 'gudgeon_soup' | 'fried_gudgeon')}
-                                  style={{
-                                    flex: 1,
-                                    padding: '8px',
-                                    background: isFoodCoolingDown ? 'rgba(255,255,255,0.05)' : 'var(--c-green)',
-                                    color: isFoodCoolingDown ? 'var(--c-text-muted)' : '#000',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 'bold',
-                                    cursor: isFoodCoolingDown ? 'not-allowed' : 'pointer'
-                                  }}
-                                >
-                                  {isFoodCoolingDown ? `Cooldown ${Math.ceil(breadCooldownRemainingMs / 1000)}s` : `Eat (${mat.id === 'gudgeon_soup' ? '+45% HP' : mat.id === 'fried_gudgeon' ? '+25% HP' : '+35% HP'})`}
-                                </button>
-                              )}
+                              {['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(mat.id) && count > 0 && (() => {
+                                const isStew = mat.id === 'prespic_bristle_stew';
+                                const isAtFullHp = currentHp >= computedStats.maxHp;
+                                const disabledNoEffect = !isStew && isAtFullHp;
+                                const disabled = isFoodCoolingDown || disabledNoEffect;
+                                const healLabel =
+                                  mat.id === 'gudgeon_soup' ? '+45% HP'
+                                  : mat.id === 'fried_gudgeon' ? '+25% HP'
+                                  : mat.id === 'tofu_omelette' ? '+55% HP'
+                                  : isStew ? '+65% HP, +5% dmg next fight'
+                                  : '+35% HP';
+                                const label = isFoodCoolingDown
+                                  ? `Cooldown ${Math.ceil(breadCooldownRemainingMs / 1000)}s`
+                                  : disabledNoEffect
+                                    ? 'Already at full HP'
+                                    : `Eat (${healLabel})`;
+                                return (
+                                  <button
+                                    disabled={disabled}
+                                    onClick={() => handleUseFood(mat.id as 'bread' | 'gudgeon_soup' | 'fried_gudgeon' | 'tofu_omelette' | 'prespic_bristle_stew')}
+                                    style={{
+                                      flex: 1,
+                                      padding: '8px',
+                                      background: disabled ? 'rgba(255,255,255,0.05)' : 'var(--c-green)',
+                                      color: disabled ? 'var(--c-text-muted)' : '#000',
+                                      border: 'none',
+                                      borderRadius: '4px',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 'bold',
+                                      cursor: disabled ? 'not-allowed' : 'pointer'
+                                    }}
+                                  >
+                                    {label}
+                                  </button>
+                                );
+                              })()}
                               {mat.id.startsWith('scroll_') && count > 0 && (
                                 <button
                                   onClick={() => handleUseScroll(mat.id)}
