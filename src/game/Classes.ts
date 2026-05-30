@@ -1,5 +1,9 @@
 // Playable class definitions.
 import type { ClassTemplate } from './types';
+import iopImg from '../assets/iop.png';
+import craImg from '../assets/cra.png';
+import eniripsaImg from '../assets/eniripsa.png';
+import sacrierImg from '../assets/sacrier.png';
 
 export const CLASSES: Record<string, ClassTemplate> = {
   iop: {

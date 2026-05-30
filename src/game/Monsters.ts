@@ -1,5 +1,22 @@
 // Monster templates and bestiary helpers.
 import type { MonsterTemplate } from './types';
+import tofuImg from '../assets/tofu.png';
+import sunflowerImg from '../assets/sunflower.png';
+import gobballImg from '../assets/gobball.png';
+import wildPrespicImg from '../assets/wild_prespic.png';
+import alphaPrespicImg from '../assets/alpha_prespic.png';
+import royalGobballImg from '../assets/royal-gobball.png';
+import cracklerImg from '../assets/crackler.png';
+import royalCracklerImg from '../assets/royal_crackler.png';
+import blopImg from '../assets/blop.png';
+import kanigerImg from '../assets/kaniger.png';
+import kokokoImg from '../assets/kokoko.png';
+import moonImg from '../assets/moon.png';
+import darkVladImg from '../assets/dark_vlad.png';
+import grozillaImg from '../assets/grozilla.png';
+import kraloveImg from '../assets/kralove.png';
+import softOakImg from '../assets/soft_oak.png';
+import kimboImg from '../assets/kimbo.png';
 
 export const MONSTERS: MonsterTemplate[] = [
   {
