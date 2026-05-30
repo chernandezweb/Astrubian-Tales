@@ -135,6 +135,108 @@ export const SETS_DATABASE: EquipmentSet[] = [
         bonusText: '+350 HP, +50 oxygen capacity, +40 Agility, breathe underwater forever in Sufokia zones'
       }
     ]
+  },
+  {
+    id: 'bwork_set',
+    name: 'Bwork Set 🪓',
+    itemIds: ['bwork_axe_recipe', 'bwork_helm', 'bwork_belt'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 100, strength: 25 },
+        bonusText: '+100 HP, +25 Strength - Bwork camaraderie'
+      },
+      {
+        count: 3,
+        stats: { hp: 250, strength: 60, damage: 5 },
+        bonusText: '+250 HP, +60 Strength, +5 Damage - full Bwork warband'
+      }
+    ]
+  },
+  {
+    id: 'royal_bouftou_set',
+    name: 'Royal Bouftou Set 👑🐏',
+    itemIds: ['royal_bouftou_helm', 'royal_bouftou_cape', 'royal_bouftou_belt', 'royal_bouftou_ring'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 80, vitality: 10, strength: 15 },
+        bonusText: '+80 HP, +15 Strength, +10 Vitality'
+      },
+      {
+        count: 4,
+        stats: { hp: 200, strength: 40, ap: 1 },
+        bonusText: '+200 HP, +40 Strength, +1 AP - the woolly throne'
+      }
+    ]
+  },
+  {
+    id: 'crackler_set',
+    name: 'Crackler Set 🗿',
+    itemIds: ['crackler_helm', 'crackler_belt', 'crackler_amulet'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 150, strength: 20, intelligence: 20 },
+        bonusText: '+150 HP, +20 Strength, +20 Intelligence'
+      },
+      {
+        count: 3,
+        stats: { hp: 350, strength: 50, intelligence: 50, damage: 4 },
+        bonusText: '+350 HP, +50 Strength & Intelligence, +4 Damage - the geomancer set'
+      }
+    ]
+  },
+  {
+    id: 'kralove_set',
+    name: 'Kralove Set 🦑',
+    itemIds: ['kralove_hat', 'kralove_cloak', 'kralove_boots', 'kralove_amulet'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 250, agility: 35, chance: 35 },
+        bonusText: '+250 HP, +35 Agility, +35 Chance'
+      },
+      {
+        count: 4,
+        stats: { hp: 600, agility: 80, chance: 80, mp: 1, ap: 1 },
+        bonusText: '+600 HP, +1 AP +1 MP, +80 Agility & Chance - eldritch tide'
+      }
+    ]
+  },
+  {
+    id: 'otomai_set',
+    name: 'Otomai Apothecary Set 🧪',
+    itemIds: ['otomai_hat', 'otomai_robe', 'otomai_boots'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 180, intelligence: 35, wisdom: 25 },
+        bonusText: '+180 HP, +35 Intelligence, +25 Wisdom'
+      },
+      {
+        count: 3,
+        stats: { hp: 400, intelligence: 80, wisdom: 50, mp: 1 },
+        bonusText: '+400 HP, +80 Intelligence, +1 MP - poisons cure 25% slower'
+      }
+    ]
+  },
+  {
+    id: 'wabbit_set',
+    name: 'Wa Wabbit Set 👑🐰',
+    itemIds: ['wabbit_crown', 'wabbit_cape', 'wabbit_amulet'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 200, chance: 40, agility: 30 },
+        bonusText: '+200 HP, +40 Chance, +30 Agility'
+      },
+      {
+        count: 3,
+        stats: { hp: 450, chance: 100, agility: 60, ap: 1 },
+        bonusText: '+450 HP, +1 AP, +100 Chance - the lucky king regalia'
+      }
+    ]
   }
 ];
 

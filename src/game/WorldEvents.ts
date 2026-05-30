@@ -9,7 +9,7 @@ export const WORLD_EVENTS: WorldEvent[] = [
     emoji: '🐑',
     description: 'The meadows bloom! Gobballs roam in great numbers, offering extra loot and combat XP.',
     color: '#f8fafc',
-    modifiers: { monsterTypes: ['gobball', 'royal_gobball'], combatXpBonus: 0.20, combatDropBonus: 0.20 }
+    modifiers: { monsterTypes: ['gobball', 'royal_gobball'], combatXpBonus: 0.25, combatDropBonus: 0.25 }
   },
   {
     id: 'miners_strike',
@@ -41,7 +41,7 @@ export const WORLD_EVENTS: WorldEvent[] = [
     emoji: '🐤',
     description: 'Tofus are running wild through the fields! Extra feathers for everyone!',
     color: '#fbbf24',
-    modifiers: { monsterTypes: ['tofu'], combatXpBonus: 0.20, combatDropBonus: 0.20 }
+    modifiers: { monsterTypes: ['tofu'], combatXpBonus: 0.25, combatDropBonus: 0.25 }
   },
   {
     id: 'prespic_prank',

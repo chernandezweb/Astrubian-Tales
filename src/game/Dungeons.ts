@@ -285,5 +285,35 @@ export const DUNGEONS = [
       gold: 80000,
       dofusDropRate: { item: 'zinit_summit_dofus', chance: 0.02 }
     }
+  },
+
+  // ===================== OTOMAI ARCHIPELAGO =====================
+  {
+    id: 'minotoror_dungeon',
+    name: 'Minotoror Labyrinth',
+    keyRequired: 'minotoror_dungeon_key',
+    levelReq: 110,
+    stages: ['mangrove_jelly', 'venomtail_serpent', 'oma_otomai_apprentice', 'minotoror'],
+    description: "Navigate Otomaï's twisting labyrinth and confront the bull at its heart.",
+    chestReward: {
+      xp: 70000,
+      gold: 8000,
+      dofusDropRate: { item: 'otomai_dofus', chance: 0.018 }
+    }
+  },
+
+  // ===================== WABBIT ISLAND =====================
+  {
+    id: 'wa_wabbit_castle',
+    name: 'Wa Wabbit Castle',
+    keyRequired: 'wa_wabbit_dungeon_key',
+    levelReq: 75,
+    stages: ['wabbit', 'wabbit_warrior', 'black_wabbit', 'wa_wabbit'],
+    description: 'Storm the carrot-themed castle of King Wa Wabbit and claim his crown.',
+    chestReward: {
+      xp: 24000,
+      gold: 3500,
+      dofusDropRate: { item: 'wabbit_dofus', chance: 0.025 }
+    }
   }
 ];

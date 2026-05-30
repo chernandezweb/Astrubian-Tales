@@ -538,4 +538,68 @@ body {
   }
 }
 
+/* ============= Q2. Mobile responsive layout (Round 2) ============= */
+@media (max-width: 768px) {
+  /* Tab bar: collapse into a horizontally scrollable strip with snap. */
+  .tab-bar,
+  [data-tab-bar] {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    flex-wrap: nowrap !important;
+    padding: 6px 4px !important;
+    gap: 6px !important;
+  }
+  .tab-bar > button,
+  [data-tab-bar] > button {
+    flex: 0 0 auto !important;
+    scroll-snap-align: start;
+    font-size: 0.9rem !important;
+    padding: 8px 10px !important;
+    min-width: 80px !important;
+  }
+  /* Stack two-column layouts (e.g. Adventure + Combat log) into one column. */
+  .two-col,
+  .game-grid,
+  .combat-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  /* Inventory grid: 4 columns on phones instead of 6/8. */
+  .inventory-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+  /* Modals: fill near-full width, smaller padding. */
+  .modal,
+  [role="dialog"] {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px !important;
+    padding: 14px !important;
+  }
+  /* Toast container: bottom of screen on mobile so it doesn't cover game UI. */
+  .toast-container {
+    top: auto !important;
+    bottom: 16px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: calc(100vw - 16px) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Even tighter on small phones. */
+  .inventory-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  .header-stats-summary {
+    gap: 8px !important;
+    font-size: 0.85rem !important;
+  }
+  .glass-panel,
+  .tab-display-panel {
+    padding: 8px !important;
+  }
+}
+
 

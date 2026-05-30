@@ -27,11 +27,11 @@ export const CLASSES: Record<string, ClassTemplate> = {
       { name: 'Divine Sword', emoji: '🗡️', damageMin: 11, damageMax: 18, critChance: 0.20, color: '#fbbf24', levelRequired: 6, scalingStat: 'strength' },
       { name: "Iop's Wrath", emoji: '🔥', damageMin: 22, damageMax: 35, critChance: 0.25, color: '#ef4444', levelRequired: 12, scalingStat: 'intelligence' },
       { name: 'Sword of Iop', emoji: '⚔️', damageMin: 30, damageMax: 48, critChance: 0.30, color: '#b91c1c', levelRequired: 18, scalingStat: 'strength' },
-      { name: 'Sword of Fate', emoji: '💥', damageMin: 45, damageMax: 70, critChance: 0.30, color: '#dc2626', levelRequired: 30, scalingStat: 'intelligence' },
-      { name: 'Celestial Sword', emoji: '🌪️', damageMin: 55, damageMax: 85, critChance: 0.35, color: '#a78bfa', levelRequired: 60, scalingStat: 'agility' },
-      { name: 'Concentration', emoji: '✊', damageMin: 80, damageMax: 120, critChance: 0.30, color: '#b45309', levelRequired: 100, scalingStat: 'strength' },
-      { name: 'Destructive Sword', emoji: '⚡', damageMin: 110, damageMax: 170, critChance: 0.35, color: '#ef4444', levelRequired: 140, scalingStat: 'intelligence' },
-      { name: 'Wrath of the Gods', emoji: '👑', damageMin: 210, damageMax: 320, critChance: 0.40, color: '#fbbf24', levelRequired: 200, scalingStat: 'strength' }
+      { name: 'Sword of Fate', emoji: '💥', damageMin: 50, damageMax: 78, critChance: 0.30, color: '#dc2626', levelRequired: 30, scalingStat: 'intelligence' },
+      { name: 'Celestial Sword', emoji: '🌪️', damageMin: 65, damageMax: 100, critChance: 0.35, color: '#a78bfa', levelRequired: 60, scalingStat: 'agility' },
+      { name: 'Concentration', emoji: '✊', damageMin: 100, damageMax: 150, critChance: 0.30, color: '#b45309', levelRequired: 100, scalingStat: 'strength' },
+      { name: 'Destructive Sword', emoji: '⚡', damageMin: 140, damageMax: 215, critChance: 0.35, color: '#ef4444', levelRequired: 140, scalingStat: 'intelligence' },
+      { name: 'Wrath of the Gods', emoji: '👑', damageMin: 240, damageMax: 360, critChance: 0.40, color: '#fbbf24', levelRequired: 200, scalingStat: 'strength' }
     ],
     statBonuses: { vitality: 15, strength: 5 }
   },
@@ -99,11 +99,11 @@ export const CLASSES: Record<string, ClassTemplate> = {
       { name: 'Attraction', emoji: '🧲', damageMin: 11, damageMax: 17, critChance: 0.20, color: '#fda4af', levelRequired: 6, scalingStat: 'strength' },
       { name: 'Assault', emoji: '💨', damageMin: 14, damageMax: 22, critChance: 0.25, color: '#a78bfa', levelRequired: 12, scalingStat: 'agility' },
       { name: 'Punishment', emoji: '💥', damageMin: 18, damageMax: 30, critChance: 0.25, color: '#f43f5e', levelRequired: 18, scalingStat: 'strength' },
-      { name: 'Fury', emoji: '😡', damageMin: 25, damageMax: 40, critChance: 0.30, color: '#e11d48', levelRequired: 30, scalingStat: 'strength' },
-      { name: 'Blood Bath', emoji: '🔥', damageMin: 45, damageMax: 70, critChance: 0.30, color: '#ef4444', levelRequired: 60, scalingStat: 'intelligence' },
-      { name: 'Decimation', emoji: '⚔️', damageMin: 75, damageMax: 120, critChance: 0.30, color: '#9f1239', levelRequired: 100, scalingStat: 'strength' },
-      { name: 'Sacrifice Punishment', emoji: '💀', damageMin: 120, damageMax: 185, critChance: 0.35, color: '#be123c', levelRequired: 140, scalingStat: 'strength' },
-      { name: 'Bloodlust Fury', emoji: '🌪️', damageMin: 170, damageMax: 260, critChance: 0.35, color: '#ec4899', levelRequired: 200, scalingStat: 'agility' }
+      { name: 'Fury', emoji: '😡', damageMin: 28, damageMax: 45, critChance: 0.30, color: '#e11d48', levelRequired: 30, scalingStat: 'strength' },
+      { name: 'Blood Bath', emoji: '🔥', damageMin: 55, damageMax: 85, critChance: 0.30, color: '#ef4444', levelRequired: 60, scalingStat: 'intelligence' },
+      { name: 'Decimation', emoji: '⚔️', damageMin: 95, damageMax: 150, critChance: 0.30, color: '#9f1239', levelRequired: 100, scalingStat: 'strength' },
+      { name: 'Sacrifice Punishment', emoji: '💀', damageMin: 150, damageMax: 230, critChance: 0.35, color: '#be123c', levelRequired: 140, scalingStat: 'strength' },
+      { name: 'Bloodlust Fury', emoji: '🌪️', damageMin: 200, damageMax: 305, critChance: 0.35, color: '#ec4899', levelRequired: 200, scalingStat: 'agility' }
     ],
     statBonuses: { vitality: 15, strength: 5 }
   },

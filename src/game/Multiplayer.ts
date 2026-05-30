@@ -46,6 +46,71 @@ const BROADCAST_EVENTS = [
   'group_update',
 ] as const;
 
+export type BroadcastEventName = typeof BROADCAST_EVENTS[number] | 'duplicate_login_kick';
+
+// Discriminated payload shapes per broadcast event. Code that calls
+// broadcastEvent / onEventReceived can narrow on `event` to get a typed payload.
+export interface ChatPayload {
+  senderId?: string;
+  senderName: string;
+  senderAvatar?: string;
+  message: string;
+  channel?: 'world' | 'trade' | 'recruitment' | 'guild';
+  timestamp: number;
+}
+
+export interface PlayerMovePayload {
+  senderId?: string;
+  playerId: string;
+  mapX: number;
+  mapY: number;
+  x: number;
+  y: number;
+}
+
+export interface HarvestPayload {
+  senderId?: string;
+  resourceId: string;
+  mapX: number;
+  mapY: number;
+  finishesAt: number;
+}
+
+export interface GroupInvitePayload {
+  senderId?: string;
+  fromName: string;
+  toPlayerId: string;
+  groupId: string;
+}
+
+export interface GroupAcceptPayload {
+  senderId?: string;
+  playerId: string;
+  groupId: string;
+}
+
+export interface GroupLeavePayload {
+  senderId?: string;
+  playerId: string;
+  groupId: string;
+}
+
+export interface GroupUpdatePayload {
+  senderId?: string;
+  groupId: string;
+  members: string[];
+  leaderId: string;
+}
+
+export type BroadcastPayload =
+  | ({ kind: 'chat' } & ChatPayload)
+  | ({ kind: 'player_move' } & PlayerMovePayload)
+  | ({ kind: 'harvest' } & HarvestPayload)
+  | ({ kind: 'group_invite' } & GroupInvitePayload)
+  | ({ kind: 'group_accept' } & GroupAcceptPayload)
+  | ({ kind: 'group_leave' } & GroupLeavePayload)
+  | ({ kind: 'group_update' } & GroupUpdatePayload);
+
 export function subscribeMultiplayer(
   player: NetworkPlayer,
   onPlayersChange: (players: NetworkPlayer[]) => void,

@@ -259,6 +259,84 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
       stats.wisdom = (stats.wisdom || 0) + 15;
       stats.maxHp = (stats.maxHp || 0) + 25;
     }
+  },
+  millionaire: {
+    id: 'millionaire',
+    name: 'Millionaire',
+    bonusText: '+10% Kamas from combat',
+    applyBonus: (stats) => { stats.kamasPct = (stats.kamasPct || 0) + 0.10; }
+  },
+  dofus_collector: {
+    id: 'dofus_collector',
+    name: 'Dofus Collector',
+    bonusText: '+30 Max HP, +5 All Stats',
+    applyBonus: (stats) => {
+      stats.maxHp = (stats.maxHp || 0) + 30;
+      stats.strength = (stats.strength || 0) + 5;
+      stats.intelligence = (stats.intelligence || 0) + 5;
+      stats.agility = (stats.agility || 0) + 5;
+      stats.chance = (stats.chance || 0) + 5;
+    }
+  },
+  bounty_hunter: {
+    id: 'bounty_hunter',
+    name: 'Bounty Hunter',
+    bonusText: '+10 Strength, +10 Agility',
+    applyBonus: (stats) => {
+      stats.strength = (stats.strength || 0) + 10;
+      stats.agility = (stats.agility || 0) + 10;
+    }
+  },
+  dimensional_walker: {
+    id: 'dimensional_walker',
+    name: 'Dimensional Walker',
+    bonusText: '+50 Max HP, +5% Drop Chance',
+    applyBonus: (stats) => {
+      stats.maxHp = (stats.maxHp || 0) + 50;
+      stats.luckDropRate = (stats.luckDropRate || 0) + 0.05;
+    }
+  },
+  zinit_climber: {
+    id: 'zinit_climber',
+    name: 'Zinit Climber',
+    bonusText: '+1 AP',
+    applyBonus: (stats) => { stats.ap = (stats.ap || 0) + 1; }
+  },
+  zinit_summit: {
+    id: 'zinit_summit',
+    name: 'Sage of the Summit',
+    bonusText: '+1 AP, +1 MP',
+    applyBonus: (stats) => {
+      stats.ap = (stats.ap || 0) + 1;
+      stats.mp = (stats.mp || 0) + 1;
+    }
+  },
+  pandala_harmony: {
+    id: 'pandala_harmony',
+    name: 'Pandala Harmony',
+    bonusText: '+20 Wisdom',
+    applyBonus: (stats) => { stats.wisdom = (stats.wisdom || 0) + 20; }
+  },
+  frigost_survivor: {
+    id: 'frigost_survivor',
+    name: 'Frigost Survivor',
+    bonusText: '+100 Max HP',
+    applyBonus: (stats) => { stats.maxHp = (stats.maxHp || 0) + 100; }
+  },
+  fisherman: {
+    id: 'fisherman',
+    name: 'Master Fisherman',
+    bonusText: '+10 Chance, +5 Wisdom',
+    applyBonus: (stats) => {
+      stats.chance = (stats.chance || 0) + 10;
+      stats.wisdom = (stats.wisdom || 0) + 5;
+    }
+  },
+  almanax_devotee: {
+    id: 'almanax_devotee',
+    name: 'Almanax Devotee',
+    bonusText: '+15 Wisdom',
+    applyBonus: (stats) => { stats.wisdom = (stats.wisdom || 0) + 15; }
   }
 };
 
@@ -1571,11 +1649,23 @@ export const App: React.FC = () => {
     return total;
   })();
 
+  // Prestige soft-cap: above prestige 25 the per-prestige XP requirement
+  // grows linearly (rather than continuing at full rate) to avoid the late
+  // prestige curve becoming impossibly long. Each prestige beyond 25 still
+  // counts as a full cycle for floor purposes but lifetime totals slow down.
+  const PRESTIGE_SOFT_CAP = 25;
+  const prestigeXpFloor = (prestige: number): number => {
+    if (prestige <= PRESTIGE_SOFT_CAP) return prestige * xpPerPrestigeCycle;
+    const cappedPart = PRESTIGE_SOFT_CAP * xpPerPrestigeCycle;
+    const overflow = (prestige - PRESTIGE_SOFT_CAP) * Math.round(xpPerPrestigeCycle * 0.5);
+    return cappedPart + overflow;
+  };
+
   // Compute the cumulative total XP a player has earned across all levels and all prestiges.
   // Uses max(lifetimeXp, prestige * xpPerPrestigeCycle) as the base so that players who
   // prestiged before lifetimeXp tracking was added still get a realistic floor.
   const computeTotalXP = (lvl: number, currentXp: number, baseLifetimeXp: number = 0, prestige: number = 0): number => {
-    const prestigeFloor = prestige * xpPerPrestigeCycle;
+    const prestigeFloor = prestigeXpFloor(prestige);
     let total = Math.max(baseLifetimeXp, prestigeFloor);
     for (let i = 1; i < lvl; i++) {
       total += Math.round(150 * Math.pow(i, 2.2));

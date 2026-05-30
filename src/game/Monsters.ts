@@ -954,6 +954,151 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'zinit_blessing_stone', chance: 0.50, qty: [1, 2] },
       { item: 'zinit_summit_dofus', chance: 0.005, qty: [1, 1] }
     ]
+  },
+
+  // ============= OTOMAI ARCHIPELAGO (lv 95 - 115) =============
+  {
+    type: 'mangrove_jelly',
+    name: 'Mangrove Jelly',
+    level: 96,
+    maxHp: 6200,
+    img: blopImg,
+    avatar: '🟢',
+    color: '#84cc16',
+    damageMin: 175,
+    damageMax: 230,
+    xpReward: 18000,
+    goldReward: 1500,
+    drops: [
+      { item: 'mangrove_resin', chance: 0.55, qty: [1, 2] },
+      { item: 'venomtail_ivy', chance: 0.35, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'venomtail_serpent',
+    name: 'Venomtail Serpent',
+    level: 102,
+    maxHp: 7400,
+    img: kanigerImg,
+    avatar: '🐍',
+    color: '#16a34a',
+    damageMin: 200,
+    damageMax: 260,
+    xpReward: 22000,
+    goldReward: 1800,
+    drops: [
+      { item: 'venomtail_ivy', chance: 0.50, qty: [1, 2] },
+      { item: 'serpent_fang', chance: 0.30, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'oma_otomai_apprentice',
+    name: "Otomaï's Apprentice",
+    level: 108,
+    maxHp: 8800,
+    img: blopImg,
+    avatar: '🧪',
+    color: '#a3e635',
+    damageMin: 230,
+    damageMax: 295,
+    xpReward: 28000,
+    goldReward: 2300,
+    drops: [
+      { item: 'mangrove_resin', chance: 0.40, qty: [1, 2] },
+      { item: 'venomtail_ivy', chance: 0.40, qty: [1, 2] },
+      { item: 'rune_intelligence', chance: 0.25, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'minotoror',
+    name: 'Minotoror (Boss)',
+    level: 115,
+    maxHp: 18000,
+    img: kraloveImg,
+    avatar: '🐂',
+    color: '#a16207',
+    damageMin: 360,
+    damageMax: 460,
+    xpReward: 90000,
+    goldReward: 11000,
+    drops: [
+      { item: 'mangrove_resin', chance: 0.85, qty: [3, 6] },
+      { item: 'serpent_fang', chance: 0.55, qty: [1, 2] },
+      { item: 'minotoror_horn', chance: 0.30, qty: [1, 1] },
+      { item: 'otomai_dofus', chance: 0.012, qty: [1, 1] }
+    ]
+  },
+
+  // ============= WABBIT ISLAND (lv 60 - 80) =============
+  {
+    type: 'wabbit',
+    name: 'Wabbit',
+    level: 60,
+    maxHp: 1800,
+    img: kokokoImg,
+    avatar: '🐰',
+    color: '#fda4af',
+    damageMin: 80,
+    damageMax: 110,
+    xpReward: 4500,
+    goldReward: 500,
+    drops: [
+      { item: 'wabbit_paw', chance: 0.65, qty: [1, 2] },
+      { item: 'cawwot', chance: 0.20, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'wabbit_warrior',
+    name: 'Wabbit Warrior',
+    level: 68,
+    maxHp: 2500,
+    img: kanigerImg,
+    avatar: '⚔️🐰',
+    color: '#f43f5e',
+    damageMin: 100,
+    damageMax: 135,
+    xpReward: 5800,
+    goldReward: 700,
+    drops: [
+      { item: 'wabbit_paw', chance: 0.70, qty: [1, 2] },
+      { item: 'wabbit_armor_plate', chance: 0.30, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'black_wabbit',
+    name: 'Black Wabbit',
+    level: 72,
+    maxHp: 2900,
+    img: darkVladImg,
+    avatar: '🐇',
+    color: '#1f2937',
+    damageMin: 110,
+    damageMax: 150,
+    xpReward: 6800,
+    goldReward: 900,
+    drops: [
+      { item: 'wabbit_paw', chance: 0.55, qty: [1, 2] },
+      { item: 'black_wabbit_pelt', chance: 0.40, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'wa_wabbit',
+    name: 'Wa Wabbit (King Boss)',
+    level: 80,
+    maxHp: 5200,
+    img: softOakImg,
+    avatar: '👑🐰',
+    color: '#fbbf24',
+    damageMin: 175,
+    damageMax: 225,
+    xpReward: 22000,
+    goldReward: 3000,
+    drops: [
+      { item: 'wabbit_paw', chance: 0.95, qty: [3, 6] },
+      { item: 'black_wabbit_pelt', chance: 0.55, qty: [1, 2] },
+      { item: 'wabbit_crown', chance: 0.20, qty: [1, 1] },
+      { item: 'wabbit_dofus', chance: 0.015, qty: [1, 1] }
+    ]
   }
 ];
 
@@ -970,6 +1115,7 @@ export const BESTIARY_TIERS = [
   { killsRequired: 50, label: 'Hunter', xpBonus: 0.10, goldBonus: 0.05 },
   { killsRequired: 100, label: 'Slayer', xpBonus: 0.15, goldBonus: 0.08 },
   { killsRequired: 250, label: 'Exterminator', xpBonus: 0.20, goldBonus: 0.10 },
+  { killsRequired: 1000, label: 'Mythic Hunter', xpBonus: 0.30, goldBonus: 0.15 },
 ];
 
 export const getBestiaryTierIndex = (killCount: number) => {
