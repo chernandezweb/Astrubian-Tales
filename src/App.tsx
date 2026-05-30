@@ -4822,6 +4822,7 @@ export const App: React.FC = () => {
     setLastSpellCast('');
     setAdventurePaused(false);
     setScreen('game');
+    setActiveTab('adventure');
     addLog(`🗺️ Found the chest! Prepare to fight the Giant Treasure Chest (Lvl ${huntLvl})!`, 'info');
   };
 
@@ -12717,8 +12718,62 @@ export const App: React.FC = () => {
                                     Dig Up Chest 🧰
                                   </button>
                                 ) : activeTreasureHunt.status === 'fighting' ? (
-                                  <div style={{ textAlign: 'center', fontSize: '0.8rem', color: '#a855f7', fontWeight: 'bold' }}>
-                                    ⚔️ Fight in Progress! Check active adventure...
+                                  <div style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '10px',
+                                    background: 'linear-gradient(135deg, rgba(168,85,247,0.12), rgba(126,34,206,0.08))',
+                                    border: '1px solid rgba(168,85,247,0.4)',
+                                    borderRadius: '8px',
+                                    padding: '14px',
+                                    textAlign: 'center'
+                                  }}>
+                                    <div style={{ fontSize: '2rem', animation: 'chestShake 0.9s ease-in-out infinite' }}>📦⚔️</div>
+                                    <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#e9d5ff' }}>
+                                      Cracking open the chest!
+                                    </div>
+                                    {activeMonster && (
+                                      <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                        Chest HP:{' '}
+                                        <strong style={{ color: '#f87171' }}>
+                                          {Math.max(0, Math.round(activeMonster.hp))}
+                                        </strong>
+                                        {' / '}
+                                        <strong>{activeMonster.maxHp}</strong>
+                                      </div>
+                                    )}
+                                    {activeMonster && (
+                                      <div style={{
+                                        height: '8px',
+                                        background: 'rgba(0,0,0,0.4)',
+                                        borderRadius: '4px',
+                                        overflow: 'hidden',
+                                        border: '1px solid rgba(255,255,255,0.08)'
+                                      }}>
+                                        <div style={{
+                                          height: '100%',
+                                          width: `${Math.max(0, Math.min(100, (activeMonster.hp / activeMonster.maxHp) * 100))}%`,
+                                          background: 'linear-gradient(90deg, #f59e0b, #ef4444)',
+                                          transition: 'width 0.3s ease-out'
+                                        }} />
+                                      </div>
+                                    )}
+                                    <button
+                                      onClick={() => setActiveTab('adventure')}
+                                      style={{
+                                        padding: '8px 14px',
+                                        fontSize: '0.8rem',
+                                        fontWeight: 'bold',
+                                        background: 'linear-gradient(135deg, #a855f7, #7e22ce)',
+                                        color: '#fff',
+                                        border: 'none',
+                                        borderRadius: '6px',
+                                        cursor: 'pointer',
+                                        boxShadow: '0 0 10px rgba(168,85,247,0.35)'
+                                      }}
+                                    >
+                                      ⚔️ Watch the Fight
+                                    </button>
                                   </div>
                                 ) : (
                                   <button

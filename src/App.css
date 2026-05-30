@@ -153,6 +153,15 @@ body {
   animation: fight-hit-shake 0.35s ease-in-out;
 }
 
+/* Treasure chest shake while a hunt fight is in progress */
+@keyframes chestShake {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  20% { transform: rotate(-6deg) translateY(-2px); }
+  40% { transform: rotate(6deg) translateY(2px); }
+  60% { transform: rotate(-4deg) translateY(-1px); }
+  80% { transform: rotate(4deg) translateY(1px); }
+}
+
 /* Flash effect */
 @keyframes arena-flash {
   0% { background: rgba(239, 68, 68, 0.15); }
