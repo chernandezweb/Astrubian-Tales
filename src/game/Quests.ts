@@ -54,6 +54,32 @@ export const BOUNTIES_DATABASE: Bounty[] = [
     description: 'A mythical, rabid snow beast lurking in the Frozen Peaks. Fast, elusive, and extremely dangerous.',
     location: 'Frozen Peaks',
     bgGradient: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(0, 0, 0, 0.45))'
+  },
+  {
+    id: 'master_pandawa',
+    name: 'Rogue Master Pandawa',
+    emoji: '🐼',
+    level: 110,
+    hp: 12000,
+    damage: 320,
+    xpReward: 220000,
+    goldReward: 28000,
+    description: 'A dishonored Pandawa master who turned his bamboo staff against his own clan. Hides in the bamboo grove drunk on sake.',
+    location: 'Pandala Bamboo Grove',
+    bgGradient: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(0, 0, 0, 0.45))'
+  },
+  {
+    id: 'count_harebourg',
+    name: 'Count Harebourg',
+    emoji: '❄️',
+    level: 165,
+    hp: 28000,
+    damage: 540,
+    xpReward: 600000,
+    goldReward: 70000,
+    description: 'The frozen lord of the Frigost mountains. His gaze alone freezes blood. Boss of the Frigost expansion.',
+    location: 'Frigost Castle',
+    bgGradient: 'linear-gradient(135deg, rgba(56, 189, 248, 0.20), rgba(15, 23, 42, 0.6))'
   }
 ];
 
@@ -252,6 +278,97 @@ export const QUESTS_DATABASE: Quest[] = [
     rewards: {
       gold: 5000,
       xp: 50000
+    }
+  },
+
+  // ===================== PANDALA ISLAND QUESTS =====================
+  {
+    id: 'pandala_arrival',
+    title: 'Welcome to Pandala',
+    npcName: 'Master Pandawa',
+    npcEmoji: '🐼',
+    description: 'Travel to the bamboo island and prove your respect by gathering bamboo.',
+    introDialogue: 'Ah, a foreigner steps onto our shores. Show the island that you come in peace by harvesting bamboo with care.',
+    completeDialogue: 'Your hands are gentle. The forest accepts you. Take this rice as a token of welcome.',
+    minLevel: 75,
+    objectives: [
+      { type: 'gather', target: 'bamboo', qtyRequired: 50 }
+    ],
+    rewards: {
+      gold: 3000,
+      xp: 18000,
+      items: { pandala_rice: 10 }
+    }
+  },
+  {
+    id: 'pandikaze_problem',
+    title: 'The Pandikaze Problem',
+    npcName: 'Master Pandawa',
+    npcEmoji: '🐼',
+    description: 'A band of feral Pandikaze are raiding the rice fields. Drive them off.',
+    introDialogue: 'Our cousins, the Pandikaze, have grown unruly. Defeat them so we may harvest in peace.',
+    completeDialogue: 'Balance is restored. The pagoda thanks you.',
+    minLevel: 78,
+    objectives: [
+      { type: 'defeat', target: 'pandikaze', qtyRequired: 15 }
+    ],
+    rewards: {
+      gold: 4500,
+      xp: 26000
+    }
+  },
+  {
+    id: 'silk_trader',
+    title: "The Silk Trader's Request",
+    npcName: 'Sora the Silk Merchant',
+    npcEmoji: '🧵',
+    description: 'Sora needs Pandala silk for the markets of Astrub.',
+    introDialogue: 'Stranger! I will pay handsomely for Pandala silk. The Pandawas guard it jealously, so be careful.',
+    completeDialogue: 'Beautiful threads! Astrub will be jealous of these gowns.',
+    minLevel: 85,
+    objectives: [
+      { type: 'gather', target: 'pandala_silk', qtyRequired: 30 }
+    ],
+    rewards: {
+      gold: 8000,
+      xp: 42000,
+      items: { jade: 5 }
+    }
+  },
+  {
+    id: 'kitsou_mask',
+    title: 'The Mask of Kitsou',
+    npcName: 'Otomaï',
+    npcEmoji: '🧪',
+    description: "Defeat the masked spirit Kitsou Nakatomi and bring me his mask.",
+    introDialogue: 'The Kitsou mask is woven from foxfire. I need it for a divination ritual. Defeat the spirit and bring it to me.',
+    completeDialogue: 'Astonishing craftsmanship! The mask still hums with foxfire. Here, take this Pandala Dofus as my deepest thanks.',
+    minLevel: 95,
+    objectives: [
+      { type: 'defeat', target: 'kitsou_nakatomi', qtyRequired: 1 }
+    ],
+    rewards: {
+      gold: 18000,
+      xp: 95000,
+      items: { pandala_dofus: 1 }
+    }
+  },
+  {
+    id: 'dragon_pig_legend',
+    title: 'Slay the Dragon Pig',
+    npcName: 'Master Pandawa',
+    npcEmoji: '🐼',
+    description: 'The Dragon Pig has woken in the deepest sanctuary. Only a true hero can lay it to rest.',
+    introDialogue: 'The legend has come to pass. The Dragon Pig stirs. If you do not stop it, the entire island will be devoured. Take this key.',
+    completeDialogue: 'Impossible... yet you stand here. Pandala will sing of your name for a thousand seasons.',
+    minLevel: 110,
+    objectives: [
+      { type: 'defeat', target: 'dragon_pig', qtyRequired: 1 }
+    ],
+    rewards: {
+      gold: 80000,
+      xp: 400000,
+      items: { dragon_pig_dofus: 1 }
     }
   }
 ];

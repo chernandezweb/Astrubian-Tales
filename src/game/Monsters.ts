@@ -454,6 +454,506 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'bwork_chief_skull', chance: 0.35, qty: [1, 1] },
       { item: 'crimson_dofus', chance: 0.0015, qty: [1, 1] }
     ]
+  },
+
+  // ============= PANDALA ISLAND (lv 75 - 110) =============
+  {
+    type: 'pandikaze',
+    name: 'Pandikaze',
+    level: 78,
+    maxHp: 3400,
+    img: kokokoImg,
+    avatar: '🐼',
+    color: '#94a3b8',
+    damageMin: 100,
+    damageMax: 135,
+    xpReward: 8500,
+    goldReward: 800,
+    drops: [
+      { item: 'bamboo', chance: 0.55, qty: [1, 3] },
+      { item: 'pandala_silk', chance: 0.30, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'bamboo_bandit',
+    name: 'Bamboo Bandit',
+    level: 82,
+    maxHp: 3800,
+    img: kanigerImg,
+    avatar: '🥷',
+    color: '#10b981',
+    damageMin: 115,
+    damageMax: 150,
+    xpReward: 9200,
+    goldReward: 950,
+    drops: [
+      { item: 'bamboo', chance: 0.65, qty: [1, 3] },
+      { item: 'pandala_rice', chance: 0.35, qty: [1, 2] },
+      { item: 'iron', chance: 0.30, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'tanuki',
+    name: 'Tanuki',
+    level: 85,
+    maxHp: 4100,
+    img: kanigerImg,
+    avatar: '🦝',
+    color: '#a16207',
+    damageMin: 125,
+    damageMax: 160,
+    xpReward: 10000,
+    goldReward: 1100,
+    drops: [
+      { item: 'tanuki_pelt', chance: 0.45, qty: [1, 2] },
+      { item: 'pandala_rice', chance: 0.40, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'firefoux',
+    name: 'Firefoux',
+    level: 88,
+    maxHp: 4500,
+    img: darkVladImg,
+    avatar: '🦊',
+    color: '#f97316',
+    damageMin: 140,
+    damageMax: 180,
+    xpReward: 11500,
+    goldReward: 1250,
+    drops: [
+      { item: 'firefoux_tail', chance: 0.40, qty: [1, 1] },
+      { item: 'jade', chance: 0.20, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'sun_pandawa',
+    name: 'Sun Pandawa',
+    level: 92,
+    maxHp: 5200,
+    img: kimboImg,
+    avatar: '☀️🐼',
+    color: '#fbbf24',
+    damageMin: 160,
+    damageMax: 200,
+    xpReward: 13000,
+    goldReward: 1400,
+    drops: [
+      { item: 'pandala_silk', chance: 0.55, qty: [1, 2] },
+      { item: 'jade', chance: 0.30, qty: [1, 2] },
+      { item: 'pandala_sake', chance: 0.20, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'moon_pandawa',
+    name: 'Moon Pandawa',
+    level: 95,
+    maxHp: 5800,
+    img: kimboImg,
+    avatar: '🌙🐼',
+    color: '#6366f1',
+    damageMin: 175,
+    damageMax: 215,
+    xpReward: 14500,
+    goldReward: 1550,
+    drops: [
+      { item: 'pandala_silk', chance: 0.55, qty: [1, 2] },
+      { item: 'pandala_sake', chance: 0.25, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'plain_pandawa_cub',
+    name: 'Plain Pandawa Cub',
+    level: 80,
+    maxHp: 3600,
+    img: kokokoImg,
+    avatar: '🐼',
+    color: '#cbd5e1',
+    damageMin: 110,
+    damageMax: 140,
+    xpReward: 8800,
+    goldReward: 850,
+    drops: [
+      { item: 'pandala_silk', chance: 0.40, qty: [1, 1] },
+      { item: 'bamboo', chance: 0.50, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'kitsou_nakatomi',
+    name: 'Kitsou Nakatomi (Boss)',
+    level: 100,
+    maxHp: 8500,
+    img: darkVladImg,
+    avatar: '🔥🦊',
+    color: '#dc2626',
+    damageMin: 220,
+    damageMax: 290,
+    xpReward: 28000,
+    goldReward: 3500,
+    drops: [
+      { item: 'firefoux_tail', chance: 0.85, qty: [2, 3] },
+      { item: 'pandala_silk', chance: 0.80, qty: [2, 4] },
+      { item: 'kitsou_mask', chance: 0.40, qty: [1, 1] },
+      { item: 'jade', chance: 0.65, qty: [2, 4] }
+    ]
+  },
+  {
+    type: 'drunken_master',
+    name: 'Drunken Master',
+    level: 105,
+    maxHp: 9500,
+    img: kimboImg,
+    avatar: '🍶🐼',
+    color: '#a855f7',
+    damageMin: 240,
+    damageMax: 320,
+    xpReward: 32000,
+    goldReward: 4000,
+    drops: [
+      { item: 'pandala_sake', chance: 0.85, qty: [2, 3] },
+      { item: 'pandala_silk', chance: 0.70, qty: [2, 4] },
+      { item: 'drunken_belt', chance: 0.30, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'dragon_pig',
+    name: 'Dragon Pig (Ultimate Boss)',
+    level: 110,
+    maxHp: 14000,
+    img: grozillaImg,
+    avatar: '🐲🐷',
+    color: '#dc2626',
+    damageMin: 320,
+    damageMax: 420,
+    xpReward: 65000,
+    goldReward: 8000,
+    drops: [
+      { item: 'jade', chance: 0.95, qty: [4, 8] },
+      { item: 'pandala_silk', chance: 0.95, qty: [4, 8] },
+      { item: 'dragon_pig_horn', chance: 0.50, qty: [1, 2] },
+      { item: 'dragon_pig_dofus', chance: 0.005, qty: [1, 1] }
+    ]
+  },
+
+  // ============= SIX DIMENSIONS BOSSES (lv 150+) =============
+  {
+    type: 'sramva_shadow',
+    name: 'Sramva of Srambad',
+    level: 150,
+    maxHp: 32000,
+    img: darkVladImg,
+    avatar: '🌑',
+    color: '#1e1b4b',
+    damageMin: 480,
+    damageMax: 620,
+    xpReward: 180000,
+    goldReward: 20000,
+    drops: [
+      { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
+      { item: 'srambad_dofus', chance: 0.008, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'enutrosor_avarice',
+    name: 'Avarice of Enutrosor',
+    level: 152,
+    maxHp: 33000,
+    img: kraloveImg,
+    avatar: '💰',
+    color: '#facc15',
+    damageMin: 460,
+    damageMax: 600,
+    xpReward: 185000,
+    goldReward: 35000,
+    drops: [
+      { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
+      { item: 'enutrosor_dofus', chance: 0.008, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'xelorium_chronoseer',
+    name: 'Xelorium Chronoseer',
+    level: 155,
+    maxHp: 35000,
+    img: kimboImg,
+    avatar: '⏳',
+    color: '#0ea5e9',
+    damageMin: 500,
+    damageMax: 660,
+    xpReward: 200000,
+    goldReward: 22000,
+    drops: [
+      { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
+      { item: 'xelorium_dofus', chance: 0.005, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'ecaflipus_lucky_paw',
+    name: 'Lucky Paw of Ecaflipus',
+    level: 153,
+    maxHp: 33500,
+    img: kanigerImg,
+    avatar: '🐾',
+    color: '#a855f7',
+    damageMin: 480,
+    damageMax: 620,
+    xpReward: 190000,
+    goldReward: 24000,
+    drops: [
+      { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
+      { item: 'ecaflipus_dofus', chance: 0.008, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'inglorium_archon',
+    name: 'Archon of Inglorium',
+    level: 158,
+    maxHp: 36000,
+    img: softOakImg,
+    avatar: '🌟',
+    color: '#fde047',
+    damageMin: 520,
+    damageMax: 680,
+    xpReward: 210000,
+    goldReward: 26000,
+    drops: [
+      { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
+      { item: 'inglorium_dofus', chance: 0.008, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'brutas_warmaster',
+    name: 'Warmaster of Brutas',
+    level: 160,
+    maxHp: 38000,
+    img: grozillaImg,
+    avatar: '👹',
+    color: '#dc2626',
+    damageMin: 560,
+    damageMax: 720,
+    xpReward: 220000,
+    goldReward: 28000,
+    drops: [
+      { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
+      { item: 'brutas_dofus', chance: 0.008, qty: [1, 1] }
+    ]
+  },
+
+  // ============= FRIGOST MOUNTAINS (lv 130 - 165) =============
+  {
+    type: 'frigost_yeti',
+    name: 'Frigost Yeti',
+    level: 130,
+    maxHp: 16000,
+    img: cracklerImg,
+    avatar: '🦣',
+    color: '#bae6fd',
+    damageMin: 360,
+    damageMax: 480,
+    xpReward: 50000,
+    goldReward: 4500,
+    drops: [
+      { item: 'frosty_pelt', chance: 0.55, qty: [1, 2] },
+      { item: 'ice_kama_shard', chance: 0.40, qty: [1, 3] }
+    ]
+  },
+  {
+    type: 'frigost_tengu',
+    name: 'Frigost Tengu',
+    level: 138,
+    maxHp: 18000,
+    img: kanigerImg,
+    avatar: '👺',
+    color: '#7dd3fc',
+    damageMin: 400,
+    damageMax: 520,
+    xpReward: 58000,
+    goldReward: 5200,
+    drops: [
+      { item: 'frosty_pelt', chance: 0.50, qty: [1, 2] },
+      { item: 'ice_kama_shard', chance: 0.45, qty: [1, 3] },
+      { item: 'iron', chance: 0.40, qty: [2, 4] }
+    ]
+  },
+  {
+    type: 'mush_mush',
+    name: 'Mush-Mush Sprite',
+    level: 145,
+    maxHp: 20000,
+    img: blopImg,
+    avatar: '🍄',
+    color: '#a78bfa',
+    damageMin: 440,
+    damageMax: 560,
+    xpReward: 68000,
+    goldReward: 6000,
+    drops: [
+      { item: 'frosty_pelt', chance: 0.45, qty: [1, 2] },
+      { item: 'ice_kama_shard', chance: 0.50, qty: [1, 3] },
+      { item: 'sunflower_seed', chance: 0.35, qty: [2, 5] }
+    ]
+  },
+  {
+    type: 'frostmane_wolf',
+    name: 'Frostmane Wolf',
+    level: 152,
+    maxHp: 22500,
+    img: kanigerImg,
+    avatar: '🐺',
+    color: '#0ea5e9',
+    damageMin: 480,
+    damageMax: 620,
+    xpReward: 75000,
+    goldReward: 6800,
+    drops: [
+      { item: 'frosty_pelt', chance: 0.65, qty: [1, 3] },
+      { item: 'ice_kama_shard', chance: 0.55, qty: [1, 3] }
+    ]
+  },
+  {
+    type: 'count_harebourg',
+    name: 'Count Harebourg (Mythical Boss)',
+    level: 165,
+    maxHp: 45000,
+    img: darkVladImg,
+    avatar: '❄️👑',
+    color: '#38bdf8',
+    damageMin: 700,
+    damageMax: 900,
+    xpReward: 350000,
+    goldReward: 50000,
+    drops: [
+      { item: 'frosty_pelt', chance: 0.95, qty: [4, 8] },
+      { item: 'ice_kama_shard', chance: 0.95, qty: [5, 10] },
+      { item: 'harebourg_clockwork', chance: 0.55, qty: [1, 2] },
+      { item: 'harebourg_crown', chance: 0.08, qty: [1, 1] },
+      { item: 'harebourg_scepter', chance: 0.06, qty: [1, 1] },
+      { item: 'ice_dofus', chance: 0.012, qty: [1, 1] }
+    ]
+  },
+
+  // ============= SUFOKIA DEPTHS (lv 110 - 140) =============
+  {
+    type: 'sardine_school',
+    name: 'Sardine School',
+    level: 110,
+    maxHp: 7000,
+    img: kraloveImg,
+    avatar: '🐟',
+    color: '#06b6d4',
+    damageMin: 200,
+    damageMax: 260,
+    xpReward: 22000,
+    goldReward: 1800,
+    drops: [
+      { item: 'sardine', chance: 0.85, qty: [2, 5] },
+      { item: 'kaliptus', chance: 0.30, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'oyster_warden',
+    name: 'Oyster Warden',
+    level: 118,
+    maxHp: 9000,
+    img: blopImg,
+    avatar: '🦪',
+    color: '#67e8f9',
+    damageMin: 240,
+    damageMax: 300,
+    xpReward: 28000,
+    goldReward: 2400,
+    drops: [
+      { item: 'kralove_pearl', chance: 0.55, qty: [1, 2] },
+      { item: 'kaliptus', chance: 0.40, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'kelp_strider',
+    name: 'Kelp Strider',
+    level: 122,
+    maxHp: 10000,
+    img: softOakImg,
+    avatar: '🌿',
+    color: '#10b981',
+    damageMin: 260,
+    damageMax: 320,
+    xpReward: 31000,
+    goldReward: 2700,
+    drops: [
+      { item: 'kaliptus', chance: 0.65, qty: [1, 3] },
+      { item: 'sardine', chance: 0.35, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'kralamoure',
+    name: 'Kralamoure (Boss)',
+    level: 130,
+    maxHp: 26000,
+    img: kraloveImg,
+    avatar: '🐙',
+    color: '#7c3aed',
+    damageMin: 420,
+    damageMax: 540,
+    xpReward: 120000,
+    goldReward: 14000,
+    drops: [
+      { item: 'kralove_tentacle', chance: 0.85, qty: [3, 6] },
+      { item: 'kralove_pearl', chance: 0.75, qty: [2, 5] },
+      { item: 'aqueous_dofus', chance: 0.012, qty: [1, 1] }
+    ]
+  },
+
+  // ============= MOUNT ZINIT TOWER WANDERERS (lv 100+) =============
+  {
+    type: 'zinit_pilgrim',
+    name: 'Zinit Pilgrim',
+    level: 105,
+    maxHp: 9500,
+    img: kimboImg,
+    avatar: '🧗',
+    color: '#94a3b8',
+    damageMin: 240,
+    damageMax: 320,
+    xpReward: 28000,
+    goldReward: 2800,
+    drops: [
+      { item: 'zinit_floor_token', chance: 0.40, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'zinit_sentinel',
+    name: 'Zinit Sentinel (Elite)',
+    level: 130,
+    maxHp: 19000,
+    img: cracklerImg,
+    avatar: '🗿',
+    color: '#475569',
+    damageMin: 420,
+    damageMax: 540,
+    xpReward: 90000,
+    goldReward: 9000,
+    drops: [
+      { item: 'zinit_floor_token', chance: 0.85, qty: [1, 3] },
+      { item: 'zinit_blessing_stone', chance: 0.20, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'zinit_summit_sage',
+    name: 'Sage of Zinit Summit (Elite)',
+    level: 160,
+    maxHp: 42000,
+    img: softOakImg,
+    avatar: '🧙',
+    color: '#fbbf24',
+    damageMin: 640,
+    damageMax: 820,
+    xpReward: 320000,
+    goldReward: 40000,
+    drops: [
+      { item: 'zinit_floor_token', chance: 0.95, qty: [3, 6] },
+      { item: 'zinit_blessing_stone', chance: 0.50, qty: [1, 2] },
+      { item: 'zinit_summit_dofus', chance: 0.005, qty: [1, 1] }
+    ]
   }
 ];
 

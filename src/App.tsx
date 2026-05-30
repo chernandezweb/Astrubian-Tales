@@ -943,7 +943,7 @@ export const App: React.FC = () => {
   const [activeCharId, setActiveCharId] = useState<string | null>(null);
 
   const characterCreated = screen === 'game';
-  const [selectedClassId, setSelectedClassId] = useState<'iop' | 'cra' | 'eniripsa' | 'sacrier'>('iop');
+  const [selectedClassId, setSelectedClassId] = useState<'iop' | 'cra' | 'eniripsa' | 'sacrier' | 'enutrof'>('iop');
   const [charName, setCharName] = useState('');
 
   // Character stats
@@ -2283,10 +2283,12 @@ export const App: React.FC = () => {
         const primaryStatKey = char.class_name === 'iop' ? 'strength' :
           char.class_name === 'cra' ? 'agility' :
             char.class_name === 'eniripsa' ? 'intelligence' :
-              'strength'; // sacrier
+              char.class_name === 'enutrof' ? 'chance' :
+                'strength'; // sacrier
         const primaryStatVal = primaryStatKey === 'strength' ? playerStrength :
           primaryStatKey === 'agility' ? playerAgility :
-            primaryStatKey === 'intelligence' ? playerIntelligence : playerStrength;
+            primaryStatKey === 'intelligence' ? playerIntelligence :
+              primaryStatKey === 'chance' ? playerChance : playerStrength;
 
         const availableSpells = baseClass.spells.filter(s => !s.levelRequired || (char.level || 1) >= s.levelRequired);
         const averageBaseDmg = availableSpells.reduce((acc, s) => acc + (s.damageMin + s.damageMax) / 2, 0) / (availableSpells.length || 1);
@@ -4551,7 +4553,8 @@ export const App: React.FC = () => {
         selectedClassId === 'iop' ? 'strength' :
           selectedClassId === 'cra' ? 'agility' :
             selectedClassId === 'eniripsa' ? 'intelligence' :
-              'strength' // sacrier
+              selectedClassId === 'enutrof' ? 'chance' :
+                'strength' // sacrier
       );
       statScale = 1 + (computedStats[primaryStat as keyof typeof computedStats] || 0) / 100;
 

@@ -17,7 +17,7 @@ export interface Spell {
 }
 
 export interface ClassTemplate {
-  id: 'iop' | 'cra' | 'eniripsa' | 'sacrier';
+  id: 'iop' | 'cra' | 'eniripsa' | 'sacrier' | 'enutrof';
   name: string;
   description: string;
   avatar: string;
@@ -106,6 +106,9 @@ export interface EquipmentItem {
     ap?: number;
     mp?: number;
     chance?: number;
+    oxygenCapacity?: number; // Sufokia diving stat - extends submerged duration
+    frostResist?: number;    // Frigost stat - reduces frostbite stack damage
+    greedStacks?: number;    // Enutrof class scaling - max greed stacks before decay
   };
   cost: { [key: string]: number };
   setName?: string;
@@ -138,6 +141,15 @@ export interface WorldEvent {
     dailyOrderBonus?: number;
     breadHealBonus?: number;
     kamasBonus?: number;
+  };
+  // Optional date-gated season window (month is 1-12, day is 1-31).
+  // When set, the event is force-active during the window regardless of the
+  // daily rotation, and excluded from rotation outside the window.
+  season?: {
+    startMonth: number;
+    startDay: number;
+    endMonth: number;
+    endDay: number;
   };
 }
 

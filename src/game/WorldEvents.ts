@@ -59,11 +59,73 @@ export const WORLD_EVENTS: WorldEvent[] = [
     color: '#cbd5e1',
     modifiers: { monsterTypes: ['crackler', 'royal_crackler'], combatXpBonus: 0.25, combatDropBonus: 0.25 }
   },
+
+  // ===================== SEASONAL DATE-GATED EVENTS =====================
+  {
+    id: 'kwismas_season',
+    name: 'Kwismas Season',
+    emoji: '🎄',
+    description: 'Kwismas Bworks roam the snow! All combat drops Kwismas Gift Boxes (+50% drop rate). Snowfoux pet appears.',
+    color: '#fee2e2',
+    modifiers: { combatDropBonus: 0.50, kamasBonus: 0.20 },
+    season: { startMonth: 12, startDay: 15, endMonth: 1, endDay: 5 }
+  },
+  {
+    id: 'halouine_season',
+    name: 'Halouine',
+    emoji: '🎃',
+    description: 'Mansot Royal stalks the night. Defeat any monster for Halouine candy. Cosmetic-only Halouine set drops only this season.',
+    color: '#fb923c',
+    modifiers: { combatXpBonus: 0.30, combatDropBonus: 0.25 },
+    season: { startMonth: 10, startDay: 24, endMonth: 11, endDay: 7 }
+  },
+  {
+    id: 'wisecrack_festival',
+    name: 'Wisecrack Festival',
+    emoji: '🥚',
+    description: 'Cracked Wisecrack Eggs hide secret riddles in treasure hunts. Treasure Hunts grant +100% XP and Kamas.',
+    color: '#fde68a',
+    modifiers: { gatheringXpBonus: 0.20, kamasBonus: 0.50, dailyOrderBonus: 0.50 },
+    season: { startMonth: 4, startDay: 1, endMonth: 4, endDay: 14 }
+  },
+  {
+    id: 'beach_season',
+    name: 'Beach Season',
+    emoji: '🏖️',
+    description: 'Pandikaze Beach is open! Beach Surfboard mount available, gathering speed +20%, and bread heals double.',
+    color: '#fde047',
+    modifiers: { gatheringSpeedBonus: 0.20, breadHealBonus: 1.00, kamasBonus: 0.10 },
+    season: { startMonth: 6, startDay: 21, endMonth: 8, endDay: 31 }
+  }
 ];
 
+// Helper: is the current date inside an event season window?
+const isInSeasonWindow = (event: WorldEvent, now: Date): boolean => {
+  if (!event.season) return false;
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const { startMonth, startDay, endMonth, endDay } = event.season;
+  // Convert to a sortable yyyy-style integer for the year
+  const today = m * 100 + d;
+  const start = startMonth * 100 + startDay;
+  const end = endMonth * 100 + endDay;
+  // Handle wraparound (e.g. Kwismas Dec 15 - Jan 5)
+  if (start <= end) {
+    return today >= start && today <= end;
+  }
+  return today >= start || today <= end;
+};
+
 export const getActiveWorldEvent = (): WorldEvent => {
+  // Seasonal events take priority during their date windows.
+  const now = new Date();
+  const seasonalActive = WORLD_EVENTS.find(e => isInSeasonWindow(e, now));
+  if (seasonalActive) return seasonalActive;
+
+  // Otherwise, rotate through non-seasonal events daily.
+  const nonSeasonal = WORLD_EVENTS.filter(e => !e.season);
   const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
-  return WORLD_EVENTS[dayIndex % WORLD_EVENTS.length];
+  return nonSeasonal[dayIndex % nonSeasonal.length];
 };
 
 export const getWorldEventTimeRemaining = (): string => {

@@ -25,7 +25,27 @@ export const LANDMARK_EMOJI: Record<string, string> = {
 
 export const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) => {
   // Deterministic generation
-  const seed = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + (zoneId === 'astrub_forest' ? 1 : zoneId === 'astrub_fields' ? 2 : zoneId === 'astrub_mines' ? 3 : zoneId === 'jelly_peninsula' ? 4 : 5)) * 43758.5453);
+  const zoneSeedMap: Record<string, number> = {
+    astrub_forest: 1,
+    astrub_fields: 2,
+    astrub_mines: 3,
+    jelly_peninsula: 4,
+    frozen_peaks: 5,
+    pandala_pagoda: 6,
+    bamboo_grove: 7,
+    dragon_pig_sanctuary: 8,
+    pandikaze_beach: 9,
+    frigost_village: 10,
+    tengu_hideout: 11,
+    mush_mush_forest: 12,
+    counts_castle: 13,
+    sufokia_reef: 14,
+    sufokia_trench: 15,
+    sufokia_kelp_forest: 16,
+    sufokia_kralamoure_pit: 17,
+    mount_zinit: 18,
+  };
+  const seed = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + (zoneSeedMap[zoneId] ?? 5)) * 43758.5453);
   const landmarks = [
     "Hollow Log", "Broken Wagon", "Glowing Totem", "Skeleton Remains", "Sacred Tomb",
     "Discarded Shield", "Mystic Runestone", "Lost Toy", "Campfire Ashes", "Old Well",
@@ -34,7 +54,9 @@ export const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) 
   ];
   const landscapeTypes = [
     "dense dark foliage", "rocky dirt path", "windy open clearing", "muddy crossroad",
-    "quiet sunlit grove", "grassy rolling hill", "misty stone ruins", "barren excavation pit"
+    "quiet sunlit grove", "grassy rolling hill", "misty stone ruins", "barren excavation pit",
+    "swaying bamboo grove", "sun-drenched rice paddy", "frosted pine slope", "frozen lake shore",
+    "coral-strewn seafloor", "kelp forest current", "vertiginous mountain ledge"
   ];
   const landscapeIdx = Math.floor(seed * landscapeTypes.length) % landscapeTypes.length;
   const landmarkIdx = Math.floor(seed * landmarks.length) % landmarks.length;
@@ -50,7 +72,13 @@ export const DIRECTION_LABEL: Record<'N' | 'S' | 'E' | 'W', string> = {
 };
 
 export const generateTreasureHunt = (zoneId?: string) => {
-  const zones = ['astrub_forest', 'astrub_fields', 'astrub_mines', 'jelly_peninsula', 'frozen_peaks'];
+  const zones = [
+    'astrub_forest', 'astrub_fields', 'astrub_mines', 'jelly_peninsula', 'frozen_peaks',
+    'pandala_pagoda', 'bamboo_grove', 'dragon_pig_sanctuary', 'pandikaze_beach',
+    'frigost_village', 'tengu_hideout', 'mush_mush_forest', 'counts_castle',
+    'sufokia_reef', 'sufokia_trench', 'sufokia_kelp_forest', 'sufokia_kralamoure_pit',
+    'mount_zinit'
+  ];
   const finalZoneId = zoneId || zones[Math.floor(Math.random() * zones.length)];
 
   const startX = Math.floor(Math.random() * 9) - 4; // -4 to 4

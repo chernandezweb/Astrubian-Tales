@@ -5,6 +5,11 @@ import craImg from '../assets/cra.png';
 import eniripsaImg from '../assets/eniripsa.png';
 import sacrierImg from '../assets/sacrier.png';
 
+// Enutrof class avatar - reusing a placeholder existing asset until a
+// dedicated enutrof.png is commissioned. Replace this import when the
+// custom Enutrof portrait is added to src/assets/.
+const enutrofImg = sacrierImg;
+
 export const CLASSES: Record<string, ClassTemplate> = {
   iop: {
     id: 'iop',
@@ -101,5 +106,29 @@ export const CLASSES: Record<string, ClassTemplate> = {
       { name: 'Bloodlust Fury', emoji: '🌪️', damageMin: 170, damageMax: 260, critChance: 0.35, color: '#ec4899', levelRequired: 200, scalingStat: 'agility' }
     ],
     statBonuses: { vitality: 15, strength: 5 }
+  },
+  enutrof: {
+    id: 'enutrof',
+    name: 'Enutrof',
+    description: 'Treasure hunter. Every spell scales prospecting and kamas, not raw damage. Critical hits stack Greed (+1% kamas drop, max 100), decaying out of combat.',
+    avatar: '⛏️',
+    img: enutrofImg,
+    color: '#facc15',
+    baseHp: 110,
+    baseAp: 6,
+    baseMp: 3,
+    scalingAttribute: 'Chance (Water Dmg & Prospecting)',
+    spells: [
+      { name: 'Pickaxe Throw', emoji: '⛏️', damageMin: 7, damageMax: 11, critChance: 0.20, color: '#facc15', levelRequired: 1, scalingStat: 'chance' },
+      { name: 'Coin Toss', emoji: '🪙', damageMin: 9, damageMax: 14, critChance: 0.30, color: '#fbbf24', levelRequired: 6, scalingStat: 'chance' },
+      { name: 'Living Shovel', emoji: '🪏', damageMin: 13, damageMax: 22, critChance: 0.25, color: '#a16207', levelRequired: 12, scalingStat: 'strength' },
+      { name: 'Wealth Aura', emoji: '✨', damageMin: 18, damageMax: 28, critChance: 0.35, color: '#fde047', levelRequired: 18, scalingStat: 'chance' },
+      { name: 'Avalanche of Coins', emoji: '💰', damageMin: 32, damageMax: 50, critChance: 0.40, color: '#eab308', levelRequired: 30, scalingStat: 'chance' },
+      { name: 'Exhausting Slap', emoji: '👋', damageMin: 50, damageMax: 75, critChance: 0.35, color: '#ca8a04', levelRequired: 60, scalingStat: 'wisdom' },
+      { name: 'Greed', emoji: '💎', damageMin: 70, damageMax: 110, critChance: 0.45, color: '#fbbf24', levelRequired: 100, scalingStat: 'chance' },
+      { name: 'Mass Mining', emoji: '⛰️', damageMin: 100, damageMax: 155, critChance: 0.40, color: '#b45309', levelRequired: 140, scalingStat: 'strength' },
+      { name: 'Wealth of Enutrof', emoji: '👑', damageMin: 175, damageMax: 270, critChance: 0.50, color: '#fde047', levelRequired: 200, scalingStat: 'chance' }
+    ],
+    statBonuses: { chance: 8, wisdom: 6, vitality: 2 }
   }
 };
