@@ -1,0 +1,440 @@
+// Craftable item recipes.
+import type { EquipmentItem } from './types';
+
+export const RECIPES: EquipmentItem[] = [
+  {
+    id: 'adventure_hat',
+    name: 'Adventure Hat',
+    slot: 'hat',
+    rarity: 'common',
+    stats: { hp: 15, wisdom: 2 },
+    cost: { wheat: 15, wood: 5 }
+  },
+  {
+    id: 'gobball_headgear',
+    name: 'Gobball Headgear',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 45, strength: 6 },
+    cost: { gobball_leather: 20, wood: 15 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'toady_hat',
+    name: 'Toady Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 35, agility: 10 },
+    cost: { tofu_feather: 30, sunflower_seed: 10 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'tofu_cloak',
+    name: 'Tofu Cloak',
+    slot: 'cloak',
+    rarity: 'common',
+    stats: { hp: 20, agility: 4, mp: 1 },
+    cost: { tofu_feather: 15, wheat: 10 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'gobball_cloak',
+    name: 'Gobball Cloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 50, strength: 5, ap: 1 },
+    cost: { gobball_leather: 18, iron: 5 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'mad_tofu_cloak',
+    name: 'Mad Tofu Cloak',
+    slot: 'cloak',
+    rarity: 'legendary',
+    stats: { hp: 30, agility: 18, mp: 1 },
+    cost: { tofu_feather: 60, iron: 15 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'iop_wooden_sword',
+    name: "Iop's Practice Sword",
+    slot: 'weapon',
+    rarity: 'common',
+    stats: { strength: 5, damage: 4 },
+    cost: { wood: 15, iron: 2 }
+  },
+  {
+    id: 'cra_wooden_bow',
+    name: "Cra's Hunting Bow",
+    slot: 'weapon',
+    rarity: 'common',
+    stats: { agility: 5, critChance: 0.05 },
+    cost: { wood: 15, sunflower_seed: 5 }
+  },
+  {
+    id: 'eniripsa_wand',
+    name: 'Healer Wand',
+    slot: 'weapon',
+    rarity: 'common',
+    stats: { intelligence: 6, hp: 15 },
+    cost: { wood: 10, sunflower_seed: 10 }
+  },
+  {
+    id: 'royal_gobball_sword',
+    name: 'Royal Gobball Sword',
+    slot: 'weapon',
+    rarity: 'legendary',
+    stats: { hp: 80, strength: 16, damage: 14, ap: 1 },
+    cost: { royal_horn: 4, gobball_leather: 35, iron: 20 }
+  },
+  {
+    id: 'crackler_blade',
+    name: 'Crackler Stone Blade',
+    slot: 'weapon',
+    rarity: 'epic',
+    stats: { hp: 50, strength: 35, wisdom: 10 },
+    cost: { iron: 40, wood: 30 }
+  },
+  {
+    id: 'ring_brave',
+    name: 'Ring of the Brave',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 25, wisdom: 6 },
+    cost: { iron: 15, sunflower_seed: 15 }
+  },
+  {
+    id: 'amulet_luck',
+    name: 'Amulet of Luck',
+    slot: 'amulet',
+    rarity: 'rare',
+    stats: { hp: 20, wisdom: 10 },
+    cost: { iron: 12, wheat: 20 }
+  },
+  {
+    id: 'crackler_amulet',
+    name: 'Royal Crackler Amulet',
+    slot: 'amulet',
+    rarity: 'epic',
+    stats: { hp: 80, wisdom: 15 },
+    cost: { royal_horn: 5, iron: 30 }
+  },
+  {
+    id: 'dark_vlad_cape',
+    name: 'Dark Vlad Cape',
+    slot: 'cloak',
+    rarity: 'legendary',
+    stats: { hp: 120, strength: 20, agility: 20, wisdom: 15 },
+    cost: { royal_horn: 10, sunflower_seed: 50, gobball_leather: 50 }
+  },
+  {
+    id: 'boots_speed',
+    name: 'Boots of Speed',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 40, mp: 1, agility: 5 },
+    cost: { gobball_leather: 22, tofu_feather: 25 }
+  },
+  {
+    id: 'bread',
+    name: 'Astrubian Bread',
+    slot: 'food',
+    rarity: 'common',
+    stats: {},
+    consumableEffect: 'Heals 35% Max HP (30s cooldown)',
+    cost: { wheat: 10 }
+  },
+  {
+    id: 'gudgeon_soup',
+    name: 'Astrubian Gudgeon Soup',
+    slot: 'food',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Heals 45% Max HP',
+    cost: { fish: 5, wheat: 5 }
+  },
+  {
+    id: 'fried_gudgeon',
+    name: 'Fried Gudgeon',
+    slot: 'food',
+    rarity: 'common',
+    stats: {},
+    consumableEffect: 'Heals 25% Max HP',
+    cost: { fish: 3 }
+  },
+  {
+    id: 'tofu_omelette',
+    name: 'Tofu Omelette',
+    slot: 'food',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Heals 55% Max HP',
+    cost: { tofu_feather: 5, wheat: 8 }
+  },
+  {
+    id: 'prespic_bristle_stew',
+    name: 'Prespic Bristle Stew',
+    slot: 'food',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Heals 65% Max HP & +5% damage on your next fight',
+    cost: { prespic_bristle: 8, fish: 4, wheat: 6 }
+  },
+  {
+    id: 'fish_scale_ring',
+    name: 'Gudgeon Scale Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { chance: 8, wisdom: 3 },
+    cost: { fish: 12, iron: 5 }
+  },
+  {
+    id: 'gobball_dungeon_key',
+    name: 'Gobball Dungeon Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Gobball Dungeon',
+    cost: { gobball_leather: 15, tofu_feather: 10 }
+  },
+  {
+    id: 'tofu_dungeon_key',
+    name: 'Tofu Dungeon Key',
+    slot: 'key',
+    rarity: 'common',
+    stats: {},
+    consumableEffect: 'Opens the Tofu Dungeon',
+    cost: { tofu_feather: 12, wheat: 8 }
+  },
+  {
+    id: 'prespic_dungeon_key',
+    name: 'Prespic Dungeon Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Prespic Thicket Dungeon',
+    cost: { prespic_bristle: 20, gobball_leather: 5 }
+  },
+  {
+    id: 'crackler_dungeon_key',
+    name: 'Crackler Dungeon Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Crackler Dungeon',
+    cost: { iron: 25, wood: 10 }
+  },
+  {
+    id: 'cawwot_dofus',
+    name: 'Cawwot Dofus',
+    slot: 'dofus',
+    rarity: 'rare',
+    stats: { wisdom: 20 },
+    cost: { sunflower_seed: 9999 }
+  },
+  {
+    id: 'turquoise_dofus',
+    name: 'Turquoise Dofus',
+    slot: 'dofus',
+    rarity: 'epic',
+    stats: { critChance: 0.10 },
+    cost: { wheat: 9999 }
+  },
+  {
+    id: 'crimson_dofus',
+    name: 'Crimson Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { strength: 25, damage: 5 },
+    cost: { iron: 9999 }
+  },
+  {
+    id: 'emerald_dofus',
+    name: 'Emerald Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { hp: 100 },
+    cost: { royal_horn: 9999 }
+  },
+  {
+    id: 'moon_dungeon_key',
+    name: 'Moon Canopy Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Moon Canopy Dungeon',
+    cost: { coconut: 15, wood: 20 }
+  },
+  {
+    id: 'blop_ring',
+    name: 'Blop Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 45, intelligence: 8 },
+    cost: { blop_petal: 15, fish: 10 }
+  },
+  {
+    id: 'kaniger_boots',
+    name: 'Kaniger Leather Boots',
+    slot: 'boots',
+    rarity: 'rare',
+    stats: { hp: 75, strength: 10 },
+    cost: { kaniger_fur: 20, iron: 15 }
+  },
+  {
+    id: 'moon_amulet',
+    name: 'Moon Amulet',
+    slot: 'amulet',
+    rarity: 'legendary',
+    stats: { hp: 150, ap: 1, agility: 10 },
+    cost: { moon_comb: 5, kaniger_fur: 30, royal_horn: 5 }
+  },
+  {
+    id: 'moon_dofus',
+    name: 'Moon Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { mp: 1, agility: 15 },
+    cost: { coconut: 9999 }
+  },
+  {
+    id: 'vulbis_dofus',
+    name: 'Vulbis Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { mp: 1, wisdom: 20 },
+    cost: { blop_petal: 9999 }
+  },
+  {
+    id: 'ochre_dofus',
+    name: 'Ochre Dofus',
+    slot: 'dofus',
+    rarity: 'legendary',
+    stats: { ap: 1 },
+    cost: { kaniger_fur: 9999 }
+  },
+  {
+    id: 'prespic_hat',
+    name: 'Prespic Hair Hat',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 20, wisdom: 15 },
+    cost: { tofu_feather: 40, sunflower_seed: 12 },
+    setName: 'prespic_set'
+  },
+  {
+    id: 'prespic_cloak',
+    name: 'Prespic Cloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { wisdom: 10, damage: 3 },
+    cost: { gobball_leather: 30, iron: 15 },
+    setName: 'prespic_set'
+  },
+  {
+    id: 'ancestral_hat',
+    name: 'Ancestral Tree Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, chance: 25, strength: 20 },
+    cost: { soft_oak_bark: 15, blop_petal: 30 },
+    setName: 'ancestral_set'
+  },
+  {
+    id: 'ancestral_boots',
+    name: 'Ancestral Bark Boots',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 100, mp: 1, chance: 15, strength: 15 },
+    cost: { soft_oak_bark: 10, kaniger_fur: 20 },
+    setName: 'ancestral_set'
+  },
+  {
+    id: 'soft_oak_hat',
+    name: 'Soft Oak Crown',
+    slot: 'hat',
+    rarity: 'legendary',
+    stats: { hp: 180, intelligence: 35, strength: 30, wisdom: 20 },
+    cost: { soft_oak_bark: 30, royal_horn: 10 },
+    setName: 'soft_oak_set'
+  },
+  {
+    id: 'soft_oak_boots',
+    name: 'Soft Oak Slippers',
+    slot: 'boots',
+    rarity: 'legendary',
+    stats: { hp: 150, mp: 1, intelligence: 25, strength: 25, wisdom: 15 },
+    cost: { soft_oak_bark: 20, kimbo_fur: 5 },
+    setName: 'soft_oak_set'
+  },
+  {
+    id: 'scroll_vitality',
+    name: 'Vitality Scroll',
+    slot: 'scroll',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Permanently +2 Vitality',
+    cost: { bread: 50, gudgeon_soup: 20 }
+  },
+  {
+    id: 'scroll_strength',
+    name: 'Strength Scroll',
+    slot: 'scroll',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Permanently +1 Strength',
+    cost: { wood: 100, gobball_leather: 20 }
+  },
+  {
+    id: 'scroll_intelligence',
+    name: 'Intelligence Scroll',
+    slot: 'scroll',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Permanently +1 Intelligence',
+    cost: { sunflower_seed: 100, tofu_feather: 20 }
+  },
+  {
+    id: 'scroll_agility',
+    name: 'Agility Scroll',
+    slot: 'scroll',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Permanently +1 Agility',
+    cost: { fried_gudgeon: 50, blop_petal: 20 }
+  },
+  {
+    id: 'scroll_chance',
+    name: 'Chance Scroll',
+    slot: 'scroll',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Permanently +1 Chance',
+    cost: { coconut: 50, moon_comb: 10 }
+  },
+  {
+    id: 'scroll_wisdom',
+    name: 'Wisdom Scroll',
+    slot: 'scroll',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Permanently +1 Wisdom',
+    cost: { wheat: 100, iron: 20 }
+  },
+  {
+    id: 'gladiator_greatsword',
+    name: 'Gladiator Greatsword',
+    slot: 'weapon',
+    rarity: 'epic',
+    stats: { strength: 40, hp: 120, wisdom: 5 },
+    cost: { wood: 40, iron: 30, sparkling_pebble: 4 }
+  },
+  {
+    id: 'overlord_cloak',
+    name: 'Overlord Cloak',
+    slot: 'cloak',
+    rarity: 'legendary',
+    stats: { hp: 300, strength: 75, wisdom: 35 },
+    cost: { kaniger_fur: 30, moon_comb: 10, crimson_pebble: 6 }
+  }
+];
