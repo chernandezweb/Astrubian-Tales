@@ -4971,6 +4971,11 @@ export const App: React.FC = () => {
     const itemInstance = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
     if (!itemInstance) return;
 
+    if (itemInstance.slot === 'dofus') {
+      addLog(`❌ Dofus cannot be forgemaged — their power is fixed by ancient dragon magic.`, 'info');
+      return;
+    }
+
     const runeTemplate = RUNE_TEMPLATES[selectedRuneKey];
     if (!runeTemplate) return;
 
@@ -8777,7 +8782,8 @@ export const App: React.FC = () => {
                           <h4 style={{ margin: '0 0 4px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center', letterSpacing: '0.5px' }}>🔨 Fusion Chamber</h4>
 
                           {(() => {
-                            const activeItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+                            const rawActiveItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+                            const activeItem = rawActiveItem && !isInventoryCraftSlot(rawActiveItem.slot) && rawActiveItem.slot !== 'dofus' ? rawActiveItem : undefined;
                             const activeRune = selectedRuneKey ? RUNE_TEMPLATES[selectedRuneKey] : null;
 
                             return (
@@ -8948,13 +8954,18 @@ export const App: React.FC = () => {
                           {/* Left: Select Item to Mage */}
                           <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
                             <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>1. Select Item to Mage</h4>
-                            {craftedInventory.length === 0 ? (
-                              <p style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
-                                No equipment in your bag. Craft gear first, or break it for runes!
-                              </p>
-                            ) : (
+                            {(() => {
+                              const mageableItems = craftedInventory.filter(i => !isInventoryCraftSlot(i.slot) && i.slot !== 'dofus');
+                              if (mageableItems.length === 0) {
+                                return (
+                                  <p style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                                    No mageable equipment in your bag. Craft gear first, or break it for runes! (Dofus, food, scrolls and keys cannot be forgemaged.)
+                                  </p>
+                                );
+                              }
+                              return (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
-                                {craftedInventory.map(inst => {
+                                {mageableItems.map(inst => {
                                   const isSelected = selectedMageItemInstanceId === inst.id;
                                   return (
                                     <div
@@ -8990,7 +9001,8 @@ export const App: React.FC = () => {
                                   );
                                 })}
                               </div>
-                            )}
+                              );
+                            })()}
                           </div>
 
                           {/* Right: Select Rune */}
@@ -10228,10 +10240,23 @@ export const App: React.FC = () => {
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Crafted Bag Items (Click to Equip)</h3>
 
                     {(() => {
-                      const stackedBag: { item: EquipmentItem; count: number; instances: EquipmentItem[] }[] = [];
+                      const statsSignature = (inst: EquipmentItem) =>
+                        JSON.stringify(
+                          Object.entries(inst.stats || {})
+                            .filter(([, v]) => (v as number) !== 0)
+                            .sort(([a], [b]) => a.localeCompare(b))
+                        );
+
+                      const stackedBag: { item: EquipmentItem; count: number; instances: EquipmentItem[]; isMaged: boolean }[] = [];
                       craftedInventory.forEach(instance => {
-                        const baseId = instance.id.split('-')[0];
-                        const existing = stackedBag.find(group => group.item.id.split('-')[0] === baseId);
+                        const baseId = getBaseRecipeId(instance.id);
+                        const sig = statsSignature(instance);
+                        const recipe = RECIPES.find(r => r.id === baseId);
+                        const baseSig = recipe ? statsSignature(recipe as unknown as EquipmentItem) : sig;
+                        const isMaged = sig !== baseSig;
+                        const existing = stackedBag.find(group =>
+                          getBaseRecipeId(group.item.id) === baseId && statsSignature(group.item) === sig
+                        );
                         if (existing) {
                           existing.count += 1;
                           existing.instances.push(instance);
@@ -10239,24 +10264,26 @@ export const App: React.FC = () => {
                           stackedBag.push({
                             item: instance,
                             count: 1,
-                            instances: [instance]
+                            instances: [instance],
+                            isMaged
                           });
                         }
                       });
 
                       return stackedBag.length > 0 ? (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
-                          {stackedBag.map(({ item, count, instances }) => {
+                          {stackedBag.map(({ item, count, instances, isMaged }) => {
                             const rarityColor = item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                             return (
                               <div
-                                key={item.id}
+                                key={instances[0].id}
                                 className="gear-item-card"
+                                style={isMaged ? { border: '1px solid #a855f7', boxShadow: 'inset 0 0 12px rgba(168,85,247,0.08)' } : undefined}
                               >
                                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
                                   <ItemIcon slot={item.slot} rarity={item.rarity} size={40} />
                                   <div style={{ flex: 1, position: 'relative' }}>
-                                    <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                       {item.name}
                                       {count > 1 && (
                                         <span style={{
@@ -10268,6 +10295,19 @@ export const App: React.FC = () => {
                                           fontWeight: 'bold'
                                         }}>
                                           x{count}
+                                        </span>
+                                      )}
+                                      {isMaged && (
+                                        <span style={{
+                                          background: 'linear-gradient(135deg, #a855f7, #7e22ce)',
+                                          color: '#fff',
+                                          fontSize: '0.6rem',
+                                          padding: '1px 6px',
+                                          borderRadius: '10px',
+                                          fontWeight: 'bold',
+                                          letterSpacing: '0.5px'
+                                        }} title="This item has been forgemaged — stats differ from the base recipe.">
+                                          ✨ FM
                                         </span>
                                       )}
                                     </h4>
