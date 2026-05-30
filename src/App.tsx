@@ -158,6 +158,75 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
     applyBonus: (level, stats) => {
       stats.wisdom = (stats.wisdom || 0) + level;
     }
+  },
+  bwork_cub: {
+    id: 'bwork_cub',
+    name: 'Bwork Cub',
+    emoji: '👶🪓',
+    foodId: 'iron',
+    foodName: 'Iron Ore',
+    eggCost: 7500,
+    description: 'A small Bwork who loves iron. Grants raw Strength.',
+    getBonusText: (level) => `+${Math.round(level * 1.2)} Strength`,
+    applyBonus: (level, stats) => {
+      stats.strength = (stats.strength || 0) + Math.round(level * 1.2);
+    }
+  },
+  ivory_tofu: {
+    id: 'ivory_tofu',
+    name: 'Ivory Tofu',
+    emoji: '🤍🐤',
+    foodId: 'wheat',
+    foodName: 'Golden Wheat',
+    eggCost: 9500,
+    description: 'A rare albino Tofu. Grants Wisdom and a small drop bonus.',
+    getBonusText: (level) => `+${level} Wisdom, +${(level * 0.4).toFixed(1)}% Drop`,
+    applyBonus: (level, stats) => {
+      stats.wisdom = (stats.wisdom || 0) + level;
+      stats.luckDropRate = (stats.luckDropRate || 0) + (level * 0.004);
+    }
+  },
+  ghost_tofu: {
+    id: 'ghost_tofu',
+    name: 'Ghost Tofu',
+    emoji: '👻',
+    foodId: 'tofu_feather',
+    foodName: 'Tofu Feather',
+    eggCost: 14000,
+    description: 'A ghostly Tofu. Phases through harm. Grants Vitality and crit.',
+    getBonusText: (level) => `+${Math.round(level * 1.2)} Max HP, +${(level * 0.3).toFixed(1)}% Crit`,
+    applyBonus: (level, stats) => {
+      stats.maxHp = (stats.maxHp || 0) + Math.round(level * 1.2);
+      stats.critChance = (stats.critChance || 0) + (level * 0.003);
+    }
+  },
+  dragon_piglet: {
+    id: 'dragon_piglet',
+    name: 'Dragon Piglet',
+    emoji: '🐉🐷',
+    foodId: 'pandala_silk',
+    foodName: 'Pandala Silk',
+    eggCost: 25000,
+    description: 'A miniature Dragon Pig. Grants raw Strength and Damage.',
+    getBonusText: (level) => `+${level} Strength, +${Math.round(level * 0.6)} Damage`,
+    applyBonus: (level, stats) => {
+      stats.strength = (stats.strength || 0) + level;
+      stats.damage = (stats.damage || 0) + Math.round(level * 0.6);
+    }
+  },
+  pandawan_cub: {
+    id: 'pandawan_cub',
+    name: 'Pandawan Cub',
+    emoji: '🐼',
+    foodId: 'pandala_silk',
+    foodName: 'Pandala Silk',
+    eggCost: 18000,
+    description: 'A bamboo-loving cub. Grants Wisdom and Vitality.',
+    getBonusText: (level) => `+${level} Wisdom, +${Math.round(level * 1.5)} Max HP`,
+    applyBonus: (level, stats) => {
+      stats.wisdom = (stats.wisdom || 0) + level;
+      stats.maxHp = (stats.maxHp || 0) + Math.round(level * 1.5);
+    }
   }
 };
 
@@ -928,7 +997,15 @@ const ALMANAX_OFFERINGS: AlmanaxOffering[] = [
   { id: 'gobball_leather', itemName: 'Gobball Leather', itemEmoji: '🐏', quantity: 10, rewardXp: 1800, rewardGold: 700, buffType: 'xp_bonus', buffName: 'Pasture Blessing', buffDesc: '+20% extra combat experience (XP)' },
   { id: 'tofu_feather', itemName: 'Tofu Feather', itemEmoji: '🪶', quantity: 12, rewardXp: 1600, rewardGold: 600, buffType: 'gather_speed', buffName: 'Tofu Fleetness', buffDesc: '+20% faster harvesting speed' },
   { id: 'coconut', itemName: 'Coconut', itemEmoji: '🥥', quantity: 5, rewardXp: 3500, rewardGold: 1500, buffType: 'damage_bonus', buffName: 'Moon Island Vitality', buffDesc: '+10% increased damage' },
-  { id: 'kaniger_fur', itemName: 'Kaniger Fur', itemEmoji: '🐆', quantity: 3, rewardXp: 4500, rewardGold: 2000, buffType: 'xp_bonus', buffName: 'Wild Hunter Blessing', buffDesc: '+20% extra combat experience (XP)' }
+  { id: 'kaniger_fur', itemName: 'Kaniger Fur', itemEmoji: '🐆', quantity: 3, rewardXp: 4500, rewardGold: 2000, buffType: 'xp_bonus', buffName: 'Wild Hunter Blessing', buffDesc: '+20% extra combat experience (XP)' },
+  { id: 'blop_petal', itemName: 'Blop Petal', itemEmoji: '🌸', quantity: 6, rewardXp: 3200, rewardGold: 1300, buffType: 'damage_bonus', buffName: "Blop's Vigour", buffDesc: '+10% increased damage' },
+  { id: 'sparkling_pebble', itemName: 'Sparkling Pebble', itemEmoji: '✨', quantity: 5, rewardXp: 5500, rewardGold: 2200, buffType: 'gather_speed', buffName: "Geomancer's Speed", buffDesc: '+20% faster harvesting speed' },
+  { id: 'crimson_pebble', itemName: 'Crimson Pebble', itemEmoji: '🩸', quantity: 4, rewardXp: 7500, rewardGold: 3000, buffType: 'damage_bonus', buffName: 'Crimson Resolve', buffDesc: '+10% increased damage' },
+  { id: 'pandala_silk', itemName: 'Pandala Silk', itemEmoji: '🧵', quantity: 5, rewardXp: 9000, rewardGold: 3500, buffType: 'xp_bonus', buffName: 'Pandawan Wisdom', buffDesc: '+20% extra combat experience (XP)' },
+  { id: 'mangrove_resin', itemName: 'Mangrove Resin', itemEmoji: '🟤', quantity: 6, rewardXp: 12000, rewardGold: 4500, buffType: 'damage_bonus', buffName: "Otomai's Brew", buffDesc: '+10% increased damage' },
+  { id: 'venomtail_ivy', itemName: 'Venomtail Ivy', itemEmoji: '🌿', quantity: 6, rewardXp: 13000, rewardGold: 5000, buffType: 'xp_bonus', buffName: 'Toxic Inspiration', buffDesc: '+20% extra combat experience (XP)' },
+  { id: 'frosty_pelt', itemName: 'Frosty Pelt', itemEmoji: '🥶', quantity: 4, rewardXp: 18000, rewardGold: 7500, buffType: 'gather_speed', buffName: 'Frigid Focus', buffDesc: '+20% faster harvesting speed' },
+  { id: 'dimensional_shard', itemName: 'Dimensional Shard', itemEmoji: '💠', quantity: 3, rewardXp: 28000, rewardGold: 12000, buffType: 'damage_bonus', buffName: 'Dimensional Edge', buffDesc: '+10% increased damage' }
 ];
 
 const getDailyAlmanaxIndex = () => {

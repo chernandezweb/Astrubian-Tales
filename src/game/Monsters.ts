@@ -1099,6 +1099,355 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'wabbit_crown', chance: 0.20, qty: [1, 1] },
       { item: 'wabbit_dofus', chance: 0.015, qty: [1, 1] }
     ]
+  },
+
+  // ============= ROUND 3: MINI-BESTIARY EXPANSION (N40) =============
+  // Filler mobs scattered across existing zones for grinding variety.
+  {
+    type: 'feral_tofu',
+    name: 'Feral Tofu',
+    level: 4,
+    maxHp: 38,
+    img: tofuImg,
+    avatar: '🐤',
+    color: '#fde68a',
+    damageMin: 5,
+    damageMax: 9,
+    xpReward: 12,
+    goldReward: 6,
+    drops: [
+      { item: 'tofu_feather', chance: 0.45, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'mossy_prespic',
+    name: 'Mossy Prespic',
+    level: 13,
+    maxHp: 130,
+    img: wildPrespicImg,
+    avatar: '🌿🦔',
+    color: '#65a30d',
+    damageMin: 16,
+    damageMax: 22,
+    xpReward: 60,
+    goldReward: 15,
+    drops: [
+      { item: 'wood', chance: 0.35, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'sandstone_crackler',
+    name: 'Sandstone Crackler',
+    level: 32,
+    maxHp: 1100,
+    img: cracklerImg,
+    avatar: '🟫',
+    color: '#a16207',
+    damageMin: 38,
+    damageMax: 52,
+    xpReward: 850,
+    goldReward: 220,
+    drops: [
+      { item: 'iron', chance: 0.30, qty: [1, 2] },
+      { item: 'sparkling_pebble', chance: 0.10, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'tide_blop',
+    name: 'Tide Blop',
+    level: 48,
+    maxHp: 1850,
+    img: blopImg,
+    avatar: '🌊🟢',
+    color: '#0ea5e9',
+    damageMin: 60,
+    damageMax: 80,
+    xpReward: 2200,
+    goldReward: 480,
+    drops: [
+      { item: 'blop_petal', chance: 0.60, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'shadow_kaniger',
+    name: 'Shadow Kaniger',
+    level: 58,
+    maxHp: 2400,
+    img: kanigerImg,
+    avatar: '🌑🐅',
+    color: '#1f2937',
+    damageMin: 92,
+    damageMax: 122,
+    xpReward: 4500,
+    goldReward: 800,
+    drops: [
+      { item: 'kaniger_fur', chance: 0.40, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'reef_kokoko',
+    name: 'Reef Kokoko',
+    level: 66,
+    maxHp: 3100,
+    img: kokokoImg,
+    avatar: '🌴🥥',
+    color: '#22c55e',
+    damageMin: 115,
+    damageMax: 145,
+    xpReward: 6500,
+    goldReward: 1100,
+    drops: [
+      { item: 'coconut', chance: 0.55, qty: [1, 3] }
+    ]
+  },
+  {
+    type: 'twilight_blop',
+    name: 'Twilight Blop',
+    level: 78,
+    maxHp: 4200,
+    img: blopImg,
+    avatar: '🌅🟢',
+    color: '#a78bfa',
+    damageMin: 142,
+    damageMax: 175,
+    xpReward: 9500,
+    goldReward: 1450,
+    drops: [
+      { item: 'blop_petal', chance: 0.60, qty: [1, 3] },
+      { item: 'rune_intelligence', chance: 0.15, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'pandikaze_warrior',
+    name: 'Pandikaze Warrior',
+    level: 88,
+    maxHp: 5500,
+    img: kimboImg,
+    avatar: '🥋🐼',
+    color: '#dc2626',
+    damageMin: 175,
+    damageMax: 220,
+    xpReward: 14000,
+    goldReward: 1900,
+    drops: [
+      { item: 'pandala_silk', chance: 0.40, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'dragon_pig_acolyte',
+    name: 'Dragon Pig Acolyte',
+    level: 105,
+    maxHp: 8200,
+    img: kimboImg,
+    avatar: '🐷🛐',
+    color: '#f97316',
+    damageMin: 230,
+    damageMax: 280,
+    xpReward: 28000,
+    goldReward: 3200,
+    drops: [
+      { item: 'pandala_silk', chance: 0.45, qty: [1, 2] },
+      { item: 'sparkling_pebble', chance: 0.15, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'frostbite_imp',
+    name: 'Frostbite Imp',
+    level: 125,
+    maxHp: 12000,
+    img: grozillaImg,
+    avatar: '👹❄️',
+    color: '#38bdf8',
+    damageMin: 285,
+    damageMax: 360,
+    xpReward: 65000,
+    goldReward: 6500,
+    drops: [
+      { item: 'frosty_pelt', chance: 0.35, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'kralamoure_brood',
+    name: 'Kralamoure Brood',
+    level: 135,
+    maxHp: 14500,
+    img: kraloveImg,
+    avatar: '🦑',
+    color: '#9333ea',
+    damageMin: 320,
+    damageMax: 410,
+    xpReward: 88000,
+    goldReward: 8500,
+    drops: [
+      { item: 'rune_intelligence', chance: 0.20, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'mangrove_crocodyl',
+    name: 'Mangrove Crocodyl',
+    level: 100,
+    maxHp: 7600,
+    img: kanigerImg,
+    avatar: '🐊',
+    color: '#16a34a',
+    damageMin: 195,
+    damageMax: 245,
+    xpReward: 19500,
+    goldReward: 2300,
+    drops: [
+      { item: 'mangrove_resin', chance: 0.50, qty: [1, 2] },
+      { item: 'serpent_fang', chance: 0.15, qty: [1, 1] }
+    ]
+  },
+
+  // ============= BRAKMAR SHADOW PLANE (lv 130 - 150) =============
+  {
+    type: 'shadow_imp',
+    name: 'Shadow Imp',
+    level: 132,
+    maxHp: 14000,
+    img: darkVladImg,
+    avatar: '😈',
+    color: '#7c3aed',
+    damageMin: 320,
+    damageMax: 400,
+    xpReward: 90000,
+    goldReward: 7500,
+    drops: [
+      { item: 'shadow_essence', chance: 0.55, qty: [1, 2] },
+      { item: 'brakmar_silver', chance: 0.25, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'brakmarian_knight',
+    name: 'Brakmarian Knight',
+    level: 138,
+    maxHp: 16500,
+    img: darkVladImg,
+    avatar: '🛡️🦇',
+    color: '#1e1b4b',
+    damageMin: 360,
+    damageMax: 450,
+    xpReward: 110000,
+    goldReward: 9000,
+    drops: [
+      { item: 'shadow_essence', chance: 0.40, qty: [1, 2] },
+      { item: 'brakmar_silver', chance: 0.40, qty: [1, 1] },
+      { item: 'brakmar_helm', chance: 0.05, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'crow_lord',
+    name: 'Crow Lord',
+    level: 145,
+    maxHp: 19000,
+    img: kraloveImg,
+    avatar: '🐦‍⬛',
+    color: '#0f172a',
+    damageMin: 400,
+    damageMax: 510,
+    xpReward: 140000,
+    goldReward: 11500,
+    drops: [
+      { item: 'shadow_essence', chance: 0.65, qty: [2, 4] },
+      { item: 'brakmar_silver', chance: 0.30, qty: [1, 2] },
+      { item: 'brakmar_cape', chance: 0.05, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'karadek_eclipse',
+    name: 'Karadek the Eclipse (Boss)',
+    level: 150,
+    maxHp: 32000,
+    img: darkVladImg,
+    avatar: '🌑👑',
+    color: '#020617',
+    damageMin: 580,
+    damageMax: 720,
+    xpReward: 480000,
+    goldReward: 55000,
+    drops: [
+      { item: 'shadow_essence', chance: 0.95, qty: [4, 8] },
+      { item: 'brakmar_silver', chance: 0.85, qty: [2, 5] },
+      { item: 'brakmar_helm', chance: 0.30, qty: [1, 1] },
+      { item: 'brakmar_cape', chance: 0.30, qty: [1, 1] },
+      { item: 'shadow_dofus', chance: 0.012, qty: [1, 1] }
+    ]
+  },
+
+  // ============= BONTA SKY TEMPLE (lv 100 - 130) =============
+  {
+    type: 'cherub',
+    name: 'Cherub',
+    level: 102,
+    maxHp: 7800,
+    img: blopImg,
+    avatar: '👼',
+    color: '#fde68a',
+    damageMin: 215,
+    damageMax: 265,
+    xpReward: 22000,
+    goldReward: 2400,
+    drops: [
+      { item: 'celestial_feather', chance: 0.55, qty: [1, 2] },
+      { item: 'bonta_gold', chance: 0.25, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'sky_knight',
+    name: 'Sky Knight',
+    level: 110,
+    maxHp: 9500,
+    img: softOakImg,
+    avatar: '🛡️☀️',
+    color: '#fbbf24',
+    damageMin: 250,
+    damageMax: 310,
+    xpReward: 32000,
+    goldReward: 3200,
+    drops: [
+      { item: 'celestial_feather', chance: 0.45, qty: [1, 2] },
+      { item: 'bonta_gold', chance: 0.35, qty: [1, 2] },
+      { item: 'bonta_helm', chance: 0.05, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'sun_priest',
+    name: 'Sun Priest',
+    level: 120,
+    maxHp: 12000,
+    img: softOakImg,
+    avatar: '🌞🙏',
+    color: '#fcd34d',
+    damageMin: 290,
+    damageMax: 360,
+    xpReward: 50000,
+    goldReward: 4800,
+    drops: [
+      { item: 'celestial_feather', chance: 0.55, qty: [1, 3] },
+      { item: 'bonta_gold', chance: 0.45, qty: [1, 2] },
+      { item: 'bonta_cape', chance: 0.05, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'aurora_bright',
+    name: 'Aurora the Bright (Boss)',
+    level: 130,
+    maxHp: 24000,
+    img: softOakImg,
+    avatar: '🌟👑',
+    color: '#facc15',
+    damageMin: 460,
+    damageMax: 580,
+    xpReward: 320000,
+    goldReward: 38000,
+    drops: [
+      { item: 'celestial_feather', chance: 0.95, qty: [3, 6] },
+      { item: 'bonta_gold', chance: 0.85, qty: [2, 4] },
+      { item: 'bonta_helm', chance: 0.30, qty: [1, 1] },
+      { item: 'bonta_cape', chance: 0.30, qty: [1, 1] },
+      { item: 'light_dofus', chance: 0.014, qty: [1, 1] }
+    ]
   }
 ];
 

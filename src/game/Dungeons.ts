@@ -315,5 +315,33 @@ export const DUNGEONS = [
       gold: 3500,
       dofusDropRate: { item: 'wabbit_dofus', chance: 0.025 }
     }
+  },
+
+  // ===================== BRAKMAR + BONTA (Round 3) =====================
+  {
+    id: 'brakmar_shadow_palace',
+    name: 'Brakmar Shadow Palace',
+    keyRequired: 'brakmar_dungeon_key',
+    levelReq: 145,
+    stages: ['shadow_imp', 'brakmarian_knight', 'crow_lord', 'karadek_eclipse'],
+    description: 'Descend into the shadow palace and confront Karadek the Eclipse.',
+    chestReward: {
+      xp: 350000,
+      gold: 35000,
+      dofusDropRate: { item: 'shadow_dofus', chance: 0.018 }
+    }
+  },
+  {
+    id: 'bonta_sky_temple',
+    name: 'Bonta Sky Temple',
+    keyRequired: 'bonta_dungeon_key',
+    levelReq: 125,
+    stages: ['cherub', 'sky_knight', 'sun_priest', 'aurora_bright'],
+    description: 'Ascend the Bonta Sky Temple and meet Aurora the Bright.',
+    chestReward: {
+      xp: 240000,
+      gold: 25000,
+      dofusDropRate: { item: 'light_dofus', chance: 0.020 }
+    }
   }
 ];

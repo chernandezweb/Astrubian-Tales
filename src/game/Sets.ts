@@ -237,6 +237,40 @@ export const SETS_DATABASE: EquipmentSet[] = [
         bonusText: '+450 HP, +1 AP, +100 Chance - the lucky king regalia'
       }
     ]
+  },
+  {
+    id: 'brakmar_set',
+    name: 'Brakmar Shadow Set 🌑',
+    itemIds: ['brakmar_helm', 'brakmar_cape', 'brakmar_amulet'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 350, strength: 60, intelligence: 40 },
+        bonusText: '+350 HP, +60 Strength, +40 Intelligence'
+      },
+      {
+        count: 3,
+        stats: { hp: 700, strength: 110, intelligence: 80, mp: 1 },
+        bonusText: '+700 HP, +1 MP, +110 Strength - Brakmar full regalia'
+      }
+    ]
+  },
+  {
+    id: 'bonta_set',
+    name: 'Bonta Solar Set ☀️',
+    itemIds: ['bonta_helm', 'bonta_cape', 'bonta_amulet'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 300, intelligence: 60, wisdom: 35 },
+        bonusText: '+300 HP, +60 Intelligence, +35 Wisdom'
+      },
+      {
+        count: 3,
+        stats: { hp: 650, intelligence: 110, wisdom: 60, ap: 1 },
+        bonusText: '+650 HP, +1 AP, +110 Intelligence - Bonta full regalia'
+      }
+    ]
   }
 ];
 

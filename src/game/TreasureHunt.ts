@@ -50,6 +50,10 @@ export const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) 
     wabbit_meadow: 22,
     wabbit_castle_grounds: 23,
     wabbit_dark_warren: 24,
+    brakmar_shadow_plane: 25,
+    brakmar_palace: 26,
+    bonta_sky_temple: 27,
+    bonta_clouds: 28,
   };
   const seed = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + (zoneSeedMap[zoneId] ?? 5)) * 43758.5453);
   const landmarks = [
@@ -85,7 +89,8 @@ export const generateTreasureHunt = (zoneId?: string) => {
     'sufokia_reef', 'sufokia_trench', 'sufokia_kelp_forest', 'sufokia_kralamoure_pit',
     'mount_zinit',
     'otomai_mangroves', 'otomai_serpent_swamp', 'otomai_minotoror_lab',
-    'wabbit_meadow', 'wabbit_castle_grounds', 'wabbit_dark_warren'
+    'wabbit_meadow', 'wabbit_castle_grounds', 'wabbit_dark_warren',
+    'brakmar_shadow_plane', 'brakmar_palace', 'bonta_sky_temple', 'bonta_clouds'
   ];
   const finalZoneId = zoneId || zones[Math.floor(Math.random() * zones.length)];
 
