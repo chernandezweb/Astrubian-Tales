@@ -4789,8 +4789,11 @@ export const App: React.FC = () => {
     if (!activeTreasureHunt || !activeTreasureHunt.digReady) return;
 
     const huntLvl = activeTreasureHunt.level || 20;
-    const hp = 300 + huntLvl * 65;
-    const dmg = 15 + huntLvl * 3.5;
+    // Chest is a 'mini-boss' for the zone level: tougher than a normal mob but
+    // weaker than a same-level boss, so it stays beatable even when the player
+    // is far above the zone's required level.
+    const hp = Math.round(80 + huntLvl * 18);
+    const dmg = Math.max(6, Math.round(huntLvl * 0.9));
 
     const newMonster = {
       type: 'treasure_chest',
@@ -4798,10 +4801,10 @@ export const App: React.FC = () => {
       level: huntLvl,
       maxHp: hp,
       hp: hp,
-      damageMin: Math.round(dmg * 0.8),
-      damageMax: Math.round(dmg * 1.2),
-      xpReward: Math.round(150 * Math.pow(huntLvl, 1.8)),
-      goldReward: huntLvl * 35,
+      damageMin: Math.max(1, Math.round(dmg * 0.75)),
+      damageMax: Math.max(2, Math.round(dmg * 1.25)),
+      xpReward: Math.round(120 * Math.pow(huntLvl, 1.55)),
+      goldReward: Math.round(huntLvl * 20 + 50),
       img: '📦',
       avatar: '📦',
       color: '#a855f7',
