@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -43,6 +43,8 @@ import craImg from './assets/cra.png';
 import eniripsaImg from './assets/eniripsa.png';
 import sacrierImg from './assets/sacrier.png';
 import gobballImg from './assets/gobball.png';
+import wildPrespicImg from './assets/wild_prespic.png';
+import alphaPrespicImg from './assets/alpha_prespic.png';
 import royalGobballImg from './assets/royal-gobball.png';
 import tofuImg from './assets/tofu.png';
 import sunflowerImg from './assets/sunflower.png';
@@ -950,18 +952,18 @@ const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) => {
   // Deterministic generation
   const seed = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + (zoneId === 'astrub_forest' ? 1 : zoneId === 'astrub_fields' ? 2 : zoneId === 'astrub_mines' ? 3 : zoneId === 'jelly_peninsula' ? 4 : 5)) * 43758.5453);
   const landmarks = [
-    "Hollow Log", "Broken Wagon", "Glowing Totem", "Skeleton Remains", "Sacred Tomb", 
+    "Hollow Log", "Broken Wagon", "Glowing Totem", "Skeleton Remains", "Sacred Tomb",
     "Discarded Shield", "Mystic Runestone", "Lost Toy", "Campfire Ashes", "Old Well",
     "Mossy Barrel", "Rusty Anchor", "Wooden Bench", "Weathered Signpost", "Suspicious Sack",
     "Ancient Statue", "Fallen Column", "Giant Mushroom", "Abandoned Cart", "Stray Wheelbarrow"
   ];
   const landscapeTypes = [
-    "dense dark foliage", "rocky dirt path", "windy open clearing", "muddy crossroad", 
+    "dense dark foliage", "rocky dirt path", "windy open clearing", "muddy crossroad",
     "quiet sunlit grove", "grassy rolling hill", "misty stone ruins", "barren excavation pit"
   ];
   const landscapeIdx = Math.floor(seed * landscapeTypes.length) % landscapeTypes.length;
   const landmarkIdx = Math.floor(seed * landmarks.length) % landmarks.length;
-  
+
   return {
     landscape: landscapeTypes[landscapeIdx],
     landmark: landmarks[landmarkIdx]
@@ -971,13 +973,13 @@ const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) => {
 const generateTreasureHunt = (zoneId?: string) => {
   const zones = ['astrub_forest', 'astrub_fields', 'astrub_mines', 'jelly_peninsula', 'frozen_peaks'];
   const finalZoneId = zoneId || zones[Math.floor(Math.random() * zones.length)];
-  
+
   const startX = Math.floor(Math.random() * 9) - 4; // -4 to 4
   const startY = Math.floor(Math.random() * 9) - 4;
-  
+
   let curX = startX;
   let curY = startY;
-  
+
   const clues: {
     dir: 'N' | 'S' | 'E' | 'W';
     distance: number;
@@ -985,9 +987,9 @@ const generateTreasureHunt = (zoneId?: string) => {
     landmark: string;
     text: string;
   }[] = [];
-  
+
   const numSteps = 3 + Math.floor(Math.random() * 3); // 3 to 5 steps
-  
+
   for (let i = 0; i < numSteps; i++) {
     const dirs: ('N' | 'S' | 'E' | 'W')[] = ['N', 'S', 'E', 'W'];
     const lastClue = clues[clues.length - 1];
@@ -998,14 +1000,14 @@ const generateTreasureHunt = (zoneId?: string) => {
         dir = dirs[Math.floor(Math.random() * dirs.length)];
       }
     }
-    
+
     const distance = 1 + Math.floor(Math.random() * 4); // 1 to 4 steps
-    
+
     if (dir === 'N') curY += distance;
     else if (dir === 'S') curY -= distance;
     else if (dir === 'E') curX += distance;
     else if (dir === 'W') curX -= distance;
-    
+
     const { landmark } = getLandmarksForCoordinate(curX, curY, finalZoneId);
     clues.push({
       dir,
@@ -1015,7 +1017,7 @@ const generateTreasureHunt = (zoneId?: string) => {
       text: `From current marker, go ${dir === 'N' ? 'North' : dir === 'S' ? 'South' : dir === 'E' ? 'East' : 'West'} to find: ${landmark}`
     });
   }
-  
+
   return {
     zoneId: finalZoneId,
     startCoords: [startX, startY],
@@ -1214,7 +1216,7 @@ const MONSTERS: MonsterTemplate[] = [
     name: 'Wild Prespic',
     level: 12,
     maxHp: 140,
-    img: gobballImg,
+    img: wildPrespicImg,
     avatar: '🦔',
     color: '#a78bfa',
     damageMin: 10,
@@ -1232,7 +1234,7 @@ const MONSTERS: MonsterTemplate[] = [
     name: 'Alpha Prespic (Boss)',
     level: 18,
     maxHp: 280,
-    img: royalGobballImg,
+    img: alphaPrespicImg,
     avatar: '🦔👑',
     color: '#7c3aed',
     damageMin: 14,
@@ -2216,14 +2218,14 @@ export const App: React.FC = () => {
   const [confirmConfig, setConfirmConfig] = useState<CustomConfirmConfig>({
     isOpen: false,
     message: '',
-    onConfirm: () => {},
+    onConfirm: () => { },
   });
 
   const [promptConfig, setPromptConfig] = useState<CustomPromptConfig>({
     isOpen: false,
     message: '',
     defaultValue: '',
-    onConfirm: () => {},
+    onConfirm: () => { },
   });
 
   const showConfirm = (message: string, onConfirm: () => void, onCancel?: () => void) => {
@@ -2349,7 +2351,7 @@ export const App: React.FC = () => {
     lastGeneratedDate?: string;
     completed?: boolean;
   } | null>(null);
-    const [activePrismZone, setActivePrismZone] = useState<string | null>(null);
+  const [activePrismZone, setActivePrismZone] = useState<string | null>(null);
   const [kolossokens, setKolossokens] = useState<number>(0);
   const [colosseumRating, setColosseumRating] = useState<number>(1000);
   const [activeColosseumMatch, setActiveColosseumMatch] = useState<any>(null);
@@ -2367,7 +2369,7 @@ export const App: React.FC = () => {
     'jelly_peninsula': 50,
     'frozen_peaks': 50,
   });
-const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
+  const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt'>('campaign');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
@@ -3016,7 +3018,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     const resources = Object.keys(BASE_RESOURCE_PRICES);
     const runes = Object.keys(RUNE_TEMPLATES);
     const pets = Object.keys(PET_TEMPLATES);
-    
+
     // Generate mock resources
     const resCount = 8 + Math.floor(Math.random() * 5);
     for (let i = 0; i < resCount; i++) {
@@ -3047,7 +3049,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
       else if (rKey === 'rune_crit') basePrice = 500;
       else if (rKey === 'rune_damage') basePrice = 600;
       else if (rKey === 'rune_ap' || rKey === 'rune_mp') basePrice = 2500;
-      
+
       const quantity = [1, 5][Math.floor(Math.random() * 2)];
       const price = Math.round(basePrice * quantity * (0.9 + Math.random() * 0.3));
       const seller = `RuneCrafter-${Math.floor(Math.random() * 1000)}`;
@@ -3458,11 +3460,11 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
 
         const primaryStatKey = char.class_name === 'iop' ? 'strength' :
           char.class_name === 'cra' ? 'agility' :
-          char.class_name === 'eniripsa' ? 'intelligence' :
-          'strength'; // sacrier
+            char.class_name === 'eniripsa' ? 'intelligence' :
+              'strength'; // sacrier
         const primaryStatVal = primaryStatKey === 'strength' ? playerStrength :
           primaryStatKey === 'agility' ? playerAgility :
-          primaryStatKey === 'intelligence' ? playerIntelligence : playerStrength;
+            primaryStatKey === 'intelligence' ? playerIntelligence : playerStrength;
 
         const availableSpells = baseClass.spells.filter(s => !s.levelRequired || (char.level || 1) >= s.levelRequired);
         const averageBaseDmg = availableSpells.reduce((acc, s) => acc + (s.damageMin + s.damageMax) / 2, 0) / (availableSpells.length || 1);
@@ -3878,36 +3880,36 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     }
     if (!template) {
       if (activePrismZone) {
-      const zoneLevelMap: Record<string, { level: number; hp: number; damage: number }> = {
-        'astrub_forest': { level: 20, hp: 600, damage: 45 },
-        'astrub_fields': { level: 35, hp: 1200, damage: 75 },
-        'astrub_mines': { level: 50, hp: 2400, damage: 130 },
-        'jelly_peninsula': { level: 65, hp: 4500, damage: 240 },
-        'frozen_peaks': { level: 85, hp: 9000, damage: 480 },
-      };
-      const stats = zoneLevelMap[activePrismZone] || { level: 20, hp: 500, damage: 40 };
-      const enemyFaction = alignment === 'bonta' ? 'Brakmar' : 'Bonta';
-      const emoji = alignment === 'bonta' ? '👹' : '🕊️';
-      template = {
-        type: 'prism_guard',
-        name: `${enemyFaction} Prism Warden`,
-        level: stats.level,
-        maxHp: stats.hp,
-        hp: stats.hp,
-        damageMin: Math.round(stats.damage * 0.8),
-        damageMax: Math.round(stats.damage * 1.2),
-        xpReward: Math.round(180 * Math.pow(stats.level, 1.8)),
-        goldReward: stats.level * 60,
-        img: alignment === 'bonta' ? sacrierImg : iopImg, // enemy faction representation
-        avatar: emoji,
-        color: alignment === 'bonta' ? '#ef4444' : '#60a5fa',
-        drops: [
-          { item: 'kamas', chance: 1.0, qty: [stats.level * 40, stats.level * 80] }
-        ]
-      } as any;
-    } else {
-      template = MONSTERS[selectedZone];
-    }
+        const zoneLevelMap: Record<string, { level: number; hp: number; damage: number }> = {
+          'astrub_forest': { level: 20, hp: 600, damage: 45 },
+          'astrub_fields': { level: 35, hp: 1200, damage: 75 },
+          'astrub_mines': { level: 50, hp: 2400, damage: 130 },
+          'jelly_peninsula': { level: 65, hp: 4500, damage: 240 },
+          'frozen_peaks': { level: 85, hp: 9000, damage: 480 },
+        };
+        const stats = zoneLevelMap[activePrismZone] || { level: 20, hp: 500, damage: 40 };
+        const enemyFaction = alignment === 'bonta' ? 'Brakmar' : 'Bonta';
+        const emoji = alignment === 'bonta' ? '👹' : '🕊️';
+        template = {
+          type: 'prism_guard',
+          name: `${enemyFaction} Prism Warden`,
+          level: stats.level,
+          maxHp: stats.hp,
+          hp: stats.hp,
+          damageMin: Math.round(stats.damage * 0.8),
+          damageMax: Math.round(stats.damage * 1.2),
+          xpReward: Math.round(180 * Math.pow(stats.level, 1.8)),
+          goldReward: stats.level * 60,
+          img: alignment === 'bonta' ? sacrierImg : iopImg, // enemy faction representation
+          avatar: emoji,
+          color: alignment === 'bonta' ? '#ef4444' : '#60a5fa',
+          drops: [
+            { item: 'kamas', chance: 1.0, qty: [stats.level * 40, stats.level * 80] }
+          ]
+        } as any;
+      } else {
+        template = MONSTERS[selectedZone];
+      }
     }
     if (!template) return;
     const newMonster = {
@@ -4569,7 +4571,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     addLog(`☠️ Bounty Claimed: ${bounty.emoji} ${bounty.name} — +${bounty.goldReward}g & +${bounty.xpReward} XP!`, 'success');
   };
 
-    // Colosseum Match Ticker
+  // Colosseum Match Ticker
   useEffect(() => {
     if (!activeColosseumMatch) return;
     const interval = setInterval(() => {
@@ -4583,7 +4585,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         const newLogs = [...prev.logs];
         let pActiveHp = prev.playerHp;
         let oActiveHp = prev.opponentHp;
-        
+
         // Randomly determine who attacks
         const playerTurn = Math.random() < 0.55; // Player slightly favored
         if (playerTurn) {
@@ -4638,7 +4640,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     ];
     const oppName = gladiatorNames[Math.floor(Math.random() * gladiatorNames.length)];
     const oppClass = oppName.split(' ').pop() || 'Gladiator';
-    
+
     // Opponent stats scale with player level
     const oppMaxHp = Math.round(computedStats.maxHp * (0.85 + Math.random() * 0.3));
     const oppDmg = Math.round((20 + level * 3) * (0.8 + Math.random() * 0.3));
@@ -4753,7 +4755,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
         let newXp = (prev.xp || 0) + contributedXp;
         let newLevel = prev.level || 1;
         let newPoints = prev.points || 0;
-        
+
         // Guild level up logic
         while (true) {
           const neededXp = newLevel * 2000;
@@ -4782,7 +4784,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     const perceptorIndex = perceptors.findIndex(p => p.zoneId === currentZone);
     if (perceptorIndex !== -1 && monster) {
       const extraGoldCollected = Math.round(baseGold * 0.1);
-      
+
       const perceptorLoot: Record<string, number> = {};
       if (monster.drops) {
         monster.drops.forEach((drop: any) => {
@@ -4814,7 +4816,7 @@ const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
     return { finalXpGained, finalGoldGained };
   };
 
-const joinFaction = (faction: 'bonta' | 'brakmar') => {
+  const joinFaction = (faction: 'bonta' | 'brakmar') => {
     const capitalized = faction === 'bonta' ? 'Bonta 🕊️' : 'Brakmar 👹';
     showConfirm(`Are you sure you want to pledge your allegiance to the city of ${capitalized}? You will be granted unique alignment titles and quests.`, () => {
       setAlignment(faction);
@@ -5722,7 +5724,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     setGold((prev: any) => prev + finalGoldGained);
     checkLevelUp(xp + finalXpGained);
     gainMasteryXp(monster.type, 10);
-    
+
     // Share XP with active Dragoturkey mount
     if (equippedMount && mounts[equippedMount]) {
       setMounts(prev => {
@@ -5797,7 +5799,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     if (monster.type === 'treasure_chest') {
       const huntLvl = activeTreasureHunt?.level || 20;
       const rosesGained = Math.floor(Math.random() * (huntLvl * 1.5)) + Math.round(huntLvl * 0.5) + 12;
-      
+
       let chestId = 'sand_chest';
       if (huntLvl >= 100) {
         chestId = 'legendary_dragon_chest';
@@ -5811,7 +5813,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
         [chestId]: (prev[chestId] || 0) + 1
       }));
       setActiveTreasureHunt(null);
-      
+
       setTimeout(() => {
         addLog(`🎁 Treasure Hunt Complete! Defeated the Giant Chest and found: +${rosesGained} Roses of the Sands and 1x ${chestId.replace('_', ' ')}!`, 'success');
       }, 50);
@@ -5991,7 +5993,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
     // Award rewards
     setAlmatokens(prev => prev + 1);
     setGold(prev => prev + almanaxOffering.rewardGold);
-    
+
     // Add XP
     const newXp = xp + almanaxOffering.rewardXp;
     checkLevelUp(newXp);
@@ -7226,10 +7228,10 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                           padding: '6px 12px',
                           borderRadius: '8px',
                           background: 'rgba(15, 23, 42, 0.95)',
-                          border: activeChallenge.status === 'success' 
-                            ? '1px solid #10b981' 
-                            : activeChallenge.status === 'failed' 
-                              ? '1px solid #ef4444' 
+                          border: activeChallenge.status === 'success'
+                            ? '1px solid #10b981'
+                            : activeChallenge.status === 'failed'
+                              ? '1px solid #ef4444'
                               : '1px solid var(--c-gold)',
                           boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                           zIndex: 20,
@@ -8380,622 +8382,622 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                   {shopSubTab === 'stats' ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
-                  {/* Stats Point Allocator */}
-                  <div className="shop-grid">
-                    <div className="glass-panel" style={{ padding: '20px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
-                        <button
-                          onClick={handleResetAttributes}
-                          style={{
-                            padding: '4px 10px',
-                            background: 'rgba(239, 68, 68, 0.15)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            borderRadius: '4px',
-                            color: 'var(--c-red)',
-                            fontSize: '0.7rem',
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                            transition: 'background 0.2s'
-                          }}
-                          onMouseOver={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)'}
-                          onMouseOut={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)'}
-                        >
-                          Reset Stats 🔄
-                        </button>
-                      </div>
-
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'center', marginBottom: '16px' }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>Unallocated Points:</span>
-                        <h4 style={{ fontSize: '1.5rem', margin: '4px 0 0 0', fontWeight: 'bold', color: '#60a5fa' }}>{statPoints}</h4>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>
-                          Soft caps: 1:1 to 100, 2:1 to 200, 3:1 to 300, 4:1 to 400, then 5:1.
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {[
-                          { key: 'vitality', name: 'Vitality (+5 HP)', color: 'var(--c-green)' },
-                          { key: 'strength', name: 'Strength (Earth Dmg)', color: '#a16207' },
-                          { key: 'intelligence', name: 'Intelligence (Fire Dmg)', color: 'var(--c-red)' },
-                          { key: 'agility', name: 'Agility (Air Dmg & Crit)', color: 'var(--c-blue)' },
-                          { key: 'chance', name: 'Chance (Water Dmg)', color: '#38bdf8' },
-                          { key: 'wisdom', name: 'Wisdom (+2% XP)', color: '#c084fc' }
-                        ].map(stat => {
-                          const statKey = stat.key as CharacterStatKey;
-                          const currentStat = baseStats[statKey];
-                          const nextCost = getCharacteristicPointCost(currentStat);
-                          const canAddOne = statPoints >= nextCost;
-                          const canAddTen = getAffordableCharacteristicGain(currentStat, statPoints, 10).gain >= 10;
-                          const canAddAny = getAffordableCharacteristicGain(currentStat, statPoints, Number.MAX_SAFE_INTEGER).gain > 0;
-
-                          return (
-                            <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                              <div>
-                                <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
-                                <div style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                  Next +1 costs {nextCost} point{nextCost > 1 ? 's' : ''}
-                                </div>
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
-                                  {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
-                                    <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
-                                  )}
-                                  {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
-                                    <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
-                                  )}
-                                </div>
-                                <div style={{ display: 'flex', gap: '4px' }}>
-                                  <button
-                                    disabled={!canAddOne}
-                                    onClick={() => handleAssignStat(statKey, 1)}
-                                    title={`Add 1 stat for ${nextCost} point${nextCost > 1 ? 's' : ''}`}
-                                    style={{
-                                      background: canAddOne ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      border: 'none',
-                                      borderRadius: '4px',
-                                      padding: '4px 8px',
-                                      cursor: canAddOne ? 'pointer' : 'not-allowed',
-                                      color: canAddOne ? '#000' : 'var(--c-text-muted)',
-                                      fontWeight: 'bold',
-                                      fontSize: '0.7rem'
-                                    }}
-                                  >
-                                    +1
-                                  </button>
-                                  <button
-                                    disabled={!canAddTen}
-                                    onClick={() => handleAssignStat(statKey, 10)}
-                                    title="Add 10 stat points at the current soft-cap costs"
-                                    style={{
-                                      background: canAddTen ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      border: 'none',
-                                      borderRadius: '4px',
-                                      padding: '4px 8px',
-                                      cursor: canAddTen ? 'pointer' : 'not-allowed',
-                                      color: canAddTen ? '#000' : 'var(--c-text-muted)',
-                                      fontWeight: 'bold',
-                                      fontSize: '0.7rem'
-                                    }}
-                                  >
-                                    +10
-                                  </button>
-                                  <button
-                                    disabled={!canAddAny}
-                                    onClick={() => handleAssignStat(statKey, Number.MAX_SAFE_INTEGER)}
-                                    title="Allocate all remaining points"
-                                    style={{
-                                      background: canAddAny ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      border: 'none',
-                                      borderRadius: '4px',
-                                      padding: '4px 8px',
-                                      cursor: canAddAny ? 'pointer' : 'not-allowed',
-                                      color: canAddAny ? '#000' : 'var(--c-text-muted)',
-                                      fontWeight: 'bold',
-                                      fontSize: '0.7rem'
-                                    }}
-                                  >
-                                    +MAX
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Spend gold to buy stat points */}
-                    <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>Buy Attribute Points</h3>
-                      <div style={{ textAlign: 'center', margin: '20px 0' }}>
-                        <Coins size={48} color="var(--c-gold)" style={{ margin: '0 auto 12px auto' }} />
-                        <h4 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Tavern Attribute Training</h4>
-                        <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>Hire an academy trainer to earn an extra stat point permanently.</p>
-                      </div>
-                      <button
-                        disabled={gold < statPointCost}
-                        onClick={handleBuyStatPoint}
-                        style={{
-                          width: '100%',
-                          padding: '12px',
-                          borderRadius: '6px',
-                          border: 'none',
-                          background: gold >= statPointCost ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                          color: gold >= statPointCost ? '#020617' : 'var(--c-text-muted)',
-                          fontWeight: 'bold',
-                          cursor: gold >= statPointCost ? 'pointer' : 'not-allowed',
-                          fontSize: '0.85rem'
-                        }}
-                      >
-                        Buy Stat Point ({statPointCost} Gold)
-                      </button>
-                    </div>
-
-                    {/* Prestige Rebirth Panel */}
-                    <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>⭐ Prestige Rebirth</h3>
-                      <div style={{ textAlign: 'center', margin: '20px 0' }}>
-                        <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>⭐</div>
-                        <h4 style={{ fontSize: '1.1rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Current Prestige: {prestigeLevel}</h4>
-                        <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
-                          Unlock Rebirth at level 100. Resets your level and stats back to 1.
-                        </p>
-                        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span>Permanent Damage:</span>
-                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span>Permanent XP Gain:</span>
-                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span>Permanent Prospecting:</span>
-                            <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        disabled={level < 100}
-                        onClick={handlePrestigeRebirth}
-                        style={{
-                          width: '100%',
-                          padding: '12px',
-                          borderRadius: '6px',
-                          border: 'none',
-                          background: level >= 100 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                          color: level >= 100 ? '#020617' : 'var(--c-text-muted)',
-                          fontWeight: 'bold',
-                          cursor: level >= 100 ? 'pointer' : 'not-allowed',
-                          fontSize: '0.85rem'
-                        }}
-                      >
-                        {level >= 100 ? 'Rebirth Now!' : 'Requires Level 100'}
-                      </button>
-                    </div>
-                  </div>
-
-
-                  {/* Class Spellbook & Unlocks */}
-                  <div className="glass-panel" style={{ padding: '20px' }}>
-                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                      🔮 {classTemplate.name} Spellbook & Unlocks
-                    </h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-                      {classTemplate.spells.map((spell) => {
-                        const isUnlocked = level >= (spell.levelRequired || 1);
-                        return (
-                          <div
-                            key={spell.name}
-                            style={{
-                              background: 'rgba(0,0,0,0.25)',
-                              border: `1px solid ${isUnlocked ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.02)'}`,
-                              borderRadius: '8px',
-                              padding: '14px 12px',
-                              opacity: isUnlocked ? 1 : 0.45,
-                              display: 'flex',
-                              flexDirection: 'column',
-                              justifyContent: 'space-between',
-                              gap: '8px'
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <span style={{ fontSize: '1.25rem' }}>{spell.emoji}</span>
-                              <span style={{
-                                fontSize: '0.65rem',
-                                padding: '2px 6px',
+                      {/* Stats Point Allocator */}
+                      <div className="shop-grid">
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
+                            <button
+                              onClick={handleResetAttributes}
+                              style={{
+                                padding: '4px 10px',
+                                background: 'rgba(239, 68, 68, 0.15)',
+                                border: '1px solid rgba(239, 68, 68, 0.3)',
                                 borderRadius: '4px',
-                                background: isUnlocked ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                color: isUnlocked ? 'var(--c-green)' : 'var(--c-red)',
-                                fontWeight: 'bold'
-                              }}>
-                                {isUnlocked ? 'Unlocked' : `Lvl ${spell.levelRequired}`}
-                              </span>
-                            </div>
-                            <div>
-                              <h4 style={{ margin: '4px 0', fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? spell.color : 'var(--c-text-muted)' }}>{spell.name}</h4>
-                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
-                                Damage: {spell.damageMin}-{spell.damageMax}
-                                {spell.healMin && ` | Heal: ${spell.healMin}-${spell.healMax}`}
-                              </p>
-                              <div style={{ fontSize: '0.65rem', color: isUnlocked ? 'var(--c-gold)' : 'var(--c-text-muted)', marginTop: '2px', fontWeight: 'bold' }}>
-                                ⚡ Scales with {spell.scalingStat ? spell.scalingStat.charAt(0).toUpperCase() + spell.scalingStat.slice(1) : classTemplate.scalingAttribute.split(' ')[0]}
-                              </div>
+                                color: 'var(--c-red)',
+                                fontSize: '0.7rem',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                transition: 'background 0.2s'
+                              }}
+                              onMouseOver={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)'}
+                              onMouseOut={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)'}
+                            >
+                              Reset Stats 🔄
+                            </button>
+                          </div>
+
+                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'center', marginBottom: '16px' }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>Unallocated Points:</span>
+                            <h4 style={{ fontSize: '1.5rem', margin: '4px 0 0 0', fontWeight: 'bold', color: '#60a5fa' }}>{statPoints}</h4>
+                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>
+                              Soft caps: 1:1 to 100, 2:1 to 200, 3:1 to 300, 4:1 to 400, then 5:1.
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
 
-                  {/* Tavern Shop Items */}
-                  <div className="glass-panel" style={{ padding: '20px' }}>
-                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🪙 Academy Permanent Upgrades</h3>
-
-                    <div className="upgrades-grid">
-                      {/* Wisdom scroll */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
-                        <div>
-                          <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#c084fc' }}>Wisdom Scroll</h4>
-                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Permanently increases all combat XP rewards by +20%.</p>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px' }}>Current Level: {shopUpgrades.wisdomMultiplier}</div>
-                        </div>
-                        <button
-                          disabled={gold < upgradeCost(shopUpgrades.wisdomMultiplier, 1.7)}
-                          onClick={() => handleBuyUpgrade('wisdom')}
-                          style={{
-                            padding: '8px',
-                            borderRadius: '4px',
-                            border: 'none',
-                            background: 'rgba(255,255,255,0.05)',
-                            color: gold >= upgradeCost(shopUpgrades.wisdomMultiplier, 1.7) ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                            fontWeight: 'bold',
-                            fontSize: '0.75rem',
-                            cursor: gold >= upgradeCost(shopUpgrades.wisdomMultiplier, 1.7) ? 'pointer' : 'not-allowed'
-                          }}
-                        >
-                          Buy ({upgradeCost(shopUpgrades.wisdomMultiplier, 1.7)}g)
-                        </button>
-                      </div>
-
-                      {/* Prospecting charm */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
-                        <div>
-                          <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#60a5fa' }}>Prospecting Charm</h4>
-                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Permanently increases the drop rate of monster loot by +15%.</p>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px' }}>Current Level: {shopUpgrades.prospectingMultiplier}</div>
-                        </div>
-                        <button
-                          disabled={gold < upgradeCost(shopUpgrades.prospectingMultiplier, 1.8)}
-                          onClick={() => handleBuyUpgrade('prospecting')}
-                          style={{
-                            padding: '8px',
-                            borderRadius: '4px',
-                            border: 'none',
-                            background: 'rgba(255,255,255,0.05)',
-                            color: gold >= upgradeCost(shopUpgrades.prospectingMultiplier, 1.8) ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                            fontWeight: 'bold',
-                            fontSize: '0.75rem',
-                            cursor: gold >= upgradeCost(shopUpgrades.prospectingMultiplier, 1.8) ? 'pointer' : 'not-allowed'
-                          }}
-                        >
-                          Buy ({upgradeCost(shopUpgrades.prospectingMultiplier, 1.8)}g)
-                        </button>
-                      </div>
-
-                      {/* Auto-bread healing */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
-                        <div>
-                          <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Bread Heal</h4>
-                          <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%. Bread has a 30s cooldown.</p>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px', color: shopUpgrades.autoHealBread ? 'var(--c-green)' : 'var(--c-red)' }}>
-                            {shopUpgrades.autoHealBread ? '✓ Unlocked' : '✕ Locked'}
-                          </div>
-                        </div>
-                        <button
-                          disabled={shopUpgrades.autoHealBread || gold < 400}
-                          onClick={() => handleBuyUpgrade('autoHeal')}
-                          style={{
-                            padding: '8px',
-                            borderRadius: '4px',
-                            border: 'none',
-                            background: 'rgba(255,255,255,0.05)',
-                            color: !shopUpgrades.autoHealBread && gold >= 400 ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                            fontWeight: 'bold',
-                            fontSize: '0.75rem',
-                            cursor: shopUpgrades.autoHealBread || gold < 400 ? 'not-allowed' : 'pointer'
-                          }}
-                        >
-                          {shopUpgrades.autoHealBread ? 'Unlocked' : 'Unlock (400g)'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                /* SIMULATED HDV MARKETPLACE UI */
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <div className="glass-panel" style={{ padding: '20px', background: 'linear-gradient(135deg, rgba(251,191,36,0.03), rgba(0,0,0,0.4))', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      ⚖️ Hôtel de Vente (Simulated Market)
-                    </h3>
-                    <p style={{ margin: '8px 0 0 0', fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
-                      Pledge items to sell or browse rare equipment, runes, and resources listed by other adventurers. Simulated AI traders buy listed items over time.
-                    </p>
-                  </div>
-
-                  {/* HDV subtab selection */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        onClick={() => setHdvSubTab('buy')}
-                        className={`tab-btn ${hdvSubTab === 'buy' ? 'active' : ''}`}
-                        style={{ padding: '6px 12px', fontSize: '0.75rem' }}
-                      >
-                        🛒 Browse Listings
-                      </button>
-                      <button
-                        onClick={() => setHdvSubTab('sell')}
-                        className={`tab-btn ${hdvSubTab === 'sell' ? 'active' : ''}`}
-                        style={{ padding: '6px 12px', fontSize: '0.75rem' }}
-                      >
-                        🏷️ List & Sell Items
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setHdvListings(prev => {
-                          const playerListings = prev.filter(l => l.seller === 'Player');
-                          return [...playerListings, ...generateMockListings()];
-                        });
-                        addLog("⚖️ HDV: Marketplace listings refreshed!", 'info');
-                      }}
-                      className="btn"
-                      style={{ padding: '5px 10px', fontSize: '0.7rem', background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid var(--c-border)', borderRadius: '4px' }}
-                    >
-                      Refresh Listings 🔄
-                    </button>
-                  </div>
-
-                  {/* BUY TAB */}
-                  {hdvSubTab === 'buy' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                      {/* Filter subtabs */}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'rgba(0,0,0,0.2)', padding: '6px', borderRadius: '8px' }}>
-                        {[
-                          { id: 'all', name: 'All Categories' },
-                          { id: 'resources', name: 'Resources 🌾' },
-                          { id: 'runes', name: 'Runes 💎' },
-                          { id: 'pet_items', name: 'Pets & Eggs 🐾' },
-                          { id: 'equipment', name: 'Equipment 🛡️' }
-                        ].map(cat => (
-                          <button
-                            key={cat.id}
-                            onClick={() => setHdvCategoryFilter(cat.id as any)}
-                            style={{
-                              padding: '6px 12px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              fontSize: '0.75rem',
-                              fontWeight: '600',
-                              cursor: 'pointer',
-                              background: hdvCategoryFilter === cat.id ? 'var(--c-gold)' : 'transparent',
-                              color: hdvCategoryFilter === cat.id ? '#000' : 'var(--c-text-muted)',
-                              transition: 'all 0.2s'
-                            }}
-                          >
-                            {cat.name}
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Listings grid */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
-                        {hdvListings
-                          .filter(l => hdvCategoryFilter === 'all' || l.category === hdvCategoryFilter)
-                          .map(listing => {
-                            const isPlayer = listing.seller === 'Player';
-                            const canAfford = gold >= listing.price;
-                            
-                            // Determine display emoji
-                            let emoji = '📦';
-                            if (listing.category === 'runes') emoji = '💎';
-                            else if (listing.category === 'pet_items') emoji = '🐾';
-                            else if (listing.category === 'equipment') emoji = '🛡️';
-                            else if (listing.itemId === 'wheat') emoji = '🌾';
-                            else if (listing.itemId === 'bread') emoji = '🍞';
-                            else if (listing.itemId === 'fish') emoji = '🐟';
-
-                            return (
-                              <div
-                                key={listing.id}
-                                className="glass-panel"
-                                style={{
-                                  padding: '12px 16px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '12px',
-                                  border: isPlayer ? '1px solid rgba(251,191,36,0.4)' : '1px solid var(--c-border)',
-                                  background: isPlayer ? 'rgba(251,191,36,0.02)' : 'rgba(0,0,0,0.2)'
-                                }}
-                              >
-                                <div style={{ fontSize: '1.8rem', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', background: 'rgba(0,0,0,0.3)' }}>
-                                  {emoji}
-                                </div>
-                                <div style={{ flex: 1 }}>
-                                  <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    {listing.name}
-                                    {listing.quantity > 1 && <span style={{ color: 'var(--c-gold)', fontSize: '0.8rem' }}>x{listing.quantity}</span>}
-                                  </div>
-                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                    Seller: <span style={{ color: isPlayer ? 'var(--c-gold)' : '#94a3b8', fontWeight: isPlayer ? 'bold' : 'normal' }}>{listing.seller}</span>
-                                    {(() => {
-                                      const baseDef = ITEMS_DATABASE[listing.itemId] || ITEMS_DATABASE[listing.itemId.split('-')[0]];
-                                      return baseDef?.levelRequired ? ` • Lvl ${baseDef.levelRequired}` : '';
-                                    })()}
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.85rem' }}>
-                                    <span>{listing.price}g</span>
-                                  </div>
-                                </div>
-                                
-                                {isPlayer ? (
-                                  <button
-                                    onClick={() => handleCancelHdvListing(listing)}
-                                    className="btn btn-danger"
-                                    style={{ padding: '6px 10px', fontSize: '0.7rem' }}
-                                  >
-                                    Cancel
-                                  </button>
-                                ) : (
-                                  <button
-                                    disabled={!canAfford}
-                                    onClick={() => handleBuyHdvListing(listing)}
-                                    style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.7rem',
-                                      fontWeight: 'bold',
-                                      borderRadius: '4px',
-                                      border: 'none',
-                                      background: canAfford ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      color: canAfford ? '#000' : 'var(--c-text-muted)',
-                                      cursor: canAfford ? 'pointer' : 'not-allowed'
-                                    }}
-                                  >
-                                    Buy
-                                  </button>
-                                )}
-                              </div>
-                            );
-                          })}
-
-                        {hdvListings.filter(l => hdvCategoryFilter === 'all' || l.category === hdvCategoryFilter).length === 0 && (
-                          <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '30px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                            No listings found in this category. Check back later or post your own!
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* SELL TAB */}
-                  {hdvSubTab === 'sell' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                      {/* Active Player Listings */}
-                      <div>
-                        <h4 style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '10px', textTransform: 'uppercase' }}>
-                          Your Active Listings
-                        </h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {hdvListings.filter(l => l.seller === 'Player').map(listing => (
-                            <div key={listing.id} className="glass-panel" style={{ padding: '10px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(251,191,36,0.01)', border: '1px solid rgba(251,191,36,0.2)' }}>
-                              <div>
-                                <span style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>
-                                  {listing.name} <span style={{ color: 'var(--c-gold)' }}>x{listing.quantity}</span>
-                                </span>
-                                <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                  Listed for <strong style={{ color: 'var(--c-gold)' }}>{listing.price}g</strong>
-                                </div>
-                              </div>
-                              <button
-                                onClick={() => handleCancelHdvListing(listing)}
-                                style={{ padding: '4px 10px', fontSize: '0.7rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', color: 'var(--c-red)', cursor: 'pointer' }}
-                              >
-                                Cancel & Retrieve
-                              </button>
-                            </div>
-                          ))}
-                          {hdvListings.filter(l => l.seller === 'Player').length === 0 && (
-                            <div style={{ padding: '12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
-                              You don't have any items listed on the market.
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Select item from bag/inventory to list */}
-                      <div>
-                        <h4 style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '10px', textTransform: 'uppercase' }}>
-                          Select an Item from Inventory to Sell
-                        </h4>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', marginBottom: '12px' }}>
-                          Each listing costs a small flat broker deposit fee of <strong>5 Gold</strong>.
-                        </p>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '10px' }}>
-                          {/* 1. Resources & Runes */}
-                          {Object.entries(inventory)
-                            .filter(([_, qty]) => qty > 0)
-                            .map(([itemId, qty]) => {
-                              const basePrice = BASE_RESOURCE_PRICES[itemId] || (itemId.includes('rune') ? 150 : 10);
-                              const isRune = itemId.includes('rune');
-                              const displayName = isRune ? (RUNE_TEMPLATES[itemId]?.name || itemId) : (itemId.charAt(0).toUpperCase() + itemId.slice(1).replace('_', ' '));
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {[
+                              { key: 'vitality', name: 'Vitality (+5 HP)', color: 'var(--c-green)' },
+                              { key: 'strength', name: 'Strength (Earth Dmg)', color: '#a16207' },
+                              { key: 'intelligence', name: 'Intelligence (Fire Dmg)', color: 'var(--c-red)' },
+                              { key: 'agility', name: 'Agility (Air Dmg & Crit)', color: 'var(--c-blue)' },
+                              { key: 'chance', name: 'Chance (Water Dmg)', color: '#38bdf8' },
+                              { key: 'wisdom', name: 'Wisdom (+2% XP)', color: '#c084fc' }
+                            ].map(stat => {
+                              const statKey = stat.key as CharacterStatKey;
+                              const currentStat = baseStats[statKey];
+                              const nextCost = getCharacteristicPointCost(currentStat);
+                              const canAddOne = statPoints >= nextCost;
+                              const canAddTen = getAffordableCharacteristicGain(currentStat, statPoints, 10).gain >= 10;
+                              const canAddAny = getAffordableCharacteristicGain(currentStat, statPoints, Number.MAX_SAFE_INTEGER).gain > 0;
 
                               return (
-                                <div key={itemId} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                                <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
                                   <div>
-                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{displayName}</div>
-                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>You own: {qty}</div>
+                                    <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
+                                    <div style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                      Next +1 costs {nextCost} point{nextCost > 1 ? 's' : ''}
+                                    </div>
                                   </div>
-                                  <button
-                                    onClick={() => {
-                                      const priceStr = prompt(`Set total price for selling this stack of ${displayName} (owned: ${qty}):`, String(Math.round(basePrice * qty * 1.1)));
-                                      if (!priceStr) return;
-                                      const price = parseInt(priceStr, 10);
-                                      if (isNaN(price) || price <= 0) return;
-                                      const qtyStr = prompt(`Enter quantity to list (max ${qty}):`, String(qty));
-                                      if (!qtyStr) return;
-                                      const sellQty = parseInt(qtyStr, 10);
-                                      if (isNaN(sellQty) || sellQty <= 0 || sellQty > qty) return;
-                                      handleListHdvItem('resource', itemId, price, sellQty);
-                                    }}
-                                    className="btn"
-                                    style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
-                                  >
-                                    List stack
-                                  </button>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
+                                      {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
+                                        <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
+                                      )}
+                                      {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
+                                        <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
+                                      )}
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '4px' }}>
+                                      <button
+                                        disabled={!canAddOne}
+                                        onClick={() => handleAssignStat(statKey, 1)}
+                                        title={`Add 1 stat for ${nextCost} point${nextCost > 1 ? 's' : ''}`}
+                                        style={{
+                                          background: canAddOne ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                          border: 'none',
+                                          borderRadius: '4px',
+                                          padding: '4px 8px',
+                                          cursor: canAddOne ? 'pointer' : 'not-allowed',
+                                          color: canAddOne ? '#000' : 'var(--c-text-muted)',
+                                          fontWeight: 'bold',
+                                          fontSize: '0.7rem'
+                                        }}
+                                      >
+                                        +1
+                                      </button>
+                                      <button
+                                        disabled={!canAddTen}
+                                        onClick={() => handleAssignStat(statKey, 10)}
+                                        title="Add 10 stat points at the current soft-cap costs"
+                                        style={{
+                                          background: canAddTen ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                          border: 'none',
+                                          borderRadius: '4px',
+                                          padding: '4px 8px',
+                                          cursor: canAddTen ? 'pointer' : 'not-allowed',
+                                          color: canAddTen ? '#000' : 'var(--c-text-muted)',
+                                          fontWeight: 'bold',
+                                          fontSize: '0.7rem'
+                                        }}
+                                      >
+                                        +10
+                                      </button>
+                                      <button
+                                        disabled={!canAddAny}
+                                        onClick={() => handleAssignStat(statKey, Number.MAX_SAFE_INTEGER)}
+                                        title="Allocate all remaining points"
+                                        style={{
+                                          background: canAddAny ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                          border: 'none',
+                                          borderRadius: '4px',
+                                          padding: '4px 8px',
+                                          cursor: canAddAny ? 'pointer' : 'not-allowed',
+                                          color: canAddAny ? '#000' : 'var(--c-text-muted)',
+                                          fontWeight: 'bold',
+                                          fontSize: '0.7rem'
+                                        }}
+                                      >
+                                        +MAX
+                                      </button>
+                                    </div>
+                                  </div>
                                 </div>
                               );
                             })}
+                          </div>
+                        </div>
 
-                          {/* 2. Equipment Items */}
-                          {craftedInventory.map((item, idx) => {
-                            const baseDef = ITEMS_DATABASE[item.id.split('-')[0]];
-                            const lvlReq = baseDef?.levelRequired || 10;
+                        {/* Spend gold to buy stat points */}
+                        <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>Buy Attribute Points</h3>
+                          <div style={{ textAlign: 'center', margin: '20px 0' }}>
+                            <Coins size={48} color="var(--c-gold)" style={{ margin: '0 auto 12px auto' }} />
+                            <h4 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Tavern Attribute Training</h4>
+                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>Hire an academy trainer to earn an extra stat point permanently.</p>
+                          </div>
+                          <button
+                            disabled={gold < statPointCost}
+                            onClick={handleBuyStatPoint}
+                            style={{
+                              width: '100%',
+                              padding: '12px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              background: gold >= statPointCost ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                              color: gold >= statPointCost ? '#020617' : 'var(--c-text-muted)',
+                              fontWeight: 'bold',
+                              cursor: gold >= statPointCost ? 'pointer' : 'not-allowed',
+                              fontSize: '0.85rem'
+                            }}
+                          >
+                            Buy Stat Point ({statPointCost} Gold)
+                          </button>
+                        </div>
+
+                        {/* Prestige Rebirth Panel */}
+                        <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>⭐ Prestige Rebirth</h3>
+                          <div style={{ textAlign: 'center', margin: '20px 0' }}>
+                            <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>⭐</div>
+                            <h4 style={{ fontSize: '1.1rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Current Prestige: {prestigeLevel}</h4>
+                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
+                              Unlock Rebirth at level 100. Resets your level and stats back to 1.
+                            </p>
+                            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span>Permanent Damage:</span>
+                                <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span>Permanent XP Gain:</span>
+                                <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span>Permanent Prospecting:</span>
+                                <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            disabled={level < 100}
+                            onClick={handlePrestigeRebirth}
+                            style={{
+                              width: '100%',
+                              padding: '12px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              background: level >= 100 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                              color: level >= 100 ? '#020617' : 'var(--c-text-muted)',
+                              fontWeight: 'bold',
+                              cursor: level >= 100 ? 'pointer' : 'not-allowed',
+                              fontSize: '0.85rem'
+                            }}
+                          >
+                            {level >= 100 ? 'Rebirth Now!' : 'Requires Level 100'}
+                          </button>
+                        </div>
+                      </div>
+
+
+                      {/* Class Spellbook & Unlocks */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                          🔮 {classTemplate.name} Spellbook & Unlocks
+                        </h3>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                          {classTemplate.spells.map((spell) => {
+                            const isUnlocked = level >= (spell.levelRequired || 1);
                             return (
-                              <div key={`${item.id}-${idx}`} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
-                                <div>
-                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{item.name}</div>
-                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {lvlReq} • {item.slot}</div>
+                              <div
+                                key={spell.name}
+                                style={{
+                                  background: 'rgba(0,0,0,0.25)',
+                                  border: `1px solid ${isUnlocked ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.02)'}`,
+                                  borderRadius: '8px',
+                                  padding: '14px 12px',
+                                  opacity: isUnlocked ? 1 : 0.45,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  justifyContent: 'space-between',
+                                  gap: '8px'
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <span style={{ fontSize: '1.25rem' }}>{spell.emoji}</span>
+                                  <span style={{
+                                    fontSize: '0.65rem',
+                                    padding: '2px 6px',
+                                    borderRadius: '4px',
+                                    background: isUnlocked ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                    color: isUnlocked ? 'var(--c-green)' : 'var(--c-red)',
+                                    fontWeight: 'bold'
+                                  }}>
+                                    {isUnlocked ? 'Unlocked' : `Lvl ${spell.levelRequired}`}
+                                  </span>
                                 </div>
-                                <button
-                                  onClick={() => {
-                                    const priceStr = prompt(`Set price for ${item.name}:`, String(lvlReq * 150));
-                                    if (!priceStr) return;
-                                    const price = parseInt(priceStr, 10);
-                                    if (isNaN(price) || price <= 0) return;
-                                    handleListHdvItem('equipment', item.id, price, 1, item);
-                                  }}
-                                  className="btn"
-                                  style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
-                                >
-                                  Sell
-                                </button>
+                                <div>
+                                  <h4 style={{ margin: '4px 0', fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? spell.color : 'var(--c-text-muted)' }}>{spell.name}</h4>
+                                  <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                    Damage: {spell.damageMin}-{spell.damageMax}
+                                    {spell.healMin && ` | Heal: ${spell.healMin}-${spell.healMax}`}
+                                  </p>
+                                  <div style={{ fontSize: '0.65rem', color: isUnlocked ? 'var(--c-gold)' : 'var(--c-text-muted)', marginTop: '2px', fontWeight: 'bold' }}>
+                                    ⚡ Scales with {spell.scalingStat ? spell.scalingStat.charAt(0).toUpperCase() + spell.scalingStat.slice(1) : classTemplate.scalingAttribute.split(' ')[0]}
+                                  </div>
+                                </div>
                               </div>
                             );
                           })}
                         </div>
                       </div>
+
+                      {/* Tavern Shop Items */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🪙 Academy Permanent Upgrades</h3>
+
+                        <div className="upgrades-grid">
+                          {/* Wisdom scroll */}
+                          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                            <div>
+                              <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#c084fc' }}>Wisdom Scroll</h4>
+                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Permanently increases all combat XP rewards by +20%.</p>
+                              <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px' }}>Current Level: {shopUpgrades.wisdomMultiplier}</div>
+                            </div>
+                            <button
+                              disabled={gold < upgradeCost(shopUpgrades.wisdomMultiplier, 1.7)}
+                              onClick={() => handleBuyUpgrade('wisdom')}
+                              style={{
+                                padding: '8px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: gold >= upgradeCost(shopUpgrades.wisdomMultiplier, 1.7) ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                fontWeight: 'bold',
+                                fontSize: '0.75rem',
+                                cursor: gold >= upgradeCost(shopUpgrades.wisdomMultiplier, 1.7) ? 'pointer' : 'not-allowed'
+                              }}
+                            >
+                              Buy ({upgradeCost(shopUpgrades.wisdomMultiplier, 1.7)}g)
+                            </button>
+                          </div>
+
+                          {/* Prospecting charm */}
+                          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                            <div>
+                              <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#60a5fa' }}>Prospecting Charm</h4>
+                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Permanently increases the drop rate of monster loot by +15%.</p>
+                              <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px' }}>Current Level: {shopUpgrades.prospectingMultiplier}</div>
+                            </div>
+                            <button
+                              disabled={gold < upgradeCost(shopUpgrades.prospectingMultiplier, 1.8)}
+                              onClick={() => handleBuyUpgrade('prospecting')}
+                              style={{
+                                padding: '8px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: gold >= upgradeCost(shopUpgrades.prospectingMultiplier, 1.8) ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                fontWeight: 'bold',
+                                fontSize: '0.75rem',
+                                cursor: gold >= upgradeCost(shopUpgrades.prospectingMultiplier, 1.8) ? 'pointer' : 'not-allowed'
+                              }}
+                            >
+                              Buy ({upgradeCost(shopUpgrades.prospectingMultiplier, 1.8)}g)
+                            </button>
+                          </div>
+
+                          {/* Auto-bread healing */}
+                          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                            <div>
+                              <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Bread Heal</h4>
+                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%. Bread has a 30s cooldown.</p>
+                              <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px', color: shopUpgrades.autoHealBread ? 'var(--c-green)' : 'var(--c-red)' }}>
+                                {shopUpgrades.autoHealBread ? '✓ Unlocked' : '✕ Locked'}
+                              </div>
+                            </div>
+                            <button
+                              disabled={shopUpgrades.autoHealBread || gold < 400}
+                              onClick={() => handleBuyUpgrade('autoHeal')}
+                              style={{
+                                padding: '8px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: !shopUpgrades.autoHealBread && gold >= 400 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                fontWeight: 'bold',
+                                fontSize: '0.75rem',
+                                cursor: shopUpgrades.autoHealBread || gold < 400 ? 'not-allowed' : 'pointer'
+                              }}
+                            >
+                              {shopUpgrades.autoHealBread ? 'Unlocked' : 'Unlock (400g)'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    /* SIMULATED HDV MARKETPLACE UI */
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                      <div className="glass-panel" style={{ padding: '20px', background: 'linear-gradient(135deg, rgba(251,191,36,0.03), rgba(0,0,0,0.4))', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          ⚖️ Hôtel de Vente (Simulated Market)
+                        </h3>
+                        <p style={{ margin: '8px 0 0 0', fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+                          Pledge items to sell or browse rare equipment, runes, and resources listed by other adventurers. Simulated AI traders buy listed items over time.
+                        </p>
+                      </div>
+
+                      {/* HDV subtab selection */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button
+                            onClick={() => setHdvSubTab('buy')}
+                            className={`tab-btn ${hdvSubTab === 'buy' ? 'active' : ''}`}
+                            style={{ padding: '6px 12px', fontSize: '0.75rem' }}
+                          >
+                            🛒 Browse Listings
+                          </button>
+                          <button
+                            onClick={() => setHdvSubTab('sell')}
+                            className={`tab-btn ${hdvSubTab === 'sell' ? 'active' : ''}`}
+                            style={{ padding: '6px 12px', fontSize: '0.75rem' }}
+                          >
+                            🏷️ List & Sell Items
+                          </button>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setHdvListings(prev => {
+                              const playerListings = prev.filter(l => l.seller === 'Player');
+                              return [...playerListings, ...generateMockListings()];
+                            });
+                            addLog("⚖️ HDV: Marketplace listings refreshed!", 'info');
+                          }}
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: '0.7rem', background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid var(--c-border)', borderRadius: '4px' }}
+                        >
+                          Refresh Listings 🔄
+                        </button>
+                      </div>
+
+                      {/* BUY TAB */}
+                      {hdvSubTab === 'buy' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                          {/* Filter subtabs */}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'rgba(0,0,0,0.2)', padding: '6px', borderRadius: '8px' }}>
+                            {[
+                              { id: 'all', name: 'All Categories' },
+                              { id: 'resources', name: 'Resources 🌾' },
+                              { id: 'runes', name: 'Runes 💎' },
+                              { id: 'pet_items', name: 'Pets & Eggs 🐾' },
+                              { id: 'equipment', name: 'Equipment 🛡️' }
+                            ].map(cat => (
+                              <button
+                                key={cat.id}
+                                onClick={() => setHdvCategoryFilter(cat.id as any)}
+                                style={{
+                                  padding: '6px 12px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  fontSize: '0.75rem',
+                                  fontWeight: '600',
+                                  cursor: 'pointer',
+                                  background: hdvCategoryFilter === cat.id ? 'var(--c-gold)' : 'transparent',
+                                  color: hdvCategoryFilter === cat.id ? '#000' : 'var(--c-text-muted)',
+                                  transition: 'all 0.2s'
+                                }}
+                              >
+                                {cat.name}
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Listings grid */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                            {hdvListings
+                              .filter(l => hdvCategoryFilter === 'all' || l.category === hdvCategoryFilter)
+                              .map(listing => {
+                                const isPlayer = listing.seller === 'Player';
+                                const canAfford = gold >= listing.price;
+
+                                // Determine display emoji
+                                let emoji = '📦';
+                                if (listing.category === 'runes') emoji = '💎';
+                                else if (listing.category === 'pet_items') emoji = '🐾';
+                                else if (listing.category === 'equipment') emoji = '🛡️';
+                                else if (listing.itemId === 'wheat') emoji = '🌾';
+                                else if (listing.itemId === 'bread') emoji = '🍞';
+                                else if (listing.itemId === 'fish') emoji = '🐟';
+
+                                return (
+                                  <div
+                                    key={listing.id}
+                                    className="glass-panel"
+                                    style={{
+                                      padding: '12px 16px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '12px',
+                                      border: isPlayer ? '1px solid rgba(251,191,36,0.4)' : '1px solid var(--c-border)',
+                                      background: isPlayer ? 'rgba(251,191,36,0.02)' : 'rgba(0,0,0,0.2)'
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '1.8rem', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', background: 'rgba(0,0,0,0.3)' }}>
+                                      {emoji}
+                                    </div>
+                                    <div style={{ flex: 1 }}>
+                                      <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        {listing.name}
+                                        {listing.quantity > 1 && <span style={{ color: 'var(--c-gold)', fontSize: '0.8rem' }}>x{listing.quantity}</span>}
+                                      </div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                        Seller: <span style={{ color: isPlayer ? 'var(--c-gold)' : '#94a3b8', fontWeight: isPlayer ? 'bold' : 'normal' }}>{listing.seller}</span>
+                                        {(() => {
+                                          const baseDef = ITEMS_DATABASE[listing.itemId] || ITEMS_DATABASE[listing.itemId.split('-')[0]];
+                                          return baseDef?.levelRequired ? ` • Lvl ${baseDef.levelRequired}` : '';
+                                        })()}
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.85rem' }}>
+                                        <span>{listing.price}g</span>
+                                      </div>
+                                    </div>
+
+                                    {isPlayer ? (
+                                      <button
+                                        onClick={() => handleCancelHdvListing(listing)}
+                                        className="btn btn-danger"
+                                        style={{ padding: '6px 10px', fontSize: '0.7rem' }}
+                                      >
+                                        Cancel
+                                      </button>
+                                    ) : (
+                                      <button
+                                        disabled={!canAfford}
+                                        onClick={() => handleBuyHdvListing(listing)}
+                                        style={{
+                                          padding: '6px 12px',
+                                          fontSize: '0.7rem',
+                                          fontWeight: 'bold',
+                                          borderRadius: '4px',
+                                          border: 'none',
+                                          background: canAfford ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                          color: canAfford ? '#000' : 'var(--c-text-muted)',
+                                          cursor: canAfford ? 'pointer' : 'not-allowed'
+                                        }}
+                                      >
+                                        Buy
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+
+                            {hdvListings.filter(l => hdvCategoryFilter === 'all' || l.category === hdvCategoryFilter).length === 0 && (
+                              <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '30px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                                No listings found in this category. Check back later or post your own!
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* SELL TAB */}
+                      {hdvSubTab === 'sell' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                          {/* Active Player Listings */}
+                          <div>
+                            <h4 style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '10px', textTransform: 'uppercase' }}>
+                              Your Active Listings
+                            </h4>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                              {hdvListings.filter(l => l.seller === 'Player').map(listing => (
+                                <div key={listing.id} className="glass-panel" style={{ padding: '10px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(251,191,36,0.01)', border: '1px solid rgba(251,191,36,0.2)' }}>
+                                  <div>
+                                    <span style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>
+                                      {listing.name} <span style={{ color: 'var(--c-gold)' }}>x{listing.quantity}</span>
+                                    </span>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                      Listed for <strong style={{ color: 'var(--c-gold)' }}>{listing.price}g</strong>
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => handleCancelHdvListing(listing)}
+                                    style={{ padding: '4px 10px', fontSize: '0.7rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', color: 'var(--c-red)', cursor: 'pointer' }}
+                                  >
+                                    Cancel & Retrieve
+                                  </button>
+                                </div>
+                              ))}
+                              {hdvListings.filter(l => l.seller === 'Player').length === 0 && (
+                                <div style={{ padding: '12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                                  You don't have any items listed on the market.
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Select item from bag/inventory to list */}
+                          <div>
+                            <h4 style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '10px', textTransform: 'uppercase' }}>
+                              Select an Item from Inventory to Sell
+                            </h4>
+                            <p style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', marginBottom: '12px' }}>
+                              Each listing costs a small flat broker deposit fee of <strong>5 Gold</strong>.
+                            </p>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '10px' }}>
+                              {/* 1. Resources & Runes */}
+                              {Object.entries(inventory)
+                                .filter(([_, qty]) => qty > 0)
+                                .map(([itemId, qty]) => {
+                                  const basePrice = BASE_RESOURCE_PRICES[itemId] || (itemId.includes('rune') ? 150 : 10);
+                                  const isRune = itemId.includes('rune');
+                                  const displayName = isRune ? (RUNE_TEMPLATES[itemId]?.name || itemId) : (itemId.charAt(0).toUpperCase() + itemId.slice(1).replace('_', ' '));
+
+                                  return (
+                                    <div key={itemId} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                                      <div>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{displayName}</div>
+                                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>You own: {qty}</div>
+                                      </div>
+                                      <button
+                                        onClick={() => {
+                                          const priceStr = prompt(`Set total price for selling this stack of ${displayName} (owned: ${qty}):`, String(Math.round(basePrice * qty * 1.1)));
+                                          if (!priceStr) return;
+                                          const price = parseInt(priceStr, 10);
+                                          if (isNaN(price) || price <= 0) return;
+                                          const qtyStr = prompt(`Enter quantity to list (max ${qty}):`, String(qty));
+                                          if (!qtyStr) return;
+                                          const sellQty = parseInt(qtyStr, 10);
+                                          if (isNaN(sellQty) || sellQty <= 0 || sellQty > qty) return;
+                                          handleListHdvItem('resource', itemId, price, sellQty);
+                                        }}
+                                        className="btn"
+                                        style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
+                                      >
+                                        List stack
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+
+                              {/* 2. Equipment Items */}
+                              {craftedInventory.map((item, idx) => {
+                                const baseDef = ITEMS_DATABASE[item.id.split('-')[0]];
+                                const lvlReq = baseDef?.levelRequired || 10;
+                                return (
+                                  <div key={`${item.id}-${idx}`} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                                    <div>
+                                      <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{item.name}</div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {lvlReq} • {item.slot}</div>
+                                    </div>
+                                    <button
+                                      onClick={() => {
+                                        const priceStr = prompt(`Set price for ${item.name}:`, String(lvlReq * 150));
+                                        if (!priceStr) return;
+                                        const price = parseInt(priceStr, 10);
+                                        if (isNaN(price) || price <= 0) return;
+                                        handleListHdvItem('equipment', item.id, price, 1, item);
+                                      }}
+                                      className="btn"
+                                      style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
+                                    >
+                                      Sell
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               )}
-            </div>
-          )}
 
               {/* TAB 5: INVENTORY & BAG */}
               {activeTab === 'inventory' && (
@@ -9704,244 +9706,244 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
                   {socialSubTab === 'leaderboard' ? (
                     <div className="social-grid">
-                  {/* Left Column: Online Players */}
-                  <div className="glass-panel" style={{ padding: '20px' }}>
-                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      👥 Players ({allCharactersList.length})
-                    </h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
-                      {allCharactersList.length > 0 ? (
-                        allCharactersList.map((player, idx) => {
-                          const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
+                      {/* Left Column: Online Players */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          👥 Players ({allCharactersList.length})
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
+                          {allCharactersList.length > 0 ? (
+                            allCharactersList.map((player, idx) => {
+                              const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
 
-                          let combatText = '';
-                          let gatherText = '';
+                              let combatText = '';
+                              let gatherText = '';
 
-                          const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
-                          const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+                              const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
+                              const monster = MONSTERS[zoneIdx] || MONSTERS[0];
 
-                          if (!player.friends?.adventurePaused) {
-                            combatText = `⚔️ ${monster.name}`;
-                          }
-                          if (player.friends?.activeGatherId) {
-                            const resource = GATHER_RESOURCES.find(r => r.id === player.friends.activeGatherId);
-                            gatherText = `⛏️ ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
-                          }
+                              if (!player.friends?.adventurePaused) {
+                                combatText = `⚔️ ${monster.name}`;
+                              }
+                              if (player.friends?.activeGatherId) {
+                                const resource = GATHER_RESOURCES.find(r => r.id === player.friends.activeGatherId);
+                                gatherText = `⛏️ ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
+                              }
 
-                          return (
-                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
-                                <span style={{ fontSize: '1.25rem' }}>{classInfo.avatar || '👤'}</span>
-                                <div>
-                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                    {player.name}
-                                    {player.friends?.prestige > 0 && (
-                                      <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem' }}>
-                                        ★{player.friends.prestige}
+                              return (
+                                <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
+                                    <span style={{ fontSize: '1.25rem' }}>{classInfo.avatar || '👤'}</span>
+                                    <div>
+                                      <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                        {player.name}
+                                        {player.friends?.prestige > 0 && (
+                                          <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem' }}>
+                                            ★{player.friends.prestige}
+                                          </span>
+                                        )}
+                                      </div>
+                                      {player.friends?.activeTitle && (
+                                        <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px' }}>
+                                          « {TITLES_DATABASE[player.friends.activeTitle]?.name} »
+                                        </div>
+                                      )}
+                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
+                                    </div>
+                                  </div>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
+                                    {combatText && (
+                                      <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--c-red)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                        {combatText}
+                                      </span>
+                                    )}
+                                    {gatherText && (
+                                      <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.15)', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                        {gatherText}
+                                      </span>
+                                    )}
+                                    {!combatText && !gatherText && (
+                                      <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(34, 197, 94, 0.15)', color: 'var(--c-green)', fontWeight: 'bold' }}>
+                                        💤 Idle
                                       </span>
                                     )}
                                   </div>
-                                  {player.friends?.activeTitle && (
-                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px' }}>
-                                      « {TITLES_DATABASE[player.friends.activeTitle]?.name} »
-                                    </div>
-                                  )}
-                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
                                 </div>
-                              </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
-                                {combatText && (
-                                  <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--c-red)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                                    {combatText}
-                                  </span>
-                                )}
-                                {gatherText && (
-                                  <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.15)', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                                    {gatherText}
-                                  </span>
-                                )}
-                                {!combatText && !gatherText && (
-                                  <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(34, 197, 94, 0.15)', color: 'var(--c-green)', fontWeight: 'bold' }}>
-                                    💤 Idle
-                                  </span>
-                                )}
-                              </div>
+                              );
+                            })
+                          ) : (
+                            <div style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '24px' }}>
+                              No characters found in the database.
                             </div>
-                          );
-                        })
-                      ) : (
-                        <div style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '24px' }}>
-                          No characters found in the database.
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right Column: Global Leaderboard */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-                    {/* Rank Leaderboard */}
-                    <div className="glass-panel" style={{ padding: '20px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                        <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                          🏆 Global Leaderboard (Top 10)
-                        </h3>
-                        <button
-                          onClick={loadLeaderboardData}
-                          disabled={loadingLeaderboard}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: '4px',
-                            border: 'none',
-                            background: 'rgba(255,255,255,0.05)',
-                            color: 'var(--c-gold)',
-                            fontSize: '0.75rem',
-                            fontWeight: 'bold',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
-                        </button>
                       </div>
 
-                      {/* Leaderboard Table */}
-                      <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-                          <thead>
-                            <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
-                              <th style={{ padding: '8px' }}>Rank</th>
-                              <th style={{ padding: '8px' }}>Name</th>
-                              <th style={{ padding: '8px' }}>Class</th>
-                              <th style={{ padding: '8px' }}>Level</th>
-                              <th style={{ padding: '8px' }}>Total XP</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {leaderboardData.length > 0 ? (
-                              leaderboardData.map((row, idx) => {
-                                const rank = idx + 1;
-                                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                                const totalXp = computeTotalXP(row.level, row.xp, row.friends?.lifetimeXp || 0, row.friends?.prestige || 0);
-                                return (
-                                  <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
-                                    <td style={{ padding: '8px', fontWeight: 'bold' }}>
-                                      {medal || rank}
-                                    </td>
-                                    <td style={{ padding: '8px', color: '#fff' }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                        {row.name}
-                                        {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
-                                        {row.name === charName && ' (You)'}
-                                      </div>
-                                      {row.friends?.activeTitle && (
-                                        <div style={{
-                                          fontSize: '0.65rem',
-                                          color: 'var(--c-gold)',
-                                          marginTop: '2px'
-                                        }}>
-                                          « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
-                                        </div>
-                                      )}
-                                    </td>
-                                    <td style={{ padding: '8px', textTransform: 'capitalize' }}>
-                                      {row.class_name}
-                                    </td>
-                                    <td style={{ padding: '8px', fontWeight: 'bold' }}>
-                                      {row.level}
-                                    </td>
-                                    <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
-                                      {totalXp.toLocaleString()}
+                      {/* Right Column: Global Leaderboard */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                        {/* Rank Leaderboard */}
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                            <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                              🏆 Global Leaderboard (Top 10)
+                            </h3>
+                            <button
+                              onClick={loadLeaderboardData}
+                              disabled={loadingLeaderboard}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: 'var(--c-gold)',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
+                            </button>
+                          </div>
+
+                          {/* Leaderboard Table */}
+                          <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                              <thead>
+                                <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                  <th style={{ padding: '8px' }}>Rank</th>
+                                  <th style={{ padding: '8px' }}>Name</th>
+                                  <th style={{ padding: '8px' }}>Class</th>
+                                  <th style={{ padding: '8px' }}>Level</th>
+                                  <th style={{ padding: '8px' }}>Total XP</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {leaderboardData.length > 0 ? (
+                                  leaderboardData.map((row, idx) => {
+                                    const rank = idx + 1;
+                                    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                    const totalXp = computeTotalXP(row.level, row.xp, row.friends?.lifetimeXp || 0, row.friends?.prestige || 0);
+                                    return (
+                                      <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
+                                        <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                          {medal || rank}
+                                        </td>
+                                        <td style={{ padding: '8px', color: '#fff' }}>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                            {row.name}
+                                            {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
+                                            {row.name === charName && ' (You)'}
+                                          </div>
+                                          {row.friends?.activeTitle && (
+                                            <div style={{
+                                              fontSize: '0.65rem',
+                                              color: 'var(--c-gold)',
+                                              marginTop: '2px'
+                                            }}>
+                                              « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
+                                            </div>
+                                          )}
+                                        </td>
+                                        <td style={{ padding: '8px', textTransform: 'capitalize' }}>
+                                          {row.class_name}
+                                        </td>
+                                        <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                          {row.level}
+                                        </td>
+                                        <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
+                                          {totalXp.toLocaleString()}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                ) : (
+                                  <tr>
+                                    <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                      No leaderboard data found.
                                     </td>
                                   </tr>
-                                );
-                              })
-                            ) : (
-                              <tr>
-                                <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
-                                  No leaderboard data found.
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
 
-                    {/* Gold Leaderboard */}
-                    <div className="glass-panel" style={{ padding: '20px' }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                        🪙 Gold Leaderboard (Top 10)
-                      </h3>
-                      <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-                          <thead>
-                            <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
-                              <th style={{ padding: '8px' }}>Rank</th>
-                              <th style={{ padding: '8px' }}>Name</th>
-                              <th style={{ padding: '8px' }}>Class</th>
-                              <th style={{ padding: '8px' }}>Level</th>
-                              <th style={{ padding: '8px' }}>🪙 Gold</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {leaderboardData.length > 0 ? (
-                              [...leaderboardData]
-                                .sort((a, b) => (b.gold ?? 0) - (a.gold ?? 0))
-                                .slice(0, 10)
-                                .map((row, idx) => {
-                                  const rank = idx + 1;
-                                  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                                  return (
-                                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
-                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
-                                        {medal || rank}
-                                      </td>
-                                      <td style={{ padding: '8px', color: '#fff' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                          {row.name}
-                                          {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
-                                          {row.name === charName && ' (You)'}
-                                        </div>
-                                        {row.friends?.activeTitle && (
-                                          <div style={{
-                                            fontSize: '0.65rem',
-                                            color: 'var(--c-gold)',
-                                            marginTop: '2px'
-                                          }}>
-                                            « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
-                                          </div>
-                                        )}
-                                      </td>
-                                      <td style={{ padding: '8px', textTransform: 'capitalize' }}>
-                                        {row.class_name}
-                                      </td>
-                                      <td style={{ padding: '8px' }}>
-                                        {row.level}
-                                      </td>
-                                      <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                                        {(row.gold ?? 0).toLocaleString()}g
-                                      </td>
-                                    </tr>
-                                  );
-                                })
-                            ) : (
-                              <tr>
-                                <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
-                                  No leaderboard data found.
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
+                        {/* Gold Leaderboard */}
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                            🪙 Gold Leaderboard (Top 10)
+                          </h3>
+                          <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                              <thead>
+                                <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                  <th style={{ padding: '8px' }}>Rank</th>
+                                  <th style={{ padding: '8px' }}>Name</th>
+                                  <th style={{ padding: '8px' }}>Class</th>
+                                  <th style={{ padding: '8px' }}>Level</th>
+                                  <th style={{ padding: '8px' }}>🪙 Gold</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {leaderboardData.length > 0 ? (
+                                  [...leaderboardData]
+                                    .sort((a, b) => (b.gold ?? 0) - (a.gold ?? 0))
+                                    .slice(0, 10)
+                                    .map((row, idx) => {
+                                      const rank = idx + 1;
+                                      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                      return (
+                                        <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
+                                          <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                            {medal || rank}
+                                          </td>
+                                          <td style={{ padding: '8px', color: '#fff' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                              {row.name}
+                                              {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
+                                              {row.name === charName && ' (You)'}
+                                            </div>
+                                            {row.friends?.activeTitle && (
+                                              <div style={{
+                                                fontSize: '0.65rem',
+                                                color: 'var(--c-gold)',
+                                                marginTop: '2px'
+                                              }}>
+                                                « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
+                                              </div>
+                                            )}
+                                          </td>
+                                          <td style={{ padding: '8px', textTransform: 'capitalize' }}>
+                                            {row.class_name}
+                                          </td>
+                                          <td style={{ padding: '8px' }}>
+                                            {row.level}
+                                          </td>
+                                          <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                                            {(row.gold ?? 0).toLocaleString()}g
+                                          </td>
+                                        </tr>
+                                      );
+                                    })
+                                ) : (
+                                  <tr>
+                                    <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                      No leaderboard data found.
+                                    </td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-                ) : (
+                  ) : (
                     <div className="guild-container" style={{ display: 'flex', flexDirection: 'column', gap: '20px', textAlign: 'left' }}>
                       {!guild ? (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-                          
+
                           {/* Create a Guild */}
                           <div className="glass-panel" style={{ padding: '20px' }}>
                             <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
@@ -10042,7 +10044,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                         </div>
                       ) : (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-                          
+
                           {/* Guild Info & Settings */}
                           <div className="glass-panel" style={{ padding: '20px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
@@ -10068,7 +10070,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                 <span>Guild Level:</span>
                                 <strong style={{ color: '#fff' }}>Lvl {guild.level}</strong>
                               </div>
-                              
+
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
                                   <span>XP Progress:</span>
@@ -10357,7 +10359,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                           Hatch companion pets or train Dragoturkey mounts to gain powerful level-scaling stat bonuses!
                         </p>
                       </div>
-                      
+
                       {/* Sub-tab Navigation */}
                       <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '4px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
                         <button
@@ -10397,206 +10399,206 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                   {petsSubTab === 'pets' ? (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                       {/* LEFT COLUMN: PET SHOP & EGG HATCHERY */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                      {/* Hatchery Card */}
-                      <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
-                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
-                          🐣 Egg Hatchery
-                        </h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                          {Object.entries(PET_TEMPLATES).map(([id, template]) => {
-                            const count = petEggs[id] || 0;
-                            if (count <= 0) return null;
-                            return (
-                              <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <span style={{ fontSize: '1.8rem' }}>🥚</span>
-                                  <div>
-                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{template.name} Egg</div>
-                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Quantity: {count}</div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                        {/* Hatchery Card */}
+                        <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                            🐣 Egg Hatchery
+                          </h3>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                            {Object.entries(PET_TEMPLATES).map(([id, template]) => {
+                              const count = petEggs[id] || 0;
+                              if (count <= 0) return null;
+                              return (
+                                <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <span style={{ fontSize: '1.8rem' }}>🥚</span>
+                                    <div>
+                                      <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{template.name} Egg</div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Quantity: {count}</div>
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => hatchPetEgg(id)}
+                                    disabled={!!pets[id]}
+                                    className="btn btn-primary"
+                                    style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold' }}
+                                  >
+                                    {pets[id] ? 'Already Hatched' : '🐣 Hatch'}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                            {Object.values(petEggs).reduce((a, b) => a + b, 0) === 0 && (
+                              <div style={{ color: 'var(--c-text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px' }}>
+                                You don't have any unhatched eggs. Buy some from the Pet Shop below!
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Pet Shop Card */}
+                        <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                            🏪 Pet Shop
+                          </h3>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            {Object.entries(PET_TEMPLATES).filter(([id]) => id !== 'cawwot').map(([id, template]) => (
+                              <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(0,0,0,0.15)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                <div style={{ textAlign: 'left', maxWidth: '70%' }}>
+                                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <span>{template.emoji}</span>
+                                    <span>{template.name} Egg</span>
+                                  </div>
+                                  <p style={{ margin: '4px 0 0 0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                    {template.description}
+                                  </p>
+                                  <div style={{ fontSize: '0.65rem', color: 'var(--c-green)', marginTop: '4px', fontWeight: 'bold' }}>
+                                    Loves: {template.foodName}
                                   </div>
                                 </div>
                                 <button
-                                  onClick={() => hatchPetEgg(id)}
-                                  disabled={!!pets[id]}
-                                  className="btn btn-primary"
-                                  style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold' }}
+                                  onClick={() => buyPetEgg(id)}
+                                  disabled={gold < template.eggCost}
+                                  className="btn btn-secondary"
+                                  style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center' }}
                                 >
-                                  {pets[id] ? 'Already Hatched' : '🐣 Hatch'}
+                                  <span>Buy Egg</span>
+                                  <span style={{ color: 'var(--c-gold)', fontSize: '0.65rem' }}>{template.eggCost}g</span>
                                 </button>
                               </div>
-                            );
-                          })}
-                          {Object.values(petEggs).reduce((a, b) => a + b, 0) === 0 && (
-                            <div style={{ color: 'var(--c-text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px' }}>
-                              You don't have any unhatched eggs. Buy some from the Pet Shop below!
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* RIGHT COLUMN: MY PETS COLLECTION */}
+                      <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
+                          🐾 My Pets Collection
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {Object.values(pets).length > 0 ? (
+                            Object.values(pets).map(pet => {
+                              const template = PET_TEMPLATES[pet.id];
+                              if (!template) return null;
+                              const nextXp = Math.round(30 * Math.pow(pet.level, 1.5));
+                              const xpPercent = pet.level >= 50 ? 100 : (pet.xp / nextXp) * 100;
+                              const foodQty = inventory[template.foodId] || 0;
+
+                              return (
+                                <div key={pet.id} style={{ padding: '12px', background: pet.active ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: pet.active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                      <span style={{ fontSize: '2rem' }}>{template.emoji}</span>
+                                      <div>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: pet.active ? 'var(--c-gold)' : '#fff' }}>
+                                          {pet.name} {pet.active && '🌟 (Active)'}
+                                        </div>
+                                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Level {pet.level} / 50</div>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => togglePetActive(pet.id)}
+                                      className="btn"
+                                      style={{
+                                        padding: '6px 12px',
+                                        fontSize: '0.75rem',
+                                        fontWeight: 'bold',
+                                        background: pet.active ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+                                        color: pet.active ? 'var(--c-red)' : 'var(--c-green)',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        borderRadius: '4px'
+                                      }}
+                                    >
+                                      {pet.active ? '💤 Deactivate' : '⚡ Activate'}
+                                    </button>
+                                  </div>
+
+                                  {/* Progress Bar */}
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                      <div style={{ height: '100%', width: `${xpPercent}%`, background: 'linear-gradient(90deg, #f59e0b, #d97706)', borderRadius: '3px' }} />
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
+                                      <span>{pet.level >= 50 ? 'MAX LEVEL' : `${pet.xp} / ${nextXp} XP`}</span>
+                                      <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                                        Bonus: {template.getBonusText(pet.level)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Feeding Section */}
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.1)', padding: '6px 10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.03)', marginTop: '4px' }}>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                      Food: <span style={{ color: '#fff', fontWeight: 'bold' }}>{template.foodName}</span> ({foodQty} owned)
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px' }}>
+                                      <button
+                                        onClick={() => feedPet(pet.id, 1)}
+                                        disabled={foodQty <= 0 || pet.level >= 50}
+                                        style={{
+                                          padding: '4px 8px',
+                                          fontSize: '0.7rem',
+                                          background: foodQty >= 1 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                          color: foodQty >= 1 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
+                                          border: 'none',
+                                          fontWeight: 'bold',
+                                          borderRadius: '4px',
+                                          cursor: foodQty >= 1 && pet.level < 50 ? 'pointer' : 'default'
+                                        }}
+                                        title="Feed 1 food"
+                                      >
+                                        Feed 1
+                                      </button>
+                                      <button
+                                        onClick={() => feedPet(pet.id, 10)}
+                                        disabled={foodQty < 10 || pet.level >= 50}
+                                        style={{
+                                          padding: '4px 8px',
+                                          fontSize: '0.7rem',
+                                          background: foodQty >= 10 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                          color: foodQty >= 10 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
+                                          border: 'none',
+                                          fontWeight: 'bold',
+                                          borderRadius: '4px',
+                                          cursor: foodQty >= 10 && pet.level < 50 ? 'pointer' : 'default'
+                                        }}
+                                        title="Feed 10 food"
+                                      >
+                                        Feed 10
+                                      </button>
+                                      <button
+                                        onClick={() => feedPet(pet.id, foodQty)}
+                                        disabled={foodQty <= 0 || pet.level >= 50}
+                                        style={{
+                                          padding: '4px 8px',
+                                          fontSize: '0.7rem',
+                                          background: foodQty > 0 && pet.level < 50 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(255,255,255,0.05)',
+                                          color: foodQty > 0 && pet.level < 50 ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                          border: foodQty > 0 && pet.level < 50 ? '1px solid var(--c-gold)' : 'none',
+                                          fontWeight: 'bold',
+                                          borderRadius: '4px',
+                                          cursor: foodQty > 0 && pet.level < 50 ? 'pointer' : 'default'
+                                        }}
+                                        title="Feed all owned food"
+                                      >
+                                        Feed Max
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          ) : (
+                            <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                              🐣 You do not own any pets yet. Purchase eggs from the shop on the left and hatch them!
                             </div>
                           )}
                         </div>
                       </div>
-
-                      {/* Pet Shop Card */}
-                      <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
-                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
-                          🏪 Pet Shop
-                        </h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                          {Object.entries(PET_TEMPLATES).filter(([id]) => id !== 'cawwot').map(([id, template]) => (
-                            <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(0,0,0,0.15)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                              <div style={{ textAlign: 'left', maxWidth: '70%' }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span>{template.emoji}</span>
-                                  <span>{template.name} Egg</span>
-                                </div>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
-                                  {template.description}
-                                </p>
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-green)', marginTop: '4px', fontWeight: 'bold' }}>
-                                  Loves: {template.foodName}
-                                </div>
-                              </div>
-                              <button
-                                onClick={() => buyPetEgg(id)}
-                                disabled={gold < template.eggCost}
-                                className="btn btn-secondary"
-                                style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center' }}
-                              >
-                                <span>Buy Egg</span>
-                                <span style={{ color: 'var(--c-gold)', fontSize: '0.65rem' }}>{template.eggCost}g</span>
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
                     </div>
-
-                    {/* RIGHT COLUMN: MY PETS COLLECTION */}
-                    <div className="glass-panel" style={{ padding: '16px', textAlign: 'left' }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
-                        🐾 My Pets Collection
-                      </h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        {Object.values(pets).length > 0 ? (
-                          Object.values(pets).map(pet => {
-                            const template = PET_TEMPLATES[pet.id];
-                            if (!template) return null;
-                            const nextXp = Math.round(30 * Math.pow(pet.level, 1.5));
-                            const xpPercent = pet.level >= 50 ? 100 : (pet.xp / nextXp) * 100;
-                            const foodQty = inventory[template.foodId] || 0;
-
-                            return (
-                              <div key={pet.id} style={{ padding: '12px', background: pet.active ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: pet.active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                    <span style={{ fontSize: '2rem' }}>{template.emoji}</span>
-                                    <div>
-                                      <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: pet.active ? 'var(--c-gold)' : '#fff' }}>
-                                        {pet.name} {pet.active && '🌟 (Active)'}
-                                      </div>
-                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Level {pet.level} / 50</div>
-                                    </div>
-                                  </div>
-                                  <button
-                                    onClick={() => togglePetActive(pet.id)}
-                                    className="btn"
-                                    style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
-                                      fontWeight: 'bold',
-                                      background: pet.active ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
-                                      color: pet.active ? 'var(--c-red)' : 'var(--c-green)',
-                                      border: 'none',
-                                      cursor: 'pointer',
-                                      borderRadius: '4px'
-                                    }}
-                                  >
-                                    {pet.active ? '💤 Deactivate' : '⚡ Activate'}
-                                  </button>
-                                </div>
-
-                                {/* Progress Bar */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                  <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                                    <div style={{ height: '100%', width: `${xpPercent}%`, background: 'linear-gradient(90deg, #f59e0b, #d97706)', borderRadius: '3px' }} />
-                                  </div>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
-                                    <span>{pet.level >= 50 ? 'MAX LEVEL' : `${pet.xp} / ${nextXp} XP`}</span>
-                                    <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                                      Bonus: {template.getBonusText(pet.level)}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Feeding Section */}
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.1)', padding: '6px 10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.03)', marginTop: '4px' }}>
-                                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
-                                    Food: <span style={{ color: '#fff', fontWeight: 'bold' }}>{template.foodName}</span> ({foodQty} owned)
-                                  </div>
-                                  <div style={{ display: 'flex', gap: '6px' }}>
-                                    <button
-                                      onClick={() => feedPet(pet.id, 1)}
-                                      disabled={foodQty <= 0 || pet.level >= 50}
-                                      style={{
-                                        padding: '4px 8px',
-                                        fontSize: '0.7rem',
-                                        background: foodQty >= 1 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                        color: foodQty >= 1 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
-                                        border: 'none',
-                                        fontWeight: 'bold',
-                                        borderRadius: '4px',
-                                        cursor: foodQty >= 1 && pet.level < 50 ? 'pointer' : 'default'
-                                      }}
-                                      title="Feed 1 food"
-                                    >
-                                      Feed 1
-                                    </button>
-                                    <button
-                                      onClick={() => feedPet(pet.id, 10)}
-                                      disabled={foodQty < 10 || pet.level >= 50}
-                                      style={{
-                                        padding: '4px 8px',
-                                        fontSize: '0.7rem',
-                                        background: foodQty >= 10 && pet.level < 50 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                        color: foodQty >= 10 && pet.level < 50 ? '#000' : 'var(--c-text-muted)',
-                                        border: 'none',
-                                        fontWeight: 'bold',
-                                        borderRadius: '4px',
-                                        cursor: foodQty >= 10 && pet.level < 50 ? 'pointer' : 'default'
-                                      }}
-                                      title="Feed 10 food"
-                                    >
-                                      Feed 10
-                                    </button>
-                                    <button
-                                      onClick={() => feedPet(pet.id, foodQty)}
-                                      disabled={foodQty <= 0 || pet.level >= 50}
-                                      style={{
-                                        padding: '4px 8px',
-                                        fontSize: '0.7rem',
-                                        background: foodQty > 0 && pet.level < 50 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(255,255,255,0.05)',
-                                        color: foodQty > 0 && pet.level < 50 ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                        border: foodQty > 0 && pet.level < 50 ? '1px solid var(--c-gold)' : 'none',
-                                        fontWeight: 'bold',
-                                        borderRadius: '4px',
-                                        cursor: foodQty > 0 && pet.level < 50 ? 'pointer' : 'default'
-                                      }}
-                                      title="Feed all owned food"
-                                    >
-                                      Feed Max
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })
-                        ) : (
-                          <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                            🐣 You do not own any pets yet. Purchase eggs from the shop on the left and hatch them!
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
                   ) : (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                       {/* LEFT COLUMN: MOUNT SHOP */}
@@ -10667,15 +10669,15 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                               const isEquipped = equippedMount === key;
                               const nextXp = Math.round(200 * Math.pow(mount.level, 1.8));
                               const xpPercent = mount.level >= 100 ? 100 : (mount.xp / nextXp) * 100;
-                              
+
                               // Check food quantities
                               const wheatQty = inventory['wheat'] || 0;
                               const fishQty = inventory['fish'] || 0;
 
                               // Mount details color
                               const mountColor = mount.id.includes('golden') ? '#fbbf24' :
-                                                 mount.id.includes('crimson') ? '#ef4444' :
-                                                 mount.id.includes('ebony') ? '#a855f7' : '#ec4899';
+                                mount.id.includes('crimson') ? '#ef4444' :
+                                  mount.id.includes('ebony') ? '#a855f7' : '#ec4899';
 
                               return (
                                 <div key={key} style={{ padding: '12px', background: isEquipped ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: isEquipped ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -11632,7 +11634,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                 const bontaVal = zoneControl[zoneId] || 50;
                                 const brakmarVal = 100 - bontaVal;
                                 const activeZoneControlled = (alignment === 'bonta' && bontaVal > 50) || (alignment === 'brakmar' && bontaVal < 50);
-                                
+
                                 // Map zoneId to local description & level
                                 const zoneMetadata: Record<string, { level: number; bonus: string }> = {
                                   'astrub_fields': { level: 1, bonus: '+15% Crop/Fish Yield' },
@@ -11866,7 +11868,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                 </div>
               )}
 
-                            {activeTab === 'colosseum' && (
+              {activeTab === 'colosseum' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
                   {/* Colosseum Banner */}
                   <div className="glass-panel" style={{
@@ -11903,11 +11905,11 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
 
                   {/* Main Grid */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-                    
+
                     {/* Battle Arena */}
                     <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#fff', margin: '0' }}>⚔️ Matchmaking & Arena</h3>
-                      
+
                       {!activeColosseumMatch ? (
                         <div style={{ textAlign: 'center', padding: '40px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
                           <span style={{ fontSize: '3rem' }}>🏟️</span>
@@ -11936,7 +11938,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                                 <div style={{ width: `${(activeColosseumMatch.playerHp / activeColosseumMatch.playerMaxHp) * 100}%`, height: '100%', background: 'var(--c-green)' }} />
                               </div>
                             </div>
-                            
+
                             <div style={{ alignSelf: 'center', fontWeight: 'bold', color: 'var(--c-gold)' }}>VS</div>
 
                             {/* Opponent */}
@@ -11990,7 +11992,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                     {/* Arena Shop */}
                     <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#fff', margin: '0' }}>🛒 Colosseum Shop</h3>
-                      
+
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         {/* Wisdom Scroll */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
@@ -12315,7 +12317,7 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
                         <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
                           Requires Level 100. Resets current progress for permanent prestige multipliers.
                         </p>
-                        
+
                         <div style={{ background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '6px', border: '1px solid rgba(255,255,255,0.03)' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span>Rebirth Tokens to Gain:</span>
@@ -12418,134 +12420,134 @@ const joinFaction = (faction: 'bonta' | 'brakmar') => {
           </div>
         </>
       )}
-        {/* ── Custom Confirm Modal ─────────────────────────────── */}
-        {confirmConfig.isOpen && (
+      {/* ── Custom Confirm Modal ─────────────────────────────── */}
+      {confirmConfig.isOpen && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99999,
+          background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '20px'
+        }}>
           <div style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
-            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '20px'
+            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+            border: '1px solid rgba(255,200,50,0.3)',
+            borderRadius: '16px',
+            padding: '32px',
+            maxWidth: '480px',
+            width: '100%',
+            boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,50,0.1)',
+            animation: 'fadeIn 0.2s ease'
           }}>
-            <div style={{
-              background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-              border: '1px solid rgba(255,200,50,0.3)',
-              borderRadius: '16px',
-              padding: '32px',
-              maxWidth: '480px',
-              width: '100%',
-              boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,50,0.1)',
-              animation: 'fadeIn 0.2s ease'
+            <div style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '12px' }}>⚠️</div>
+            <p style={{
+              color: '#e8dfc0', fontSize: '1rem', lineHeight: '1.6',
+              textAlign: 'center', margin: '0 0 28px 0'
             }}>
-              <div style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '12px' }}>⚠️</div>
-              <p style={{
-                color: '#e8dfc0', fontSize: '1rem', lineHeight: '1.6',
-                textAlign: 'center', margin: '0 0 28px 0'
-              }}>
-                {confirmConfig.message}
-              </p>
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                <button
-                  onClick={confirmConfig.onCancel}
-                  style={{
-                    padding: '10px 28px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)',
-                    background: 'rgba(255,255,255,0.05)', color: '#aaa', cursor: 'pointer',
-                    fontSize: '0.95rem', fontWeight: 600, transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmConfig.onConfirm}
-                  style={{
-                    padding: '10px 28px', borderRadius: '8px', border: 'none',
-                    background: 'linear-gradient(135deg, #f0a500, #e67e00)',
-                    color: '#1a1a00', cursor: 'pointer',
-                    fontSize: '0.95rem', fontWeight: 700, transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(1.15)')}
-                  onMouseLeave={e => (e.currentTarget.style.filter = 'brightness(1)')}
-                >
-                  Confirm
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Custom Prompt Modal ──────────────────────────────── */}
-        {promptConfig.isOpen && (
-          <div style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
-            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '20px'
-          }}>
-            <div style={{
-              background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-              border: '1px solid rgba(255,200,50,0.3)',
-              borderRadius: '16px',
-              padding: '32px',
-              maxWidth: '440px',
-              width: '100%',
-              boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,50,0.1)',
-            }}>
-              <p style={{
-                color: '#e8dfc0', fontSize: '1rem', lineHeight: '1.6',
-                textAlign: 'center', margin: '0 0 16px 0'
-              }}>
-                {promptConfig.message}
-              </p>
-              <input
-                type="number"
-                autoFocus
-                defaultValue={promptConfig.defaultValue}
-                id="custom-prompt-input"
+              {confirmConfig.message}
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <button
+                onClick={confirmConfig.onCancel}
                 style={{
-                  width: '100%', padding: '10px 14px', borderRadius: '8px',
-                  border: '1px solid rgba(255,200,50,0.4)',
-                  background: 'rgba(0,0,0,0.4)', color: '#fff',
-                  fontSize: '1rem', marginBottom: '20px', boxSizing: 'border-box'
+                  padding: '10px 28px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)',
+                  background: 'rgba(255,255,255,0.05)', color: '#aaa', cursor: 'pointer',
+                  fontSize: '0.95rem', fontWeight: 600, transition: 'all 0.2s'
                 }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    const val = (document.getElementById('custom-prompt-input') as HTMLInputElement)?.value || '';
-                    promptConfig.onConfirm(val);
-                  } else if (e.key === 'Escape') {
-                    promptConfig.onCancel?.();
-                  }
+                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmConfig.onConfirm}
+                style={{
+                  padding: '10px 28px', borderRadius: '8px', border: 'none',
+                  background: 'linear-gradient(135deg, #f0a500, #e67e00)',
+                  color: '#1a1a00', cursor: 'pointer',
+                  fontSize: '0.95rem', fontWeight: 700, transition: 'all 0.2s'
                 }}
-              />
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                <button
-                  onClick={promptConfig.onCancel}
-                  style={{
-                    padding: '10px 28px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)',
-                    background: 'rgba(255,255,255,0.05)', color: '#aaa', cursor: 'pointer',
-                    fontSize: '0.95rem', fontWeight: 600
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    const val = (document.getElementById('custom-prompt-input') as HTMLInputElement)?.value || '';
-                    promptConfig.onConfirm(val);
-                  }}
-                  style={{
-                    padding: '10px 28px', borderRadius: '8px', border: 'none',
-                    background: 'linear-gradient(135deg, #f0a500, #e67e00)',
-                    color: '#1a1a00', cursor: 'pointer',
-                    fontSize: '0.95rem', fontWeight: 700
-                  }}
-                >
-                  OK
-                </button>
-              </div>
+                onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(1.15)')}
+                onMouseLeave={e => (e.currentTarget.style.filter = 'brightness(1)')}
+              >
+                Confirm
+              </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* ── Custom Prompt Modal ──────────────────────────────── */}
+      {promptConfig.isOpen && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99999,
+          background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '20px'
+        }}>
+          <div style={{
+            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+            border: '1px solid rgba(255,200,50,0.3)',
+            borderRadius: '16px',
+            padding: '32px',
+            maxWidth: '440px',
+            width: '100%',
+            boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,50,0.1)',
+          }}>
+            <p style={{
+              color: '#e8dfc0', fontSize: '1rem', lineHeight: '1.6',
+              textAlign: 'center', margin: '0 0 16px 0'
+            }}>
+              {promptConfig.message}
+            </p>
+            <input
+              type="number"
+              autoFocus
+              defaultValue={promptConfig.defaultValue}
+              id="custom-prompt-input"
+              style={{
+                width: '100%', padding: '10px 14px', borderRadius: '8px',
+                border: '1px solid rgba(255,200,50,0.4)',
+                background: 'rgba(0,0,0,0.4)', color: '#fff',
+                fontSize: '1rem', marginBottom: '20px', boxSizing: 'border-box'
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  const val = (document.getElementById('custom-prompt-input') as HTMLInputElement)?.value || '';
+                  promptConfig.onConfirm(val);
+                } else if (e.key === 'Escape') {
+                  promptConfig.onCancel?.();
+                }
+              }}
+            />
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <button
+                onClick={promptConfig.onCancel}
+                style={{
+                  padding: '10px 28px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)',
+                  background: 'rgba(255,255,255,0.05)', color: '#aaa', cursor: 'pointer',
+                  fontSize: '0.95rem', fontWeight: 600
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  const val = (document.getElementById('custom-prompt-input') as HTMLInputElement)?.value || '';
+                  promptConfig.onConfirm(val);
+                }}
+                style={{
+                  padding: '10px 28px', borderRadius: '8px', border: 'none',
+                  background: 'linear-gradient(135deg, #f0a500, #e67e00)',
+                  color: '#1a1a00', cursor: 'pointer',
+                  fontSize: '0.95rem', fontWeight: 700
+                }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
 
   );
