@@ -825,6 +825,20 @@ const formatDropQty = (qty: [number, number]) => {
 
 const BREAD_COOLDOWN_MS = 30_000;
 
+// Combat Challenges (module-scope so the array reference is stable across renders;
+// otherwise `spawnMonster` would be recreated every render and break any effect
+// that depends on it, e.g. the post-defeat recovery timer).
+const CHALLENGES = [
+  { name: 'Blitzkrieg', description: 'Defeat the monster in 3 turns or fewer.', emoji: '⚡', bonus: 0.30 },
+  { name: 'Barbarian', description: 'Do not heal yourself during this fight.', emoji: '🪓', bonus: 0.30 },
+  { name: 'Focus', description: 'Do not cast the same spell twice in a row.', emoji: '👁️', bonus: 0.25 },
+  { name: 'Tightrope', description: 'Do not dodge any monster attacks.', emoji: '🕸️', bonus: 0.25 },
+  { name: 'Survivor', description: 'Finish the fight with at least 80% HP.', emoji: '🛡️', bonus: 0.30 },
+  { name: 'Overkill', description: 'Never get hit during this fight.', emoji: '💎', bonus: 0.35 },
+  { name: 'Reckless', description: 'Finish the fight with 25% HP or less.', emoji: '🩸', bonus: 0.25 },
+  { name: 'Versatile', description: 'Use at least 3 different spells during this fight.', emoji: '🎭', bonus: 0.25 }
+];
+
 const getGatherSpeedMultiplier = (toolLevel: number) => {
   return Math.max(0.05, 1 - (toolLevel - 1) * 0.10);
 };
@@ -1387,17 +1401,6 @@ export const App: React.FC = () => {
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
 
-  // Combat Challenges
-  const CHALLENGES = [
-    { name: 'Blitzkrieg', description: 'Defeat the monster in 3 turns or fewer.', emoji: '⚡', bonus: 0.30 },
-    { name: 'Barbarian', description: 'Do not heal yourself during this fight.', emoji: '🪓', bonus: 0.30 },
-    { name: 'Focus', description: 'Do not cast the same spell twice in a row.', emoji: '👁️', bonus: 0.25 },
-    { name: 'Tightrope', description: 'Do not dodge any monster attacks.', emoji: '🕸️', bonus: 0.25 },
-    { name: 'Survivor', description: 'Finish the fight with at least 80% HP.', emoji: '🛡️', bonus: 0.30 },
-    { name: 'Overkill', description: 'Never get hit during this fight.', emoji: '💎', bonus: 0.35 },
-    { name: 'Reckless', description: 'Finish the fight with 25% HP or less.', emoji: '🩸', bonus: 0.25 },
-    { name: 'Versatile', description: 'Use at least 3 different spells during this fight.', emoji: '🎭', bonus: 0.25 }
-  ];
   const [activeChallenge, setActiveChallenge] = useState<any>(null);
   const [challengeTurns, setChallengeTurns] = useState(0);
   const [lastSpellCast, setLastSpellCast] = useState('');
@@ -2996,7 +2999,7 @@ export const App: React.FC = () => {
     } else {
       addLog(`⚔️ A wild ${template.name} (Lvl ${template.level}) appears!`, 'info');
     }
-  }, [selectedZone, activeDungeonId, dungeonStage, CHALLENGES]);
+  }, [selectedZone, activeDungeonId, dungeonStage]);
 
   // Initialize monster on zone change or startup
   useEffect(() => {
@@ -4659,6 +4662,14 @@ export const App: React.FC = () => {
   }, [breadCooldownRemainingMs]);
 
   // --- RECOVERY TICK LOOP ---
+  // Use refs for maxHp/spawnMonster so the effect only depends on `isRecovering`.
+  // Otherwise frequent re-renders (e.g. while gathering ticks every 100ms) would
+  // tear down the setInterval before it ever fires, leaving the player stuck in
+  // RECOVERING with 0 progress forever.
+  const recoveryMaxHpRef = useRef(0);
+  const spawnMonsterRef = useRef<() => void>(() => { });
+  useEffect(() => { recoveryMaxHpRef.current = computedStats.maxHp; }, [computedStats.maxHp]);
+  useEffect(() => { spawnMonsterRef.current = spawnMonster; }, [spawnMonster]);
   useEffect(() => {
     if (!isRecovering) return;
 
@@ -4668,8 +4679,9 @@ export const App: React.FC = () => {
         const nextProg = prev + 2.5; // 4 seconds total recovery time
         if (nextProg >= 100) {
           setIsRecovering(false);
-          setCurrentHp(computedStats.maxHp);
-          spawnMonster();
+          const targetHp = recoveryMaxHpRef.current > 0 ? recoveryMaxHpRef.current : 100;
+          setCurrentHp(targetHp);
+          spawnMonsterRef.current();
           addLog('💖 Fully recovered! Returning to combat.', 'success');
           return 0;
         }
@@ -4678,7 +4690,7 @@ export const App: React.FC = () => {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [isRecovering, computedStats.maxHp, spawnMonster]);
+  }, [isRecovering]);
 
   // Perform combat attack calculations
   const performCombatAction = () => {
@@ -5293,6 +5305,9 @@ export const App: React.FC = () => {
     setCombatKillStreak(0);
     setIsRecovering(true);
     setRecoveryProgress(0);
+    // Start recovery at 10% HP so the player isn't visually stuck at 0/max and
+    // so any external code checking `currentHp > 0` doesn't misbehave.
+    setCurrentHp(Math.max(1, Math.round(computedStats.maxHp * 0.1)));
     if (activePrismZone) {
       addLog(`🛡️ Territory War Defeat! Failed to secure the Prism in ${getZoneName(activePrismZone)}!`, 'defeat');
       setActivePrismZone(null);
