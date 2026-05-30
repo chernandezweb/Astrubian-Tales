@@ -2707,7 +2707,7 @@ export const App: React.FC = () => {
     if (guild && guild.upgrades) {
       const gWis = guild.upgrades.wisdom || 0;
       const gPower = guild.upgrades.power || 0;
-      wisBonus += gWis;
+      wisBonus += gWis * 2;
       strBonus += gPower * 2;
       intBonus += gPower * 2;
       agiBonus += gPower * 2;
@@ -3812,7 +3812,10 @@ export const App: React.FC = () => {
   };
 
   // Unified save game handler (Supabase + localStorage fallback)
-  const saveGame = useCallback(async () => {
+  const saveGame = useCallback(async (
+    overrideGuild?: any,
+    overridePerceptors?: any[]
+  ) => {
     if (screen !== 'game') return;
     if (offlineReport) return;
     const charData: IdleCharacterData = {
@@ -3863,8 +3866,8 @@ export const App: React.FC = () => {
         mounts,
         equippedMount,
         hdvListings,
-        guild,
-        perceptors,
+        guild: overrideGuild !== undefined ? overrideGuild : guild,
+        perceptors: overridePerceptors !== undefined ? overridePerceptors : perceptors,
         rosesOfSands,
         activeTreasureHunt,
         completedHarvestSouls,
@@ -5095,7 +5098,7 @@ export const App: React.FC = () => {
       return;
     }
     setGold(prev => prev - 5000);
-    setGuild({
+    const newGuild = {
       name: name.trim(),
       emblem,
       level: 1,
@@ -5103,12 +5106,14 @@ export const App: React.FC = () => {
       points: 0,
       xpContribution: 10,
       upgrades: { wisdom: 0, prospecting: 0, power: 0, perceptorSlots: 1 }
-    });
+    };
+    setGuild(newGuild);
     addLog(`🏰 Registered Guild [${name.trim()}] ${emblem}!`, 'success');
+    saveGame(newGuild);
   };
 
   const handleJoinGuild = (aiGuild: any) => {
-    setGuild({
+    const newGuild = {
       name: aiGuild.name,
       emblem: aiGuild.emblem,
       level: aiGuild.level,
@@ -5117,8 +5122,10 @@ export const App: React.FC = () => {
       xpContribution: 10,
       upgrades: aiGuild.upgrades,
       isAiGuild: true
-    });
+    };
+    setGuild(newGuild);
     addLog(`🏰 Joined Guild [${aiGuild.name}] ${aiGuild.emblem}!`, 'success');
+    saveGame(newGuild);
   };
 
   const handleLeaveGuild = () => {
@@ -5126,6 +5133,7 @@ export const App: React.FC = () => {
       setGuild(null);
       setPerceptors([]);
       addLog("🏰 You have left the Guild.", 'info');
+      saveGame(null, []);
     });
   };
 
@@ -5142,18 +5150,17 @@ export const App: React.FC = () => {
       return;
     }
 
-    setGuild((prev: any) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        points: prev.points - 1,
-        upgrades: {
-          ...prev.upgrades,
-          [key]: currentVal + 1
-        }
-      };
-    });
+    const updatedGuild = {
+      ...guild,
+      points: guild.points - 1,
+      upgrades: {
+        ...guild.upgrades,
+        [key]: currentVal + 1
+      }
+    };
+    setGuild(updatedGuild);
     addLog(`🏰 Upgraded Guild ${key.toUpperCase()}!`, 'success');
+    saveGame(updatedGuild);
   };
 
   const handlePlacePerceptor = () => {
@@ -5186,8 +5193,10 @@ export const App: React.FC = () => {
       inventory: {} as Record<string, number>
     };
 
-    setPerceptors(prev => [...prev, newPerceptor]);
+    const updatedPerceptors = [...perceptors, newPerceptor];
+    setPerceptors(updatedPerceptors);
     addLog(`🛡️ Placed a Guild Tax Collector in ${getZoneName(zoneIdStr)}!`, 'success');
+    saveGame(undefined, updatedPerceptors);
   };
 
   const handleCollectPerceptor = (pId: string, silent = false) => {
@@ -5208,16 +5217,35 @@ export const App: React.FC = () => {
     });
 
     // Clear bag
-    setPerceptors(prev => prev.map(p => p.id === pId ? { ...p, gold: 0, inventory: {} } : p));
+    const updatedPerceptors = perceptors.map(p => p.id === pId ? { ...p, gold: 0, inventory: {} } : p);
+    setPerceptors(updatedPerceptors);
     if (!silent) {
       addLog(`🛡️ Collected resources and gold from Tax Collector in ${percept.zoneName}!`, 'success');
     }
+    saveGame(undefined, updatedPerceptors);
   };
 
   const handleRecallPerceptor = (pId: string) => {
-    handleCollectPerceptor(pId, true);
-    setPerceptors(prev => prev.filter(p => p.id !== pId));
+    const percept = perceptors.find(p => p.id === pId);
+    if (!percept) return;
+
+    if (percept.gold > 0) {
+      setGold(prev => prev + percept.gold);
+    }
+
+    // Merge materials
+    setInventory(prev => {
+      const copy = { ...prev };
+      Object.entries(percept.inventory).forEach(([itemId, qty]) => {
+        copy[itemId] = (copy[itemId] || 0) + (qty as number);
+      });
+      return copy;
+    });
+
+    const updatedPerceptors = perceptors.filter(p => p.id !== pId);
+    setPerceptors(updatedPerceptors);
     addLog(`🛡️ Recalled Tax Collector and returned gathered loot.`, 'info');
+    saveGame(undefined, updatedPerceptors);
   };
 
   const handleRequestDailyOrder = () => {
