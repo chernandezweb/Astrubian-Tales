@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Swords,
   Coins,
@@ -274,6 +274,144 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
       stats.wisdom = (stats.wisdom || 0) + 15;
       stats.maxHp = (stats.maxHp || 0) + 25;
     }
+  }
+};
+
+export const ARCHMONSTERS_MAP: Record<string, {
+  name: string;
+  avatar: string;
+  color: string;
+  soulId: string;
+  soulName: string;
+  zoneName: string;
+}> = {
+  tofu: {
+    name: 'Tofurky the Gobbler',
+    avatar: '✨🐤',
+    color: '#c084fc',
+    soulId: 'soul_tofu',
+    soulName: 'Soul of Tofurky the Gobbler',
+    zoneName: 'Astrub Fields (Tofu)'
+  },
+  sunflower: {
+    name: 'Sunflora the Radiant',
+    avatar: '✨🌻',
+    color: '#c084fc',
+    soulId: 'soul_sunflower',
+    soulName: 'Soul of Sunflora the Radiant',
+    zoneName: 'Astrub Fields (Sunflower)'
+  },
+  gobball: {
+    name: 'Gobball the Great',
+    avatar: '✨🐑',
+    color: '#c084fc',
+    soulId: 'soul_gobball',
+    soulName: 'Soul of Gobball the Great',
+    zoneName: 'Astrub Fields (Gobball)'
+  },
+  prespic: {
+    name: 'Presprickle the Pokey',
+    avatar: '✨🦔',
+    color: '#c084fc',
+    soulId: 'soul_prespic',
+    soulName: 'Soul of Presprickle the Pokey',
+    zoneName: 'Astrub Forest (Prespic)'
+  },
+  alpha_prespic: {
+    name: 'Presping the Sharp',
+    avatar: '✨🦔👑',
+    color: '#c084fc',
+    soulId: 'soul_alpha_prespic',
+    soulName: 'Soul of Presping the Sharp',
+    zoneName: 'Astrub Forest (Alpha Prespic)'
+  },
+  royal_gobball: {
+    name: 'Royal Gobball the Magnificent',
+    avatar: '✨👑🐑',
+    color: '#c084fc',
+    soulId: 'soul_royal_gobball',
+    soulName: 'Soul of Royal Gobball the Magnificent',
+    zoneName: 'Astrub Fields (Royal Gobball)'
+  },
+  crackler: {
+    name: 'Crackler the Craggy',
+    avatar: '✨🗿',
+    color: '#c084fc',
+    soulId: 'soul_crackler',
+    soulName: 'Soul of Crackler the Craggy',
+    zoneName: 'Astrub Mines (Crackler)'
+  },
+  royal_crackler: {
+    name: 'Royal Crackler the Gilded',
+    avatar: '✨👑🗿',
+    color: '#c084fc',
+    soulId: 'soul_royal_crackler',
+    soulName: 'Soul of Royal Crackler the Gilded',
+    zoneName: 'Astrub Mines (Royal Crackler)'
+  },
+  blop: {
+    name: 'Blopberry the Sour',
+    avatar: '✨🔴',
+    color: '#c084fc',
+    soulId: 'soul_blop',
+    soulName: 'Soul of Blopberry the Sour',
+    zoneName: 'Astrub Fields (Blop)'
+  },
+  kaniger: {
+    name: 'Kanigrowl the Fierce',
+    avatar: '✨🐅',
+    color: '#c084fc',
+    soulId: 'soul_kaniger',
+    soulName: 'Soul of Kanigrowl the Fierce',
+    zoneName: 'Astrub Forest (Kaniger)'
+  },
+  kokoko: {
+    name: 'Kokomad the Nutty',
+    avatar: '✨🥥',
+    color: '#c084fc',
+    soulId: 'soul_kokoko',
+    soulName: 'Soul of Kokomad the Nutty',
+    zoneName: 'Jelly Peninsula (Kokoko)'
+  },
+  moon: {
+    name: 'Dark Moon the Eclipsed',
+    avatar: '✨🌙',
+    color: '#c084fc',
+    soulId: 'soul_moon',
+    soulName: 'Soul of Dark Moon the Eclipsed',
+    zoneName: 'Jelly Peninsula (Moon)'
+  },
+  grozilla: {
+    name: 'Grozillax the Colossal',
+    avatar: '✨🦖',
+    color: '#c084fc',
+    soulId: 'soul_grozilla',
+    soulName: 'Soul of Grozillax the Colossal',
+    zoneName: 'Frozen Peaks (Grozilla)'
+  },
+  kralove: {
+    name: 'Kralovecraft the Eldritch',
+    avatar: '✨🦑',
+    color: '#c084fc',
+    soulId: 'soul_kralove',
+    soulName: 'Soul of Kralovecraft the Eldritch',
+    zoneName: 'Frozen Peaks (Kralove)'
+  },
+  soft_oak: {
+    name: 'Hard Oak the Ancient',
+    avatar: '✨🌳',
+    color: '#c084fc',
+    soulId: 'soul_soft_oak',
+    soulName: 'Soul of Hard Oak the Ancient',
+    zoneName: 'Frozen Peaks (Soft Oak)'
+  },
+  kimbo: {
+    name: 'Kimboss the Chieftain',
+    avatar: '✨🦍',
+    color: '#c084fc',
+    soulId: 'soul_kimbo',
+    soulName: 'Soul of Kimboss the Chieftain',
+    zoneName: 'Frozen Peaks (Kimbo)'
   }
 };
 
@@ -2308,15 +2446,17 @@ export const App: React.FC = () => {
     prespic_bristle: 0,
     tofu_dungeon_key: 0,
     prespic_dungeon_key: 0,
-    prespic_bristle_stew: 0
+    prespic_bristle_stew: 0,
+    soul_stone: 0
   });
+
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly'>('adventure');
 
   // HDV Marketplace States
-  const [shopSubTab, setShopSubTab] = useState<'stats' | 'hdv'>('stats');
+  const [shopSubTab, setShopSubTab] = useState<'stats' | 'hdv' | 'alchemist'>('stats');
   const [hdvSubTab, setHdvSubTab] = useState<'buy' | 'sell'>('buy');
   const [hdvCategoryFilter, setHdvCategoryFilter] = useState<'all' | 'resources' | 'runes' | 'pet_items' | 'equipment'>('all');
   const [hdvListings, setHdvListings] = useState<any[]>([]);
@@ -2370,7 +2510,8 @@ export const App: React.FC = () => {
     'frozen_peaks': 50,
   });
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
-  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt'>('campaign');
+  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest'>('campaign');
+  const [completedHarvestSouls, setCompletedHarvestSouls] = useState<string[]>([]);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [achievementStats, setAchievementStats] = useState<{
     monstersKilled: Record<string, number>;
@@ -3283,6 +3424,11 @@ export const App: React.FC = () => {
       } else {
         setCompletedBounties([]);
       }
+      if (char.friends.completedHarvestSouls) {
+        setCompletedHarvestSouls(char.friends.completedHarvestSouls);
+      } else {
+        setCompletedHarvestSouls([]);
+      }
       if (char.friends.spellLevels) {
         setSpellLevels(char.friends.spellLevels);
       } else {
@@ -3355,6 +3501,7 @@ export const App: React.FC = () => {
       setActiveQuests({});
       setCompletedQuests([]);
       setCompletedBounties([]);
+      setCompletedHarvestSouls([]);
       setSpellLevels({});
       setActiveTitle(null);
       setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 });
