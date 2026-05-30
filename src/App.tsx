@@ -1113,6 +1113,29 @@ const getGatherSpeedBonusPercent = (toolLevel: number) => {
   return Math.round((1 / getGatherSpeedMultiplier(toolLevel) - 1) * 100);
 };
 
+const LANDMARK_EMOJI: Record<string, string> = {
+  "Hollow Log": "🪵",
+  "Broken Wagon": "🛒",
+  "Glowing Totem": "🗿",
+  "Skeleton Remains": "💀",
+  "Sacred Tomb": "⚰️",
+  "Discarded Shield": "🛡️",
+  "Mystic Runestone": "📜",
+  "Lost Toy": "🧸",
+  "Campfire Ashes": "🔥",
+  "Old Well": "⛲",
+  "Mossy Barrel": "🛢️",
+  "Rusty Anchor": "⚓",
+  "Wooden Bench": "🪑",
+  "Weathered Signpost": "🚏",
+  "Suspicious Sack": "🎒",
+  "Ancient Statue": "🗽",
+  "Fallen Column": "🏛️",
+  "Giant Mushroom": "🍄",
+  "Abandoned Cart": "🚚",
+  "Stray Wheelbarrow": "🛻"
+};
+
 const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) => {
   // Deterministic generation
   const seed = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + (zoneId === 'astrub_forest' ? 1 : zoneId === 'astrub_fields' ? 2 : zoneId === 'astrub_mines' ? 3 : zoneId === 'jelly_peninsula' ? 4 : 5)) * 43758.5453);
@@ -1133,6 +1156,10 @@ const getLandmarksForCoordinate = (x: number, y: number, zoneId: string) => {
     landscape: landscapeTypes[landscapeIdx],
     landmark: landmarks[landmarkIdx]
   };
+};
+
+const DIRECTION_LABEL: Record<'N' | 'S' | 'E' | 'W', string> = {
+  N: 'North', S: 'South', E: 'East', W: 'West'
 };
 
 const generateTreasureHunt = (zoneId?: string) => {
@@ -4675,29 +4702,44 @@ export const App: React.FC = () => {
       'frozen_peaks': 80
     };
     const lvl = zoneLevelMap[zoneId] || 10;
-    
+
     setActiveTreasureHunt({
       ...hunt,
       level: lvl,
       guessCoords: [...hunt.startCoords],
-      attempts: 4,
+      attempts: 6,
       status: 'active'
     });
-    
-    addLog(`🗺️ Started a new Treasure Hunt in ${getZoneName(zoneId)} (Lvl ${lvl})! Follow the clues.`, 'success');
+
+    addLog(`🗺️ Started a new Treasure Hunt in ${getZoneName(zoneId)} (Lvl ${lvl})! Scan the map and click the landmark that matches the clue.`, 'success');
   };
 
   const handleValidateCheckpoint = () => {
     if (!activeTreasureHunt || activeTreasureHunt.status !== 'active') return;
 
-    const { clues, currentStep, guessCoords, attempts } = activeTreasureHunt;
+    const { clues, currentStep, currentCoords, guessCoords, attempts, zoneId } = activeTreasureHunt;
     const currentClue = clues[currentStep];
-    const targetX = currentClue.targetCoords[0];
-    const targetY = currentClue.targetCoords[1];
     const guessX = guessCoords[0];
     const guessY = guessCoords[1];
+    const curX = currentCoords[0];
+    const curY = currentCoords[1];
+    const dx = guessX - curX;
+    const dy = guessY - curY;
 
-    if (guessX === targetX && guessY === targetY) {
+    // Direction must match the clue (strict cardinal: same axis = 0, target axis sign matches)
+    let dirOk = false;
+    if (currentClue.dir === 'N') dirOk = dx === 0 && dy > 0;
+    else if (currentClue.dir === 'S') dirOk = dx === 0 && dy < 0;
+    else if (currentClue.dir === 'E') dirOk = dy === 0 && dx > 0;
+    else if (currentClue.dir === 'W') dirOk = dy === 0 && dx < 0;
+
+    const guessedLandmark = getLandmarksForCoordinate(guessX, guessY, zoneId).landmark;
+    const landmarkOk = guessedLandmark === currentClue.landmark;
+
+    if (dirOk && landmarkOk) {
+      // Snap to the canonical target so subsequent clues stay coherent even if
+      // multiple tiles in the chosen direction shared the landmark name.
+      const newCoords: [number, number] = currentClue.targetCoords;
       const nextStep = currentStep + 1;
       const isFinalStep = nextStep >= clues.length;
 
@@ -4705,7 +4747,8 @@ export const App: React.FC = () => {
         if (!prev) return null;
         return {
           ...prev,
-          currentCoords: [guessX, guessY],
+          currentCoords: newCoords,
+          guessCoords: newCoords,
           currentStep: nextStep,
           digReady: isFinalStep,
           status: isFinalStep ? 'digReady' : 'active'
@@ -4713,14 +4756,21 @@ export const App: React.FC = () => {
       });
 
       if (isFinalStep) {
-        addLog(`✨ Clue solved! You found the final dig site at [${guessX}, ${guessY}]. Dig up the treasure!`, 'success');
+        addLog(`✨ Final clue solved! You found the dig site at [${newCoords[0]}, ${newCoords[1]}]. Dig up the treasure!`, 'success');
       } else {
-        addLog(`🔍 Clue solved! Landmark "${currentClue.landmark}" confirmed at [${guessX}, ${guessY}]. Next clue unlocked.`, 'success');
+        addLog(`🔍 Clue solved! Landmark "${currentClue.landmark}" confirmed. Next clue unlocked.`, 'success');
       }
     } else {
       const newAttempts = attempts - 1;
+      let reason: string;
+      if (!dirOk) {
+        reason = `That tile isn't ${DIRECTION_LABEL[currentClue.dir as 'N' | 'S' | 'E' | 'W']} of your current marker.`;
+      } else {
+        reason = `No ${currentClue.landmark} here — you spotted a ${guessedLandmark} instead.`;
+      }
+
       if (newAttempts <= 0) {
-        addLog(`💀 Lost all attempts! The clues faded and the treasure hunt failed.`, 'defeat');
+        addLog(`💀 ${reason} You lost your last attempt — the treasure hunt failed!`, 'defeat');
         setActiveTreasureHunt(null);
       } else {
         setActiveTreasureHunt((prev: any) => {
@@ -4730,7 +4780,7 @@ export const App: React.FC = () => {
             attempts: newAttempts
           };
         });
-        addLog(`❌ No landmark here matching the clue! Coordinates [${guessX}, ${guessY}] are incorrect. (${newAttempts} attempts remaining)`, 'damage');
+        addLog(`❌ ${reason} (${newAttempts} attempts remaining)`, 'damage');
       }
     }
   };
@@ -12531,9 +12581,27 @@ export const App: React.FC = () => {
                                 <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', display: 'block', textTransform: 'uppercase' }}>
                                   Clue {activeTreasureHunt.currentStep + 1} of {activeTreasureHunt.clues.length}:
                                 </span>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
-                                  {activeTreasureHunt.digReady ? '📍 You found the final dig site! Ready to dig up the chest.' : activeTreasureHunt.clues[activeTreasureHunt.currentStep]?.text}
-                                </p>
+                                {activeTreasureHunt.digReady ? (
+                                  <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
+                                    📍 You found the final dig site! Ready to dig up the chest.
+                                  </p>
+                                ) : (() => {
+                                  const c = activeTreasureHunt.clues[activeTreasureHunt.currentStep];
+                                  if (!c) return null;
+                                  return (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
+                                      <span style={{ fontSize: '1.6rem' }} title={c.landmark}>{LANDMARK_EMOJI[c.landmark] || '❓'}</span>
+                                      <div>
+                                        <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
+                                          Head <span style={{ color: '#c084fc' }}>{DIRECTION_LABEL[c.dir as 'N' | 'S' | 'E' | 'W']}</span>
+                                        </div>
+                                        <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                                          Find: <span style={{ color: '#e9d5ff' }}>{c.landmark}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
                               </div>
 
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', background: 'rgba(0,0,0,0.15)', padding: '8px 12px', borderRadius: '6px' }}>
@@ -12547,30 +12615,87 @@ export const App: React.FC = () => {
                                 </div>
                               </div>
 
-                              {/* Coordinate Guesser Adjuster */}
-                              {!activeTreasureHunt.digReady && activeTreasureHunt.status === 'active' && (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Target Coordinate Guess</span>
-                                  <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
-                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                                      <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>X (Horizontal)</span>
-                                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0] - 1, prev.guessCoords[1]] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>-1</button>
-                                        <strong style={{ fontSize: '1.1rem', minWidth: '24px', textAlign: 'center', color: '#c084fc' }}>{activeTreasureHunt.guessCoords[0]}</strong>
-                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0] + 1, prev.guessCoords[1]] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>+1</button>
-                                      </div>
+                              {/* Clickable mini-map of nearby landmarks */}
+                              {!activeTreasureHunt.digReady && activeTreasureHunt.status === 'active' && (() => {
+                                const radius = 4;
+                                const [curX, curY] = activeTreasureHunt.currentCoords;
+                                const [gX, gY] = activeTreasureHunt.guessCoords;
+                                const clue = activeTreasureHunt.clues[activeTreasureHunt.currentStep];
+                                const dirHintCoords = (dx: number, dy: number) => {
+                                  if (!clue) return false;
+                                  if (clue.dir === 'N') return dx === 0 && dy > 0;
+                                  if (clue.dir === 'S') return dx === 0 && dy < 0;
+                                  if (clue.dir === 'E') return dy === 0 && dx > 0;
+                                  if (clue.dir === 'W') return dy === 0 && dx < 0;
+                                  return false;
+                                };
+                                const tiles: { x: number; y: number; landmark: string; dx: number; dy: number }[] = [];
+                                // Render rows from north (high y) to south (low y)
+                                for (let dy = radius; dy >= -radius; dy--) {
+                                  for (let dx = -radius; dx <= radius; dx++) {
+                                    const tx = curX + dx;
+                                    const ty = curY + dy;
+                                    const { landmark } = getLandmarksForCoordinate(tx, ty, activeTreasureHunt.zoneId);
+                                    tiles.push({ x: tx, y: ty, landmark, dx, dy });
+                                  }
+                                }
+                                return (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                                      <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Map (click a tile)</span>
+                                      <span style={{ fontSize: '0.7rem', color: '#c084fc' }}>🧭 = you • 🎯 = your pick</span>
                                     </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                                      <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Y (Vertical)</span>
-                                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0], prev.guessCoords[1] - 1] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>-1</button>
-                                        <strong style={{ fontSize: '1.1rem', minWidth: '24px', textAlign: 'center', color: '#c084fc' }}>{activeTreasureHunt.guessCoords[1]}</strong>
-                                        <button className="btn" onClick={() => setActiveTreasureHunt((prev: any) => ({ ...prev, guessCoords: [prev.guessCoords[0], prev.guessCoords[1] + 1] }))} style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--c-border)', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}>+1</button>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>↑ North</div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>W ←</span>
+                                      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${radius * 2 + 1}, 34px)`, gap: '2px' }}>
+                                        {tiles.map(t => {
+                                          const isCurrent = t.dx === 0 && t.dy === 0;
+                                          const isGuess = !isCurrent && t.x === gX && t.y === gY;
+                                          const isOnDirAxis = dirHintCoords(t.dx, t.dy);
+                                          return (
+                                            <div
+                                              key={`${t.x}_${t.y}`}
+                                              onClick={() => {
+                                                if (isCurrent) return;
+                                                setActiveTreasureHunt((prev: any) => prev ? { ...prev, guessCoords: [t.x, t.y] } : null);
+                                              }}
+                                              title={`[${t.x}, ${t.y}] — ${t.landmark}`}
+                                              style={{
+                                                width: '34px',
+                                                height: '34px',
+                                                background: isCurrent
+                                                  ? 'rgba(96,165,250,0.25)'
+                                                  : isGuess
+                                                    ? 'rgba(251,191,36,0.30)'
+                                                    : isOnDirAxis
+                                                      ? 'rgba(168,85,247,0.10)'
+                                                      : 'rgba(255,255,255,0.03)',
+                                                border: `1px solid ${isCurrent ? '#60a5fa' : isGuess ? 'var(--c-gold)' : isOnDirAxis ? 'rgba(168,85,247,0.35)' : 'rgba(255,255,255,0.06)'}`,
+                                                borderRadius: '4px',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                fontSize: '0.95rem',
+                                                cursor: isCurrent ? 'default' : 'pointer',
+                                                transition: 'transform 0.1s',
+                                                userSelect: 'none'
+                                              }}
+                                            >
+                                              {isCurrent ? '🧭' : isGuess ? '🎯' : (LANDMARK_EMOJI[t.landmark] || '·')}
+                                            </div>
+                                          );
+                                        })}
                                       </div>
+                                      <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>→ E</span>
+                                    </div>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>↓ South</div>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', textAlign: 'center', maxWidth: '320px' }}>
+                                      Click a tile in the direction of the clue that matches the landmark. Hover any tile to peek at its name.
                                     </div>
                                   </div>
-                                </div>
-                              )}
+                                );
+                              })()}
 
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
                                 {activeTreasureHunt.digReady ? (
