@@ -52,6 +52,8 @@ export interface GameSettings {
   autoSellRarity: 'off' | 'common' | 'rare' | 'epic';
   /** Custom keybinds (single character or special name). */
   keybinds: Keybinds;
+  /** When true, surface debug/info-level console logs. Default false in prod. */
+  devLogsEnabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   preferredChannel: 'world',
   autoSellRarity: 'off',
   keybinds: { ...DEFAULT_KEYBINDS },
+  devLogsEnabled: false,
 };
 
 /** Normalise a KeyboardEvent.key into the form we store in settings. Single

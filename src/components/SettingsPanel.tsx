@@ -73,6 +73,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
             { value: 'rare', label: '🟢 Rare+' },
             { value: 'epic', label: '🟣 Epic+' },
           ]} value={settings.autoSellRarity} onChange={v => update('autoSellRarity', v as GameSettings['autoSellRarity'])} />
+          <Toggle label="Verbose dev logs (console)" value={settings.devLogsEnabled} onChange={v => update('devLogsEnabled', v)} />
         </Section>
 
         <Section title="Keybinds">

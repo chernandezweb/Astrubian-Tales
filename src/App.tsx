@@ -85,6 +85,7 @@ import {
   saveWishlist,
   MAX_WISHLIST_ENTRIES,
 } from './game/ShoppingList';
+import { log, setDevLogsEnabled } from './game/Logger';
 import { DailyContractsPanel } from './components/DailyContractsPanel';
 import { ExpeditionsPanel } from './components/ExpeditionsPanel';
 import { AlmanaxPassPanel } from './components/AlmanaxPassPanel';
@@ -1535,7 +1536,7 @@ export const App: React.FC = () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    console.log(`PWA install outcome: ${outcome}`);
+    log.debug('PWA', `install outcome: ${outcome}`);
     setDeferredPrompt(null);
   };
 
@@ -3050,7 +3051,7 @@ export const App: React.FC = () => {
         setOnlinePlayers(players);
       },
       (event, payload) => {
-        console.log('Multiplayer event:', event, payload);
+        log.debug('Multiplayer', `event ${event}`, payload);
         if (event === 'duplicate_login_kick') {
           alert('You have been disconnected because your account was logged in from another device/tab.');
           handleLogout();
@@ -3087,11 +3088,12 @@ export const App: React.FC = () => {
     } catch { /* ignore */ }
   }, [unlockedTalents]);
 
-  // Persist GameSettings.
+  // Persist GameSettings and propagate dev-log toggle to the Logger module.
   useEffect(() => {
     try {
       localStorage.setItem('dofus_settings_v1', JSON.stringify(gameSettings));
     } catch { /* ignore */ }
+    setDevLogsEnabled(!!gameSettings.devLogsEnabled);
   }, [gameSettings]);
 
   // Load gear loadouts whenever the active character changes.
@@ -5351,7 +5353,7 @@ export const App: React.FC = () => {
     setCombatProgress(0);
 
     if (!monster || !monster.drops) {
-      console.warn('[Idle Game] Monster or drops is undefined in handleMonsterDefeated:', monster);
+      log.warn('Idle Game', 'monster or drops is undefined in handleMonsterDefeated', monster);
       return;
     }
 
