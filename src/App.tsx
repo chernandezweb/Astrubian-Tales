@@ -85,6 +85,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { useDialog } from './components/useDialog';
 import ResetCountdown from './components/ResetCountdown';
 import LoadoutsPanel from './components/LoadoutsPanel';
+import LoginStreakPanel from './components/LoginStreakPanel';
+import { isDailyLoginAvailable, type DailyLoginState } from './game/DailyLogin';
 import {
   type Loadout,
   loadLoadouts,
@@ -1359,6 +1361,8 @@ export const App: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadoutsOpen, setLoadoutsOpen] = useState(false);
   const [loadouts, setLoadouts] = useState<Loadout[]>([]);
+  const [loginStreakOpen, setLoginStreakOpen] = useState(false);
+  const [loginStreakState, setLoginStreakState] = useState<DailyLoginState | null>(null);
   const [shoppingListOpen, setShoppingListOpen] = useState(false);
   const [wishlist, setWishlist] = useState<Wishlist>([]);
   // In-game replacement for window.confirm / window.prompt — see useDialog().
@@ -3163,7 +3167,20 @@ export const App: React.FC = () => {
     setLoadouts(loadLoadouts(key));
     setLockedItems(loadLockedItems(key));
     setWishlist(loadWishlist(key));
+    try {
+      const raw = localStorage.getItem(`astrubian_login_streak_${key}`);
+      setLoginStreakState(raw ? JSON.parse(raw) : null);
+    } catch { setLoginStreakState(null); }
   }, [activeCharId]);
+
+  // Persist login streak per character.
+  useEffect(() => {
+    if (!loginStreakState) return;
+    try {
+      const key = activeCharId || 'guest';
+      localStorage.setItem(`astrubian_login_streak_${key}`, JSON.stringify(loginStreakState));
+    } catch { /* ignore */ }
+  }, [loginStreakState, activeCharId]);
 
   // Persist gear loadouts on every change, keyed by the active character.
   useEffect(() => {
@@ -7074,6 +7091,36 @@ export const App: React.FC = () => {
               >
                 🎽 Loadouts {loadouts.length > 0 && <span style={{ opacity: 0.6 }}>({loadouts.length})</span>}
               </button>
+              {(() => {
+                const claimAvailable = isDailyLoginAvailable(loginStreakState);
+                return (
+                  <button
+                    onClick={() => setLoginStreakOpen(true)}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      border: `1px solid ${claimAvailable ? '#fbbf24' : 'rgba(148, 163, 184, 0.3)'}`,
+                      background: claimAvailable ? 'rgba(251, 191, 36, 0.12)' : 'rgba(30, 41, 59, 0.4)',
+                      color: claimAvailable ? '#fbbf24' : '#cbd5e1',
+                      fontSize: '0.75rem',
+                      cursor: 'pointer',
+                      fontWeight: '600',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      position: 'relative',
+                    }}
+                    title={claimAvailable ? "Today's daily reward is ready!" : 'Daily login streak'}
+                    aria-label="Daily login streak"
+                  >
+                    🎁 Daily
+                    {loginStreakState && <span style={{ opacity: 0.7 }}>({loginStreakState.streak}/7)</span>}
+                    {claimAvailable && (
+                      <span style={{ position: 'absolute', top: -3, right: -3, width: 8, height: 8, borderRadius: '50%', background: '#fbbf24', boxShadow: '0 0 6px #fbbf24' }} />
+                    )}
+                  </button>
+                );
+              })()}
               <button
                 onClick={() => setShoppingListOpen(true)}
                 style={{
@@ -14206,6 +14253,22 @@ export const App: React.FC = () => {
           />
         </ErrorBoundary>
       )}
+      <ErrorBoundary scope="Login Streak">
+        <LoginStreakPanel
+          open={loginStreakOpen}
+          onClose={() => setLoginStreakOpen(false)}
+          state={loginStreakState}
+          onClaim={(payload, newState) => {
+            if (payload.kamas) setGold((g: number) => g + payload.kamas!);
+            if (payload.xp) checkLevelUp(xp + payload.xp);
+            if (payload.item && payload.qty) {
+              setInventory(prev => ({ ...prev, [payload.item!]: (prev[payload.item!] || 0) + payload.qty! }));
+            }
+            setLoginStreakState(newState);
+            addLog(`🎁 Daily login streak day ${newState.streak}/7 claimed!`, 'success');
+          }}
+        />
+      </ErrorBoundary>
       {shoppingListOpen && (
         <ErrorBoundary scope="Shopping List">
           <ShoppingListPanel
