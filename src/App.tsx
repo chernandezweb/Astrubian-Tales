@@ -62,6 +62,20 @@ import { LoreBookPanel } from './components/LoreBookPanel';
 import { TalentTreePanel } from './components/TalentTreePanel';
 import type { ClassId as TalentClassId } from './game/TalentTrees';
 
+// Round 4 deferred-panel wiring
+import { ToastContainer } from './components/ToastContainer';
+import { SettingsPanel } from './components/SettingsPanel';
+import { DailyContractsPanel } from './components/DailyContractsPanel';
+import { ExpeditionsPanel } from './components/ExpeditionsPanel';
+import { AlmanaxPassPanel } from './components/AlmanaxPassPanel';
+import { GuildBankPanel } from './components/GuildBankPanel';
+import { type GameSettings, DEFAULT_SETTINGS, makeToast, type ToastMessage, type ToastSeverity } from './game/Polish';
+import { getDailyContractRefreshIn, type DailyContract } from './game/DailyContracts';
+import { EXPEDITIONS, resolveExpedition, type ExpeditionInstance, type ExpeditionTemplate } from './game/Expeditions';
+import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATOKENS, type AlmanaxMission } from './game/AlmanaxPass';
+import { depositToGuildBank, withdrawFromGuildBank } from './game/Social';
+import { Settings as SettingsIcon } from 'lucide-react';
+
 // Interfaces
 interface MasteryData {
   level: number;
@@ -1260,8 +1274,8 @@ export const App: React.FC = () => {
   const [hdvListings, setHdvListings] = useState<any[]>([]);
 
   // Guild & Perceptor States
-  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'guild' | 'chat' | 'marketplace' | 'raid' | 'world_boss' | 'friends'>('leaderboard');
-  const [codexSubTab, setCodexSubTab] = useState<'trophies' | 'lore' | 'talents'>('trophies');
+  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'guild' | 'chat' | 'marketplace' | 'raid' | 'world_boss' | 'friends' | 'guild_bank'>('leaderboard');
+  const [codexSubTab, setCodexSubTab] = useState<'trophies' | 'lore' | 'talents' | 'expeditions'>('trophies');
   const [unlockedTalents, setUnlockedTalents] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem('dofus_talents_v1');
@@ -1271,6 +1285,60 @@ export const App: React.FC = () => {
     } catch {
       return new Set();
     }
+  });
+  // ===== Round 4 deferred-panel state =====
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [gameSettings, setGameSettings] = useState<GameSettings>(() => {
+    try {
+      const raw = localStorage.getItem('dofus_settings_v1');
+      if (!raw) return DEFAULT_SETTINGS;
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as GameSettings;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+  const [contractsState, setContractsState] = useState<{
+    date: string;
+    accepted: string[];
+    completed: string[];
+    progress: Record<string, number>;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem('dofus_contracts_v1');
+      if (raw) return JSON.parse(raw);
+    } catch { /* fallthrough */ }
+    return { date: new Date().toISOString().slice(0, 10), accepted: [], completed: [], progress: {} };
+  });
+  const [expeditionInstances, setExpeditionInstances] = useState<ExpeditionInstance[]>(() => {
+    try {
+      const raw = localStorage.getItem('dofus_expeditions_v1');
+      if (raw) return JSON.parse(raw) as ExpeditionInstance[];
+    } catch { /* fallthrough */ }
+    return [];
+  });
+  const [almanaxPass, setAlmanaxPass] = useState<{
+    almapointsTotal: number;
+    premiumUnlocked: boolean;
+    missionProgress: Record<string, number>;
+    claimedRewards: number[];
+    claimedPremiumRewards: number[];
+    completedMissions: string[];
+    date: string;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem('dofus_almanax_pass_v1');
+      if (raw) return JSON.parse(raw);
+    } catch { /* fallthrough */ }
+    return {
+      almapointsTotal: 0,
+      premiumUnlocked: false,
+      missionProgress: {},
+      claimedRewards: [],
+      claimedPremiumRewards: [],
+      completedMissions: [],
+      date: new Date().toISOString().slice(0, 10),
+    };
   });
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [friendsList, setFriendsList] = useState<string[]>(() => {
@@ -2936,6 +3004,64 @@ export const App: React.FC = () => {
       localStorage.setItem('dofus_talents_v1', JSON.stringify(Array.from(unlockedTalents)));
     } catch { /* ignore */ }
   }, [unlockedTalents]);
+
+  // Persist GameSettings.
+  useEffect(() => {
+    try {
+      localStorage.setItem('dofus_settings_v1', JSON.stringify(gameSettings));
+    } catch { /* ignore */ }
+  }, [gameSettings]);
+
+  // Persist contracts state, with auto-reset on UTC date change.
+  useEffect(() => {
+    try {
+      localStorage.setItem('dofus_contracts_v1', JSON.stringify(contractsState));
+    } catch { /* ignore */ }
+  }, [contractsState]);
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (contractsState.date !== today) {
+      setContractsState({ date: today, accepted: [], completed: [], progress: {} });
+    }
+  }, [contractsState.date]);
+
+  // Persist expedition instances.
+  useEffect(() => {
+    try {
+      localStorage.setItem('dofus_expeditions_v1', JSON.stringify(expeditionInstances));
+    } catch { /* ignore */ }
+  }, [expeditionInstances]);
+
+  // Persist Almanax pass state, auto-reset missions on UTC date change.
+  useEffect(() => {
+    try {
+      localStorage.setItem('dofus_almanax_pass_v1', JSON.stringify(almanaxPass));
+    } catch { /* ignore */ }
+  }, [almanaxPass]);
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (almanaxPass.date !== today) {
+      setAlmanaxPass(prev => ({
+        ...prev,
+        date: today,
+        missionProgress: {},
+        completedMissions: [],
+      }));
+    }
+  }, [almanaxPass.date]);
+
+  // Toast dispatcher
+  const pushToast = useCallback((severity: ToastSeverity, title: string, body?: string, iconEmoji?: string, durationMs?: number) => {
+    const t = makeToast(severity, title, body, iconEmoji, durationMs);
+    setToasts(prev => [...prev, t]);
+    const dur = t.durationMs || 4500;
+    window.setTimeout(() => {
+      setToasts(prev => prev.filter(x => x.id !== t.id));
+    }, dur);
+  }, []);
+  const dismissToast = useCallback((id: string) => setToasts(prev => prev.filter(t => t.id !== id)), []);
 
   // Send a chat message: broadcast it to multiplayer + add to local list immediately.
   const handleSendChat = useCallback((text: string, channel: 'general' | 'combat' | 'system' = 'general') => {
@@ -6524,6 +6650,25 @@ export const App: React.FC = () => {
             {/* Quick Status and Actions */}
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
+                onClick={() => setSettingsOpen(true)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  background: 'rgba(30, 41, 59, 0.4)',
+                  color: '#cbd5e1',
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+                title="Settings"
+              >
+                <SettingsIcon size={14} /> Settings
+              </button>
+              <button
                 onClick={async () => {
                   await saveGame();
                   setScreen('creation');
@@ -9341,6 +9486,13 @@ export const App: React.FC = () => {
                     >
                       World Boss 🌍
                     </button>
+                    <button
+                      onClick={() => setSocialSubTab('guild_bank')}
+                      className={`tab-btn ${socialSubTab === 'guild_bank' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Guild Bank 🏦
+                    </button>
                   </div>
 
                   {socialSubTab === 'chat' ? (
@@ -9485,6 +9637,45 @@ export const App: React.FC = () => {
                           </>
                         );
                       })()}
+                    </div>
+                  ) : socialSubTab === 'guild_bank' ? (
+                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
+                      {!guild ? (
+                        <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                          🏦 You must be in a guild to use the Guild Bank. Visit the <strong>Guild & Perceptors</strong> subtab to create or join one.
+                        </div>
+                      ) : (
+                        <GuildBankPanel
+                          guildId={guild?.id || null}
+                          selfPlayerId={activeCharId || 'guest'}
+                          inventory={inventory}
+                          onWithdraw={async (itemId, qty) => {
+                            if (!guild?.id) return;
+                            const ok = await withdrawFromGuildBank(guild.id, itemId, qty);
+                            if (ok) {
+                              setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
+                              pushToast('success', 'Withdrew from guild bank', `${qty}× ${itemId}`, '🏦');
+                            } else {
+                              pushToast('error', 'Withdraw failed', 'Item not available or DB offline.');
+                            }
+                          }}
+                          onDeposit={async (itemId, qty) => {
+                            if (!guild?.id) return;
+                            const have = inventory[itemId] || 0;
+                            if (have < qty) {
+                              pushToast('warning', 'Not enough', `You only have ${have}× ${itemId}`);
+                              return;
+                            }
+                            const ok = await depositToGuildBank(guild.id, itemId, qty);
+                            if (ok) {
+                              setInventory(prev => ({ ...prev, [itemId]: Math.max(0, (prev[itemId] || 0) - qty) }));
+                              pushToast('success', 'Deposited to guild bank', `${qty}× ${itemId}`, '🏦');
+                            } else {
+                              pushToast('error', 'Deposit failed', 'DB offline.');
+                            }
+                          }}
+                        />
+                      )}
                     </div>
                   ) : socialSubTab === 'leaderboard' ? (
                     <div className="social-grid">
@@ -10929,6 +11120,22 @@ export const App: React.FC = () => {
                     >
                       🗺️ Treasure Hunt
                     </button>
+                    <button
+                      onClick={() => setQuestsSubTab('daily')}
+                      style={{
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: questsSubTab === 'daily' ? 'linear-gradient(135deg, #f59e0b, #b45309)' : 'rgba(255,255,255,0.05)',
+                        border: questsSubTab === 'daily' ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      📋 Daily Contracts
+                    </button>
                   </div>
 
                   {questsSubTab === 'campaign' && (
@@ -12084,6 +12291,50 @@ export const App: React.FC = () => {
                     </div>
                   )}
 
+                  {questsSubTab === 'daily' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div className="glass-panel" style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <h3 style={{ margin: 0, color: '#fbbf24', fontSize: '1rem' }}>📋 Daily Contracts</h3>
+                          <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '0.8rem' }}>
+                            Refreshes in {getDailyContractRefreshIn()}. Contracts grant kamas, XP, and resources on turn-in.
+                          </p>
+                        </div>
+                      </div>
+                      <DailyContractsPanel
+                        acceptedContracts={contractsState.accepted}
+                        completedContracts={contractsState.completed}
+                        contractProgress={contractsState.progress}
+                        onAccept={(c: DailyContract) => {
+                          setContractsState(prev => ({
+                            ...prev,
+                            accepted: prev.accepted.includes(c.id) ? prev.accepted : [...prev.accepted, c.id],
+                            progress: { ...prev.progress, [c.id]: prev.progress[c.id] || 0 },
+                          }));
+                          pushToast('info', `Accepted: ${c.title}`, `Defeat ${c.qtyRequired} ${c.monsterType.replace('_', ' ')}`, c.npcEmoji);
+                        }}
+                        onTurnIn={(c: DailyContract) => {
+                          setContractsState(prev => ({
+                            ...prev,
+                            completed: prev.completed.includes(c.id) ? prev.completed : [...prev.completed, c.id],
+                          }));
+                          if (c.rewardKamas) setGold(prev => prev + c.rewardKamas);
+                          if (c.rewardXp) setXp(prev => prev + c.rewardXp);
+                          if (c.rewardItems) {
+                            setInventory(prev => {
+                              const next = { ...prev };
+                              for (const [id, qty] of Object.entries(c.rewardItems!)) {
+                                next[id] = (next[id] || 0) + qty;
+                              }
+                              return next;
+                            });
+                          }
+                          pushToast('success', `Contract complete!`, `+${c.rewardKamas?.toLocaleString() || 0} kamas, +${c.rewardXp?.toLocaleString() || 0} XP`, '🎉');
+                        }}
+                      />
+                    </div>
+                  )}
+
                 </div>
               )}
 
@@ -12648,6 +12899,69 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                   </div>
+
+                  {/* ==== Almanax Season Pass ==== */}
+                  <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 12 }}>
+                    <AlmanaxPassPanel
+                      almapointsTotal={almanaxPass.almapointsTotal}
+                      premiumUnlocked={almanaxPass.premiumUnlocked}
+                      missionProgress={almanaxPass.missionProgress}
+                      claimedRewards={almanaxPass.claimedRewards}
+                      claimedPremiumRewards={almanaxPass.claimedPremiumRewards}
+                      kamas={gold}
+                      almatokens={almatokens}
+                      onClaimMission={(mission: AlmanaxMission) => {
+                        if (almanaxPass.completedMissions.includes(mission.id)) return;
+                        setAlmanaxPass(prev => ({
+                          ...prev,
+                          completedMissions: [...prev.completedMissions, mission.id],
+                          almapointsTotal: prev.almapointsTotal + mission.almapointsReward,
+                          missionProgress: { ...prev.missionProgress, [mission.id]: mission.qty },
+                        }));
+                        pushToast('success', `Mission complete!`, `+${mission.almapointsReward} Almapoints`, '🌟');
+                      }}
+                      onClaimReward={(level: number, premium: boolean) => {
+                        const reward = ALMANAX_PASS_REWARDS.find(r => r.level === level);
+                        if (!reward) return;
+                        const track = premium ? reward.premiumReward : reward.freeReward;
+                        if (!track) return;
+                        if (premium && !almanaxPass.premiumUnlocked) {
+                          pushToast('warning', 'Premium pass required', 'Upgrade your pass to claim premium rewards.');
+                          return;
+                        }
+                        const claimedList = premium ? almanaxPass.claimedPremiumRewards : almanaxPass.claimedRewards;
+                        if (claimedList.includes(level)) return;
+                        if (track.gold) setGold(prev => prev + track.gold!);
+                        if (track.xp) setXp(prev => prev + track.xp!);
+                        if (track.item && track.qty) {
+                          setInventory(prev => ({ ...prev, [track.item!]: (prev[track.item!] || 0) + track.qty! }));
+                        }
+                        setAlmanaxPass(prev => premium
+                          ? { ...prev, claimedPremiumRewards: [...prev.claimedPremiumRewards, level] }
+                          : { ...prev, claimedRewards: [...prev.claimedRewards, level] }
+                        );
+                        pushToast('success', `Pass reward claimed (Lv ${level})`, premium ? 'Premium track' : 'Free track', '🎁');
+                      }}
+                      onUpgradePremiumWithKamas={() => {
+                        if (gold < PREMIUM_PASS_COST_KAMAS) {
+                          pushToast('warning', 'Not enough kamas', `Need ${PREMIUM_PASS_COST_KAMAS.toLocaleString()} kamas.`);
+                          return;
+                        }
+                        setGold(prev => prev - PREMIUM_PASS_COST_KAMAS);
+                        setAlmanaxPass(prev => ({ ...prev, premiumUnlocked: true }));
+                        pushToast('success', 'Premium pass unlocked!', 'Premium rewards unlocked for the season.', '👑');
+                      }}
+                      onUpgradePremiumWithAlmatokens={() => {
+                        if (almatokens < PREMIUM_PASS_COST_ALMATOKENS) {
+                          pushToast('warning', 'Not enough almatokens', `Need ${PREMIUM_PASS_COST_ALMATOKENS} almatokens.`);
+                          return;
+                        }
+                        setAlmatokens(prev => prev - PREMIUM_PASS_COST_ALMATOKENS);
+                        setAlmanaxPass(prev => ({ ...prev, premiumUnlocked: true }));
+                        pushToast('success', 'Premium pass unlocked!', 'Premium rewards unlocked for the season.', '👑');
+                      }}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -12675,6 +12989,13 @@ export const App: React.FC = () => {
                     >
                       Talent Tree 🌳
                     </button>
+                    <button
+                      onClick={() => setCodexSubTab('expeditions')}
+                      className={`tab-btn ${codexSubTab === 'expeditions' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Expeditions 🗺️
+                    </button>
                   </div>
 
                   {codexSubTab === 'trophies' ? (
@@ -12686,6 +13007,49 @@ export const App: React.FC = () => {
                       alignmentLevel={alignmentLevel}
                       prestige={prestigeLevel}
                       completedQuestIds={completedQuests}
+                    />
+                  ) : codexSubTab === 'expeditions' ? (
+                    <ExpeditionsPanel
+                      level={level}
+                      active={expeditionInstances}
+                      onStart={(template: ExpeditionTemplate) => {
+                        const COST = 1000;
+                        if (gold < COST) {
+                          pushToast('warning', 'Not enough kamas', `Need ${COST.toLocaleString()} kamas to dispatch.`);
+                          return;
+                        }
+                        const now = Date.now();
+                        const inst: ExpeditionInstance = {
+                          templateId: template.id,
+                          startedAt: now,
+                          finishesAt: now + template.durationSec * 1000,
+                          resolved: false,
+                        };
+                        setGold(prev => Math.max(0, prev - COST));
+                        setExpeditionInstances(prev => [...prev, inst]);
+                        pushToast('info', `Expedition launched`, template.name, '🗺️');
+                      }}
+                      onResolve={(instance: ExpeditionInstance) => {
+                        const tpl = EXPEDITIONS.find(e => e.id === instance.templateId);
+                        if (!tpl) return;
+                        const result = resolveExpedition(tpl, instance.startedAt);
+                        if (result.success) {
+                          setGold(prev => prev + result.gold);
+                          setXp(prev => prev + result.xp);
+                          setInventory(prev => {
+                            const next = { ...prev };
+                            for (const [id, qty] of Object.entries(result.drops)) {
+                              next[id] = (next[id] || 0) + qty;
+                            }
+                            return next;
+                          });
+                          pushToast('success', `${tpl.name} succeeded!`, `+${result.gold.toLocaleString()} kamas, +${result.xp.toLocaleString()} XP`, '🎉');
+                        } else {
+                          setGold(prev => Math.max(0, prev + result.gold));
+                          pushToast('error', `${tpl.name} failed`, `Lost ${Math.abs(result.gold).toLocaleString()} kamas`, '💸');
+                        }
+                        setExpeditionInstances(prev => prev.filter(i => i !== instance));
+                      }}
                     />
                   ) : (
                     (() => {
@@ -12988,6 +13352,16 @@ export const App: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ===== Round 4 global overlays ===== */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      {settingsOpen && (
+        <SettingsPanel
+          settings={gameSettings}
+          onChange={(next) => setGameSettings(next)}
+          onClose={() => setSettingsOpen(false)}
+        />
       )}
     </div>
 
