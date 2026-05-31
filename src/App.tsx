@@ -46,6 +46,18 @@ import { CLASSES } from './game/Classes';
 import { MONSTERS, getDailyFeaturedMonster, BESTIARY_TIERS, getBestiaryTierIndex, getBestiaryBonus } from './game/Monsters';
 import { getWeeklyFeaturedMiniBoss, getCurrentWeekKey, WEEKLY_MINIBOSS_TITLE_ID, WEEKLY_MINIBOSS_TITLE_THRESHOLD } from './game/MiniBosses';
 import { promoteToMythic, MYTHIC_FORGE_REQUIRED_REFORGES, MYTHIC_ESSENCE_COST, MYTHIC_ESSENCE_ITEM_ID, MYTHIC_MODIFIERS } from './game/Forge';
+import {
+  getCurrentTournamentChallenge,
+  getCurrentTournamentWeekKey,
+  incrementTournamentScore,
+  loadTournamentScore,
+  computeTournamentReward,
+  isRewardClaimed,
+  markRewardClaimed,
+  postTournamentScore,
+  fetchTournamentLeaderboard,
+  type TournamentEntry,
+} from './game/Tournament';
 import { DUNGEONS } from './game/Dungeons';
 import { RECIPES } from './game/Recipes';
 import { SETS_DATABASE } from './game/Sets';
@@ -315,6 +327,15 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
       stats.intelligence = (stats.intelligence || 0) + 5;
       stats.agility = (stats.agility || 0) + 5;
       stats.chance = (stats.chance || 0) + 5;
+    }
+  },
+  tournament_champion: {
+    id: 'tournament_champion',
+    name: 'Tournament Champion 🏟️',
+    bonusText: '+40 Max HP, +10 Wisdom',
+    applyBonus: (stats) => {
+      stats.maxHp = (stats.maxHp || 0) + 40;
+      stats.wisdom = (stats.wisdom || 0) + 10;
     }
   },
   arena_champion: {
@@ -5559,6 +5580,22 @@ export const App: React.FC = () => {
       dailyBonusText = ' ⭐ Monster of the Day (+30% XP, +15% Gold)';
     }
 
+    // Weekly tournament score increment. Maps monster type -> challenge metric.
+    try {
+      const challenge = getCurrentTournamentChallenge();
+      const wk = getCurrentTournamentWeekKey();
+      const charId = activeCharId || 'default';
+      let delta = 0;
+      if (challenge.metric === 'gobball_kills' && /^(gobball|royal_gobball|frost_gobball)$/.test(monster.type)) delta = 1;
+      else if (challenge.metric === 'crackler_kills' && /^(crackler|royal_crackler|ice_crackler)$/.test(monster.type)) delta = 1;
+      else if (challenge.metric === 'frigost_kills' && /^(snow_|frost_|glacial_|ice_|snowfoux$|frigost_)/.test(monster.type)) delta = 1;
+      else if (challenge.metric === 'tofu_kills' && /^(tofu|snow_tofu)$/.test(monster.type)) delta = 1;
+      if (delta > 0) {
+        const next = incrementTournamentScore(charId, wk, delta);
+        postTournamentScore(charId, charName || 'Anonymous', wk, challenge.id, next);
+      }
+    } catch { /* never let tournament tracking break combat */ }
+
     // Weekly featured mini-boss bonus: double rewards on the base monster of
     // this week's featured mini-boss + once enough are killed this week, grant
     // the cosmetic "Hunter of the Week" title.
@@ -5779,6 +5816,16 @@ export const App: React.FC = () => {
       `🏆 Dungeon Complete! You completed the ${dungeon.name}! Reward: ${finalXp} XP, ${finalGold} Gold.${dofusLooted ? ` You also found a legendary ${dofusLooted.replace('dofus', 'Dofus').replace('_', ' ')}! 🥚` : ''}`,
       'success'
     );
+
+    try {
+      const challenge = getCurrentTournamentChallenge();
+      if (challenge.metric === 'dungeon_clears') {
+        const wk = getCurrentTournamentWeekKey();
+        const charId = activeCharId || 'default';
+        const next = incrementTournamentScore(charId, wk, 1);
+        postTournamentScore(charId, charName || 'Anonymous', wk, challenge.id, next);
+      }
+    } catch { /* ignore */ }
   };
 
   const handlePlayerDefeated = (monster: any) => {
@@ -7172,6 +7219,12 @@ export const App: React.FC = () => {
                       const storageKey = `astrubian_weekly_mini_kills_${activeCharId || 'default'}_${weekKey}`;
                       weeklyKills = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
                     } catch { /* ignore */ }
+                    const tournamentChallenge = getCurrentTournamentChallenge();
+                    const tournamentWeek = getCurrentTournamentWeekKey();
+                    const tournamentCharId = activeCharId || 'default';
+                    const tournamentScore = loadTournamentScore(tournamentCharId, tournamentWeek);
+                    const tournamentReward = computeTournamentReward(tournamentChallenge, tournamentScore);
+                    const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <div className="glass-panel" style={{
@@ -7212,6 +7265,58 @@ export const App: React.FC = () => {
                               x{combatKillStreak}{streakBonusPct > 0 ? ` (+${streakBonusPct}% rewards)` : ''}
                             </div>
                           </div>
+                        </div>
+                      </div>
+
+                      <div className="glass-panel" style={{
+                        padding: '10px 16px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(0,0,0,0.25) 100%)',
+                        border: '1px solid rgba(56, 189, 248, 0.30)',
+                        borderRadius: '10px'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{ fontSize: '1.4rem' }}>{tournamentChallenge.emoji}</span>
+                          <div>
+                            <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                              🏟️ Weekly Tournament — {tournamentChallenge.title}
+                            </div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                              {tournamentChallenge.description}
+                            </div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
+                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Score</div>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#38bdf8' }}>
+                              {tournamentScore}
+                              {tournamentReward && <span style={{ marginLeft: 6, color: '#22c55e' }}>· {tournamentReward.label}</span>}
+                            </div>
+                          </div>
+                          {tournamentReward && !tournamentClaimed && (
+                            <button
+                              className="btn"
+                              onClick={() => {
+                                setKolossokens((k: number) => k + tournamentReward.kolossokens);
+                                if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
+                                  setCompletedAchievements(prev => [...prev, tournamentReward.titleId!]);
+                                }
+                                markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
+                                addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
+                              }}
+                              style={{ padding: '6px 12px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '6px', fontSize: '0.75rem' }}
+                            >
+                              📬 Claim {tournamentReward.kolossokens} 🏟️
+                            </button>
+                          )}
+                          {tournamentReward && tournamentClaimed && (
+                            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', padding: '6px 10px' }}>✅ Claimed</span>
+                          )}
                         </div>
                       </div>
 
