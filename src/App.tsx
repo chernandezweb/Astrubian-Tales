@@ -56,6 +56,12 @@ import HDVPanel from './components/HDVPanel';
 import RaidPanel from './components/RaidPanel';
 import { currentWorldBoss, isWorldBossActive, msUntilNextWorldBossEvent } from './game/WorldBosses';
 
+// Round 3 codex wiring (read-only panels)
+import { TrophyRoomPanel } from './components/TrophyRoomPanel';
+import { LoreBookPanel } from './components/LoreBookPanel';
+import { TalentTreePanel } from './components/TalentTreePanel';
+import type { ClassId as TalentClassId } from './game/TalentTrees';
+
 // Interfaces
 interface MasteryData {
   level: number;
@@ -1245,7 +1251,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex'>('adventure');
 
   // HDV Marketplace States
   const [shopSubTab, setShopSubTab] = useState<'stats' | 'hdv' | 'alchemist'>('stats');
@@ -1255,6 +1261,17 @@ export const App: React.FC = () => {
 
   // Guild & Perceptor States
   const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'guild' | 'chat' | 'marketplace' | 'raid' | 'world_boss' | 'friends'>('leaderboard');
+  const [codexSubTab, setCodexSubTab] = useState<'trophies' | 'lore' | 'talents'>('trophies');
+  const [unlockedTalents, setUnlockedTalents] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('dofus_talents_v1');
+      if (!raw) return new Set();
+      const arr = JSON.parse(raw) as string[];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  });
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [friendsList, setFriendsList] = useState<string[]>(() => {
     try {
@@ -2838,7 +2855,7 @@ export const App: React.FC = () => {
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -2912,6 +2929,13 @@ export const App: React.FC = () => {
       localStorage.setItem('dofus_friends_v1', JSON.stringify(friendsList));
     } catch { /* ignore */ }
   }, [friendsList]);
+
+  // Persist unlocked talents.
+  useEffect(() => {
+    try {
+      localStorage.setItem('dofus_talents_v1', JSON.stringify(Array.from(unlockedTalents)));
+    } catch { /* ignore */ }
+  }, [unlockedTalents]);
 
   // Send a chat message: broadcast it to multiplayer + add to local list immediately.
   const handleSendChat = useCallback((text: string, channel: 'general' | 'combat' | 'system' = 'general') => {
@@ -6592,6 +6616,11 @@ export const App: React.FC = () => {
                   <span>Almanax ☀️</span>
                 </button>
 
+                <button className={`tab-btn ${activeTab === 'codex' ? 'active' : ''}`} onClick={() => handleTabChange('codex')}>
+                  <BookOpen size={18} />
+                  <span>Codex 📚</span>
+                </button>
+
                 <button className={`tab-btn ${activeTab === 'anomaly' ? 'active' : ''}`} onClick={() => handleTabChange('anomaly')}>
                   <Sparkles size={18} />
                   <span>Zaap Anomaly 🌌</span>
@@ -9315,7 +9344,8 @@ export const App: React.FC = () => {
                   </div>
 
                   {socialSubTab === 'chat' ? (
-                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
+                    <div className="glass-panel codex-chat-wrap" style={{ padding: 0, overflow: 'hidden', borderRadius: 8, position: 'relative', height: 480, minHeight: 360 }}>
+                      <style>{`.codex-chat-wrap > .chat-window { position: relative !important; bottom: auto !important; height: 100% !important; }`}</style>
                       <ChatWindow messages={chatMessages} onSendMessage={(text) => handleSendChat(text)} />
                     </div>
                   ) : socialSubTab === 'friends' ? (
@@ -12618,6 +12648,73 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {activeTab === 'codex' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => setCodexSubTab('trophies')}
+                      className={`tab-btn ${codexSubTab === 'trophies' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Trophy Room 🏆
+                    </button>
+                    <button
+                      onClick={() => setCodexSubTab('lore')}
+                      className={`tab-btn ${codexSubTab === 'lore' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Lore Book 📖
+                    </button>
+                    <button
+                      onClick={() => setCodexSubTab('talents')}
+                      className={`tab-btn ${codexSubTab === 'talents' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Talent Tree 🌳
+                    </button>
+                  </div>
+
+                  {codexSubTab === 'trophies' ? (
+                    <TrophyRoomPanel monstersKilled={achievementStats.monstersKilled} />
+                  ) : codexSubTab === 'lore' ? (
+                    <LoreBookPanel
+                      monstersKilled={achievementStats.monstersKilled}
+                      almanaxCount={0}
+                      alignmentLevel={alignmentLevel}
+                      prestige={prestigeLevel}
+                      completedQuestIds={completedQuests}
+                    />
+                  ) : (
+                    (() => {
+                      const validTalentClasses: TalentClassId[] = ['iop', 'cra', 'eniripsa', 'sacrier', 'enutrof'];
+                      const classKey = (selectedClassId || 'iop').toLowerCase() as TalentClassId;
+                      if (!validTalentClasses.includes(classKey)) {
+                        return (
+                          <div className="glass-panel" style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                            Talent trees are only defined for Iop, Cra, Eniripsa, Sacrier, and Enutrof.
+                          </div>
+                        );
+                      }
+                      return (
+                        <TalentTreePanel
+                          classId={classKey}
+                          level={level}
+                          prestige={prestigeLevel}
+                          unlocked={unlockedTalents}
+                          onUnlock={(nodeId) => {
+                            setUnlockedTalents(prev => {
+                              const next = new Set(prev);
+                              if (next.has(nodeId)) next.delete(nodeId); else next.add(nodeId);
+                              return next;
+                            });
+                          }}
+                        />
+                      );
+                    })()
+                  )}
                 </div>
               )}
 
