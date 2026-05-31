@@ -80,7 +80,15 @@ import { DailyContractsPanel } from './components/DailyContractsPanel';
 import { ExpeditionsPanel } from './components/ExpeditionsPanel';
 import { AlmanaxPassPanel } from './components/AlmanaxPassPanel';
 import { GuildBankPanel } from './components/GuildBankPanel';
-import { type GameSettings, DEFAULT_SETTINGS, makeToast, type ToastMessage, type ToastSeverity } from './game/Polish';
+import {
+  type GameSettings,
+  DEFAULT_SETTINGS,
+  makeToast,
+  type ToastMessage,
+  type ToastSeverity,
+  loadLockedItems,
+  saveLockedItems,
+} from './game/Polish';
 import { getDailyContractRefreshIn, type DailyContract } from './game/DailyContracts';
 import { EXPEDITIONS, resolveExpedition, type ExpeditionInstance, type ExpeditionTemplate } from './game/Expeditions';
 import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATOKENS, type AlmanaxMission } from './game/AlmanaxPass';
@@ -1302,6 +1310,9 @@ export const App: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadoutsOpen, setLoadoutsOpen] = useState(false);
   const [loadouts, setLoadouts] = useState<Loadout[]>([]);
+  // Per-character item lock set (base item ids). Auto-sell and bulk-sell
+  // operations skip ids in this set.
+  const [lockedItems, setLockedItems] = useState<Set<string>>(() => new Set());
   const [gameSettings, setGameSettings] = useState<GameSettings>(() => {
     try {
       const raw = localStorage.getItem('dofus_settings_v1');
@@ -3065,6 +3076,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const key = activeCharId || 'guest';
     setLoadouts(loadLoadouts(key));
+    setLockedItems(loadLockedItems(key));
   }, [activeCharId]);
 
   // Persist gear loadouts on every change, keyed by the active character.
@@ -3072,6 +3084,22 @@ export const App: React.FC = () => {
     const key = activeCharId || 'guest';
     saveLoadouts(key, loadouts);
   }, [loadouts, activeCharId]);
+
+  // Persist locked-item set on every change, keyed by the active character.
+  useEffect(() => {
+    const key = activeCharId || 'guest';
+    saveLockedItems(key, lockedItems);
+  }, [lockedItems, activeCharId]);
+
+  // Toggle the lock state for an item base id (e.g. 'wood', or a craft recipe id).
+  const toggleItemLock = useCallback((itemId: string) => {
+    setLockedItems(prev => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }, []);
 
   // Persist contracts state, with auto-reset on UTC date change.
   useEffect(() => {
@@ -8753,30 +8781,42 @@ export const App: React.FC = () => {
                                   const basePrice = BASE_RESOURCE_PRICES[itemId] || (itemId.includes('rune') ? 150 : 10);
                                   const isRune = itemId.includes('rune');
                                   const displayName = isRune ? (RUNE_TEMPLATES[itemId]?.name || itemId) : (itemId.charAt(0).toUpperCase() + itemId.slice(1).replace('_', ' '));
+                                  const isLocked = lockedItems.has(itemId);
 
                                   return (
-                                    <div key={itemId} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                                    <div key={itemId} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isLocked ? 'rgba(120,53,15,0.25)' : 'rgba(0,0,0,0.2)', border: isLocked ? '1px solid #b45309' : undefined }}>
                                       <div>
-                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{displayName}</div>
-                                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>You own: {qty}</div>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{isLocked && '🔒 '}{displayName}</div>
+                                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>You own: {qty}{isLocked && ' • protected'}</div>
                                       </div>
-                                      <button
-                                        onClick={() => {
-                                          const priceStr = prompt(`Set total price for selling this stack of ${displayName} (owned: ${qty}):`, String(Math.round(basePrice * qty * 1.1)));
-                                          if (!priceStr) return;
-                                          const price = parseInt(priceStr, 10);
-                                          if (isNaN(price) || price <= 0) return;
-                                          const qtyStr = prompt(`Enter quantity to list (max ${qty}):`, String(qty));
-                                          if (!qtyStr) return;
-                                          const sellQty = parseInt(qtyStr, 10);
-                                          if (isNaN(sellQty) || sellQty <= 0 || sellQty > qty) return;
-                                          handleListHdvItem('resource', itemId, price, sellQty);
-                                        }}
-                                        className="btn"
-                                        style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
-                                      >
-                                        List stack
-                                      </button>
+                                      <div style={{ display: 'flex', gap: 6 }}>
+                                        <button
+                                          onClick={() => toggleItemLock(itemId)}
+                                          className="btn"
+                                          title={isLocked ? 'Unlock (allow auto-sell)' : 'Lock (protect from auto-sell / bulk-sell)'}
+                                          aria-label={isLocked ? `Unlock ${displayName}` : `Lock ${displayName}`}
+                                          style={{ padding: '4px 8px', fontSize: '0.8rem', background: isLocked ? '#b45309' : 'rgba(30,41,59,0.6)', color: '#fff', fontWeight: 'bold' }}
+                                        >
+                                          {isLocked ? '🔓' : '🔒'}
+                                        </button>
+                                        <button
+                                          onClick={() => {
+                                            const priceStr = prompt(`Set total price for selling this stack of ${displayName} (owned: ${qty}):`, String(Math.round(basePrice * qty * 1.1)));
+                                            if (!priceStr) return;
+                                            const price = parseInt(priceStr, 10);
+                                            if (isNaN(price) || price <= 0) return;
+                                            const qtyStr = prompt(`Enter quantity to list (max ${qty}):`, String(qty));
+                                            if (!qtyStr) return;
+                                            const sellQty = parseInt(qtyStr, 10);
+                                            if (isNaN(sellQty) || sellQty <= 0 || sellQty > qty) return;
+                                            handleListHdvItem('resource', itemId, price, sellQty);
+                                          }}
+                                          className="btn"
+                                          style={{ padding: '4px 8px', fontSize: '0.7rem', background: 'var(--c-gold)', color: '#000', fontWeight: 'bold' }}
+                                        >
+                                          List stack
+                                        </button>
+                                      </div>
                                     </div>
                                   );
                                 })}

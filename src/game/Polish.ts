@@ -72,14 +72,19 @@ const RARITY_RANK: Record<string, number> = {
 /** Should we auto-sell this item given the user's threshold? */
 export function shouldAutoSell(
   itemId: string,
-  threshold: GameSettings['autoSellRarity']
+  threshold: GameSettings['autoSellRarity'],
+  lockedIds?: ReadonlySet<string> | null
 ): boolean {
   if (threshold === 'off') return false;
+  if (lockedIds && lockedIds.has(itemId)) return false;
   const item = ITEMS_DATABASE[itemId];
   if (!item) return false;
-  // Don't auto-sell mounts, dofus, keys, or quest items.
+  // Don't auto-sell mounts, dofus, keys, or quest items. The Item.type enum
+  // doesn't model "dofus" or "key" today (they live in EquipmentItem.slot),
+  // so we fall back to id-prefix checks for those — tightened to prefix in
+  // the bug-sweep pass to avoid false positives on substrings.
   if (item.type === 'mount') return false;
-  if (item.id.includes('dofus') || item.id.includes('key')) return false;
+  if (item.id.startsWith('dofus_') || item.id.startsWith('key_')) return false;
   const itemRank = RARITY_RANK[item.rarity] ?? 99;
   const thresholdRank = RARITY_RANK[threshold];
   return itemRank <= thresholdRank;
@@ -89,7 +94,8 @@ export function shouldAutoSell(
  *  caller can update state and credit kamas in a single pass. */
 export function autoSellSweep(
   inventory: Record<string, number>,
-  settings: GameSettings
+  settings: GameSettings,
+  lockedIds?: ReadonlySet<string> | null
 ): {
   remaining: Record<string, number>;
   sold: Record<string, number>;
@@ -99,7 +105,7 @@ export function autoSellSweep(
   const sold: Record<string, number> = {};
   let kamasGained = 0;
   for (const itemId of Object.keys(inventory)) {
-    if (!shouldAutoSell(itemId, settings.autoSellRarity)) continue;
+    if (!shouldAutoSell(itemId, settings.autoSellRarity, lockedIds)) continue;
     const qty = inventory[itemId];
     if (!qty || qty <= 0) continue;
     const item = ITEMS_DATABASE[itemId];
@@ -110,6 +116,35 @@ export function autoSellSweep(
     delete remaining[itemId];
   }
   return { remaining, sold, kamasGained };
+}
+
+// ============= ITEM LOCK / FAVORITE =============
+
+const LOCKED_ITEMS_KEY_PREFIX = 'astrubian_locked_items_';
+
+/** Per-character locked-items storage. Lock items by base id (e.g. 'wood',
+ *  'leather') so auto-sell skips them and the inventory UI can mark them. */
+export function loadLockedItems(charKey: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(`${LOCKED_ITEMS_KEY_PREFIX}${charKey || 'guest'}`);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((s): s is string => typeof s === 'string'));
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveLockedItems(charKey: string, lockedIds: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(
+      `${LOCKED_ITEMS_KEY_PREFIX}${charKey || 'guest'}`,
+      JSON.stringify(Array.from(lockedIds)),
+    );
+  } catch {
+    // ignore quota errors
+  }
 }
 
 // ============= Q4. BULK CRAFT =============
