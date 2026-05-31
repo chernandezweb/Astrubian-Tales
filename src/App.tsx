@@ -1331,6 +1331,9 @@ export const App: React.FC = () => {
   // Per-character item lock set (base item ids). Auto-sell and bulk-sell
   // operations skip ids in this set.
   const [lockedItems, setLockedItems] = useState<Set<string>>(() => new Set());
+  // Transient "recently looted" buffer for the inventory mini-QoL chip row.
+  // Not persisted — it's a session-scoped UX nicety.
+  const [recentlyLooted, setRecentlyLooted] = useState<{ itemId: string; qty: number; ts: number }[]>([]);
   const [gameSettings, setGameSettings] = useState<GameSettings>(() => {
     try {
       const raw = localStorage.getItem('dofus_settings_v1');
@@ -5437,6 +5440,15 @@ export const App: React.FC = () => {
       setCraftedInventory(prev => [...prev, ...equipmentLooted]);
     }
 
+    // Track recently looted resources for the inventory mini-QoL row.
+    if (itemsLooted.length > 0) {
+      setRecentlyLooted(prev => {
+        const next = [...itemsLooted.map(l => ({ itemId: l.item, qty: l.qty, ts: Date.now() })), ...prev];
+        // Cap at the most recent N to keep the chip row tidy.
+        return next.slice(0, 8);
+      });
+    }
+
     // Determine challenge success
     let isChallengeSuccess = false;
     let challengeBonusText = '';
@@ -8894,7 +8906,15 @@ export const App: React.FC = () => {
                                   const isLocked = lockedItems.has(itemId);
 
                                   return (
-                                    <div key={itemId} className="glass-panel" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isLocked ? 'rgba(120,53,15,0.25)' : 'rgba(0,0,0,0.2)', border: isLocked ? '1px solid #b45309' : undefined }}>
+                                    <div
+                                      key={itemId}
+                                      className="glass-panel"
+                                      onClick={(e) => {
+                                        // Shift+click toggles lock as a power-user shortcut.
+                                        if (e.shiftKey) toggleItemLock(itemId);
+                                      }}
+                                      title="Shift+click to toggle lock"
+                                      style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: isLocked ? 'rgba(120,53,15,0.25)' : 'rgba(0,0,0,0.2)', border: isLocked ? '1px solid #b45309' : undefined }}>
                                       <div>
                                         <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>{isLocked && '🔒 '}{displayName}</div>
                                         <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>You own: {qty}{isLocked && ' • protected'}</div>
@@ -8981,6 +9001,59 @@ export const App: React.FC = () => {
               {/* TAB 5: INVENTORY & BAG */}
               {activeTab === 'inventory' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                  {/* Recently looted strip (transient, last 8 drops). */}
+                  {recentlyLooted.length > 0 && (
+                    <div className="glass-panel" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                        🆕 Recently looted
+                      </span>
+                      {recentlyLooted.map((loot, idx) => {
+                        const isLocked = lockedItems.has(loot.itemId);
+                        const displayName = loot.itemId.charAt(0).toUpperCase() + loot.itemId.slice(1).replace(/_/g, ' ');
+                        return (
+                          <button
+                            key={`${loot.itemId}-${loot.ts}-${idx}`}
+                            onClick={(e) => {
+                              if (e.shiftKey) toggleItemLock(loot.itemId);
+                            }}
+                            title={`${displayName} ×${loot.qty}${isLocked ? ' (locked)' : ''}\nShift+click to ${isLocked ? 'unlock' : 'lock'}`}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: 4,
+                              border: '1px solid ' + (isLocked ? '#b45309' : 'rgba(148,163,184,0.3)'),
+                              background: isLocked ? 'rgba(120,53,15,0.25)' : 'rgba(30,41,59,0.4)',
+                              color: '#e2e8f0',
+                              fontSize: '0.75rem',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            {isLocked && '🔒 '}{displayName} <span style={{ opacity: 0.6 }}>×{loot.qty}</span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        onClick={() => setRecentlyLooted([])}
+                        title="Clear recently looted"
+                        aria-label="Clear recently looted"
+                        style={{
+                          marginLeft: 'auto',
+                          padding: '4px 8px',
+                          borderRadius: 4,
+                          background: 'transparent',
+                          color: 'var(--c-text-muted)',
+                          border: '1px solid rgba(148,163,184,0.3)',
+                          cursor: 'pointer',
+                          fontSize: '0.7rem',
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
 
                   {/* Left Column: Equipment Slots representation | Right Column: Materials list */}
                   <div className="inventory-grid">
@@ -9617,11 +9690,22 @@ export const App: React.FC = () => {
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
                           {stackedBag.map(({ item, count, instances, isMaged }) => {
                             const rarityColor = item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                            const baseId = item.id.split('-')[0];
+                            const isLocked = lockedItems.has(baseId);
                             return (
                               <div
                                 key={instances[0].id}
                                 className="gear-item-card"
-                                style={isMaged ? { border: '1px solid #a855f7', boxShadow: 'inset 0 0 12px rgba(168,85,247,0.08)' } : undefined}
+                                onDoubleClick={() => handleEquip(instances[0])}
+                                onClick={(e) => {
+                                  if (e.shiftKey) toggleItemLock(baseId);
+                                }}
+                                title="Double-click to equip • Shift+click to toggle lock"
+                                style={{
+                                  ...(isMaged ? { border: '1px solid #a855f7', boxShadow: 'inset 0 0 12px rgba(168,85,247,0.08)' } : {}),
+                                  ...(isLocked ? { outline: '2px solid #b45309' } : {}),
+                                  cursor: 'pointer',
+                                }}
                               >
                                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
                                   <ItemIcon slot={item.slot} rarity={item.rarity} size={40} />
