@@ -76,6 +76,13 @@ import {
   applyLoadout,
   MAX_LOADOUTS,
 } from './game/Loadouts';
+import { ShoppingListPanel } from './components/ShoppingListPanel';
+import {
+  type Wishlist,
+  loadWishlist,
+  saveWishlist,
+  MAX_WISHLIST_ENTRIES,
+} from './game/ShoppingList';
 import { DailyContractsPanel } from './components/DailyContractsPanel';
 import { ExpeditionsPanel } from './components/ExpeditionsPanel';
 import { AlmanaxPassPanel } from './components/AlmanaxPassPanel';
@@ -1310,6 +1317,8 @@ export const App: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadoutsOpen, setLoadoutsOpen] = useState(false);
   const [loadouts, setLoadouts] = useState<Loadout[]>([]);
+  const [shoppingListOpen, setShoppingListOpen] = useState(false);
+  const [wishlist, setWishlist] = useState<Wishlist>([]);
   // Per-character item lock set (base item ids). Auto-sell and bulk-sell
   // operations skip ids in this set.
   const [lockedItems, setLockedItems] = useState<Set<string>>(() => new Set());
@@ -3077,6 +3086,7 @@ export const App: React.FC = () => {
     const key = activeCharId || 'guest';
     setLoadouts(loadLoadouts(key));
     setLockedItems(loadLockedItems(key));
+    setWishlist(loadWishlist(key));
   }, [activeCharId]);
 
   // Persist gear loadouts on every change, keyed by the active character.
@@ -3090,6 +3100,12 @@ export const App: React.FC = () => {
     const key = activeCharId || 'guest';
     saveLockedItems(key, lockedItems);
   }, [lockedItems, activeCharId]);
+
+  // Persist crafting wishlist on every change, keyed by the active character.
+  useEffect(() => {
+    const key = activeCharId || 'guest';
+    saveWishlist(key, wishlist);
+  }, [wishlist, activeCharId]);
 
   // Toggle the lock state for an item base id (e.g. 'wood', or a craft recipe id).
   const toggleItemLock = useCallback((itemId: string) => {
@@ -6822,6 +6838,26 @@ export const App: React.FC = () => {
                 aria-label="Open gear loadouts"
               >
                 🎽 Loadouts {loadouts.length > 0 && <span style={{ opacity: 0.6 }}>({loadouts.length})</span>}
+              </button>
+              <button
+                onClick={() => setShoppingListOpen(true)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  background: 'rgba(30, 41, 59, 0.4)',
+                  color: '#cbd5e1',
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+                title="Crafting shopping list"
+                aria-label="Open crafting shopping list"
+              >
+                🛒 Shopping {wishlist.length > 0 && <span style={{ opacity: 0.6 }}>({wishlist.length})</span>}
               </button>
               <button
                 onClick={() => setSettingsOpen(true)}
@@ -13640,6 +13676,27 @@ export const App: React.FC = () => {
           onApply={handleApplyLoadout}
           onRename={handleRenameLoadout}
           onDelete={handleDeleteLoadout}
+        />
+      )}
+      {shoppingListOpen && (
+        <ShoppingListPanel
+          wishlist={wishlist}
+          inventory={inventory}
+          recipes={RECIPES}
+          monsters={MONSTERS}
+          onClose={() => setShoppingListOpen(false)}
+          onAdd={(recipeId, qty) => {
+            setWishlist(prev => {
+              if (prev.find(w => w.recipeId === recipeId)) {
+                return prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w);
+              }
+              if (prev.length >= MAX_WISHLIST_ENTRIES) return prev;
+              return [...prev, { recipeId, qty }];
+            });
+          }}
+          onRemove={(recipeId) => setWishlist(prev => prev.filter(w => w.recipeId !== recipeId))}
+          onChangeQty={(recipeId, qty) => setWishlist(prev => prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w))}
+          onClear={() => setWishlist([])}
         />
       )}
     </div>
