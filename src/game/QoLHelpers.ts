@@ -105,10 +105,15 @@ export const validateCharacterRename = (
   newName: string,
   existingNames: string[]
 ): string | null => {
-  const trimmed = newName.trim();
+  // Reject leading/trailing whitespace explicitly before trimming so the
+  // user is told about it instead of having it silently stripped.
+  if (newName !== newName.trim()) return 'Name cannot start or end with whitespace.';
+  const trimmed = newName;
   if (trimmed.length < 2) return 'Name must be at least 2 characters.';
   if (trimmed.length > 24) return 'Name must be at most 24 characters.';
   if (!/^[\w\s\-]+$/.test(trimmed)) return 'Letters, numbers, spaces, dashes only.';
+  // Disallow runs of whitespace inside the name ("Foo  Bar" -> rejected).
+  if (/\s{2,}/.test(trimmed)) return 'Name cannot contain consecutive spaces.';
   if (existingNames.some(n => n.toLowerCase() === trimmed.toLowerCase())) {
     return 'A character with that name already exists.';
   }

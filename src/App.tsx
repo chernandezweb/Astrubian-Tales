@@ -1340,12 +1340,23 @@ export const App: React.FC = () => {
       const raw = localStorage.getItem('dofus_settings_v1');
       if (!raw) return DEFAULT_SETTINGS;
       const parsed = JSON.parse(raw) as Partial<GameSettings>;
-      return {
+      const merged: GameSettings = {
         ...DEFAULT_SETTINGS,
         ...parsed,
         // Deep-merge keybinds so older saves get any newly-added action defaults.
         keybinds: { ...DEFAULT_KEYBINDS, ...(parsed.keybinds || {}) },
       } as GameSettings;
+      // Clamp numeric ranges so a corrupted save can't blow past the slider bounds.
+      const clamp = (v: unknown, min: number, max: number, fallback: number) => {
+        const n = typeof v === 'number' && isFinite(v) ? v : fallback;
+        return Math.max(min, Math.min(max, n));
+      };
+      merged.musicVolume = clamp(merged.musicVolume, 0, 1, DEFAULT_SETTINGS.musicVolume);
+      merged.sfxVolume = clamp(merged.sfxVolume, 0, 1, DEFAULT_SETTINGS.sfxVolume);
+      merged.autoSaveSec = clamp(merged.autoSaveSec, 10, 120, DEFAULT_SETTINGS.autoSaveSec);
+      merged.toastDurationMs = clamp(merged.toastDurationMs, 1000, 8000, DEFAULT_SETTINGS.toastDurationMs);
+      merged.combatTooltipDelayMs = clamp(merged.combatTooltipDelayMs, 0, 1500, DEFAULT_SETTINGS.combatTooltipDelayMs);
+      return merged;
     } catch {
       return DEFAULT_SETTINGS;
     }

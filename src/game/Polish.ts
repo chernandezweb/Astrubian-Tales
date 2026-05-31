@@ -91,12 +91,30 @@ export function normaliseKeybindKey(key: string): string | null {
 
 const SETTINGS_KEY = 'astrubian_settings_v1';
 
+/** Clamp a number into [min, max], coercing NaN to `fallback`. */
+const clampRange = (
+  v: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number => {
+  const n = typeof v === 'number' && isFinite(v) ? v : fallback;
+  return Math.max(min, Math.min(max, n));
+};
+
 export function loadSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const merged = { ...DEFAULT_SETTINGS, ...parsed } as GameSettings;
+    // Clamp numeric ranges so a corrupted save can't blow past the slider bounds.
+    merged.musicVolume = clampRange(merged.musicVolume, 0, 1, DEFAULT_SETTINGS.musicVolume);
+    merged.sfxVolume = clampRange(merged.sfxVolume, 0, 1, DEFAULT_SETTINGS.sfxVolume);
+    merged.autoSaveSec = clampRange(merged.autoSaveSec, 10, 120, DEFAULT_SETTINGS.autoSaveSec);
+    merged.toastDurationMs = clampRange(merged.toastDurationMs, 1000, 8000, DEFAULT_SETTINGS.toastDurationMs);
+    merged.combatTooltipDelayMs = clampRange(merged.combatTooltipDelayMs, 0, 1500, DEFAULT_SETTINGS.combatTooltipDelayMs);
+    return merged;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -295,7 +313,19 @@ export interface ToastMessage {
   createdAt: number;
 }
 
-let toastCounter = 0;
+// HMR-safe id generator. Module-level counters get wiped on hot-reload and
+// can collide across reloads; crypto.randomUUID is globally unique and
+// supported in every browser our build targets. We fall back to a
+// counter+random suffix for older test environments without crypto.
+let toastFallbackCounter = 0;
+const newToastId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `toast_${crypto.randomUUID()}`;
+  }
+  toastFallbackCounter += 1;
+  return `toast_${Date.now()}_${toastFallbackCounter}_${Math.random().toString(36).slice(2, 8)}`;
+};
+
 export function makeToast(
   severity: ToastSeverity,
   title: string,
@@ -303,9 +333,8 @@ export function makeToast(
   iconEmoji?: string,
   durationMs?: number
 ): ToastMessage {
-  toastCounter += 1;
   return {
-    id: `toast_${Date.now()}_${toastCounter}`,
+    id: newToastId(),
     severity,
     title,
     body,
