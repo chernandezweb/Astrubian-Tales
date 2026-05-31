@@ -11,6 +11,31 @@ type ItemStatsBag = NonNullable<EquipmentItem['stats']>;
 
 // ============= Q1. SETTINGS =============
 
+export type KeybindAction =
+  | 'openLoadouts'
+  | 'openShoppingList'
+  | 'openSettings'
+  | 'forceSave'
+  | 'togglePause';
+
+export const KEYBIND_LABELS: Record<KeybindAction, string> = {
+  openLoadouts: 'Open gear loadouts',
+  openShoppingList: 'Open shopping list',
+  openSettings: 'Open settings',
+  forceSave: 'Force save now',
+  togglePause: 'Toggle pause / resume',
+};
+
+export type Keybinds = Record<KeybindAction, string>;
+
+export const DEFAULT_KEYBINDS: Keybinds = {
+  openLoadouts: 'l',
+  openShoppingList: 'b',
+  openSettings: ',',
+  forceSave: 's',
+  togglePause: 'p',
+};
+
 export interface GameSettings {
   soundEnabled: boolean;
   musicVolume: number;          // 0..1
@@ -25,6 +50,8 @@ export interface GameSettings {
   preferredChannel: 'world' | 'trade' | 'recruitment' | 'guild';
   /** Per-rarity auto-sell threshold. 'off' disables auto-sell. */
   autoSellRarity: 'off' | 'common' | 'rare' | 'epic';
+  /** Custom keybinds (single character or special name). */
+  keybinds: Keybinds;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -40,7 +67,18 @@ export const DEFAULT_SETTINGS: GameSettings = {
   reducedMotion: false,
   preferredChannel: 'world',
   autoSellRarity: 'off',
+  keybinds: { ...DEFAULT_KEYBINDS },
 };
+
+/** Normalise a KeyboardEvent.key into the form we store in settings. Single
+ *  printable characters are lowercased; named keys (e.g. 'Escape', 'F5') are
+ *  kept as-is. Returns null if the key should be ignored (modifier keys). */
+export function normaliseKeybindKey(key: string): string | null {
+  if (!key) return null;
+  if (key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta') return null;
+  if (key.length === 1) return key.toLowerCase();
+  return key;
+}
 
 const SETTINGS_KEY = 'astrubian_settings_v1';
 

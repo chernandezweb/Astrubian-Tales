@@ -90,6 +90,9 @@ import { GuildBankPanel } from './components/GuildBankPanel';
 import {
   type GameSettings,
   DEFAULT_SETTINGS,
+  DEFAULT_KEYBINDS,
+  type KeybindAction,
+  normaliseKeybindKey,
   makeToast,
   type ToastMessage,
   type ToastSeverity,
@@ -1326,7 +1329,13 @@ export const App: React.FC = () => {
     try {
       const raw = localStorage.getItem('dofus_settings_v1');
       if (!raw) return DEFAULT_SETTINGS;
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as GameSettings;
+      const parsed = JSON.parse(raw) as Partial<GameSettings>;
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        // Deep-merge keybinds so older saves get any newly-added action defaults.
+        keybinds: { ...DEFAULT_KEYBINDS, ...(parsed.keybinds || {}) },
+      } as GameSettings;
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -3106,6 +3115,54 @@ export const App: React.FC = () => {
     const key = activeCharId || 'guest';
     saveWishlist(key, wishlist);
   }, [wishlist, activeCharId]);
+
+  // Global keybind dispatcher. Skips when the user is typing in an input/textarea.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      // Don't capture while typing into form fields.
+      const t = e.target as HTMLElement | null;
+      if (t) {
+        const tag = t.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable) return;
+      }
+      // Ignore modifier-only combos so browser shortcuts (Ctrl+S, Cmd+R) still work.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = normaliseKeybindKey(e.key);
+      if (!key) return;
+      const binds = gameSettings.keybinds;
+      // Find the first action whose configured key matches.
+      const action = (Object.keys(binds) as KeybindAction[]).find(k => binds[k] === key);
+      if (!action) return;
+      switch (action) {
+        case 'openLoadouts':
+          e.preventDefault();
+          setLoadoutsOpen(v => !v);
+          break;
+        case 'openShoppingList':
+          e.preventDefault();
+          setShoppingListOpen(v => !v);
+          break;
+        case 'openSettings':
+          e.preventDefault();
+          setSettingsOpen(v => !v);
+          break;
+        case 'forceSave':
+          e.preventDefault();
+          // saveGameRef is set further down; guard against being called before mount.
+          if (saveGameRef.current) {
+            void saveGameRef.current();
+            addLog('💾 Saved game (keybind).', 'info');
+          }
+          break;
+        case 'togglePause':
+          e.preventDefault();
+          setAdventurePaused(prev => !prev);
+          break;
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [gameSettings.keybinds]);
 
   // Toggle the lock state for an item base id (e.g. 'wood', or a craft recipe id).
   const toggleItemLock = useCallback((itemId: string) => {

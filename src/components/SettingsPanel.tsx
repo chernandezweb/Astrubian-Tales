@@ -1,5 +1,6 @@
-import React from 'react';
-import type { GameSettings } from '../game/Polish';
+import React, { useState } from 'react';
+import type { GameSettings, KeybindAction } from '../game/Polish';
+import { DEFAULT_KEYBINDS, KEYBIND_LABELS, normaliseKeybindKey } from '../game/Polish';
 
 interface SettingsPanelProps {
   settings: GameSettings;
@@ -73,7 +74,103 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
             { value: 'epic', label: '🟣 Epic+' },
           ]} value={settings.autoSellRarity} onChange={v => update('autoSellRarity', v as GameSettings['autoSellRarity'])} />
         </Section>
+
+        <Section title="Keybinds">
+          <KeybindEditor
+            keybinds={settings.keybinds}
+            onChange={next => update('keybinds', next)}
+          />
+        </Section>
       </div>
+    </div>
+  );
+};
+
+const KeybindEditor: React.FC<{
+  keybinds: GameSettings['keybinds'];
+  onChange: (next: GameSettings['keybinds']) => void;
+}> = ({ keybinds, onChange }) => {
+  const [capturing, setCapturing] = useState<KeybindAction | null>(null);
+
+  const handleKeyDown = (action: KeybindAction) => (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      setCapturing(null);
+      return;
+    }
+    const key = normaliseKeybindKey(e.key);
+    if (!key) return;
+    // Clear any other action that already uses this key, to prevent silent conflicts.
+    const next: GameSettings['keybinds'] = { ...keybinds };
+    for (const k of Object.keys(next) as KeybindAction[]) {
+      if (k !== action && next[k] === key) next[k] = '';
+    }
+    next[action] = key;
+    onChange(next);
+    setCapturing(null);
+  };
+
+  const reset = () => onChange({ ...DEFAULT_KEYBINDS });
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ fontSize: 12, opacity: 0.7 }}>
+        Click a row, then press the key you want. Esc cancels. Keybinds don't fire while typing in inputs.
+      </div>
+      {(Object.keys(KEYBIND_LABELS) as KeybindAction[]).map(action => {
+        const value = keybinds[action] || '—';
+        const isCapturing = capturing === action;
+        return (
+          <div key={action} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontSize: 13 }}>{KEYBIND_LABELS[action]}</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                onClick={() => setCapturing(isCapturing ? null : action)}
+                onKeyDown={isCapturing ? handleKeyDown(action) : undefined}
+                aria-label={`Set keybind for ${KEYBIND_LABELS[action]}`}
+                style={{
+                  minWidth: 80,
+                  padding: '4px 10px',
+                  background: isCapturing ? '#1d4ed8' : '#1e293b',
+                  color: '#e2e8f0',
+                  border: '1px solid #334155',
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontFamily: 'monospace',
+                  fontSize: 13,
+                }}
+              >
+                {isCapturing ? 'Press key...' : value}
+              </button>
+              <button
+                onClick={() => {
+                  const next: GameSettings['keybinds'] = { ...keybinds, [action]: '' };
+                  onChange(next);
+                }}
+                aria-label={`Clear keybind for ${KEYBIND_LABELS[action]}`}
+                style={{
+                  padding: '4px 8px',
+                  background: 'transparent',
+                  color: '#f87171',
+                  border: '1px solid #7f1d1d',
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontSize: 12,
+                }}
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <button
+        onClick={reset}
+        style={{ alignSelf: 'flex-start', marginTop: 4, padding: '4px 10px', background: 'transparent', color: '#cbd5e1', border: '1px solid #475569', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}
+      >
+        Reset to defaults
+      </button>
     </div>
   );
 };
