@@ -45,6 +45,7 @@ import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTre
 import { CLASSES } from './game/Classes';
 import { MONSTERS, getDailyFeaturedMonster, BESTIARY_TIERS, getBestiaryTierIndex, getBestiaryBonus } from './game/Monsters';
 import { getWeeklyFeaturedMiniBoss, getCurrentWeekKey, WEEKLY_MINIBOSS_TITLE_ID, WEEKLY_MINIBOSS_TITLE_THRESHOLD } from './game/MiniBosses';
+import { promoteToMythic, MYTHIC_FORGE_REQUIRED_REFORGES, MYTHIC_ESSENCE_COST, MYTHIC_ESSENCE_ITEM_ID, MYTHIC_MODIFIERS } from './game/Forge';
 import { DUNGEONS } from './game/Dungeons';
 import { RECIPES } from './game/Recipes';
 import { SETS_DATABASE } from './game/Sets';
@@ -4079,6 +4080,7 @@ export const App: React.FC = () => {
           if (inst.id === selectedMageItemInstanceId) {
             return {
               ...inst,
+              forgeCount: ((inst as any).forgeCount || 0) + 1,
               stats: {
                 ...inst.stats,
                 [statKey]: ((inst.stats as any)[statKey] || 0) + increment
@@ -4109,6 +4111,7 @@ export const App: React.FC = () => {
             if (inst.id === selectedMageItemInstanceId) {
               return {
                 ...inst,
+                forgeCount: ((inst as any).forgeCount || 0) + 1,
                 stats: {
                   ...inst.stats,
                   [lostStat]: Math.max(0, ((inst.stats as any)[lostStat] || 0) - lostAmt)
@@ -4118,6 +4121,12 @@ export const App: React.FC = () => {
             return inst;
           });
         });
+      } else {
+        // No-sink failure still counts as a forgemagic attempt for mythic gating.
+        setCraftedInventory(prev => prev.map(inst =>
+          inst.id === selectedMageItemInstanceId
+            ? { ...inst, forgeCount: ((inst as any).forgeCount || 0) + 1 }
+            : inst));
       }
 
       if (lostStat && lostAmt > 0) {
@@ -8006,7 +8015,7 @@ export const App: React.FC = () => {
                           return matchesSearch && matchesSlot && matchesStat;
                         }).map(recipe => {
                           const craftable = canCraft(recipe);
-                          const rarityColor = recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                          const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                           const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
                           const bagCount = isInventoryCraftSlot(recipe.slot)
                             ? (inventory[recipe.id] || 0)
@@ -8161,6 +8170,89 @@ export const App: React.FC = () => {
                       <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--c-text-muted)' }}>
                         Apply magic runes to improve equipment stats. Runes are obtained by breaking down crafted items in your bag. Maging can fail, which may degrade other stats (sink)!
                       </p>
+
+                      {/* Mythic Promotion Forge — gated to legendary items with 10+ forgemagic attempts */}
+                      {(() => {
+                        const rawActiveItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+                        const activeItem = rawActiveItem && !isInventoryCraftSlot(rawActiveItem.slot) && rawActiveItem.slot !== 'dofus' ? rawActiveItem : undefined;
+                        if (!activeItem) return null;
+                        if (activeItem.rarity !== 'legendary' && activeItem.rarity !== 'mythic') return null;
+                        const forgeCount = (activeItem as any).forgeCount || 0;
+                        const essenceQty = (inventory as any)[MYTHIC_ESSENCE_ITEM_ID] || 0;
+                        const canPromote = activeItem.rarity === 'legendary' && forgeCount >= MYTHIC_FORGE_REQUIRED_REFORGES && essenceQty >= MYTHIC_ESSENCE_COST;
+                        const isMythic = activeItem.rarity === 'mythic';
+                        const currentMod = isMythic ? MYTHIC_MODIFIERS.find(m => m.id === (activeItem as any).mythicModifier) : null;
+                        return (
+                          <div style={{
+                            background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.10) 0%, rgba(0,0,0,0.4) 100%)',
+                            padding: '14px 16px',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(236, 72, 153, 0.35)',
+                            marginBottom: '20px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                              <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#ec4899', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                🌟 Mythic Forge {isMythic ? '— Promoted' : ''}
+                              </h4>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                Forge attempts: <strong style={{ color: forgeCount >= MYTHIC_FORGE_REQUIRED_REFORGES ? '#22c55e' : '#fff' }}>{forgeCount} / {MYTHIC_FORGE_REQUIRED_REFORGES}</strong>
+                                {' · '}Mythic essence: <strong style={{ color: essenceQty >= MYTHIC_ESSENCE_COST ? '#22c55e' : '#fff' }}>{essenceQty} / {MYTHIC_ESSENCE_COST}</strong>
+                              </span>
+                            </div>
+                            {isMythic && currentMod && (
+                              <div style={{ fontSize: '0.85rem', color: '#fff' }}>
+                                <strong style={{ color: '#ec4899' }}>{currentMod.emoji} {currentMod.name}</strong> — {currentMod.description}
+                              </div>
+                            )}
+                            {!isMythic && (
+                              <>
+                                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                                  Battle-hardened legendaries can ascend to <strong style={{ color: '#ec4899' }}>Mythic</strong> rarity. Gains +1 socket and a unique modifier you pick below. Permanent.
+                                </p>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                                  {MYTHIC_MODIFIERS.map(mod => (
+                                    <button
+                                      key={mod.id}
+                                      className="btn"
+                                      disabled={!canPromote}
+                                      onClick={async () => {
+                                        const ok = await dialog.confirm(`Promote ${activeItem.name} to MYTHIC with modifier "${mod.name}"? This permanently consumes ${MYTHIC_ESSENCE_COST} Mythic Essence and cannot be undone.`);
+                                        if (!ok) return;
+                                        const result = promoteToMythic(activeItem, mod.id);
+                                        if (!result.ok) {
+                                          addLog(`❌ Promotion failed: ${result.reason}`, 'damage');
+                                          return;
+                                        }
+                                        setInventory(prev => ({ ...prev, [MYTHIC_ESSENCE_ITEM_ID]: Math.max(0, ((prev as any)[MYTHIC_ESSENCE_ITEM_ID] || 0) - MYTHIC_ESSENCE_COST) }));
+                                        setCraftedInventory(prev => prev.map(inst => inst.id === selectedMageItemInstanceId ? { ...result.item, id: inst.id } : inst));
+                                        addLog(`🌟 ${activeItem.name} is now MYTHIC! Modifier: ${mod.emoji} ${mod.name}.`, 'success');
+                                      }}
+                                      style={{
+                                        padding: '8px 10px',
+                                        fontSize: '0.75rem',
+                                        background: canPromote ? 'rgba(236, 72, 153, 0.15)' : 'rgba(255,255,255,0.04)',
+                                        border: '1px solid rgba(236, 72, 153, 0.35)',
+                                        borderRadius: '6px',
+                                        color: canPromote ? '#fff' : 'var(--c-text-muted)',
+                                        cursor: canPromote ? 'pointer' : 'not-allowed',
+                                        textAlign: 'left',
+                                        opacity: canPromote ? 1 : 0.6
+                                      }}
+                                      title={mod.description}
+                                    >
+                                      <div style={{ fontWeight: 'bold', color: '#ec4899' }}>{mod.emoji} {mod.name}</div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{mod.description}</div>
+                                    </button>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                         {/* Top Row: Visual Fusion Chamber (Full Width) */}
@@ -9372,7 +9464,8 @@ export const App: React.FC = () => {
                           common: '#cbd5e1',
                           rare: '#60a5fa',
                           epic: '#c084fc',
-                          legendary: '#fbbf24'
+                          legendary: '#fbbf24',
+                          mythic: '#ec4899'
                         };
                         return (
                           <div style={{
@@ -9795,7 +9888,7 @@ export const App: React.FC = () => {
                       return stackedBag.length > 0 ? (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
                           {stackedBag.map(({ item, count, instances, isMaged }) => {
-                            const rarityColor = item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                            const rarityColor = item.rarity === 'mythic' ? '#ec4899' : item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                             const baseId = item.id.split('-')[0];
                             const isLocked = lockedItems.has(baseId);
                             return (

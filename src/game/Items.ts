@@ -11,7 +11,7 @@ export interface ItemStats {
 }
 
 export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource' | 'mount';
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export interface Item {
   id: string;
@@ -1866,6 +1866,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     price: 18000,
     icon: '⚒️',
     levelRequired: 50,
+  },
+  mythic_essence: {
+    id: 'mythic_essence',
+    name: 'Mythic Essence',
+    type: 'resource',
+    rarity: 'legendary',
+    stats: {},
+    description: 'A swirling drop of pure prestige. Spent at the Forge to promote a battle-tested legendary into a mythic item.',
+    price: 75000,
+    icon: '✨',
+    levelRequired: 80,
   },
 
   // ===================== FISHING RESOURCES (N8) =====================

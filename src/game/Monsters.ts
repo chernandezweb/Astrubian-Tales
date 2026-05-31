@@ -1559,7 +1559,8 @@ export const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'frostbitten_core', chance: 0.90, qty: [3, 5] },
       { item: 'glacial_shard', chance: 0.80, qty: [3, 5] },
-      { item: 'frigost_pelt', chance: 0.55, qty: [1, 2] }
+      { item: 'frigost_pelt', chance: 0.55, qty: [1, 2] },
+      { item: 'mythic_essence', chance: 0.05, qty: [1, 1] }
     ]
   }
 ];

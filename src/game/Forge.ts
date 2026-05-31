@@ -55,6 +55,7 @@ export const rerollCost = (item: EquipmentItem): number => {
     case 'rare':      return 2;
     case 'epic':      return 5;
     case 'legendary': return 12;
+    case 'mythic':    return 25;
     default:          return 1;
   }
 };
@@ -80,7 +81,68 @@ export const SOCKET_RUNE_GRANTS: Record<string, { statKey: StatKey; magnitude: n
 };
 
 export const MAX_SOCKETS_BY_RARITY: Record<EquipmentItem['rarity'], number> = {
-  common: 1, rare: 2, epic: 3, legendary: 4,
+  common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5,
+};
+
+// ============= MYTHIC FORGE =============
+// Promote a battle-hardened legendary to mythic rarity. Requires:
+//   1. item.rarity === 'legendary'
+//   2. item.forgeCount >= MYTHIC_FORGE_REQUIRED_REFORGES (10)
+//   3. caller spends MYTHIC_ESSENCE_COST mythic essences (currency)
+// Mythic items gain one extra socket (handled by MAX_SOCKETS_BY_RARITY above)
+// and a single unique fixed modifier chosen at promotion time.
+
+export const MYTHIC_FORGE_REQUIRED_REFORGES = 10;
+export const MYTHIC_ESSENCE_COST = 5;
+export const MYTHIC_ESSENCE_ITEM_ID = 'mythic_essence';
+
+export interface MythicModifier {
+  id: string;
+  name: string;
+  emoji: string;
+  description: string;
+}
+
+/** Fixed library of mythic modifiers a player can choose from at promotion. */
+export const MYTHIC_MODIFIERS: MythicModifier[] = [
+  { id: 'lifesteal',     name: 'Lifesteal',      emoji: '🩸', description: 'Killing a monster heals you for 5% of its max HP.' },
+  { id: 'double_strike', name: 'Double Strike',  emoji: '⚔️', description: '8% chance for a spell to hit twice for half damage.' },
+  { id: 'mana_surge',    name: 'Mana Surge',     emoji: '💠', description: '+15% spell damage when above 80% HP.' },
+  { id: 'frostward',     name: 'Frostward',      emoji: '🧊', description: '+30 Frost Resist; immune to frostbite tick.' },
+  { id: 'goldbound',     name: 'Goldbound',      emoji: '💰', description: '+25% gold from monster kills.' },
+  { id: 'swift_kicks',   name: 'Swift Kicks',    emoji: '🦵', description: '+1 MP for 5 seconds after each kill.' },
+];
+
+export interface MythicPromoteResult {
+  ok: boolean;
+  item: EquipmentItem;
+  reason?: string;
+}
+
+/** Promote a legendary item to mythic with a chosen modifier. Pure helper —
+ *  caller is responsible for spending the essence from inventory. */
+export const promoteToMythic = (
+  item: EquipmentItem,
+  modifierId: string
+): MythicPromoteResult => {
+  if (item.rarity !== 'legendary') {
+    return { ok: false, item, reason: 'Item must be legendary to promote' };
+  }
+  if ((item.forgeCount || 0) < MYTHIC_FORGE_REQUIRED_REFORGES) {
+    return { ok: false, item, reason: `Needs ${MYTHIC_FORGE_REQUIRED_REFORGES} forgemagic attempts first` };
+  }
+  const modifier = MYTHIC_MODIFIERS.find(m => m.id === modifierId);
+  if (!modifier) {
+    return { ok: false, item, reason: 'Unknown mythic modifier' };
+  }
+  return {
+    ok: true,
+    item: {
+      ...item,
+      rarity: 'mythic',
+      mythicModifier: modifierId,
+    },
+  };
 };
 
 /** Socket a rune onto an item. Fails if the item is at its socket limit. */

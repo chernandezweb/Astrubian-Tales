@@ -94,7 +94,7 @@ export interface EquipmentItem {
   id: string;
   name: string;
   slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'key' | 'food' | 'scroll' | 'dofus';
-  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  rarity: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
   stats: {
     hp?: number;
     strength?: number;
@@ -113,6 +113,11 @@ export interface EquipmentItem {
   cost: { [key: string]: number };
   setName?: string;
   consumableEffect?: string;
+  /** Count of forgemagic attempts (success or failure) on this instance. Used
+   *  to gate mythic promotion. */
+  forgeCount?: number;
+  /** Mythic-only: id of the unique modifier chosen at promotion. */
+  mythicModifier?: string;
 }
 
 export interface EquipmentSet {
