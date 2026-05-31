@@ -38,7 +38,7 @@ import iopImg from './assets/iop.png';
 import sacrierImg from './assets/sacrier.png';
 import { ITEMS_DATABASE } from './game/Items';
 import { calculateAscensionTokens } from './game/AdvancedSystems';
-import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession } from './game/Multiplayer';
+import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent } from './game/Multiplayer';
 import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
 import { BOUNTIES_DATABASE, QUESTS_DATABASE } from './game/Quests';
 import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTreasureHunt } from './game/TreasureHunt';
@@ -49,6 +49,12 @@ import { RECIPES } from './game/Recipes';
 import { SETS_DATABASE } from './game/Sets';
 import { WORLD_EVENTS, getActiveWorldEvent, getWorldEventTimeRemaining, LORE_CARDS } from './game/WorldEvents';
 import type { Spell, ClassTemplate, MonsterTemplate, EquipmentItem } from './game/types';
+
+// Round 3 online wiring
+import { ChatWindow, type ChatMessage } from './components/ChatWindow';
+import HDVPanel from './components/HDVPanel';
+import RaidPanel from './components/RaidPanel';
+import { currentWorldBoss, isWorldBossActive, msUntilNextWorldBossEvent } from './game/WorldBosses';
 
 // Interfaces
 interface MasteryData {
@@ -1248,7 +1254,15 @@ export const App: React.FC = () => {
   const [hdvListings, setHdvListings] = useState<any[]>([]);
 
   // Guild & Perceptor States
-  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'guild'>('leaderboard');
+  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'guild' | 'chat' | 'marketplace' | 'raid' | 'world_boss' | 'friends'>('leaderboard');
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [friendsList, setFriendsList] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('dofus_friends_v1') || '[]') as string[];
+    } catch {
+      return [];
+    }
+  });
   const [guild, setGuild] = useState<any | null>(null);
   const [perceptors, setPerceptors] = useState<any[]>([]);
   const [mastery, setMastery] = useState<MasteryState>(getInitialMasteryState());
@@ -2874,6 +2888,16 @@ export const App: React.FC = () => {
           alert('You have been disconnected because your account was logged in from another device/tab.');
           handleLogout();
         }
+        if (event === 'chat' && payload?.text) {
+          setChatMessages(prev => [...prev.slice(-99), {
+            id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            sender: payload.senderName || 'Stranger',
+            text: payload.text,
+            channel: (payload.channel || 'general') as 'general' | 'combat' | 'system',
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            color: payload.color,
+          }]);
+        }
       }
     );
 
@@ -2881,6 +2905,35 @@ export const App: React.FC = () => {
       unsubscribeMultiplayer();
     };
   }, [screen, activeCharId, charName, selectedClassId, selectedZone, level, adventurePaused, isRecovering]);
+
+  // Persist friends list to localStorage so it survives reload.
+  useEffect(() => {
+    try {
+      localStorage.setItem('dofus_friends_v1', JSON.stringify(friendsList));
+    } catch { /* ignore */ }
+  }, [friendsList]);
+
+  // Send a chat message: broadcast it to multiplayer + add to local list immediately.
+  const handleSendChat = useCallback((text: string, channel: 'general' | 'combat' | 'system' = 'general') => {
+    if (!text.trim()) return;
+    const msg: ChatMessage = {
+      id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      sender: charName || 'You',
+      text: text.trim(),
+      channel,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      color: CLASSES[selectedClassId]?.color,
+    };
+    setChatMessages(prev => [...prev.slice(-99), msg]);
+    try {
+      broadcastEvent('chat', {
+        senderName: msg.sender,
+        text: msg.text,
+        channel: msg.channel,
+        color: msg.color,
+      });
+    } catch { /* ignore - offline mode */ }
+  }, [charName, selectedClassId]);
 
   // Add message helper
   const addLog = (message: string, type: 'info' | 'success' | 'damage' | 'heal' | 'defeat' = 'info') => {
@@ -9209,7 +9262,7 @@ export const App: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
                   {/* Social Sub-tabs Navigation */}
-                  <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '10px' }}>
+                  <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '10px', flexWrap: 'wrap' }}>
                     <button
                       onClick={() => setSocialSubTab('leaderboard')}
                       className={`tab-btn ${socialSubTab === 'leaderboard' ? 'active' : ''}`}
@@ -9224,9 +9277,186 @@ export const App: React.FC = () => {
                     >
                       Guild & Perceptors 👥
                     </button>
+                    <button
+                      onClick={() => setSocialSubTab('chat')}
+                      className={`tab-btn ${socialSubTab === 'chat' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Chat 💬
+                    </button>
+                    <button
+                      onClick={() => setSocialSubTab('friends')}
+                      className={`tab-btn ${socialSubTab === 'friends' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Friends ({friendsList.length}) 🤝
+                    </button>
+                    <button
+                      onClick={() => setSocialSubTab('marketplace')}
+                      className={`tab-btn ${socialSubTab === 'marketplace' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      HDV 🏪
+                    </button>
+                    <button
+                      onClick={() => setSocialSubTab('raid')}
+                      className={`tab-btn ${socialSubTab === 'raid' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      Raid 🛡️
+                    </button>
+                    <button
+                      onClick={() => setSocialSubTab('world_boss')}
+                      className={`tab-btn ${socialSubTab === 'world_boss' ? 'active' : ''}`}
+                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                    >
+                      World Boss 🌍
+                    </button>
                   </div>
 
-                  {socialSubTab === 'leaderboard' ? (
+                  {socialSubTab === 'chat' ? (
+                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
+                      <ChatWindow messages={chatMessages} onSendMessage={(text) => handleSendChat(text)} />
+                    </div>
+                  ) : socialSubTab === 'friends' ? (
+                    <div className="glass-panel" style={{ padding: 20 }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                        🤝 Friends ({friendsList.length})
+                      </h3>
+                      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                        <input
+                          type="text"
+                          placeholder="Add friend by name..."
+                          id="friend-name-input"
+                          style={{ flex: 1, padding: '8px 12px', background: '#18181b', border: '1px solid #3f3f46', borderRadius: 4, color: '#fff', fontSize: '0.85rem' }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              const v = (e.target as HTMLInputElement).value.trim();
+                              if (v && !friendsList.some(f => f.toLowerCase() === v.toLowerCase())) {
+                                setFriendsList(prev => [...prev, v]);
+                                (e.target as HTMLInputElement).value = '';
+                              }
+                            }
+                          }}
+                        />
+                      </div>
+                      {(() => {
+                        const onlineFriends = onlinePlayers.filter(p => friendsList.some(f => f.toLowerCase() === p.name.toLowerCase()));
+                        const offlineFriends = friendsList.filter(f => !onlinePlayers.some(p => p.name.toLowerCase() === f.toLowerCase()));
+                        if (friendsList.length === 0) {
+                          return <p style={{ color: '#71717a', fontSize: '0.85rem' }}>No friends yet. Add one above, or visit the Online subtab to add players.</p>;
+                        }
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {onlineFriends.length > 0 && (
+                              <div style={{ fontSize: '0.8rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 'bold' }}>● Online ({onlineFriends.length})</div>
+                            )}
+                            {onlineFriends.map(p => (
+                              <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 6 }}>
+                                <div>
+                                  <span style={{ fontSize: '1.1rem', marginRight: 6 }}>{p.avatar}</span>
+                                  <strong style={{ color: p.color }}>{p.name}</strong>
+                                  <span style={{ marginLeft: 8, fontSize: '0.75rem', color: '#a1a1aa' }}>Lv {p.level} {p.className?.toUpperCase()}</span>
+                                </div>
+                                <span style={{ fontSize: '0.7rem', color: '#c084fc' }}>📍 [{p.mapX}, {p.mapY}]</span>
+                              </div>
+                            ))}
+                            {offlineFriends.length > 0 && (
+                              <div style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 'bold', marginTop: 8 }}>○ Offline ({offlineFriends.length})</div>
+                            )}
+                            {offlineFriends.map(name => (
+                              <div key={name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 6 }}>
+                                <span style={{ color: '#9ca3af' }}>{name}</span>
+                                <button
+                                  onClick={() => setFriendsList(prev => prev.filter(f => f !== name))}
+                                  style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '0.85rem' }}
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ) : socialSubTab === 'marketplace' ? (
+                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
+                      <HDVPanel
+                        selfPlayerId={activeCharId || 'guest'}
+                        selfPlayerName={charName || 'Guest'}
+                        inventory={inventory}
+                        kamas={gold}
+                        onItemSold={(itemId, qty) => {
+                          if (qty > 0) setInventory(prev => ({ ...prev, [itemId]: Math.max(0, (prev[itemId] || 0) - qty) }));
+                        }}
+                        onItemBought={(itemId, qty, kamasSpent) => {
+                          setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
+                          setGold(prev => Math.max(0, prev - kamasSpent));
+                        }}
+                        onItemCancelled={(itemId, qty) => {
+                          setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
+                        }}
+                      />
+                    </div>
+                  ) : socialSubTab === 'raid' ? (
+                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
+                      <RaidPanel
+                        selfPlayerId={activeCharId || 'guest'}
+                        selfPlayerName={charName || 'Guest'}
+                        party={null}
+                        onLeave={() => {}}
+                      />
+                      <div style={{ padding: 16, color: '#94a3b8', fontSize: '0.85rem', borderTop: '1px solid #334155' }}>
+                        🛡️ <strong>Raid Foundation:</strong> Realtime raid channels and damage-tracking are wired through <code>src/game/Raids.ts</code>.
+                        Forming a party requires a raid invite (coming soon - currently raids are accessible via direct realtime channel join).
+                      </div>
+                    </div>
+                  ) : socialSubTab === 'world_boss' ? (
+                    <div className="glass-panel" style={{ padding: 24 }}>
+                      {(() => {
+                        const wb = currentWorldBoss();
+                        const active = isWorldBossActive();
+                        const ms = msUntilNextWorldBossEvent();
+                        const totalSec = Math.floor(ms / 1000);
+                        const h = Math.floor(totalSec / 3600);
+                        const m = Math.floor((totalSec % 3600) / 60);
+                        const s = totalSec % 60;
+                        return (
+                          <>
+                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--c-gold)' }}>
+                              🌍 World Boss: {wb.bossName} {wb.emoji}
+                            </h3>
+                            <div style={{ marginBottom: 16, padding: 12, background: active ? 'rgba(220,38,38,0.1)' : 'rgba(100,116,139,0.1)', border: `1px solid ${active ? '#dc2626' : '#475569'}`, borderRadius: 6 }}>
+                              <div style={{ fontWeight: 'bold', color: active ? '#fca5a5' : '#94a3b8', marginBottom: 4 }}>
+                                {active ? '⚔️ ACTIVE — Currently spawned!' : '💤 Awaiting next spawn'}
+                              </div>
+                              <div style={{ fontSize: '0.85rem', color: '#cbd5e1' }}>
+                                {active ? 'Despawns' : 'Spawns'} in {h}h {m}m {s}s
+                              </div>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, border: '1px solid #334155' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Total HP</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#fca5a5' }}>{wb.totalHp.toLocaleString()}</div>
+                              </div>
+                              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, border: '1px solid #334155' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Spawn Window</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#fbbf24' }}>1h every 6h</div>
+                              </div>
+                              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, border: '1px solid #334155' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Top Reward</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#a78bfa' }}>{wb.topRewardItemId}</div>
+                              </div>
+                            </div>
+                            <p style={{ marginTop: 16, fontSize: '0.85rem', color: '#94a3b8' }}>
+                              World bosses spawn server-wide every 6 hours UTC. The first 100 players to deal damage receive the top-tier loot.
+                              Damage tracking and loot distribution are handled by the Supabase scheduled function (deployment pending).
+                            </p>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  ) : socialSubTab === 'leaderboard' ? (
                     <div className="social-grid">
                       {/* Left Column: Online Players */}
                       <div className="glass-panel" style={{ padding: '20px' }}>
