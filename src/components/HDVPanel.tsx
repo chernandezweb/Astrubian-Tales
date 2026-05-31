@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { fetchActiveListings, listOnHDV, cancelListing, purchaseListing, suggestPrice, subscribeHDV } from '../game/HDV';
 import type { HDVListing } from '../game/HDV';
 import { ITEMS_DATABASE } from '../game/Items';
+import { VirtualScrollList } from './VirtualScrollList';
 
 interface HDVPanelProps {
   selfPlayerId: string;
@@ -123,31 +124,54 @@ interface ListingTableProps {
   kamas?: number;
 }
 
+const VIRTUAL_THRESHOLD = 24; // switch to windowed view above this row count
+const ROW_HEIGHT = 92;        // px, must match the card height below
+const VIEWPORT_HEIGHT = 560;  // px scrollable area
+
 const ListingTable: React.FC<ListingTableProps> = ({ listings, actionLabel, actionStyle, onAction, kamas }) => {
   if (listings.length === 0) {
     return <div style={{ opacity: 0.6, fontSize: 13, padding: 12 }}>No listings.</div>;
   }
+  const renderCard = (l: HDVListing) => {
+    const item = ITEMS_DATABASE[l.item_id];
+    const total = l.price_each * l.qty;
+    const canAfford = kamas === undefined || kamas >= total;
+    return (
+      <div style={{
+        background: '#0f172a', border: '1px solid #334155', borderRadius: 6, padding: 10,
+        margin: '0 4px 8px 4px',
+        height: ROW_HEIGHT - 12, boxSizing: 'border-box',
+      }}>
+        <div style={{ fontSize: 13, fontWeight: 'bold' }}>{item?.icon || ''} {item?.name || l.item_id} × {l.qty}</div>
+        <div style={{ fontSize: 11, opacity: 0.7 }}>by {l.seller_name}</div>
+        <div style={{ fontSize: 13, marginTop: 4 }}>
+          <strong>{l.price_each.toLocaleString()}</strong> K each ({total.toLocaleString()} K total)
+        </div>
+        <button onClick={() => onAction(l)} disabled={!canAfford} style={{ ...actionStyle, marginTop: 4, opacity: canAfford ? 1 : 0.5, cursor: canAfford ? 'pointer' : 'not-allowed' }}>
+          {actionLabel}
+        </button>
+      </div>
+    );
+  };
+
+  if (listings.length > VIRTUAL_THRESHOLD) {
+    return (
+      <VirtualScrollList
+        items={listings}
+        rowHeight={ROW_HEIGHT}
+        height={VIEWPORT_HEIGHT}
+        overscan={3}
+        getKey={l => l.id}
+        renderRow={renderCard}
+      />
+    );
+  }
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 8 }}>
-      {listings.map(l => {
-        const item = ITEMS_DATABASE[l.item_id];
-        const total = l.price_each * l.qty;
-        const canAfford = kamas === undefined || kamas >= total;
-        return (
-          <div key={l.id} style={{
-            background: '#0f172a', border: '1px solid #334155', borderRadius: 6, padding: 10,
-          }}>
-            <div style={{ fontSize: 13, fontWeight: 'bold' }}>{item?.icon || ''} {item?.name || l.item_id} × {l.qty}</div>
-            <div style={{ fontSize: 11, opacity: 0.7 }}>by {l.seller_name}</div>
-            <div style={{ fontSize: 13, marginTop: 4 }}>
-              <strong>{l.price_each.toLocaleString()}</strong> K each ({total.toLocaleString()} K total)
-            </div>
-            <button onClick={() => onAction(l)} disabled={!canAfford} style={{ ...actionStyle, marginTop: 8, opacity: canAfford ? 1 : 0.5, cursor: canAfford ? 'pointer' : 'not-allowed' }}>
-              {actionLabel}
-            </button>
-          </div>
-        );
-      })}
+      {listings.map(l => (
+        <React.Fragment key={l.id}>{renderCard(l)}</React.Fragment>
+      ))}
     </div>
   );
 };
