@@ -1,16 +1,52 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { GameSettings, KeybindAction } from '../game/Polish';
 import { DEFAULT_KEYBINDS, KEYBIND_LABELS, normaliseKeybindKey } from '../game/Polish';
+import { downloadSaveBackup, importLocalStorageJson, wipeLocalSave } from '../game/SaveBackup';
 
 interface SettingsPanelProps {
   settings: GameSettings;
   onChange: (next: GameSettings) => void;
   onClose: () => void;
+  /** Optional themed confirm() — falls back to window.confirm if not supplied. */
+  onConfirm?: (message: string) => Promise<boolean>;
 }
 
-export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange, onClose }) => {
+export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange, onClose, onConfirm }) => {
   const update = <K extends keyof GameSettings>(key: K, val: GameSettings[K]) => {
     onChange({ ...settings, [key]: val });
+  };
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  const confirmDestructive = async (msg: string): Promise<boolean> => {
+    if (onConfirm) return onConfirm(msg);
+    return window.confirm(msg);
+  };
+
+  const handleImportFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const json = String(reader.result || '');
+      const ok = await confirmDestructive('Importing will OVERWRITE every save key in this browser. A reload follows. Continue?');
+      if (!ok) return;
+      const result = importLocalStorageJson(json);
+      if (!result.ok) {
+        setSaveStatus(`❌ Import failed: ${result.errors.join('; ') || 'no keys'}`);
+        return;
+      }
+      setSaveStatus(`✅ Imported ${result.imported} keys. Reloading…`);
+      setTimeout(() => window.location.reload(), 900);
+    };
+    reader.readAsText(file);
+  };
+
+  const handleWipe = async () => {
+    const ok = await confirmDestructive('PERMANENTLY wipe every Astrubian save in this browser? This cannot be undone. Export a backup first if unsure.');
+    if (!ok) return;
+    const count = wipeLocalSave();
+    setSaveStatus(`🗑 Wiped ${count} keys. Reloading…`);
+    setTimeout(() => window.location.reload(), 900);
   };
 
   return (
@@ -104,6 +140,38 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
             keybinds={settings.keybinds}
             onChange={next => update('keybinds', next)}
           />
+        </Section>
+
+        <Section title="Save data">
+          <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 8 }}>
+            Export a JSON snapshot of every Astrubian save key, import one back, or wipe local data.
+            Import and Wipe both reload the page; export your save first if unsure.
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button onClick={() => { downloadSaveBackup(); setSaveStatus('💾 Save backup downloaded.'); }} style={btnPrimary}>
+              💾 Export save
+            </button>
+            <button onClick={() => fileInputRef.current?.click()} style={btnSecondary}>
+              📥 Import save…
+            </button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept="application/json,.json"
+              style={{ display: 'none' }}
+              onChange={e => {
+                const file = e.target.files?.[0];
+                if (file) handleImportFile(file);
+                e.target.value = '';
+              }}
+            />
+            <button onClick={handleWipe} style={{ ...btnSecondary, color: '#f87171', borderColor: '#7f1d1d' }}>
+              🗑 Wipe local save
+            </button>
+          </div>
+          {saveStatus && (
+            <div style={{ marginTop: 8, fontSize: 12, color: '#94a3b8' }}>{saveStatus}</div>
+          )}
         </Section>
       </div>
     </div>
@@ -231,6 +299,10 @@ const Select: React.FC<{ label: string; options: { value: string; label: string 
 
 const btnSecondary: React.CSSProperties = {
   background: 'transparent', color: '#cbd5e1', border: '1px solid #475569', borderRadius: 4, padding: '6px 10px', cursor: 'pointer'
+};
+
+const btnPrimary: React.CSSProperties = {
+  background: '#2563eb', color: '#fff', border: '1px solid #2563eb', borderRadius: 4, padding: '6px 10px', cursor: 'pointer', fontWeight: 600,
 };
 
 export default React.memo(SettingsPanel);

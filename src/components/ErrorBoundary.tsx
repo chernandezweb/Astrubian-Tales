@@ -1,4 +1,5 @@
 import React from 'react';
+import { downloadSaveBackup } from '../game/SaveBackup';
 
 interface ErrorBoundaryProps {
   /** Optional human label for the area being protected (e.g. tab name). */
@@ -49,26 +50,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 }
 
 const DefaultFallback: React.FC<{ scope?: string; error: Error; onReset: () => void }> = ({ scope, error, onReset }) => {
-  const handleExportSave = () => {
-    try {
-      const payload: Record<string, string> = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k) continue;
-        const v = localStorage.getItem(k);
-        if (v !== null) payload[k] = v;
-      }
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `astrubian_save_${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      // ignore
-    }
-  };
+  const handleExportSave = () => downloadSaveBackup();
 
   return (
     <div

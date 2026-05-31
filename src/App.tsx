@@ -14265,6 +14265,7 @@ export const App: React.FC = () => {
             settings={gameSettings}
             onChange={(next) => setGameSettings(next)}
             onClose={() => setSettingsOpen(false)}
+            onConfirm={dialog.confirm}
           />
         </ErrorBoundary>
       )}
