@@ -7,6 +7,7 @@ import {
   findSourcesForResource,
   prettyResourceName,
 } from '../game/ShoppingList';
+import Sparkline from './Sparkline';
 
 interface ShoppingListPanelProps {
   wishlist: Wishlist;
@@ -211,6 +212,7 @@ export const ShoppingListPanel: React.FC<ShoppingListPanelProps> = ({
                         {req.have} / {req.need}
                         {!done && <span style={{ color: '#fbbf24', marginLeft: 6 }}>(−{req.missing})</span>}
                       </div>
+                      <Sparkline itemId={req.resourceId} />
                       <span style={{ opacity: 0.6, fontSize: 11 }}>{isExpanded ? '▾' : '▸'}</span>
                     </div>
                     <div style={{ marginTop: 6, height: 4, background: '#0b1220', borderRadius: 2, overflow: 'hidden' }}>

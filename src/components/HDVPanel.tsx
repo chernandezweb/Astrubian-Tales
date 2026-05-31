@@ -13,6 +13,8 @@ import {
   type SavedSearch,
   MAX_SAVED_SEARCHES,
 } from '../game/HDVAlerts';
+import { sweepListings } from '../game/PriceHistory';
+import Sparkline from './Sparkline';
 
 interface HDVPanelProps {
   selfPlayerId: string;
@@ -50,6 +52,13 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
     const unsub = subscribeHDV(setListings);
     return unsub;
   }, []);
+
+  // Capture price history (medians) whenever listings change. Rate-limited
+  // internally so this is safe to call on every realtime tick.
+  useEffect(() => {
+    if (listings.length === 0) return;
+    sweepListings(listings);
+  }, [listings]);
 
   // Run price-alert sweep whenever listings change.
   useEffect(() => {
@@ -241,8 +250,9 @@ const ListingTable: React.FC<ListingTableProps> = ({ listings, actionLabel, acti
       }}>
         <div style={{ fontSize: 13, fontWeight: 'bold' }}>{item?.icon || ''} {item?.name || l.item_id} × {l.qty}</div>
         <div style={{ fontSize: 11, opacity: 0.7 }}>by {l.seller_name}</div>
-        <div style={{ fontSize: 13, marginTop: 4 }}>
+        <div style={{ fontSize: 13, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
           <strong>{l.price_each.toLocaleString()}</strong> K each ({total.toLocaleString()} K total)
+          <Sparkline itemId={l.item_id} />
         </div>
         <button onClick={() => onAction(l)} disabled={!canAfford} style={{ ...actionStyle, marginTop: 4, opacity: canAfford ? 1 : 0.5, cursor: canAfford ? 'pointer' : 'not-allowed' }}>
           {actionLabel}
