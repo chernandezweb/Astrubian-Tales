@@ -271,6 +271,28 @@ export const SETS_DATABASE: EquipmentSet[] = [
         bonusText: '+650 HP, +1 AP, +110 Intelligence - Bonta full regalia'
       }
     ]
+  },
+  {
+    id: 'glacial_set',
+    name: 'Glacial Set 🧊',
+    itemIds: ['glacial_helm', 'glacial_cloak', 'glacial_boots', 'glacial_amulet', 'icebreaker_sword'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 200, frostResist: 10 },
+        bonusText: '+200 HP, +10 Frost Resist - shrug off the chill'
+      },
+      {
+        count: 3,
+        stats: { hp: 400, frostResist: 25, wisdom: 25 },
+        bonusText: '+400 HP, +25 Frost Resist, +25 Wisdom'
+      },
+      {
+        count: 5,
+        stats: { hp: 900, frostResist: 60, wisdom: 50, ap: 1, mp: 1 },
+        bonusText: '+900 HP, +60 Frost Resist, +1 AP, +1 MP - immune to Frigost'
+      }
+    ]
   }
 ];
 

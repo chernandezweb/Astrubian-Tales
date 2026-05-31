@@ -1450,6 +1450,117 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'bonta_cape', chance: 0.30, qty: [1, 1] },
       { item: 'light_dofus', chance: 0.0015, qty: [1, 1] }
     ]
+  },
+
+  // ============= FRIGOST PASS (cold biome, lvl 60-90) =============
+  // Frostbite stacks on these mobs are reduced by EquipmentItem.frostResist,
+  // finally putting that stat to work. Lore: an icy pass in the north where
+  // the Aurora's reflection blinds travelers and chills bones.
+  {
+    type: 'snow_tofu',
+    name: 'Snow Tofu',
+    level: 60,
+    maxHp: 1900,
+    img: tofuImg,
+    avatar: '🐤❄️',
+    color: '#bae6fd',
+    damageMin: 140,
+    damageMax: 180,
+    xpReward: 7800,
+    goldReward: 950,
+    drops: [
+      { item: 'frost_feather', chance: 0.70, qty: [2, 4] },
+      { item: 'glacial_shard', chance: 0.18, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'frost_gobball',
+    name: 'Frost Gobball',
+    level: 68,
+    maxHp: 2600,
+    img: gobballImg,
+    avatar: '🐑❄️',
+    color: '#7dd3fc',
+    damageMin: 175,
+    damageMax: 220,
+    xpReward: 10500,
+    goldReward: 1250,
+    drops: [
+      { item: 'rimed_wool', chance: 0.62, qty: [2, 4] },
+      { item: 'glacial_shard', chance: 0.22, qty: [1, 2] },
+      { item: 'frost_feather', chance: 0.10, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'glacial_prespic',
+    name: 'Glacial Prespic',
+    level: 74,
+    maxHp: 3200,
+    img: wildPrespicImg,
+    avatar: '🦔❄️',
+    color: '#67e8f9',
+    damageMin: 210,
+    damageMax: 260,
+    xpReward: 13500,
+    goldReward: 1600,
+    drops: [
+      { item: 'rimed_wool', chance: 0.45, qty: [1, 3] },
+      { item: 'frozen_quill', chance: 0.55, qty: [2, 3] },
+      { item: 'glacial_shard', chance: 0.20, qty: [1, 2] }
+    ]
+  },
+  {
+    type: 'ice_crackler',
+    name: 'Ice Crackler',
+    level: 82,
+    maxHp: 4400,
+    img: cracklerImg,
+    avatar: '🪨❄️',
+    color: '#38bdf8',
+    damageMin: 270,
+    damageMax: 330,
+    xpReward: 18500,
+    goldReward: 2200,
+    drops: [
+      { item: 'glacial_shard', chance: 0.75, qty: [2, 4] },
+      { item: 'frostbitten_core', chance: 0.18, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'snowfoux',
+    name: 'Snowfoux Stalker',
+    level: 88,
+    maxHp: 5400,
+    img: kanigerImg,
+    avatar: '🐺❄️',
+    color: '#0ea5e9',
+    damageMin: 320,
+    damageMax: 390,
+    xpReward: 24000,
+    goldReward: 2800,
+    drops: [
+      { item: 'frostbitten_core', chance: 0.32, qty: [1, 2] },
+      { item: 'rimed_wool', chance: 0.40, qty: [2, 4] },
+      { item: 'frigost_pelt', chance: 0.18, qty: [1, 1] }
+    ]
+  },
+  {
+    type: 'frigost_warden',
+    name: 'Frigost Warden (Boss)',
+    level: 95,
+    maxHp: 14000,
+    img: darkVladImg,
+    avatar: '⚔️❄️',
+    color: '#0284c7',
+    damageMin: 420,
+    damageMax: 520,
+    xpReward: 110000,
+    goldReward: 14000,
+    drops: [
+      { item: 'frostbitten_core', chance: 0.90, qty: [3, 5] },
+      { item: 'glacial_shard', chance: 0.80, qty: [3, 5] },
+      { item: 'frigost_pelt', chance: 0.55, qty: [1, 2] }
+    ]
   }
 ];
 

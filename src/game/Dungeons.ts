@@ -343,5 +343,18 @@ export const DUNGEONS = [
       gold: 25000,
       dofusDropRate: { item: 'light_dofus', chance: 0.005 }
     }
+  },
+  {
+    id: 'frigost_pass',
+    name: 'Frigost Pass',
+    keyRequired: 'frigost_pass_key',
+    levelReq: 70,
+    stages: ['snow_tofu', 'frost_gobball', 'glacial_prespic', 'ice_crackler', 'snowfoux', 'frigost_warden'],
+    description: 'Climb the frozen southern pass. The Warden guards the only road north. Pack frostResist gear.',
+    chestReward: {
+      xp: 95000,
+      gold: 12500,
+      dofusDropRate: { item: 'turquoise_dofus', chance: 0.004 }
+    }
   }
 ];

@@ -5306,7 +5306,13 @@ export const App: React.FC = () => {
     // Monster hits player back
     const mobDamage = Math.floor(Math.random() * (currentMonster.damageMax - currentMonster.damageMin + 1)) + currentMonster.damageMin;
     const strengthReduction = Math.min(0.35, (computedStats.strength / (computedStats.strength + 1000)) * 0.35);
-    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - strengthReduction)));
+    // Frigost monsters apply a frostbite chill; equipped frostResist trims their bite.
+    // Cold/ice types currently live in the snow_/frost_/glacial_/ice_/snowfoux/count_harebourg roster.
+    const isFrigost = /^(snow_|frost_|glacial_|ice_|snowfoux$|frigost_)/.test(currentMonster.type);
+    const frostResist = isFrigost ? ((computedStats as any).frostResist || 0) : 0;
+    // Each point of frostResist trims 1% of the cold hit, capped at 60%.
+    const frostMitigation = Math.min(0.6, frostResist * 0.01);
+    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - strengthReduction) * (1 - frostMitigation)));
 
     combatTookDamageRef.current = true;
     if (activeChallenge?.name === 'Overkill') {

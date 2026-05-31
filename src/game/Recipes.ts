@@ -436,5 +436,54 @@ export const RECIPES: EquipmentItem[] = [
     rarity: 'legendary',
     stats: { hp: 300, strength: 75, wisdom: 35 },
     cost: { kaniger_fur: 30, moon_comb: 10, crimson_pebble: 6 }
+  },
+
+  // ===================== GLACIAL SET (Frigost Pass, lvl 65-90) =====================
+  // First gear that actually uses frostResist. Crafted from drops in Monsters.ts
+  // Frigost block. Hits a defensive niche with chunky HP + frostResist.
+  {
+    id: 'glacial_helm',
+    name: 'Glacial Helm',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 220, intelligence: 25, frostResist: 12 },
+    cost: { rimed_wool: 18, glacial_shard: 6, iron: 10 },
+    setName: 'glacial_set'
+  },
+  {
+    id: 'glacial_cloak',
+    name: 'Glacial Mantle',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 260, wisdom: 18, frostResist: 14 },
+    cost: { frigost_pelt: 1, rimed_wool: 22, frozen_quill: 10 },
+    setName: 'glacial_set'
+  },
+  {
+    id: 'glacial_boots',
+    name: 'Glacial Boots',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 180, agility: 22, frostResist: 10 },
+    cost: { frigost_pelt: 1, glacial_shard: 8, leather: 12 },
+    setName: 'glacial_set'
+  },
+  {
+    id: 'glacial_amulet',
+    name: 'Glacial Amulet',
+    slot: 'amulet',
+    rarity: 'epic',
+    stats: { hp: 200, wisdom: 25, frostResist: 8 },
+    cost: { frostbitten_core: 2, glacial_shard: 10, gold_ingot: 1 },
+    setName: 'glacial_set'
+  },
+  {
+    id: 'icebreaker_sword',
+    name: 'Icebreaker Sword',
+    slot: 'weapon',
+    rarity: 'legendary',
+    stats: { strength: 75, damage: 38, frostResist: 15, hp: 150 },
+    cost: { frostbitten_core: 4, harebourg_crown: 1, iron: 25 },
+    setName: 'glacial_set'
   }
 ];
