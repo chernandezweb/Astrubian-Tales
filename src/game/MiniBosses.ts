@@ -128,6 +128,34 @@ export const shouldRollMiniBoss = (
   return null;
 };
 
+/** UTC weeks since epoch — used to rotate the weekly featured mini-boss. */
+const utcWeekIndex = (now: Date = new Date()): number => {
+  const epoch = Date.UTC(1970, 0, 5); // a Monday: keeps weeks Mon-Sun
+  const ms = now.getTime() - epoch;
+  return Math.floor(ms / (7 * 24 * 60 * 60 * 1000));
+};
+
+/** This week's rotating mini-boss feature. 2x drop multiplier and a title
+ *  reward are granted by App.tsx when its base monster is killed. Uses the
+ *  same UTC pattern as getDailyFeaturedMonster (Monsters.ts). */
+export const getWeeklyFeaturedMiniBoss = (now: Date = new Date()): MiniBossTemplate => {
+  const w = utcWeekIndex(now);
+  return MINI_BOSSES[w % MINI_BOSSES.length];
+};
+
+/** ISO-style week key ("2026-W22") used to scope the per-week kill counter
+ *  for the weekly mini-boss title reward. */
+export const getCurrentWeekKey = (now: Date = new Date()): string => {
+  const w = utcWeekIndex(now);
+  return `week_${w}`;
+};
+
+/** Cosmetic title id awarded once per week to a player who lands enough kills
+ *  on the featured mini-boss's base monster. */
+export const WEEKLY_MINIBOSS_TITLE_ID = 'weekly_miniboss_hunter';
+/** Threshold of base-monster kills in the current week to earn the title. */
+export const WEEKLY_MINIBOSS_TITLE_THRESHOLD = 25;
+
 // =====================================================================
 // NIGHTMARE BOSSES
 // =====================================================================

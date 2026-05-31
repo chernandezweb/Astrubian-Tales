@@ -44,6 +44,7 @@ import { BOUNTIES_DATABASE, QUESTS_DATABASE } from './game/Quests';
 import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTreasureHunt } from './game/TreasureHunt';
 import { CLASSES } from './game/Classes';
 import { MONSTERS, getDailyFeaturedMonster, BESTIARY_TIERS, getBestiaryTierIndex, getBestiaryBonus } from './game/Monsters';
+import { getWeeklyFeaturedMiniBoss, getCurrentWeekKey, WEEKLY_MINIBOSS_TITLE_ID, WEEKLY_MINIBOSS_TITLE_THRESHOLD } from './game/MiniBosses';
 import { DUNGEONS } from './game/Dungeons';
 import { RECIPES } from './game/Recipes';
 import { SETS_DATABASE } from './game/Sets';
@@ -303,6 +304,17 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
     name: 'Colosseum Gladiator',
     bonusText: '+15 Strength',
     applyBonus: (stats) => { stats.strength = (stats.strength || 0) + 15; }
+  },
+  weekly_miniboss_hunter: {
+    id: 'weekly_miniboss_hunter',
+    name: 'Hunter of the Week 🏹',
+    bonusText: '+10 All Resistances (cosmetic prestige)',
+    applyBonus: (stats) => {
+      stats.strength = (stats.strength || 0) + 5;
+      stats.intelligence = (stats.intelligence || 0) + 5;
+      stats.agility = (stats.agility || 0) + 5;
+      stats.chance = (stats.chance || 0) + 5;
+    }
   },
   arena_champion: {
     id: 'arena_champion',
@@ -5538,6 +5550,28 @@ export const App: React.FC = () => {
       dailyBonusText = ' ⭐ Monster of the Day (+30% XP, +15% Gold)';
     }
 
+    // Weekly featured mini-boss bonus: double rewards on the base monster of
+    // this week's featured mini-boss + once enough are killed this week, grant
+    // the cosmetic "Hunter of the Week" title.
+    const weeklyMini = getWeeklyFeaturedMiniBoss();
+    let weeklyBonusText = '';
+    if (monster.type === weeklyMini.baseMonsterType) {
+      finalXp += Math.round(finalXp * 1.0);
+      finalGold += Math.round(finalGold * 1.0);
+      weeklyBonusText = ' 🏹 Featured Hunt (2x XP & Gold)';
+      try {
+        const weekKey = getCurrentWeekKey();
+        const storageKey = `astrubian_weekly_mini_kills_${activeCharId || 'default'}_${weekKey}`;
+        const prev = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
+        const next = prev + 1;
+        localStorage.setItem(storageKey, String(next));
+        if (next >= WEEKLY_MINIBOSS_TITLE_THRESHOLD && !completedAchievements.includes(WEEKLY_MINIBOSS_TITLE_ID)) {
+          setCompletedAchievements(p => [...p, WEEKLY_MINIBOSS_TITLE_ID]);
+          addLog(`🎖️ Unlocked title: « ${TITLES_DATABASE[WEEKLY_MINIBOSS_TITLE_ID]?.name} »`, 'success');
+        }
+      } catch { /* localStorage unavailable */ }
+    }
+
     const prevKills = achievementStats.monstersKilled[monster.type] || 0;
     const bestiary = getBestiaryBonus(prevKills + 1);
     let bestiaryBonusText = '';
@@ -5682,7 +5716,7 @@ export const App: React.FC = () => {
     }
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
-    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${bestiaryBonusText}${varietyBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
+    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${weeklyBonusText}${bestiaryBonusText}${varietyBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
     addFloatingText(`+${finalXp} XP 🏆`, '#c084fc', 'player');
 
     if (finalGold > 0) {
@@ -7120,8 +7154,17 @@ export const App: React.FC = () => {
 
                   {(() => {
                     const featured = getDailyFeaturedMonster();
+                    const weeklyMini = getWeeklyFeaturedMiniBoss();
+                    const weeklyBase = MONSTERS.find(m => m.type === weeklyMini.baseMonsterType);
                     const streakBonusPct = Math.min(50, combatKillStreak * 2);
+                    let weeklyKills = 0;
+                    try {
+                      const weekKey = getCurrentWeekKey();
+                      const storageKey = `astrubian_weekly_mini_kills_${activeCharId || 'default'}_${weekKey}`;
+                      weeklyKills = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
+                    } catch { /* ignore */ }
                     return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <div className="glass-panel" style={{
                         padding: '12px 16px',
                         display: 'flex',
@@ -7161,6 +7204,49 @@ export const App: React.FC = () => {
                             </div>
                           </div>
                         </div>
+                      </div>
+
+                      {weeklyBase && (
+                        <div className="glass-panel" style={{
+                          padding: '10px 16px',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '12px',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.10) 0%, rgba(0,0,0,0.25) 100%)',
+                          border: '1px solid rgba(168, 85, 247, 0.25)',
+                          borderRadius: '10px'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span style={{ fontSize: '1.4rem' }}>{weeklyMini.avatarOverride}</span>
+                            <div>
+                              <div style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                🏹 Featured Hunt — This Week
+                              </div>
+                              <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
+                                Hunt {weeklyBase.name.replace(' (Boss)', '')} — 2x XP & Gold
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            background: 'rgba(168, 85, 247, 0.12)',
+                            border: '1px solid rgba(168, 85, 247, 0.35)'
+                          }}>
+                            <div>
+                              <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Progress</div>
+                              <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#c084fc' }}>
+                                {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)} / {WEEKLY_MINIBOSS_TITLE_THRESHOLD} for title
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                       </div>
                     );
                   })()}
