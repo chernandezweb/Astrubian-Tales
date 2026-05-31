@@ -58,6 +58,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
         </Section>
 
         <Section title="Accessibility">
+          <Select
+            label="Theme"
+            options={[
+              { value: 'dark', label: 'Dark (default)' },
+              { value: 'dofus-day', label: 'Dofus Daytime (parchment & meadow)' },
+            ]}
+            value={settings.themeMode}
+            onChange={v => update('themeMode', v as GameSettings['themeMode'])}
+          />
           <Toggle label="High contrast" value={settings.highContrast} onChange={v => update('highContrast', v)} />
           <Select
             label="Font size"

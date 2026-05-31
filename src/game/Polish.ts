@@ -58,6 +58,9 @@ export interface GameSettings {
   highContrast: boolean;
   /** Accessibility: base font scale. 'normal' = 16px, 'large' = 18px, 'xlarge' = 20px. */
   fontScale: 'normal' | 'large' | 'xlarge';
+  /** Visual theme. 'dark' is the original slate/navy; 'dofus-day' is the warm
+   *  sunlit parchment-on-wood Dofus look. */
+  themeMode: 'dark' | 'dofus-day';
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -77,6 +80,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   devLogsEnabled: false,
   highContrast: false,
   fontScale: 'normal',
+  themeMode: 'dark',
 };
 
 /** Normalise a KeyboardEvent.key into the form we store in settings. Single

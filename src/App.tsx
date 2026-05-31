@@ -3120,7 +3120,8 @@ export const App: React.FC = () => {
     body.classList.toggle('a11y-reduce-motion', !!gameSettings.reducedMotion);
     body.classList.toggle('a11y-font-large', gameSettings.fontScale === 'large');
     body.classList.toggle('a11y-font-xlarge', gameSettings.fontScale === 'xlarge');
-  }, [gameSettings.highContrast, gameSettings.reducedMotion, gameSettings.fontScale]);
+    body.classList.toggle('theme-dofus-day', gameSettings.themeMode === 'dofus-day');
+  }, [gameSettings.highContrast, gameSettings.reducedMotion, gameSettings.fontScale, gameSettings.themeMode]);
 
   // Load gear loadouts whenever the active character changes.
   useEffect(() => {
