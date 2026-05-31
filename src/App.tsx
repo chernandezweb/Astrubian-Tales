@@ -66,6 +66,7 @@ import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 // Round 4 deferred-panel wiring
 import { ToastContainer } from './components/ToastContainer';
 import { SettingsPanel } from './components/SettingsPanel';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadoutsPanel } from './components/LoadoutsPanel';
 import {
   type Loadout,
@@ -13718,43 +13719,49 @@ export const App: React.FC = () => {
       {/* ===== Round 4 global overlays ===== */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       {settingsOpen && (
-        <SettingsPanel
-          settings={gameSettings}
-          onChange={(next) => setGameSettings(next)}
-          onClose={() => setSettingsOpen(false)}
-        />
+        <ErrorBoundary scope="Settings">
+          <SettingsPanel
+            settings={gameSettings}
+            onChange={(next) => setGameSettings(next)}
+            onClose={() => setSettingsOpen(false)}
+          />
+        </ErrorBoundary>
       )}
       {loadoutsOpen && (
-        <LoadoutsPanel
-          loadouts={loadouts}
-          onClose={() => setLoadoutsOpen(false)}
-          onSaveCurrent={handleSaveCurrentLoadout}
-          onOverwrite={handleOverwriteLoadout}
-          onApply={handleApplyLoadout}
-          onRename={handleRenameLoadout}
-          onDelete={handleDeleteLoadout}
-        />
+        <ErrorBoundary scope="Loadouts">
+          <LoadoutsPanel
+            loadouts={loadouts}
+            onClose={() => setLoadoutsOpen(false)}
+            onSaveCurrent={handleSaveCurrentLoadout}
+            onOverwrite={handleOverwriteLoadout}
+            onApply={handleApplyLoadout}
+            onRename={handleRenameLoadout}
+            onDelete={handleDeleteLoadout}
+          />
+        </ErrorBoundary>
       )}
       {shoppingListOpen && (
-        <ShoppingListPanel
-          wishlist={wishlist}
-          inventory={inventory}
-          recipes={RECIPES}
-          monsters={MONSTERS}
-          onClose={() => setShoppingListOpen(false)}
-          onAdd={(recipeId, qty) => {
-            setWishlist(prev => {
-              if (prev.find(w => w.recipeId === recipeId)) {
-                return prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w);
-              }
-              if (prev.length >= MAX_WISHLIST_ENTRIES) return prev;
-              return [...prev, { recipeId, qty }];
-            });
-          }}
-          onRemove={(recipeId) => setWishlist(prev => prev.filter(w => w.recipeId !== recipeId))}
-          onChangeQty={(recipeId, qty) => setWishlist(prev => prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w))}
-          onClear={() => setWishlist([])}
-        />
+        <ErrorBoundary scope="Shopping List">
+          <ShoppingListPanel
+            wishlist={wishlist}
+            inventory={inventory}
+            recipes={RECIPES}
+            monsters={MONSTERS}
+            onClose={() => setShoppingListOpen(false)}
+            onAdd={(recipeId, qty) => {
+              setWishlist(prev => {
+                if (prev.find(w => w.recipeId === recipeId)) {
+                  return prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w);
+                }
+                if (prev.length >= MAX_WISHLIST_ENTRIES) return prev;
+                return [...prev, { recipeId, qty }];
+              });
+            }}
+            onRemove={(recipeId) => setWishlist(prev => prev.filter(w => w.recipeId !== recipeId))}
+            onChangeQty={(recipeId, qty) => setWishlist(prev => prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w))}
+            onClear={() => setWishlist([])}
+          />
+        </ErrorBoundary>
       )}
     </div>
 
