@@ -67,6 +67,7 @@ import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 import { ToastContainer } from './components/ToastContainer';
 import { SettingsPanel } from './components/SettingsPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { useDialog } from './components/useDialog';
 import { LoadoutsPanel } from './components/LoadoutsPanel';
 import {
   type Loadout,
@@ -1323,6 +1324,8 @@ export const App: React.FC = () => {
   const [loadouts, setLoadouts] = useState<Loadout[]>([]);
   const [shoppingListOpen, setShoppingListOpen] = useState(false);
   const [wishlist, setWishlist] = useState<Wishlist>([]);
+  // In-game replacement for window.confirm / window.prompt — see useDialog().
+  const dialog = useDialog();
   // Per-character item lock set (base item ids). Auto-sell and bulk-sell
   // operations skip ids in this set.
   const [lockedItems, setLockedItems] = useState<Set<string>>(() => new Set());
@@ -8894,12 +8897,20 @@ export const App: React.FC = () => {
                                           {isLocked ? '🔓' : '🔒'}
                                         </button>
                                         <button
-                                          onClick={() => {
-                                            const priceStr = prompt(`Set total price for selling this stack of ${displayName} (owned: ${qty}):`, String(Math.round(basePrice * qty * 1.1)));
+                                          onClick={async () => {
+                                            const priceStr = await dialog.prompt(
+                                              `Set total price for selling this stack of ${displayName} (owned: ${qty}):`,
+                                              String(Math.round(basePrice * qty * 1.1)),
+                                              { title: 'List on HDV' },
+                                            );
                                             if (!priceStr) return;
                                             const price = parseInt(priceStr, 10);
                                             if (isNaN(price) || price <= 0) return;
-                                            const qtyStr = prompt(`Enter quantity to list (max ${qty}):`, String(qty));
+                                            const qtyStr = await dialog.prompt(
+                                              `Enter quantity to list (max ${qty}):`,
+                                              String(qty),
+                                              { title: 'List on HDV' },
+                                            );
                                             if (!qtyStr) return;
                                             const sellQty = parseInt(qtyStr, 10);
                                             if (isNaN(sellQty) || sellQty <= 0 || sellQty > qty) return;
@@ -8926,8 +8937,12 @@ export const App: React.FC = () => {
                                       <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {lvlReq} • {item.slot}</div>
                                     </div>
                                     <button
-                                      onClick={() => {
-                                        const priceStr = prompt(`Set price for ${item.name}:`, String(lvlReq * 150));
+                                      onClick={async () => {
+                                        const priceStr = await dialog.prompt(
+                                          `Set price for ${item.name}:`,
+                                          String(lvlReq * 150),
+                                          { title: 'List on HDV' },
+                                        );
                                         if (!priceStr) return;
                                         const price = parseInt(priceStr, 10);
                                         if (isNaN(price) || price <= 0) return;
@@ -12487,10 +12502,12 @@ export const App: React.FC = () => {
                                 )}
 
                                 <button
-                                  onClick={() => {
-                                    if (confirm("Are you sure you want to abandon this treasure hunt?")) {
-                                      setActiveTreasureHunt(null);
-                                    }
+                                  onClick={async () => {
+                                    const ok = await dialog.confirm(
+                                      'Are you sure you want to abandon this treasure hunt?',
+                                      { title: 'Abandon hunt', confirmLabel: 'Abandon', destructive: true },
+                                    );
+                                    if (ok) setActiveTreasureHunt(null);
                                   }}
                                   style={{
                                     padding: '8px',
@@ -13363,14 +13380,18 @@ export const App: React.FC = () => {
                         { label: 'XP', val: effects.xpPct, fmt: fmtPct },
                       ].filter(e => e.val);
                       const totalNodes = TALENT_TREES[classKey]?.length || 0;
-                      const handleRespec = () => {
+                      const handleRespec = async () => {
                         if (unlockedTalents.size === 0) return;
                         const cost = Math.min(50000, unlockedTalents.size * 2000);
                         if (gold < cost) {
                           pushToast('warning', 'Cannot respec', `Need ${cost.toLocaleString()} kamas. You only have ${gold.toLocaleString()}.`);
                           return;
                         }
-                        if (!confirm(`Respec all ${unlockedTalents.size} talents for ${cost.toLocaleString()} kamas?`)) return;
+                        const ok = await dialog.confirm(
+                          `Respec all ${unlockedTalents.size} talents for ${cost.toLocaleString()} kamas?`,
+                          { title: 'Respec talents', confirmLabel: 'Respec', destructive: true },
+                        );
+                        if (!ok) return;
                         setGold(prev => prev - cost);
                         setUnlockedTalents(new Set());
                         pushToast('success', 'Talents reset', 'All points refunded. Re-allocate them in the tree.', '🔄');
@@ -13718,6 +13739,7 @@ export const App: React.FC = () => {
 
       {/* ===== Round 4 global overlays ===== */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      {dialog.dialogElement}
       {settingsOpen && (
         <ErrorBoundary scope="Settings">
           <SettingsPanel
