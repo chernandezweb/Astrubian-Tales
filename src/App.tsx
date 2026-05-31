@@ -3097,6 +3097,16 @@ export const App: React.FC = () => {
     setDevLogsEnabled(!!gameSettings.devLogsEnabled);
   }, [gameSettings]);
 
+  // Accessibility: apply CSS body classes from settings so the theme + font
+  // scale + motion preferences are global without per-component plumbing.
+  useEffect(() => {
+    const body = document.body;
+    body.classList.toggle('a11y-high-contrast', !!gameSettings.highContrast);
+    body.classList.toggle('a11y-reduce-motion', !!gameSettings.reducedMotion);
+    body.classList.toggle('a11y-font-large', gameSettings.fontScale === 'large');
+    body.classList.toggle('a11y-font-xlarge', gameSettings.fontScale === 'xlarge');
+  }, [gameSettings.highContrast, gameSettings.reducedMotion, gameSettings.fontScale]);
+
   // Load gear loadouts whenever the active character changes.
   useEffect(() => {
     const key = activeCharId || 'guest';

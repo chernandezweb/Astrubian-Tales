@@ -54,6 +54,10 @@ export interface GameSettings {
   keybinds: Keybinds;
   /** When true, surface debug/info-level console logs. Default false in prod. */
   devLogsEnabled: boolean;
+  /** Accessibility: high-contrast theme overrides. */
+  highContrast: boolean;
+  /** Accessibility: base font scale. 'normal' = 16px, 'large' = 18px, 'xlarge' = 20px. */
+  fontScale: 'normal' | 'large' | 'xlarge';
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -71,6 +75,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   autoSellRarity: 'off',
   keybinds: { ...DEFAULT_KEYBINDS },
   devLogsEnabled: false,
+  highContrast: false,
+  fontScale: 'normal',
 };
 
 /** Normalise a KeyboardEvent.key into the form we store in settings. Single

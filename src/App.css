@@ -602,4 +602,48 @@ body {
   }
 }
 
+/* ============= Accessibility ============= */
 
+/* Visible focus ring for keyboard navigation */
+:focus-visible {
+  outline: 2px solid #fbbf24 !important;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Reduced motion (wired to settings.reducedMotion) */
+body.a11y-reduce-motion *,
+body.a11y-reduce-motion *::before,
+body.a11y-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* High-contrast theme (wired to settings.highContrast) */
+body.a11y-high-contrast {
+  --c-panel-bg: #000;
+  --c-border: #ffffff;
+  --c-text-muted: #d1d5db;
+  --c-gold: #ffd700;
+  --c-gold-hover: #ffea66;
+  background: #000 !important;
+}
+body.a11y-high-contrast .glass-panel {
+  background: #000 !important;
+  backdrop-filter: none !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: none !important;
+}
+body.a11y-high-contrast img {
+  filter: contrast(1.1);
+}
+
+/* Font scale (wired to settings.fontScale) */
+body.a11y-font-large {
+  font-size: 18px;
+}
+body.a11y-font-xlarge {
+  font-size: 20px;
+}

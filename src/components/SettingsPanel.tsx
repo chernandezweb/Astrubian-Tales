@@ -57,6 +57,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
           <Slider label={`Tooltip delay: ${settings.combatTooltipDelayMs}ms`} min={0} max={1500} step={50} value={settings.combatTooltipDelayMs} onChange={v => update('combatTooltipDelayMs', v)} />
         </Section>
 
+        <Section title="Accessibility">
+          <Toggle label="High contrast" value={settings.highContrast} onChange={v => update('highContrast', v)} />
+          <Select
+            label="Font size"
+            options={[
+              { value: 'normal', label: 'Normal (16px)' },
+              { value: 'large', label: 'Large (18px)' },
+              { value: 'xlarge', label: 'Extra large (20px)' },
+            ]}
+            value={settings.fontScale}
+            onChange={v => update('fontScale', v as GameSettings['fontScale'])}
+          />
+        </Section>
+
         <Section title="Game">
           <Slider label={`Auto-save every: ${settings.autoSaveSec}s`} min={10} max={120} step={5} value={settings.autoSaveSec} onChange={v => update('autoSaveSec', v)} />
           <Toggle label="Notifications enabled" value={settings.notificationsEnabled} onChange={v => update('notificationsEnabled', v)} />
