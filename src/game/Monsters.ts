@@ -235,7 +235,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 1200,
     drops: [
       { item: 'moon_comb', chance: 0.60, qty: [1, 2] },
-      { item: 'moon_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'moon_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
   {
@@ -633,7 +633,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'jade', chance: 0.95, qty: [4, 8] },
       { item: 'pandala_silk', chance: 0.95, qty: [4, 8] },
       { item: 'dragon_pig_horn', chance: 0.50, qty: [1, 2] },
-      { item: 'dragon_pig_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'dragon_pig_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -652,7 +652,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 20000,
     drops: [
       { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
-      { item: 'srambad_dofus', chance: 0.008, qty: [1, 1] }
+      { item: 'srambad_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
   {
@@ -669,7 +669,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 35000,
     drops: [
       { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
-      { item: 'enutrosor_dofus', chance: 0.008, qty: [1, 1] }
+      { item: 'enutrosor_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
   {
@@ -686,7 +686,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 22000,
     drops: [
       { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
-      { item: 'xelorium_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'xelorium_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
   {
@@ -703,7 +703,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 24000,
     drops: [
       { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
-      { item: 'ecaflipus_dofus', chance: 0.008, qty: [1, 1] }
+      { item: 'ecaflipus_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
   {
@@ -720,7 +720,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 26000,
     drops: [
       { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
-      { item: 'inglorium_dofus', chance: 0.008, qty: [1, 1] }
+      { item: 'inglorium_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
   {
@@ -737,7 +737,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 28000,
     drops: [
       { item: 'dimensional_shard', chance: 0.95, qty: [3, 6] },
-      { item: 'brutas_dofus', chance: 0.008, qty: [1, 1] }
+      { item: 'brutas_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -830,7 +830,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'harebourg_clockwork', chance: 0.55, qty: [1, 2] },
       { item: 'harebourg_crown', chance: 0.08, qty: [1, 1] },
       { item: 'harebourg_scepter', chance: 0.06, qty: [1, 1] },
-      { item: 'ice_dofus', chance: 0.012, qty: [1, 1] }
+      { item: 'ice_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -901,7 +901,7 @@ export const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'kralove_tentacle', chance: 0.85, qty: [3, 6] },
       { item: 'kralove_pearl', chance: 0.75, qty: [2, 5] },
-      { item: 'aqueous_dofus', chance: 0.012, qty: [1, 1] }
+      { item: 'aqueous_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -954,7 +954,7 @@ export const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'zinit_floor_token', chance: 0.95, qty: [3, 6] },
       { item: 'zinit_blessing_stone', chance: 0.50, qty: [1, 2] },
-      { item: 'zinit_summit_dofus', chance: 0.005, qty: [1, 1] }
+      { item: 'zinit_summit_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -1027,7 +1027,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'mangrove_resin', chance: 0.85, qty: [3, 6] },
       { item: 'serpent_fang', chance: 0.55, qty: [1, 2] },
       { item: 'minotoror_horn', chance: 0.30, qty: [1, 1] },
-      { item: 'otomai_dofus', chance: 0.012, qty: [1, 1] }
+      { item: 'otomai_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -1099,7 +1099,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'wabbit_paw', chance: 0.95, qty: [3, 6] },
       { item: 'black_wabbit_pelt', chance: 0.55, qty: [1, 2] },
       { item: 'wabbit_crown', chance: 0.20, qty: [1, 1] },
-      { item: 'wabbit_dofus', chance: 0.015, qty: [1, 1] }
+      { item: 'wabbit_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -1373,7 +1373,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'brakmar_silver', chance: 0.85, qty: [2, 5] },
       { item: 'brakmar_helm', chance: 0.30, qty: [1, 1] },
       { item: 'brakmar_cape', chance: 0.30, qty: [1, 1] },
-      { item: 'shadow_dofus', chance: 0.012, qty: [1, 1] }
+      { item: 'shadow_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
 
@@ -1448,7 +1448,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'bonta_gold', chance: 0.85, qty: [2, 4] },
       { item: 'bonta_helm', chance: 0.30, qty: [1, 1] },
       { item: 'bonta_cape', chance: 0.30, qty: [1, 1] },
-      { item: 'light_dofus', chance: 0.014, qty: [1, 1] }
+      { item: 'light_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   }
 ];

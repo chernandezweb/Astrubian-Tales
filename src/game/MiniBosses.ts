@@ -151,7 +151,7 @@ export const NIGHTMARE_BOSSES: NightmareBossTemplate[] = [
     hpMult: 10,
     damageMult: 3,
     rewardMult: 8,
-    uniqueDrop: { item: 'turquoise_dofus', chance: 0.10, qty: [1, 1] },
+    uniqueDrop: { item: 'turquoise_dofus', chance: 0.01, qty: [1, 1] },
     nameOverride: 'Nightmare Royal Gobball',
   },
   {
@@ -161,7 +161,7 @@ export const NIGHTMARE_BOSSES: NightmareBossTemplate[] = [
     hpMult: 10,
     damageMult: 3,
     rewardMult: 8,
-    uniqueDrop: { item: 'crimson_dofus', chance: 0.10, qty: [1, 1] },
+    uniqueDrop: { item: 'crimson_dofus', chance: 0.01, qty: [1, 1] },
     nameOverride: 'Nightmare Royal Crackler',
   },
   {
@@ -171,7 +171,7 @@ export const NIGHTMARE_BOSSES: NightmareBossTemplate[] = [
     hpMult: 10,
     damageMult: 3,
     rewardMult: 9,
-    uniqueDrop: { item: 'moon_dofus', chance: 0.20, qty: [1, 1] },
+    uniqueDrop: { item: 'moon_dofus', chance: 0.015, qty: [1, 1] },
     nameOverride: 'Nightmare Moon',
   },
   {
@@ -181,7 +181,7 @@ export const NIGHTMARE_BOSSES: NightmareBossTemplate[] = [
     hpMult: 12,
     damageMult: 3.5,
     rewardMult: 10,
-    uniqueDrop: { item: 'ochre_dofus', chance: 0.15, qty: [1, 1] },
+    uniqueDrop: { item: 'ochre_dofus', chance: 0.012, qty: [1, 1] },
     nameOverride: 'Nightmare Kimbo',
   },
   {
@@ -191,7 +191,7 @@ export const NIGHTMARE_BOSSES: NightmareBossTemplate[] = [
     hpMult: 12,
     damageMult: 3.5,
     rewardMult: 10,
-    uniqueDrop: { item: 'dragon_pig_dofus', chance: 0.05, qty: [1, 1] },
+    uniqueDrop: { item: 'dragon_pig_dofus', chance: 0.01, qty: [1, 1] },
     nameOverride: 'Nightmare Dragon Pig',
   },
   {
@@ -201,7 +201,7 @@ export const NIGHTMARE_BOSSES: NightmareBossTemplate[] = [
     hpMult: 15,
     damageMult: 4,
     rewardMult: 12,
-    uniqueDrop: { item: 'ice_dofus', chance: 0.08, qty: [1, 1] },
+    uniqueDrop: { item: 'ice_dofus', chance: 0.01, qty: [1, 1] },
     nameOverride: 'Nightmare Count Harebourg',
   },
 ];

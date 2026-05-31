@@ -24,7 +24,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 800,
       gold: 150,
-      dofusDropRate: { item: 'turquoise_dofus', chance: 0.01 }
+      dofusDropRate: { item: 'turquoise_dofus', chance: 0.005 }
     }
   },
   {
@@ -37,7 +37,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 900,
       gold: 180,
-      dofusDropRate: { item: 'turquoise_dofus', chance: 0.008 }
+      dofusDropRate: { item: 'turquoise_dofus', chance: 0.004 }
     }
   },
   {
@@ -50,7 +50,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 4000,
       gold: 500,
-      dofusDropRate: { item: 'crimson_dofus', chance: 0.01 }
+      dofusDropRate: { item: 'crimson_dofus', chance: 0.005 }
     }
   },
   {
@@ -63,7 +63,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 15000,
       gold: 1500,
-      dofusDropRate: { item: 'moon_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'moon_dofus', chance: 0.005 }
     }
   },
   {
@@ -104,7 +104,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 22000,
       gold: 2500,
-      dofusDropRate: { item: 'pandala_dofus', chance: 0.012 }
+      dofusDropRate: { item: 'pandala_dofus', chance: 0.005 }
     }
   },
   {
@@ -117,7 +117,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 38000,
       gold: 4500,
-      dofusDropRate: { item: 'pandala_dofus', chance: 0.018 }
+      dofusDropRate: { item: 'pandala_dofus', chance: 0.005 }
     }
   },
   {
@@ -130,7 +130,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 80000,
       gold: 9000,
-      dofusDropRate: { item: 'dragon_pig_dofus', chance: 0.015 }
+      dofusDropRate: { item: 'dragon_pig_dofus', chance: 0.005 }
     }
   },
 
@@ -145,7 +145,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 250000,
       gold: 30000,
-      dofusDropRate: { item: 'srambad_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'srambad_dofus', chance: 0.005 }
     }
   },
   {
@@ -158,7 +158,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 250000,
       gold: 80000,
-      dofusDropRate: { item: 'enutrosor_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'enutrosor_dofus', chance: 0.005 }
     }
   },
   {
@@ -171,7 +171,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 280000,
       gold: 32000,
-      dofusDropRate: { item: 'xelorium_dofus', chance: 0.015 }
+      dofusDropRate: { item: 'xelorium_dofus', chance: 0.005 }
     }
   },
   {
@@ -184,7 +184,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 270000,
       gold: 40000,
-      dofusDropRate: { item: 'ecaflipus_dofus', chance: 0.025 }
+      dofusDropRate: { item: 'ecaflipus_dofus', chance: 0.005 }
     }
   },
   {
@@ -197,7 +197,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 290000,
       gold: 35000,
-      dofusDropRate: { item: 'inglorium_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'inglorium_dofus', chance: 0.005 }
     }
   },
   {
@@ -210,7 +210,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 310000,
       gold: 38000,
-      dofusDropRate: { item: 'brutas_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'brutas_dofus', chance: 0.005 }
     }
   },
 
@@ -225,7 +225,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 400000,
       gold: 80000,
-      dofusDropRate: { item: 'ice_dofus', chance: 0.025 }
+      dofusDropRate: { item: 'ice_dofus', chance: 0.005 }
     }
   },
 
@@ -240,7 +240,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 110000,
       gold: 12000,
-      dofusDropRate: { item: 'aqueous_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'aqueous_dofus', chance: 0.005 }
     }
   },
 
@@ -270,7 +270,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 250000,
       gold: 30000,
-      dofusDropRate: { item: 'zinit_dofus', chance: 0.05 }
+      dofusDropRate: { item: 'zinit_dofus', chance: 0.005 }
     }
   },
   {
@@ -283,7 +283,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 600000,
       gold: 80000,
-      dofusDropRate: { item: 'zinit_summit_dofus', chance: 0.02 }
+      dofusDropRate: { item: 'zinit_summit_dofus', chance: 0.005 }
     }
   },
 
@@ -298,7 +298,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 70000,
       gold: 8000,
-      dofusDropRate: { item: 'otomai_dofus', chance: 0.018 }
+      dofusDropRate: { item: 'otomai_dofus', chance: 0.005 }
     }
   },
 
@@ -313,7 +313,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 24000,
       gold: 3500,
-      dofusDropRate: { item: 'wabbit_dofus', chance: 0.025 }
+      dofusDropRate: { item: 'wabbit_dofus', chance: 0.005 }
     }
   },
 
@@ -328,7 +328,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 350000,
       gold: 35000,
-      dofusDropRate: { item: 'shadow_dofus', chance: 0.018 }
+      dofusDropRate: { item: 'shadow_dofus', chance: 0.005 }
     }
   },
   {
@@ -341,7 +341,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 240000,
       gold: 25000,
-      dofusDropRate: { item: 'light_dofus', chance: 0.020 }
+      dofusDropRate: { item: 'light_dofus', chance: 0.005 }
     }
   }
 ];
