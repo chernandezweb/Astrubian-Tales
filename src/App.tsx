@@ -61,6 +61,7 @@ import { TrophyRoomPanel } from './components/TrophyRoomPanel';
 import { LoreBookPanel } from './components/LoreBookPanel';
 import { TalentTreePanel } from './components/TalentTreePanel';
 import type { ClassId as TalentClassId } from './game/TalentTrees';
+import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 
 // Round 4 deferred-panel wiring
 import { ToastContainer } from './components/ToastContainer';
@@ -1743,8 +1744,40 @@ export const App: React.FC = () => {
     // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus
     const luckyStrikeChance = chanceBonus * 0.003;
     const luckDropRate = chanceBonus * 0.005;
+    // ===== Talent Tree bonuses (Round 4 wiring) =====
+    let talentDmgPct = 0;
+    let talentSpellDmgPct = 0;
+    let talentLifestealPct = 0;
+    let talentDropPct = 0;
+    let talentKamasPct = 0;
+    let talentXpPct = 0;
+    let talentHpPctBonus = 0;
+    try {
+      const validTalentClasses: TalentClassId[] = ['iop', 'cra', 'eniripsa', 'sacrier', 'enutrof'];
+      const classKey = (selectedClassId || 'iop').toLowerCase() as TalentClassId;
+      if (validTalentClasses.includes(classKey)) {
+        const t = aggregateTalentEffects(classKey, unlockedTalents);
+        strBonus += t.flatStrength || 0;
+        intBonus += t.flatIntelligence || 0;
+        agiBonus += t.flatAgility || 0;
+        chanceBonus += t.flatChance || 0;
+        wisBonus += t.flatWisdom || 0;
+        extraAp += t.apFlat || 0;
+        extraMp += t.mpFlat || 0;
+        critChanceBonus += t.critChancePct || 0;
+        talentDmgPct = t.damagePct || 0;
+        talentSpellDmgPct = t.spellDamagePct || 0;
+        talentLifestealPct = t.lifestealPct || 0;
+        talentDropPct = t.dropChancePct || 0;
+        talentKamasPct = t.kamasPct || 0;
+        talentXpPct = t.xpPct || 0;
+        talentHpPctBonus = t.maxHpPct || 0;
+      }
+    } catch { /* ignore */ }
+    const finalMaxHp = Math.round(maxHp * (1 + talentHpPctBonus));
+    const finalDamage = Math.round(rawDmg * (1 + talentDmgPct));
     return {
-      maxHp,
+      maxHp: finalMaxHp,
       ap: extraAp,
       mp: extraMp,
       strength: strBonus,
@@ -1752,12 +1785,16 @@ export const App: React.FC = () => {
       agility: agiBonus,
       chance: chanceBonus,
       wisdom: wisBonus,
-      damage: rawDmg,
+      damage: finalDamage,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
       luckyStrikeChance, // chance to deal double damage (water magic)
-      luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus // bonus additive drop rate multiplier
+      luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus + talentDropPct, // bonus additive drop rate multiplier
+      talentSpellDmgPct,
+      talentLifestealPct,
+      talentKamasPct,
+      talentXpPct,
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards, unlockedTalents]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -13062,20 +13099,98 @@ export const App: React.FC = () => {
                           </div>
                         );
                       }
+                      const effects = aggregateTalentEffects(classKey, unlockedTalents);
+                      const fmtPct = (v?: number) => v ? `${(v * 100).toFixed(0)}%` : '';
+                      const summaryEntries = [
+                        { label: 'Strength', val: effects.flatStrength, fmt: (v: number) => `+${v}` },
+                        { label: 'Intelligence', val: effects.flatIntelligence, fmt: (v: number) => `+${v}` },
+                        { label: 'Agility', val: effects.flatAgility, fmt: (v: number) => `+${v}` },
+                        { label: 'Chance', val: effects.flatChance, fmt: (v: number) => `+${v}` },
+                        { label: 'Wisdom', val: effects.flatWisdom, fmt: (v: number) => `+${v}` },
+                        { label: 'AP', val: effects.apFlat, fmt: (v: number) => `+${v}` },
+                        { label: 'MP', val: effects.mpFlat, fmt: (v: number) => `+${v}` },
+                        { label: 'Max HP', val: effects.maxHpPct, fmt: fmtPct },
+                        { label: 'Damage', val: effects.damagePct, fmt: fmtPct },
+                        { label: 'Crit Chance', val: effects.critChancePct, fmt: fmtPct },
+                        { label: 'Spell Damage', val: effects.spellDamagePct, fmt: fmtPct },
+                        { label: 'Lifesteal', val: effects.lifestealPct, fmt: fmtPct },
+                        { label: 'Drop Rate', val: effects.dropChancePct, fmt: fmtPct },
+                        { label: 'Kamas', val: effects.kamasPct, fmt: fmtPct },
+                        { label: 'XP', val: effects.xpPct, fmt: fmtPct },
+                      ].filter(e => e.val);
+                      const totalNodes = TALENT_TREES[classKey]?.length || 0;
+                      const handleRespec = () => {
+                        if (unlockedTalents.size === 0) return;
+                        const cost = Math.min(50000, unlockedTalents.size * 2000);
+                        if (gold < cost) {
+                          pushToast('warning', 'Cannot respec', `Need ${cost.toLocaleString()} kamas. You only have ${gold.toLocaleString()}.`);
+                          return;
+                        }
+                        if (!confirm(`Respec all ${unlockedTalents.size} talents for ${cost.toLocaleString()} kamas?`)) return;
+                        setGold(prev => prev - cost);
+                        setUnlockedTalents(new Set());
+                        pushToast('success', 'Talents reset', 'All points refunded. Re-allocate them in the tree.', '🔄');
+                      };
                       return (
-                        <TalentTreePanel
-                          classId={classKey}
-                          level={level}
-                          prestige={prestigeLevel}
-                          unlocked={unlockedTalents}
-                          onUnlock={(nodeId) => {
-                            setUnlockedTalents(prev => {
-                              const next = new Set(prev);
-                              if (next.has(nodeId)) next.delete(nodeId); else next.add(nodeId);
-                              return next;
-                            });
-                          }}
-                        />
+                        <>
+                          <div className="glass-panel" style={{ padding: 16 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                              <div>
+                                <h3 style={{ margin: 0, color: '#fbbf24' }}>🌳 Active Talent Bonuses</h3>
+                                <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: 12 }}>
+                                  {unlockedTalents.size} / {totalNodes} nodes unlocked. Class: {classKey.toUpperCase()}.
+                                  Bonuses below are added to your character automatically.
+                                </p>
+                              </div>
+                              <button
+                                onClick={handleRespec}
+                                disabled={unlockedTalents.size === 0}
+                                style={{
+                                  background: unlockedTalents.size === 0 ? '#475569' : 'linear-gradient(135deg, #ef4444, #b91c1c)',
+                                  color: '#fff',
+                                  border: 'none',
+                                  padding: '8px 16px',
+                                  borderRadius: 6,
+                                  cursor: unlockedTalents.size === 0 ? 'not-allowed' : 'pointer',
+                                  fontWeight: 'bold',
+                                  fontSize: '0.85rem',
+                                }}
+                                title="Refund all talent points (kamas cost)"
+                              >
+                                🔄 Respec ({Math.min(50000, unlockedTalents.size * 2000).toLocaleString()} kamas)
+                              </button>
+                            </div>
+                            {summaryEntries.length > 0 ? (
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginTop: 12 }}>
+                                {summaryEntries.map(e => (
+                                  <div key={e.label} style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: 6, padding: '6px 10px' }}>
+                                    <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase' }}>{e.label}</div>
+                                    <div style={{ fontSize: 14, fontWeight: 'bold', color: '#22c55e' }}>{e.fmt(e.val!)}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p style={{ color: '#94a3b8', marginTop: 12, fontSize: 13 }}>
+                                No talents unlocked yet. Click any blue node below to start spending points.
+                              </p>
+                            )}
+                          </div>
+                          <TalentTreePanel
+                            classId={classKey}
+                            level={level}
+                            prestige={prestigeLevel}
+                            unlocked={unlockedTalents}
+                            onUnlock={(nodeId) => {
+                              setUnlockedTalents(prev => {
+                                if (prev.has(nodeId)) return prev;
+                                const next = new Set(prev);
+                                next.add(nodeId);
+                                return next;
+                              });
+                              pushToast('success', 'Talent unlocked', nodeId, '🌟');
+                            }}
+                          />
+                        </>
                       );
                     })()
                   )}
