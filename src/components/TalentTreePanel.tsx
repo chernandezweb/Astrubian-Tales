@@ -16,7 +16,8 @@ export const TalentTreePanel: React.FC<TalentTreePanelProps> = ({ classId, level
 
   const total = totalTalentPointsAt(level, prestige);
   const spent = unlocked.size;
-  const remaining = total - spent;
+  const remaining = Math.max(0, total - spent);
+  const overspent = Math.max(0, spent - total);
 
   const tiers: Record<number, typeof tree> = {};
   for (const node of tree) {
@@ -28,8 +29,13 @@ export const TalentTreePanel: React.FC<TalentTreePanelProps> = ({ classId, level
     <div style={{ padding: 16, color: '#e2e8f0' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h2 style={{ margin: 0 }}>🌟 Talent Tree — {classId.toUpperCase()}</h2>
-        <div style={{ fontSize: 14 }}>
+        <div style={{ fontSize: 14, textAlign: 'right' }}>
           <strong>{remaining}</strong> / {total} points available · Prestige <strong>{prestige}</strong>
+          {overspent > 0 && (
+            <div style={{ fontSize: 11, color: '#fca5a5', marginTop: 4 }}>
+              ⚠️ {spent} unlocked · over your budget by {overspent} (use Respec to refund)
+            </div>
+          )}
         </div>
       </div>
 

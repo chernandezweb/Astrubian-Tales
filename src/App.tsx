@@ -3042,6 +3042,29 @@ export const App: React.FC = () => {
     } catch { /* ignore */ }
   }, [unlockedTalents]);
 
+  // One-time auto-respec migration: when the talent point formula tightens,
+  // auto-refund any character whose existing unlocks exceed the new budget.
+  // Runs after save data has populated level/prestige (gated by localStorage flag).
+  useEffect(() => {
+    if (screen !== 'game' || !charName) return;
+    try {
+      if (localStorage.getItem('dofus_talents_v2_respec_done') === 'true') return;
+      const validTalentClasses: TalentClassId[] = ['iop', 'cra', 'eniripsa', 'sacrier', 'enutrof'];
+      const classKey = (selectedClassId || 'iop').toLowerCase() as TalentClassId;
+      if (!validTalentClasses.includes(classKey)) return;
+      const tree = TALENT_TREES[classKey];
+      if (!tree) return;
+      const budget = Math.floor(Math.max(0, level - 5) / 3) + prestigeLevel * 4;
+      const cap = Math.min(31, budget);
+      if (unlockedTalents.size > cap) {
+        const refunded = unlockedTalents.size;
+        setUnlockedTalents(new Set());
+        pushToast('info', 'Talent tree rebalanced', `Refunded ${refunded} talent points — pick a new build with the tighter budget!`, '🔄', 8000);
+      }
+      localStorage.setItem('dofus_talents_v2_respec_done', 'true');
+    } catch { /* ignore */ }
+  }, [screen, charName, level, prestigeLevel, selectedClassId, unlockedTalents.size, pushToast]);
+
   // Persist GameSettings.
   useEffect(() => {
     try {
@@ -13187,7 +13210,10 @@ export const App: React.FC = () => {
                                 next.add(nodeId);
                                 return next;
                               });
-                              pushToast('success', 'Talent unlocked', nodeId, '🌟');
+                              const node = TALENT_TREES[classKey]?.find(n => n.id === nodeId);
+                              if (node) {
+                                pushToast('success', `Unlocked: ${node.name}`, node.description, '🌟');
+                              }
                             }}
                           />
                         </>

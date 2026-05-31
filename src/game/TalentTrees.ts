@@ -266,9 +266,15 @@ export const TALENT_TREES: Record<ClassId, TalentTree> = {
 };
 
 /** How many talent points the player has at a given level + prestige.
- *  Suggested: 1 per level past 5, +5 per prestige. */
+ *  Formula: 1 point per 3 levels past 5, +4 per prestige, capped at 31 (full tree).
+ *  Examples:
+ *   - lvl 47 prestige 0  → 14 points (forces real choices among 20 T1-T5 nodes)
+ *   - lvl 65 prestige 0  → 20 points (can fill T1-T5 if all are taken)
+ *   - lvl 100 prestige 5 → 31 points (can fill the entire 31-node tree)
+ */
 export function totalTalentPointsAt(level: number, prestige: number): number {
-  return Math.max(0, level - 5) + prestige * 5;
+  const earned = Math.floor(Math.max(0, level - 5) / 3) + prestige * 4;
+  return Math.min(31, earned);
 }
 
 /** Are the prerequisites + prestige requirement of a node satisfied? */
