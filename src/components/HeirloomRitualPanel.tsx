@@ -44,7 +44,7 @@ export const HeirloomRitualPanel: React.FC<HeirloomRitualPanelProps> = ({ presti
             background: '#1e293b', border: '1px solid #fbbf24', borderRadius: 6, padding: 10, marginBottom: 8,
           }}>
             <div style={{ fontWeight: 'bold', marginBottom: 4 }}>
-              {h.baseItem.icon} {h.baseItem.name} ({h.slot})
+              {(h.baseItem as any).icon} {h.baseItem.name} ({h.slot})
             </div>
             <div style={{ fontSize: 12, opacity: 0.85 }}>
               Survived {h.prestigesSurvived} prestige{h.prestigesSurvived === 1 ? '' : 's'} · imbued at P{h.imbuedAtPrestige}

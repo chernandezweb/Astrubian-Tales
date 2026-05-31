@@ -37,7 +37,7 @@ const itemSortValue = (item: EquipmentItem, key: InventorySortKey): number | str
   switch (key) {
     case 'name': return item.name?.toLowerCase() || '';
     case 'rarity': return RARITY_RANK[item.rarity] || 0;
-    case 'level': return item.levelRequired || 0;
+    case 'level': return (item as any).levelRequired || 0;
     case 'price': return (item as any).price || 0;
     default:
       return ((item.stats as any)?.[key] || 0);
@@ -56,7 +56,7 @@ export const filterAndSortInventory = (
       ((i as any).description?.toLowerCase().includes(q))
     );
   }
-  if (filter.type) pool = pool.filter(i => i.type === filter.type);
+  if (filter.type) pool = pool.filter(i => (i as any).type === filter.type);
   if (filter.rarities.length > 0) pool = pool.filter(i => filter.rarities.includes(i.rarity));
   const dirMult = filter.sortDir === 'asc' ? 1 : -1;
   return [...pool].sort((a, b) => {
