@@ -66,6 +66,16 @@ import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 // Round 4 deferred-panel wiring
 import { ToastContainer } from './components/ToastContainer';
 import { SettingsPanel } from './components/SettingsPanel';
+import { LoadoutsPanel } from './components/LoadoutsPanel';
+import {
+  type Loadout,
+  loadLoadouts,
+  saveLoadouts,
+  createLoadout,
+  updateLoadout,
+  applyLoadout,
+  MAX_LOADOUTS,
+} from './game/Loadouts';
 import { DailyContractsPanel } from './components/DailyContractsPanel';
 import { ExpeditionsPanel } from './components/ExpeditionsPanel';
 import { AlmanaxPassPanel } from './components/AlmanaxPassPanel';
@@ -1290,6 +1300,8 @@ export const App: React.FC = () => {
   // ===== Round 4 deferred-panel state =====
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [loadoutsOpen, setLoadoutsOpen] = useState(false);
+  const [loadouts, setLoadouts] = useState<Loadout[]>([]);
   const [gameSettings, setGameSettings] = useState<GameSettings>(() => {
     try {
       const raw = localStorage.getItem('dofus_settings_v1');
@@ -3048,6 +3060,18 @@ export const App: React.FC = () => {
       localStorage.setItem('dofus_settings_v1', JSON.stringify(gameSettings));
     } catch { /* ignore */ }
   }, [gameSettings]);
+
+  // Load gear loadouts whenever the active character changes.
+  useEffect(() => {
+    const key = activeCharId || 'guest';
+    setLoadouts(loadLoadouts(key));
+  }, [activeCharId]);
+
+  // Persist gear loadouts on every change, keyed by the active character.
+  useEffect(() => {
+    const key = activeCharId || 'guest';
+    saveLoadouts(key, loadouts);
+  }, [loadouts, activeCharId]);
 
   // Persist contracts state, with auto-reset on UTC date change.
   useEffect(() => {
@@ -5951,6 +5975,47 @@ export const App: React.FC = () => {
     addLog(`🎒 Unequipped ${item.name} from ${slot.toUpperCase()} slot.`, 'info');
   };
 
+  // --- LOADOUTS / GEAR PRESETS ---
+  const handleSaveCurrentLoadout = (name: string, emoji?: string) => {
+    if (loadouts.length >= MAX_LOADOUTS) {
+      addLog(`🎽 Loadout cap reached (${MAX_LOADOUTS}). Delete one first.`, 'info');
+      return;
+    }
+    const next = createLoadout(name, equipped, emoji);
+    setLoadouts(prev => [...prev, next]);
+    addLog(`🎽 Saved loadout "${next.name}".`, 'success');
+  };
+
+  const handleOverwriteLoadout = (id: string) => {
+    setLoadouts(prev => prev.map(l => l.id === id ? updateLoadout(l, equipped) : l));
+    const target = loadouts.find(l => l.id === id);
+    if (target) addLog(`🎽 Updated loadout "${target.name}" with current gear.`, 'success');
+  };
+
+  const handleRenameLoadout = (id: string, newName: string) => {
+    setLoadouts(prev => prev.map(l => l.id === id ? { ...l, name: newName, updatedAt: Date.now() } : l));
+  };
+
+  const handleDeleteLoadout = (id: string) => {
+    setLoadouts(prev => prev.filter(l => l.id !== id));
+  };
+
+  const handleApplyLoadout = (id: string) => {
+    const target = loadouts.find(l => l.id === id);
+    if (!target) return;
+    const result = applyLoadout(target, equipped, craftedInventory);
+    setEquipped(result.newEquipped);
+    setCraftedInventory(result.newInventory);
+    if (result.swappedSlots.length > 0) {
+      addLog(`🎽 Equipped loadout "${target.name}" (${result.swappedSlots.length} slot(s) swapped).`, 'success');
+    } else {
+      addLog(`🎽 Loadout "${target.name}" applied (no changes needed).`, 'info');
+    }
+    if (result.missing.length > 0) {
+      addLog(`⚠️ ${result.missing.length} slot(s) left empty — missing items: ${result.missing.map(m => m.baseId).join(', ')}.`, 'info');
+    }
+  };
+
   const sellValue = (item: any) => {
     let baseVal = 15;
     if (item.rarity === 'legendary') baseVal = 150;
@@ -6711,6 +6776,26 @@ export const App: React.FC = () => {
             {/* Quick Status and Actions */}
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
+                onClick={() => setLoadoutsOpen(true)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  background: 'rgba(30, 41, 59, 0.4)',
+                  color: '#cbd5e1',
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+                title="Gear loadouts"
+                aria-label="Open gear loadouts"
+              >
+                🎽 Loadouts {loadouts.length > 0 && <span style={{ opacity: 0.6 }}>({loadouts.length})</span>}
+              </button>
+              <button
                 onClick={() => setSettingsOpen(true)}
                 style={{
                   padding: '8px 12px',
@@ -6726,6 +6811,7 @@ export const App: React.FC = () => {
                   gap: 6,
                 }}
                 title="Settings"
+                aria-label="Open settings"
               >
                 <SettingsIcon size={14} /> Settings
               </button>
@@ -13503,6 +13589,17 @@ export const App: React.FC = () => {
           settings={gameSettings}
           onChange={(next) => setGameSettings(next)}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+      {loadoutsOpen && (
+        <LoadoutsPanel
+          loadouts={loadouts}
+          onClose={() => setLoadoutsOpen(false)}
+          onSaveCurrent={handleSaveCurrentLoadout}
+          onOverwrite={handleOverwriteLoadout}
+          onApply={handleApplyLoadout}
+          onRename={handleRenameLoadout}
+          onDelete={handleDeleteLoadout}
         />
       )}
     </div>
