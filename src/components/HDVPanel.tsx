@@ -1,8 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { fetchActiveListings, listOnHDV, cancelListing, purchaseListing, suggestPrice, subscribeHDV } from '../game/HDV';
 import type { HDVListing } from '../game/HDV';
 import { ITEMS_DATABASE } from '../game/Items';
 import { VirtualScrollList } from './VirtualScrollList';
+import {
+  loadSavedSearches,
+  addSavedSearch,
+  removeSavedSearch,
+  loadAlertedListingIds,
+  saveAlertedListingIds,
+  findNewMatches,
+  type SavedSearch,
+  MAX_SAVED_SEARCHES,
+} from '../game/HDVAlerts';
 
 interface HDVPanelProps {
   selfPlayerId: string;
@@ -12,6 +22,8 @@ interface HDVPanelProps {
   onItemSold: (itemId: string, qty: number, kamasReceived: number) => void;
   onItemBought: (itemId: string, qty: number, kamasSpent: number) => void;
   onItemCancelled: (itemId: string, qty: number) => void;
+  /** Notification sink — typically wired to App.tsx's toast/addLog helpers. */
+  onPriceAlert?: (msg: string) => void;
 }
 
 export const HDVPanel: React.FC<HDVPanelProps> = ({
@@ -22,18 +34,59 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
   onItemSold,
   onItemBought,
   onItemCancelled,
+  onPriceAlert,
 }) => {
   const [listings, setListings] = useState<HDVListing[]>([]);
   const [filter, setFilter] = useState('');
   const [postItemId, setPostItemId] = useState('');
   const [postQty, setPostQty] = useState(1);
   const [postPrice, setPostPrice] = useState(0);
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>(() => loadSavedSearches(selfPlayerId || 'guest'));
+  const [newAlertPrice, setNewAlertPrice] = useState<number | ''>('');
+  const alertedRef = useRef<Set<string>>(loadAlertedListingIds(selfPlayerId || 'guest'));
 
   useEffect(() => {
     fetchActiveListings().then(setListings);
     const unsub = subscribeHDV(setListings);
     return unsub;
   }, []);
+
+  // Run price-alert sweep whenever listings change.
+  useEffect(() => {
+    if (!onPriceAlert || savedSearches.length === 0) return;
+    const matches = findNewMatches(
+      listings,
+      savedSearches,
+      alertedRef.current,
+      (id) => ITEMS_DATABASE[id]?.name || id
+    );
+    if (matches.length === 0) return;
+    for (const m of matches) {
+      alertedRef.current.add(m.listing.id);
+      onPriceAlert(
+        `💰 Price alert: ${m.itemName} × ${m.listing.qty} for ${m.listing.price_each.toLocaleString()} K each (under your ${m.search.maxPriceEach!.toLocaleString()} K alert on "${m.search.name}")`
+      );
+    }
+    saveAlertedListingIds(selfPlayerId || 'guest', alertedRef.current);
+  }, [listings, savedSearches, onPriceAlert, selfPlayerId]);
+
+  const handleAddCurrentAsSavedSearch = () => {
+    if (!filter.trim() || savedSearches.length >= MAX_SAVED_SEARCHES) return;
+    const search: SavedSearch = {
+      id: `s_${Date.now()}`,
+      name: filter.trim().slice(0, 32),
+      query: filter.trim(),
+      maxPriceEach: typeof newAlertPrice === 'number' && newAlertPrice > 0 ? newAlertPrice : undefined,
+    };
+    const next = addSavedSearch(selfPlayerId || 'guest', search);
+    setSavedSearches(next);
+    setNewAlertPrice('');
+  };
+
+  const handleRemoveSavedSearch = (id: string) => {
+    const next = removeSavedSearch(selfPlayerId || 'guest', id);
+    setSavedSearches(next);
+  };
 
   const filtered = listings.filter(l => {
     if (!filter) return true;
@@ -95,13 +148,57 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
         </div>
       </section>
 
-      <input
-        type="text"
-        placeholder="🔎 Search listings..."
-        value={filter}
-        onChange={e => setFilter(e.target.value)}
-        style={{ ...inputStyle, width: '100%', marginBottom: 12 }}
-      />
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
+        <input
+          type="text"
+          placeholder="🔎 Search listings..."
+          value={filter}
+          onChange={e => setFilter(e.target.value)}
+          style={{ ...inputStyle, flex: '1 1 200px' }}
+        />
+        <input
+          type="number"
+          min={1}
+          placeholder="Max price (alert)"
+          value={newAlertPrice}
+          onChange={e => setNewAlertPrice(e.target.value === '' ? '' : Math.max(1, parseInt(e.target.value) || 1))}
+          style={{ ...inputStyle, width: 130 }}
+        />
+        <button
+          onClick={handleAddCurrentAsSavedSearch}
+          disabled={!filter.trim() || savedSearches.length >= MAX_SAVED_SEARCHES}
+          style={btnPrimary}
+          title={savedSearches.length >= MAX_SAVED_SEARCHES ? `Saved-search cap reached (${MAX_SAVED_SEARCHES})` : 'Save this search + alert'}
+        >
+          ⭐ Save search
+        </button>
+      </div>
+      {savedSearches.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          {savedSearches.map(s => (
+            <span key={s.id} style={{
+              background: '#1e293b', border: '1px solid #475569', borderRadius: 14,
+              padding: '4px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6,
+            }}>
+              <button
+                onClick={() => setFilter(s.query)}
+                style={{ background: 'transparent', border: 'none', color: '#e2e8f0', cursor: 'pointer', padding: 0, fontSize: 11 }}
+                title="Apply this search"
+              >
+                {s.name}
+                {s.maxPriceEach != null && (
+                  <span style={{ color: '#fbbf24', marginLeft: 4 }}>≤ {s.maxPriceEach.toLocaleString()} K</span>
+                )}
+              </button>
+              <button
+                onClick={() => handleRemoveSavedSearch(s.id)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                title="Remove"
+              >✕</button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {myListings.length > 0 && (
         <section style={{ marginBottom: 16 }}>

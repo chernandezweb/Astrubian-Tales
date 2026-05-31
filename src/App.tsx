@@ -10275,6 +10275,10 @@ export const App: React.FC = () => {
                         onItemCancelled={(itemId, qty) => {
                           setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
                         }}
+                        onPriceAlert={(msg) => {
+                          addLog(msg, 'info');
+                          pushToast('info', 'HDV price alert', msg, '🏪');
+                        }}
                       />
                     </div>
                   ) : socialSubTab === 'raid' ? (
