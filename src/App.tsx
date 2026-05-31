@@ -89,6 +89,8 @@ import LoginStreakPanel from './components/LoginStreakPanel';
 import { isDailyLoginAvailable, type DailyLoginState } from './game/DailyLogin';
 import {
   type Loadout,
+  type SuggestStatKey,
+  suggestLoadoutSlots,
   loadLoadouts,
   saveLoadouts,
   createLoadout,
@@ -6270,6 +6272,32 @@ export const App: React.FC = () => {
     if (result.missing.length > 0) {
       addLog(`⚠️ ${result.missing.length} slot(s) left empty — missing items: ${result.missing.map(m => m.baseId).join(', ')}.`, 'info');
     }
+  };
+
+  const handleSuggestLoadout = (target: SuggestStatKey) => {
+    const { picks } = suggestLoadoutSlots(target, equipped, craftedInventory);
+    if (Object.keys(picks).length === 0) {
+      addLog(`🧠 No equippable items found for ${target}.`, 'info');
+      return;
+    }
+    // Swap in the picks slot-by-slot, returning the displaced gear to the bag.
+    setEquipped(prev => {
+      const next: any = { ...prev };
+      for (const [slot, item] of Object.entries(picks)) {
+        next[slot] = item;
+      }
+      return next;
+    });
+    setCraftedInventory(prev => {
+      const pickedIds = new Set(Object.values(picks).map(p => p.id));
+      const displacedFromBag = prev.filter(i => !pickedIds.has(i.id));
+      // Add displaced equipped items back to the bag if they weren't a pick.
+      const displacedFromGear = Object.entries(picks)
+        .map(([slot]) => equipped[slot])
+        .filter((i): i is any => !!i && !pickedIds.has(i.id));
+      return [...displacedFromBag, ...displacedFromGear];
+    });
+    addLog(`🧠 Suggested ${target} loadout equipped (${Object.keys(picks).length} slots).`, 'success');
   };
 
   const sellValue = (item: any) => {
@@ -14250,6 +14278,7 @@ export const App: React.FC = () => {
             onApply={handleApplyLoadout}
             onRename={handleRenameLoadout}
             onDelete={handleDeleteLoadout}
+            onSuggest={handleSuggestLoadout}
           />
         </ErrorBoundary>
       )}

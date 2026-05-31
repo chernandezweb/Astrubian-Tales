@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { Loadout } from '../game/Loadouts';
-import { MAX_LOADOUTS } from '../game/Loadouts';
+import { MAX_LOADOUTS, SUGGEST_STAT_KEYS, type SuggestStatKey } from '../game/Loadouts';
 
 interface LoadoutsPanelProps {
   loadouts: Loadout[];
@@ -10,6 +10,8 @@ interface LoadoutsPanelProps {
   onApply: (id: string) => void;
   onRename: (id: string, newName: string) => void;
   onDelete: (id: string) => void;
+  /** Optional: when present, renders the "Suggest best loadout" row. */
+  onSuggest?: (target: SuggestStatKey) => void;
 }
 
 const SLOT_LABELS: Record<string, string> = {
@@ -27,11 +29,13 @@ export const LoadoutsPanel: React.FC<LoadoutsPanelProps> = ({
   onApply,
   onRename,
   onDelete,
+  onSuggest,
 }) => {
   const [newName, setNewName] = useState('');
   const [newEmoji, setNewEmoji] = useState('⚔️');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [suggestTarget, setSuggestTarget] = useState<SuggestStatKey>('strength');
 
   const atCap = loadouts.length >= MAX_LOADOUTS;
 
@@ -114,6 +118,31 @@ export const LoadoutsPanel: React.FC<LoadoutsPanelProps> = ({
           {atCap && (
             <div style={{ fontSize: 12, color: '#fbbf24', marginTop: 8 }}>
               Cap reached ({MAX_LOADOUTS}). Delete one to add a new preset.
+            </div>
+          )}
+          {onSuggest && (
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #334155', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: 12, opacity: 0.8 }}>✨ Auto-build:</div>
+              <select
+                value={suggestTarget}
+                onChange={e => setSuggestTarget(e.target.value as SuggestStatKey)}
+                style={{ ...inputStyle, width: 'auto' }}
+                aria-label="Target stat for suggestion"
+              >
+                {SUGGEST_STAT_KEYS.map(s => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              <button
+                style={btnSecondary}
+                onClick={() => onSuggest(suggestTarget)}
+                title="Equip the best item per slot from your bag for the chosen stat. You can still Save afterwards to keep the build."
+              >
+                🧠 Suggest
+              </button>
+              <div style={{ fontSize: 11, opacity: 0.6, flexBasis: '100%' }}>
+                Equips the best item per slot from your inventory for the chosen stat. Save the result above to keep it.
+              </div>
             </div>
           )}
         </div>

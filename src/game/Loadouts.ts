@@ -189,3 +189,68 @@ export const saveLoadouts = (charKey: string, loadouts: Loadout[]): void => {
 
 /** Cap to keep localStorage small and the UI tidy. */
 export const MAX_LOADOUTS = 8;
+
+// =================== AUTO-BUILD ===================
+
+/** Stat keys we expose in the "Suggest" feature. Must match EquipmentItem.stats. */
+export const SUGGEST_STAT_KEYS = [
+  'strength', 'intelligence', 'agility', 'chance',
+  'wisdom', 'hp', 'damage', 'critChance', 'frostResist',
+] as const;
+
+export type SuggestStatKey = typeof SUGGEST_STAT_KEYS[number];
+
+/** Slots we auto-fill for a suggested loadout (skips dofus slots — leave those
+ *  to the player since dofus picks are very personal). */
+const SUGGEST_SLOTS: string[] = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots'];
+
+/** Score an item for a target stat: target counts heavily, secondary stats lightly. */
+const scoreForTarget = (item: EquipmentItem, target: SuggestStatKey): number => {
+  const stats = item.stats || {};
+  const targetVal = (stats as any)[target] || 0;
+  const r = RARITY_RANK[item.rarity] || 0;
+  let secondary = 0;
+  for (const [k, v] of Object.entries(stats)) {
+    if (k === target) continue;
+    if (typeof v === 'number') secondary += v;
+  }
+  // Target stat is the dominant signal; rarity is a tiebreaker; secondaries
+  // sweeten the deal without overpowering. critChance values are <1 so multiply
+  // them up to keep them comparable to flat stats.
+  const targetScore = target === 'critChance' ? targetVal * 1000 : targetVal;
+  return targetScore * 10 + r * 2 + secondary * 0.05;
+};
+
+/**
+ * Given the player's bag (and currently-equipped items, which are valid
+ * candidates too), pick the best-scoring item per slot for the target stat.
+ * Returns a LoadoutSlots map suitable for createLoadout's `slots` field.
+ */
+export const suggestLoadoutSlots = (
+  target: SuggestStatKey,
+  equipped: Record<string, EquipmentItem | null | undefined>,
+  inventory: EquipmentItem[]
+): { slots: LoadoutSlots; picks: Record<string, EquipmentItem> } => {
+  const slots: LoadoutSlots = {};
+  const picks: Record<string, EquipmentItem> = {};
+  // Build a candidate pool combining equipped + bag, dedup by id.
+  const seen = new Set<string>();
+  const pool: EquipmentItem[] = [];
+  for (const slot of SUGGEST_SLOTS) {
+    const eq = equipped[slot];
+    if (eq && !seen.has(eq.id)) { seen.add(eq.id); pool.push(eq); }
+  }
+  for (const item of inventory) {
+    if (!seen.has(item.id)) { seen.add(item.id); pool.push(item); }
+  }
+  // Map EquipmentItem.slot ('hat','cloak',...) to our SUGGEST_SLOTS keys.
+  for (const slot of SUGGEST_SLOTS) {
+    const candidates = pool.filter(p => p.slot === slot);
+    if (candidates.length === 0) { slots[slot] = null; continue; }
+    candidates.sort((a, b) => scoreForTarget(b, target) - scoreForTarget(a, target));
+    const top = candidates[0];
+    slots[slot] = baseItemId(top.id);
+    picks[slot] = top;
+  }
+  return { slots, picks };
+};
