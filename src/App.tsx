@@ -69,6 +69,7 @@ import ToastContainer from './components/ToastContainer';
 import SettingsPanel from './components/SettingsPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useDialog } from './components/useDialog';
+import ResetCountdown from './components/ResetCountdown';
 import LoadoutsPanel from './components/LoadoutsPanel';
 import {
   type Loadout,
@@ -6904,7 +6905,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* Quick Status and Actions */}
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <ResetCountdown />
               <button
                 onClick={() => setLoadoutsOpen(true)}
                 style={{
