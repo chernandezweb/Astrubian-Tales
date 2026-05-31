@@ -15,10 +15,11 @@ export type TalentEffectKey =
 export interface TalentNode {
   id: string;
   name: string;
-  tier: number;          // 1..5
+  tier: number;          // 1..8
   effects: Partial<Record<TalentEffectKey, number>>;
   prerequisites: string[]; // node IDs
   description: string;
+  minPrestige?: number;  // optional prestige requirement (T6=1, T7=3, T8=5)
 }
 
 export type TalentTree = TalentNode[];
@@ -27,8 +28,9 @@ const T = (
   id: string, tier: number, name: string,
   effects: Partial<Record<TalentEffectKey, number>>,
   description: string,
-  prerequisites: string[] = []
-): TalentNode => ({ id, tier, name, effects, prerequisites, description });
+  prerequisites: string[] = [],
+  minPrestige?: number,
+): TalentNode => ({ id, tier, name, effects, prerequisites, description, minPrestige });
 
 // ===================== IOP (damage burst) =====================
 const IOP_TREE: TalentTree = [
@@ -56,6 +58,23 @@ const IOP_TREE: TalentTree = [
   T('iop_t5_capstone_burst', 5, 'Battle Frenzy', { critChancePct: 0.15, spellDamagePct: 0.25 }, 'Capstone: +15% crit, +25% spell dmg', ['iop_t4_crit']),
   T('iop_t5_capstone_lifesteal', 5, 'Vampirism', { lifestealPct: 0.15, maxHpPct: 0.15 }, 'Capstone: +15% lifesteal, +15% Max HP', ['iop_t4_lifesteal']),
   T('iop_t5_capstone_econ', 5, 'Spoils of War', { kamasPct: 0.30, xpPct: 0.30 }, 'Capstone: +30% Kamas & XP', ['iop_t4_xp']),
+
+  // ----- Tier 6 (Prestige >= 1) -----
+  T('iop_t6_str', 6, 'War Banner', { flatStrength: 60, damagePct: 0.10 }, '+60 Strength, +10% damage', ['iop_t5_capstone_dmg'], 1),
+  T('iop_t6_crit', 6, 'Killing Edge', { critChancePct: 0.15, pierceResistPct: 0.10 }, '+15% crit, ignore 10% resist', ['iop_t5_capstone_burst'], 1),
+  T('iop_t6_hp', 6, 'Warrior\'s Heart', { maxHpPct: 0.20, lifestealPct: 0.05 }, '+20% Max HP, +5% lifesteal', ['iop_t5_capstone_lifesteal'], 1),
+  T('iop_t6_econ', 6, 'Plunderer', { kamasPct: 0.25, dropChancePct: 0.10 }, '+25% Kamas, +10% drops', ['iop_t5_capstone_econ'], 1),
+
+  // ----- Tier 7 (Prestige >= 3) -----
+  T('iop_t7_dmg', 7, 'World Breaker', { damagePct: 0.30, apFlat: 1 }, '+30% damage, +1 AP', ['iop_t6_str', 'iop_t6_crit'], 3),
+  T('iop_t7_lifesteal', 7, 'Crimson Bond', { lifestealPct: 0.20, maxHpPct: 0.20 }, '+20% lifesteal, +20% Max HP', ['iop_t6_hp'], 3),
+  T('iop_t7_xp', 7, 'Mythic Conqueror', { xpPct: 0.40, kamasPct: 0.30 }, '+40% XP, +30% Kamas', ['iop_t6_econ'], 3),
+  T('iop_t7_pierce', 7, 'Soulrend', { pierceResistPct: 0.20, critChancePct: 0.10 }, 'Ignore 20% resist, +10% crit', ['iop_t6_crit'], 3),
+
+  // ----- Tier 8 (Prestige >= 5) MYTHIC -----
+  T('iop_t8_mythic_dmg', 8, '⚡ Avatar of War', { damagePct: 0.50, flatStrength: 100, critChancePct: 0.10 }, 'MYTHIC: +50% dmg, +100 Strength, +10% crit', ['iop_t7_dmg'], 5),
+  T('iop_t8_mythic_drain', 8, '🩸 Eternal Hunger', { lifestealPct: 0.35, maxHpPct: 0.30 }, 'MYTHIC: +35% lifesteal, +30% Max HP', ['iop_t7_lifesteal'], 5),
+  T('iop_t8_mythic_legend', 8, '👑 Living Legend', { xpPct: 0.75, kamasPct: 0.50, dropChancePct: 0.20 }, 'MYTHIC: +75% XP, +50% Kamas, +20% drops', ['iop_t7_xp'], 5),
 ];
 
 // ===================== CRA (range / crit) =====================
@@ -84,6 +103,23 @@ const CRA_TREE: TalentTree = [
   T('cra_t5_capstone_drop', 5, 'Kingsblood', { dropChancePct: 0.40, kamasPct: 0.30 }, 'Capstone: +40% drop, +30% Kamas', ['cra_t4_drop']),
   T('cra_t5_capstone_burst', 5, 'Volley', { spellDamagePct: 0.30, apFlat: 1 }, 'Capstone: +30% spell dmg, +1 AP', ['cra_t4_dmg']),
   T('cra_t5_capstone_speed', 5, 'Wind Walker', { mpFlat: 1, flatAgility: 50 }, 'Capstone: +1 MP, +50 Agility', ['cra_t4_lifesteal']),
+
+  // ----- Tier 6 (Prestige >= 1) -----
+  T('cra_t6_crit', 6, 'Hawk Eye', { critChancePct: 0.20, damagePct: 0.10 }, '+20% crit, +10% damage', ['cra_t5_capstone_crit'], 1),
+  T('cra_t6_drop', 6, 'Loot Hunter', { dropChancePct: 0.30, kamasPct: 0.20 }, '+30% drops, +20% Kamas', ['cra_t5_capstone_drop'], 1),
+  T('cra_t6_burst', 6, 'Triple Shot', { spellDamagePct: 0.25, apFlat: 1 }, '+25% spell dmg, +1 AP', ['cra_t5_capstone_burst'], 1),
+  T('cra_t6_speed', 6, 'Phantom Step', { mpFlat: 1, flatAgility: 60 }, '+1 MP, +60 Agility', ['cra_t5_capstone_speed'], 1),
+
+  // ----- Tier 7 (Prestige >= 3) -----
+  T('cra_t7_pierce', 7, 'Heaven\'s Arrow', { pierceResistPct: 0.25, critChancePct: 0.10 }, 'Ignore 25% resist, +10% crit', ['cra_t6_crit'], 3),
+  T('cra_t7_drop', 7, 'Treasure Vault', { dropChancePct: 0.40, kamasPct: 0.30 }, '+40% drops, +30% Kamas', ['cra_t6_drop'], 3),
+  T('cra_t7_dmg', 7, 'Storm of Arrows', { spellDamagePct: 0.35, damagePct: 0.20 }, '+35% spell dmg, +20% damage', ['cra_t6_burst'], 3),
+  T('cra_t7_xp', 7, 'Forest Guide', { xpPct: 0.40, mpFlat: 1 }, '+40% XP, +1 MP', ['cra_t6_speed'], 3),
+
+  // ----- Tier 8 (Prestige >= 5) MYTHIC -----
+  T('cra_t8_mythic_apex', 8, '🏹 Apex Predator', { critChancePct: 0.30, damagePct: 0.40, flatAgility: 100 }, 'MYTHIC: +30% crit, +40% dmg, +100 Agi', ['cra_t7_pierce', 'cra_t7_dmg'], 5),
+  T('cra_t8_mythic_loot', 8, '💰 Kingmaker', { dropChancePct: 0.60, kamasPct: 0.60 }, 'MYTHIC: +60% drops, +60% Kamas', ['cra_t7_drop'], 5),
+  T('cra_t8_mythic_wind', 8, '🌪️ Cyclone', { mpFlat: 2, apFlat: 1, xpPct: 0.50 }, 'MYTHIC: +2 MP, +1 AP, +50% XP', ['cra_t7_xp'], 5),
 ];
 
 // ===================== ENIRIPSA (healing) =====================
@@ -112,6 +148,23 @@ const ENIRIPSA_TREE: TalentTree = [
   T('eni_t5_capstone_dmg', 5, 'Wrath of Eniripsa', { spellDamagePct: 0.40, flatIntelligence: 50 }, 'Capstone: +40% spell dmg, +50 Int', ['eni_t4_dmg']),
   T('eni_t5_capstone_xp', 5, 'Loremaster', { xpPct: 0.40, dropChancePct: 0.20 }, 'Capstone: +40% XP, +20% drop', ['eni_t4_dropxp']),
   T('eni_t5_capstone_econ', 5, 'Pulpit Profits', { kamasPct: 0.40, healPct: 0.20 }, 'Capstone: +40% Kamas, +20% heal', ['eni_t4_kamas']),
+
+  // ----- Tier 6 (Prestige >= 1) -----
+  T('eni_t6_heal', 6, 'Word of Mercy', { healPct: 0.30, lifestealPct: 0.05 }, '+30% heal, +5% lifesteal', ['eni_t5_capstone_heal'], 1),
+  T('eni_t6_dmg', 6, 'Smite', { spellDamagePct: 0.25, flatIntelligence: 40 }, '+25% spell dmg, +40 Int', ['eni_t5_capstone_dmg'], 1),
+  T('eni_t6_xp', 6, 'Sage', { xpPct: 0.30, dropChancePct: 0.15 }, '+30% XP, +15% drops', ['eni_t5_capstone_xp'], 1),
+  T('eni_t6_econ', 6, 'Tithed Word', { kamasPct: 0.30, healPct: 0.10 }, '+30% Kamas, +10% heal', ['eni_t5_capstone_econ'], 1),
+
+  // ----- Tier 7 (Prestige >= 3) -----
+  T('eni_t7_heal', 7, 'Divine Word', { healPct: 0.50, maxHpPct: 0.20 }, '+50% heal, +20% Max HP', ['eni_t6_heal'], 3),
+  T('eni_t7_dmg', 7, 'Holy Inferno', { spellDamagePct: 0.40, flatIntelligence: 60 }, '+40% spell dmg, +60 Int', ['eni_t6_dmg'], 3),
+  T('eni_t7_kamas', 7, 'Cathedral Fund', { kamasPct: 0.40, dropChancePct: 0.20 }, '+40% Kamas, +20% drops', ['eni_t6_econ', 'eni_t6_xp'], 3),
+  T('eni_t7_ap', 7, 'Whisper of Time', { apFlat: 1, mpFlat: 1 }, '+1 AP, +1 MP', ['eni_t6_heal'], 3),
+
+  // ----- Tier 8 (Prestige >= 5) MYTHIC -----
+  T('eni_t8_mythic_saint', 8, '✨ Living Saint', { healPct: 0.80, maxHpPct: 0.30, lifestealPct: 0.20 }, 'MYTHIC: +80% heal, +30% Max HP, +20% lifesteal', ['eni_t7_heal'], 5),
+  T('eni_t8_mythic_wrath', 8, '🔥 Voice of God', { spellDamagePct: 0.60, flatIntelligence: 100, critChancePct: 0.15 }, 'MYTHIC: +60% spell dmg, +100 Int, +15% crit', ['eni_t7_dmg'], 5),
+  T('eni_t8_mythic_oracle', 8, '📚 Oracle', { xpPct: 0.75, kamasPct: 0.50, dropChancePct: 0.30 }, 'MYTHIC: +75% XP, +50% Kamas, +30% drops', ['eni_t7_kamas'], 5),
 ];
 
 // ===================== SACRIER (berserker) =====================
@@ -140,6 +193,23 @@ const SACRIER_TREE: TalentTree = [
   T('sac_t5_capstone_hp', 5, 'Living Fortress', { maxHpPct: 0.50 }, 'Capstone: +50% Max HP', ['sac_t4_hp']),
   T('sac_t5_capstone_dmg', 5, 'Annihilator', { damagePct: 0.40 }, 'Capstone: +40% damage', ['sac_t4_dmg']),
   T('sac_t5_capstone_econ', 5, 'War Tithe', { kamasPct: 0.40, xpPct: 0.30 }, 'Capstone: +40% Kamas, +30% XP', ['sac_t4_kamas']),
+
+  // ----- Tier 6 (Prestige >= 1) -----
+  T('sac_t6_lifesteal', 6, 'Sanguine Pact', { lifestealPct: 0.15, flatStrength: 40 }, '+15% lifesteal, +40 Strength', ['sac_t5_capstone_lifesteal'], 1),
+  T('sac_t6_hp', 6, 'Mountain', { maxHpPct: 0.25, damagePct: 0.05 }, '+25% Max HP, +5% damage', ['sac_t5_capstone_hp'], 1),
+  T('sac_t6_dmg', 6, 'Berserk Roar', { damagePct: 0.25, critChancePct: 0.05 }, '+25% damage, +5% crit', ['sac_t5_capstone_dmg'], 1),
+  T('sac_t6_econ', 6, 'Reaper\'s Tax', { kamasPct: 0.30, dropChancePct: 0.10 }, '+30% Kamas, +10% drops', ['sac_t5_capstone_econ'], 1),
+
+  // ----- Tier 7 (Prestige >= 3) -----
+  T('sac_t7_lifesteal', 7, 'Eternal Bloodbond', { lifestealPct: 0.25, maxHpPct: 0.20 }, '+25% lifesteal, +20% Max HP', ['sac_t6_lifesteal'], 3),
+  T('sac_t7_hp', 7, 'Bulwark', { maxHpPct: 0.35, pierceResistPct: 0.10 }, '+35% Max HP, ignore 10% resist', ['sac_t6_hp'], 3),
+  T('sac_t7_dmg', 7, 'Demon Form', { damagePct: 0.35, critChancePct: 0.10 }, '+35% damage, +10% crit', ['sac_t6_dmg'], 3),
+  T('sac_t7_xp', 7, 'War Veteran', { xpPct: 0.40, kamasPct: 0.20 }, '+40% XP, +20% Kamas', ['sac_t6_econ'], 3),
+
+  // ----- Tier 8 (Prestige >= 5) MYTHIC -----
+  T('sac_t8_mythic_blood', 8, '🩸 Lord of Blood', { lifestealPct: 0.40, flatStrength: 80, maxHpPct: 0.20 }, 'MYTHIC: +40% lifesteal, +80 Str, +20% Max HP', ['sac_t7_lifesteal'], 5),
+  T('sac_t8_mythic_titan', 8, '🛡️ Immortal Titan', { maxHpPct: 0.60, damagePct: 0.20 }, 'MYTHIC: +60% Max HP, +20% damage', ['sac_t7_hp'], 5),
+  T('sac_t8_mythic_demon', 8, '👹 Avatar of Sacrier', { damagePct: 0.50, critChancePct: 0.20, flatStrength: 100 }, 'MYTHIC: +50% damage, +20% crit, +100 Str', ['sac_t7_dmg'], 5),
 ];
 
 // ===================== ENUTROF (greed / prospecting) =====================
@@ -168,6 +238,23 @@ const ENUTROF_TREE: TalentTree = [
   T('enu_t5_capstone_kamas', 5, 'Liquid Gold', { kamasPct: 0.60, dropChancePct: 0.20 }, 'Capstone: +60% Kamas, +20% drop', ['enu_t4_chance']),
   T('enu_t5_capstone_dmg', 5, 'Greed Incarnate', { spellDamagePct: 0.30, flatChance: 50 }, 'Capstone: +30% spell dmg, +50 Chance', ['enu_t4_dmg']),
   T('enu_t5_capstone_xp', 5, 'Library of Aurum', { xpPct: 0.50 }, 'Capstone: +50% XP', ['enu_t4_xp']),
+
+  // ----- Tier 6 (Prestige >= 1) -----
+  T('enu_t6_drop', 6, 'Eldritch Compass', { dropChancePct: 0.30, flatChance: 30 }, '+30% drops, +30 Chance', ['enu_t5_capstone_drop'], 1),
+  T('enu_t6_kamas', 6, 'Dragon\'s Hoard', { kamasPct: 0.40, dropChancePct: 0.10 }, '+40% Kamas, +10% drops', ['enu_t5_capstone_kamas'], 1),
+  T('enu_t6_dmg', 6, 'Coin Blast', { spellDamagePct: 0.20, flatChance: 40 }, '+20% spell dmg, +40 Chance', ['enu_t5_capstone_dmg'], 1),
+  T('enu_t6_xp', 6, 'Antique Collector', { xpPct: 0.30, kamasPct: 0.20 }, '+30% XP, +20% Kamas', ['enu_t5_capstone_xp'], 1),
+
+  // ----- Tier 7 (Prestige >= 3) -----
+  T('enu_t7_drop', 7, 'Treasure Magnet', { dropChancePct: 0.50, kamasPct: 0.20 }, '+50% drops, +20% Kamas', ['enu_t6_drop'], 3),
+  T('enu_t7_kamas', 7, 'Vault Lord', { kamasPct: 0.60, dropChancePct: 0.20 }, '+60% Kamas, +20% drops', ['enu_t6_kamas'], 3),
+  T('enu_t7_dmg', 7, 'Aurum Beam', { spellDamagePct: 0.40, flatChance: 60 }, '+40% spell dmg, +60 Chance', ['enu_t6_dmg'], 3),
+  T('enu_t7_xp', 7, 'Cosmic Scholar', { xpPct: 0.50, dropChancePct: 0.20 }, '+50% XP, +20% drops', ['enu_t6_xp'], 3),
+
+  // ----- Tier 8 (Prestige >= 5) MYTHIC -----
+  T('enu_t8_mythic_midas', 8, '👑 Eternal Midas', { dropChancePct: 0.80, kamasPct: 0.50, flatChance: 100 }, 'MYTHIC: +80% drops, +50% Kamas, +100 Chance', ['enu_t7_drop'], 5),
+  T('enu_t8_mythic_dragon', 8, '🐉 Goldwyrm', { kamasPct: 1.00, dropChancePct: 0.30 }, 'MYTHIC: +100% Kamas, +30% drops', ['enu_t7_kamas'], 5),
+  T('enu_t8_mythic_aurum', 8, '✨ Avatar of Aurum', { spellDamagePct: 0.60, xpPct: 0.50, flatChance: 100 }, 'MYTHIC: +60% spell dmg, +50% XP, +100 Chance', ['enu_t7_dmg', 'enu_t7_xp'], 5),
 ];
 
 export const TALENT_TREES: Record<ClassId, TalentTree> = {
@@ -184,15 +271,17 @@ export function totalTalentPointsAt(level: number, prestige: number): number {
   return Math.max(0, level - 5) + prestige * 5;
 }
 
-/** Are the prerequisites of a node satisfied by the unlocked set? */
+/** Are the prerequisites + prestige requirement of a node satisfied? */
 export function canUnlockTalent(
   classId: ClassId,
   nodeId: string,
-  unlocked: Set<string>
+  unlocked: Set<string>,
+  prestige: number = 0,
 ): boolean {
   const tree = TALENT_TREES[classId];
   const node = tree.find(n => n.id === nodeId);
   if (!node) return false;
+  if (node.minPrestige && prestige < node.minPrestige) return false;
   return node.prerequisites.every(p => unlocked.has(p));
 }
 

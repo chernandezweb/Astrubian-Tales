@@ -29,27 +29,63 @@ export const TalentTreePanel: React.FC<TalentTreePanelProps> = ({ classId, level
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h2 style={{ margin: 0 }}>🌟 Talent Tree — {classId.toUpperCase()}</h2>
         <div style={{ fontSize: 14 }}>
-          <strong>{remaining}</strong> / {total} points available
+          <strong>{remaining}</strong> / {total} points available · Prestige <strong>{prestige}</strong>
         </div>
       </div>
 
-      {Object.entries(tiers).sort((a, b) => parseInt(a[0]) - parseInt(b[0])).map(([tier, nodes]) => (
-        <div key={tier} style={{ marginBottom: 16 }}>
-          <h3 style={{ fontSize: 14, opacity: 0.7, margin: '0 0 8px 0' }}>Tier {tier}</h3>
+      {Object.entries(tiers).sort((a, b) => parseInt(a[0]) - parseInt(b[0])).map(([tier, nodes]) => {
+        const tierNum = parseInt(tier);
+        const tierMinPrestige = nodes[0]?.minPrestige || 0;
+        const tierLocked = tierMinPrestige > prestige;
+        const tierLabel = tierNum >= 8 ? `Tier ${tier} ✨ MYTHIC` : tierNum >= 6 ? `Tier ${tier} 🔮 PRESTIGE` : `Tier ${tier}`;
+        return (
+        <div key={tier} style={{ marginBottom: 16, opacity: tierLocked ? 0.55 : 1 }}>
+          <h3 style={{ fontSize: 14, opacity: 0.85, margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>{tierLabel}</span>
+            {tierMinPrestige > 0 && (
+              <span style={{
+                fontSize: 11,
+                padding: '2px 8px',
+                borderRadius: 12,
+                background: tierLocked ? 'rgba(239, 68, 68, 0.15)' : 'rgba(168, 85, 247, 0.2)',
+                color: tierLocked ? '#fca5a5' : '#c084fc',
+                border: `1px solid ${tierLocked ? '#dc2626' : '#a855f7'}`,
+                fontWeight: 'bold',
+              }}>
+                {tierLocked ? `🔒 Requires Prestige ${tierMinPrestige}` : `Prestige ${tierMinPrestige}+`}
+              </span>
+            )}
+          </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 }}>
             {nodes.map(node => {
               const isUnlocked = unlocked.has(node.id);
-              const canUnlock = !isUnlocked && remaining > 0 && canUnlockTalent(classId, node.id, unlocked);
+              const prestigeOk = !node.minPrestige || prestige >= node.minPrestige;
+              const canUnlock = !isUnlocked && remaining > 0 && prestigeOk && canUnlockTalent(classId, node.id, unlocked, prestige);
+              const isPrestigeLocked = !prestigeOk;
               return (
                 <button
                   key={node.id}
                   disabled={!canUnlock && !isUnlocked}
                   onClick={() => canUnlock && onUnlock(node.id)}
-                  title={node.description}
+                  title={isPrestigeLocked ? `Requires Prestige ${node.minPrestige}` : node.description}
                   style={{
-                    background: isUnlocked ? '#16a34a' : canUnlock ? '#1e40af' : '#1e293b',
+                    background: isUnlocked
+                      ? '#16a34a'
+                      : isPrestigeLocked
+                        ? 'rgba(127, 29, 29, 0.4)'
+                        : canUnlock
+                          ? '#1e40af'
+                          : '#1e293b',
                     color: '#e2e8f0',
-                    border: `1px solid ${isUnlocked ? '#22c55e' : canUnlock ? '#3b82f6' : '#334155'}`,
+                    border: `1px solid ${
+                      isUnlocked
+                        ? '#22c55e'
+                        : isPrestigeLocked
+                          ? '#dc2626'
+                          : canUnlock
+                            ? '#3b82f6'
+                            : '#334155'
+                    }`,
                     borderRadius: 6,
                     padding: 10,
                     cursor: canUnlock ? 'pointer' : isUnlocked ? 'default' : 'not-allowed',
@@ -58,17 +94,18 @@ export const TalentTreePanel: React.FC<TalentTreePanelProps> = ({ classId, level
                   }}
                 >
                   <div style={{ fontWeight: 'bold', fontSize: 13 }}>
-                    {isUnlocked ? '✓ ' : ''}{node.name}
+                    {isUnlocked ? '✓ ' : isPrestigeLocked ? '🔒 ' : ''}{node.name}
                   </div>
                   <div style={{ fontSize: 11, opacity: 0.85, marginTop: 4 }}>
-                    {node.description}
+                    {isPrestigeLocked ? `Requires Prestige ${node.minPrestige}` : node.description}
                   </div>
                 </button>
               );
             })}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 };
