@@ -158,4 +158,4 @@ const btnClaimGold: React.CSSProperties = {
   background: '#fbbf24', color: '#0f172a', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 'bold', cursor: 'pointer', width: '100%', marginTop: 4,
 };
 
-export default AlmanaxPassPanel;
+export default React.memo(AlmanaxPassPanel);

@@ -101,4 +101,4 @@ const btnSecondary: React.CSSProperties = {
   background: '#475569', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 12, fontWeight: 'bold', cursor: 'pointer', marginTop: 4, width: '100%',
 };
 
-export default GuildBankPanel;
+export default React.memo(GuildBankPanel);

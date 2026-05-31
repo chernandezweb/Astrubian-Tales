@@ -116,4 +116,4 @@ export const TalentTreePanel: React.FC<TalentTreePanelProps> = ({ classId, level
   );
 };
 
-export default TalentTreePanel;
+export default React.memo(TalentTreePanel);

@@ -293,3 +293,5 @@ const btnQtyStyle: React.CSSProperties = {
   fontSize: 14,
   lineHeight: 1,
 };
+
+export default React.memo(ShoppingListPanel);

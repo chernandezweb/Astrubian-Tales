@@ -93,4 +93,4 @@ const btnSuccess: React.CSSProperties = {
   background: '#10b981', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontSize: 13, fontWeight: 'bold',
 };
 
-export default DailyContractsPanel;
+export default React.memo(DailyContractsPanel);

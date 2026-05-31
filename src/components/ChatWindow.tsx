@@ -190,4 +190,4 @@ export function useFakeChatBot(
 ) {
   // Empty to disable fake gold-seller/chatter bots in chat window
 }
-export default ChatWindow;
+export default React.memo(ChatWindow);

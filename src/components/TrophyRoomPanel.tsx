@@ -56,4 +56,4 @@ export const TrophyRoomPanel: React.FC<TrophyRoomPanelProps> = ({ monstersKilled
   );
 };
 
-export default TrophyRoomPanel;
+export default React.memo(TrophyRoomPanel);

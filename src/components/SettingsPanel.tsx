@@ -210,4 +210,4 @@ const btnSecondary: React.CSSProperties = {
   background: 'transparent', color: '#cbd5e1', border: '1px solid #475569', borderRadius: 4, padding: '6px 10px', cursor: 'pointer'
 };
 
-export default SettingsPanel;
+export default React.memo(SettingsPanel);

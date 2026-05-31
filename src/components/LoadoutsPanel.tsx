@@ -256,3 +256,5 @@ const btnSecondary: React.CSSProperties = {
   cursor: 'pointer',
   fontSize: 13,
 };
+
+export default React.memo(LoadoutsPanel);

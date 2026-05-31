@@ -82,4 +82,4 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
   );
 };
 
-export default ToastContainer;
+export default React.memo(ToastContainer);

@@ -51,24 +51,25 @@ import { WORLD_EVENTS, getActiveWorldEvent, getWorldEventTimeRemaining, LORE_CAR
 import type { Spell, ClassTemplate, MonsterTemplate, EquipmentItem } from './game/types';
 
 // Round 3 online wiring
-import { ChatWindow, type ChatMessage } from './components/ChatWindow';
+import ChatWindow from './components/ChatWindow';
+import { type ChatMessage } from './components/ChatWindow';
 import HDVPanel from './components/HDVPanel';
 import RaidPanel from './components/RaidPanel';
 import { currentWorldBoss, isWorldBossActive, msUntilNextWorldBossEvent } from './game/WorldBosses';
 
 // Round 3 codex wiring (read-only panels)
-import { TrophyRoomPanel } from './components/TrophyRoomPanel';
-import { LoreBookPanel } from './components/LoreBookPanel';
-import { TalentTreePanel } from './components/TalentTreePanel';
+import TrophyRoomPanel from './components/TrophyRoomPanel';
+import LoreBookPanel from './components/LoreBookPanel';
+import TalentTreePanel from './components/TalentTreePanel';
 import type { ClassId as TalentClassId } from './game/TalentTrees';
 import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 
 // Round 4 deferred-panel wiring
-import { ToastContainer } from './components/ToastContainer';
-import { SettingsPanel } from './components/SettingsPanel';
+import ToastContainer from './components/ToastContainer';
+import SettingsPanel from './components/SettingsPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useDialog } from './components/useDialog';
-import { LoadoutsPanel } from './components/LoadoutsPanel';
+import LoadoutsPanel from './components/LoadoutsPanel';
 import {
   type Loadout,
   loadLoadouts,
@@ -78,7 +79,7 @@ import {
   applyLoadout,
   MAX_LOADOUTS,
 } from './game/Loadouts';
-import { ShoppingListPanel } from './components/ShoppingListPanel';
+import ShoppingListPanel from './components/ShoppingListPanel';
 import {
   type Wishlist,
   loadWishlist,
@@ -86,10 +87,10 @@ import {
   MAX_WISHLIST_ENTRIES,
 } from './game/ShoppingList';
 import { log, setDevLogsEnabled } from './game/Logger';
-import { DailyContractsPanel } from './components/DailyContractsPanel';
-import { ExpeditionsPanel } from './components/ExpeditionsPanel';
-import { AlmanaxPassPanel } from './components/AlmanaxPassPanel';
-import { GuildBankPanel } from './components/GuildBankPanel';
+import DailyContractsPanel from './components/DailyContractsPanel';
+import ExpeditionsPanel from './components/ExpeditionsPanel';
+import AlmanaxPassPanel from './components/AlmanaxPassPanel';
+import GuildBankPanel from './components/GuildBankPanel';
 import {
   type GameSettings,
   DEFAULT_SETTINGS,

@@ -83,4 +83,4 @@ const btnPrimary: React.CSSProperties = {
   background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 12px', fontSize: 13, fontWeight: 'bold', cursor: 'pointer',
 };
 
-export default ExpeditionsPanel;
+export default React.memo(ExpeditionsPanel);

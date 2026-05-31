@@ -51,4 +51,4 @@ export const LoreBookPanel: React.FC<LoreBookPanelProps> = ({ monstersKilled, al
   );
 };
 
-export default LoreBookPanel;
+export default React.memo(LoreBookPanel);

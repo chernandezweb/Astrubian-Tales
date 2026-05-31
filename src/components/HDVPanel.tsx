@@ -162,4 +162,4 @@ const btnDanger: React.CSSProperties = {
   background: '#dc2626', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 12px', fontSize: 12, fontWeight: 'bold', cursor: 'pointer',
 };
 
-export default HDVPanel;
+export default React.memo(HDVPanel);
