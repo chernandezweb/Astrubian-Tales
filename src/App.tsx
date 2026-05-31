@@ -7015,6 +7015,45 @@ export const App: React.FC = () => {
             {/* Quick Status and Actions */}
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
               <ResetCountdown />
+              {(() => {
+                const mood = getActiveWorldEvent();
+                const mods = mood.modifiers || {};
+                const tooltip = [
+                  mods.combatXpBonus ? `${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
+                  mods.combatDropBonus ? `${Math.round(mods.combatDropBonus * 100)}% Combat Drops` : null,
+                  mods.gatheringXpBonus ? `${Math.round(mods.gatheringXpBonus * 100)}% Gathering XP` : null,
+                  mods.gatheringSpeedBonus ? `${Math.round(mods.gatheringSpeedBonus * 100)}% Gathering Speed` : null,
+                  mods.kamasBonus ? `${Math.round(mods.kamasBonus * 100)}% Kamas` : null,
+                  mods.dailyOrderBonus ? `${Math.round(mods.dailyOrderBonus * 100)}% Daily Orders` : null,
+                  mods.breadHealBonus ? `${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
+                ].filter(Boolean).join(' · ') || 'Flavor event';
+                return (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      border: `1px solid ${mood.color || '#fbbf24'}88`,
+                      background: 'linear-gradient(135deg, rgba(251,191,36,0.10), rgba(0,0,0,0.25))',
+                      color: '#fff',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      cursor: 'help',
+                      maxWidth: 320,
+                    }}
+                    title={`${mood.name} — ${mood.description}\n${tooltip}`}
+                    aria-label={`Mood of the day: ${mood.name}`}
+                  >
+                    <span style={{ fontSize: '1rem' }}>{mood.emoji}</span>
+                    <span>
+                      <span style={{ opacity: 0.7, marginRight: 4 }}>Mood:</span>
+                      <strong style={{ color: mood.color || '#fbbf24' }}>{mood.name}</strong>
+                    </span>
+                  </div>
+                );
+              })()}
               <button
                 onClick={() => setLoadoutsOpen(true)}
                 style={{
