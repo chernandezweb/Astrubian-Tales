@@ -76,7 +76,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 950,
       gold: 200,
-      dofusDropRate: { item: 'cawwot_dofus', chance: 0.012 }
+      dofusDropRate: { item: 'cawwot_dofus', chance: 0.004 }
     }
   },
   {
@@ -89,7 +89,7 @@ export const DUNGEONS = [
     chestReward: {
       xp: 5500,
       gold: 700,
-      dofusDropRate: { item: 'crimson_dofus', chance: 0.012 }
+      dofusDropRate: { item: 'crimson_dofus', chance: 0.005 }
     }
   },
 

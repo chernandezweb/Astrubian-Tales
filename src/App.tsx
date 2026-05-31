@@ -2522,6 +2522,8 @@ export const App: React.FC = () => {
                 keyDropped = 'tofu_dungeon_key';
               } else if (activeGatherIdVal === 'wood') {
                 keyDropped = 'gobball_dungeon_key';
+              } else if (activeGatherIdVal === 'iron') {
+                keyDropped = 'bouftou_dungeon_key';
               } else if (activeGatherIdVal === 'sunflower_seed') {
                 keyDropped = 'crackler_dungeon_key';
               }
@@ -4596,6 +4598,8 @@ export const App: React.FC = () => {
                 keyDropped = 'tofu_dungeon_key';
               } else if (activeGatherId === 'wood') {
                 keyDropped = 'gobball_dungeon_key';
+              } else if (activeGatherId === 'iron') {
+                keyDropped = 'bouftou_dungeon_key';
               } else if (activeGatherId === 'sunflower_seed') {
                 keyDropped = 'crackler_dungeon_key';
               }
@@ -8787,6 +8791,12 @@ export const App: React.FC = () => {
                           { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑' },
                           { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳' },
                           { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍' },
+                          { id: 'bouftou_wool', name: 'Bouftou Wool', emoji: '🧶' },
+                          { id: 'black_bouftou_horn', name: 'Black Bouftou Horn', emoji: '🐏' },
+                          { id: 'bwork_tooth', name: 'Bwork Tooth', emoji: '🦷' },
+                          { id: 'bwork_axe', name: 'Bwork Axe', emoji: '🪓' },
+                          { id: 'bwork_grimoire', name: 'Bwork Grimoire', emoji: '📕' },
+                          { id: 'bwork_chief_skull', name: 'Bwork Chief Skull', emoji: '💀' },
                           { id: 'rune_hp', name: 'Vi Rune', emoji: '❤️' },
                           { id: 'rune_strength', name: 'Fo Rune', emoji: '✊' },
                           { id: 'rune_intelligence', name: 'Ine Rune', emoji: '🔥' },
@@ -8886,6 +8896,12 @@ export const App: React.FC = () => {
                           { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑', price: 120 },
                           { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳', price: 110 },
                           { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍', price: 130 },
+                          { id: 'bouftou_wool', name: 'Bouftou Wool', emoji: '🧶', price: 12 },
+                          { id: 'black_bouftou_horn', name: 'Black Bouftou Horn', emoji: '🐏', price: 22 },
+                          { id: 'bwork_tooth', name: 'Bwork Tooth', emoji: '🦷', price: 18 },
+                          { id: 'bwork_axe', name: 'Bwork Axe', emoji: '🪓', price: 60 },
+                          { id: 'bwork_grimoire', name: 'Bwork Grimoire', emoji: '📕', price: 80 },
+                          { id: 'bwork_chief_skull', name: 'Bwork Chief Skull', emoji: '💀', price: 140 },
                           { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜', price: 500 },
                           { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜', price: 500 },
                           { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜', price: 500 },

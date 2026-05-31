@@ -378,7 +378,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'bouftou_wool', chance: 0.85, qty: [2, 4] },
       { item: 'black_bouftou_horn', chance: 0.55, qty: [1, 2] },
       { item: 'royal_horn', chance: 0.40, qty: [1, 1] },
-      { item: 'cawwot_dofus', chance: 0.002, qty: [1, 1] }
+      { item: 'cawwot_dofus', chance: 0.0008, qty: [1, 1] }
     ]
   },
 
@@ -397,7 +397,8 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 70,
     drops: [
       { item: 'bwork_tooth', chance: 0.60, qty: [1, 2] },
-      { item: 'iron', chance: 0.25, qty: [1, 2] }
+      { item: 'iron', chance: 0.25, qty: [1, 2] },
+      { item: 'bwork_dungeon_key', chance: 0.025, qty: [1, 1] }
     ]
   },
   {
@@ -415,7 +416,8 @@ export const MONSTERS: MonsterTemplate[] = [
     drops: [
       { item: 'bwork_tooth', chance: 0.55, qty: [1, 2] },
       { item: 'bwork_axe', chance: 0.20, qty: [1, 1] },
-      { item: 'iron', chance: 0.30, qty: [1, 3] }
+      { item: 'iron', chance: 0.30, qty: [1, 3] },
+      { item: 'bwork_dungeon_key', chance: 0.04, qty: [1, 1] }
     ]
   },
   {
@@ -452,7 +454,7 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'bwork_tooth', chance: 0.85, qty: [2, 4] },
       { item: 'bwork_axe', chance: 0.45, qty: [1, 2] },
       { item: 'bwork_chief_skull', chance: 0.35, qty: [1, 1] },
-      { item: 'crimson_dofus', chance: 0.0015, qty: [1, 1] }
+      { item: 'crimson_dofus', chance: 0.0006, qty: [1, 1] }
     ]
   },
 
