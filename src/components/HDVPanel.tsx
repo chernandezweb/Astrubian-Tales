@@ -26,6 +26,9 @@ interface HDVPanelProps {
   onItemCancelled: (itemId: string, qty: number) => void;
   /** Notification sink — typically wired to App.tsx's toast/addLog helpers. */
   onPriceAlert?: (msg: string) => void;
+  /** Resource item-ids the player still needs (from their crafting wishlist).
+   *  Listings whose item_id is in this set get an "On your list" badge. */
+  wishlistResourceIds?: ReadonlySet<string>;
 }
 
 export const HDVPanel: React.FC<HDVPanelProps> = ({
@@ -37,6 +40,7 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
   onItemBought,
   onItemCancelled,
   onPriceAlert,
+  wishlistResourceIds,
 }) => {
   const [listings, setListings] = useState<HDVListing[]>([]);
   const [filter, setFilter] = useState('');
@@ -212,12 +216,12 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
       {myListings.length > 0 && (
         <section style={{ marginBottom: 16 }}>
           <h3 style={{ fontSize: 14 }}>My listings</h3>
-          <ListingTable listings={myListings} actionLabel="Cancel" actionStyle={btnDanger} onAction={handleCancel} />
+          <ListingTable listings={myListings} actionLabel="Cancel" actionStyle={btnDanger} onAction={handleCancel} wishlistResourceIds={wishlistResourceIds} />
         </section>
       )}
 
       <h3 style={{ fontSize: 14 }}>Browse market</h3>
-      <ListingTable listings={otherListings} actionLabel="Buy" actionStyle={btnPrimary} onAction={handleBuy} kamas={kamas} />
+      <ListingTable listings={otherListings} actionLabel="Buy" actionStyle={btnPrimary} onAction={handleBuy} kamas={kamas} wishlistResourceIds={wishlistResourceIds} />
     </div>
   );
 };
@@ -228,13 +232,14 @@ interface ListingTableProps {
   actionStyle: React.CSSProperties;
   onAction: (l: HDVListing) => void;
   kamas?: number;
+  wishlistResourceIds?: ReadonlySet<string>;
 }
 
 const VIRTUAL_THRESHOLD = 24; // switch to windowed view above this row count
 const ROW_HEIGHT = 92;        // px, must match the card height below
 const VIEWPORT_HEIGHT = 560;  // px scrollable area
 
-const ListingTable: React.FC<ListingTableProps> = ({ listings, actionLabel, actionStyle, onAction, kamas }) => {
+const ListingTable: React.FC<ListingTableProps> = ({ listings, actionLabel, actionStyle, onAction, kamas, wishlistResourceIds }) => {
   if (listings.length === 0) {
     return <div style={{ opacity: 0.6, fontSize: 13, padding: 12 }}>No listings.</div>;
   }
@@ -242,13 +247,35 @@ const ListingTable: React.FC<ListingTableProps> = ({ listings, actionLabel, acti
     const item = ITEMS_DATABASE[l.item_id];
     const total = l.price_each * l.qty;
     const canAfford = kamas === undefined || kamas >= total;
+    const onWishlist = wishlistResourceIds?.has(l.item_id) ?? false;
     return (
       <div style={{
-        background: '#0f172a', border: '1px solid #334155', borderRadius: 6, padding: 10,
+        background: '#0f172a',
+        border: `1px solid ${onWishlist ? '#fbbf24' : '#334155'}`,
+        borderRadius: 6, padding: 10,
         margin: '0 4px 8px 4px',
         height: ROW_HEIGHT - 12, boxSizing: 'border-box',
+        boxShadow: onWishlist ? '0 0 8px rgba(251,191,36,0.25)' : 'none',
       }}>
-        <div style={{ fontSize: 13, fontWeight: 'bold' }}>{item?.icon || ''} {item?.name || l.item_id} × {l.qty}</div>
+        <div style={{ fontSize: 13, fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span>{item?.icon || ''} {item?.name || l.item_id} × {l.qty}</span>
+          {onWishlist && (
+            <span
+              style={{
+                fontSize: 10,
+                padding: '1px 6px',
+                background: 'rgba(251, 191, 36, 0.18)',
+                border: '1px solid #fbbf24',
+                color: '#fbbf24',
+                borderRadius: 999,
+                fontWeight: 'bold',
+              }}
+              title="This item is on your crafting shopping list"
+            >
+              ⭐ On your list
+            </span>
+          )}
+        </div>
         <div style={{ fontSize: 11, opacity: 0.7 }}>by {l.seller_name}</div>
         <div style={{ fontSize: 13, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
           <strong>{l.price_each.toLocaleString()}</strong> K each ({total.toLocaleString()} K total)

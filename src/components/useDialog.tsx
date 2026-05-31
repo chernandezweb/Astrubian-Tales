@@ -7,7 +7,7 @@ import React, { useCallback, useRef, useState } from 'react';
 // helpers plus the JSX element to render at the bottom of the app.
 
 interface DialogRequest {
-  kind: 'confirm' | 'prompt';
+  kind: 'confirm' | 'prompt' | 'alert';
   title?: string;
   message: string;
   defaultValue?: string;
@@ -31,6 +31,11 @@ export interface UseDialogResult {
     defaultValue?: string,
     opts?: Omit<DialogRequest, 'kind' | 'message' | 'defaultValue'>,
   ) => Promise<string | null>;
+  /** Themed in-game replacement for window.alert. Resolves when the user dismisses. */
+  alert: (
+    message: string,
+    opts?: Omit<DialogRequest, 'kind' | 'message'>,
+  ) => Promise<void>;
   dialogElement: React.ReactNode;
 }
 
@@ -46,6 +51,18 @@ export function useDialog(): UseDialogResult {
         setPending({
           req: { kind: 'confirm', message, ...opts },
           resolve: v => resolve(v === true),
+        });
+      }),
+    [],
+  );
+
+  const alert = useCallback(
+    (message: string, opts?: Omit<DialogRequest, 'kind' | 'message'>): Promise<void> =>
+      new Promise<void>(resolve => {
+        setInputValue('');
+        setPending({
+          req: { kind: 'alert', message, ...opts },
+          resolve: () => resolve(),
         });
       }),
     [],
@@ -86,9 +103,14 @@ export function useDialog(): UseDialogResult {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         zIndex: 9500,
       }}
-      onClick={() => handleResolve(pending.req.kind === 'confirm' ? false : null)}
+      onClick={() => {
+        if (pending.req.kind === 'alert') return handleResolve(true);
+        handleResolve(pending.req.kind === 'confirm' ? false : null);
+      }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') handleResolve(pending.req.kind === 'confirm' ? false : null);
+        if (e.key !== 'Escape') return;
+        if (pending.req.kind === 'alert') return handleResolve(true);
+        handleResolve(pending.req.kind === 'confirm' ? false : null);
       }}
     >
       <div
@@ -136,24 +158,29 @@ export function useDialog(): UseDialogResult {
           />
         )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          {pending.req.kind !== 'alert' && (
+            <button
+              onClick={() => handleResolve(pending.req.kind === 'confirm' ? false : null)}
+              style={{
+                padding: '6px 14px',
+                background: 'transparent',
+                color: '#cbd5e1',
+                border: '1px solid #475569',
+                borderRadius: 6,
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: 13,
+              }}
+            >
+              {pending.req.cancelLabel || 'Cancel'}
+            </button>
+          )}
           <button
-            onClick={() => handleResolve(pending.req.kind === 'confirm' ? false : null)}
-            style={{
-              padding: '6px 14px',
-              background: 'transparent',
-              color: '#cbd5e1',
-              border: '1px solid #475569',
-              borderRadius: 6,
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 13,
+            onClick={() => {
+              if (pending.req.kind === 'alert') return handleResolve(true);
+              return handleResolve(pending.req.kind === 'confirm' ? true : inputValue);
             }}
-          >
-            {pending.req.cancelLabel || 'Cancel'}
-          </button>
-          <button
-            onClick={() => handleResolve(pending.req.kind === 'confirm' ? true : inputValue)}
-            autoFocus={pending.req.kind === 'confirm'}
+            autoFocus={pending.req.kind === 'confirm' || pending.req.kind === 'alert'}
             style={{
               padding: '6px 14px',
               background: pending.req.destructive ? '#b91c1c' : '#2563eb',
@@ -165,12 +192,12 @@ export function useDialog(): UseDialogResult {
               fontSize: 13,
             }}
           >
-            {pending.req.confirmLabel || (pending.req.kind === 'confirm' ? 'OK' : 'Save')}
+            {pending.req.confirmLabel || (pending.req.kind === 'prompt' ? 'Save' : 'OK')}
           </button>
         </div>
       </div>
     </div>
   ) : null;
 
-  return { confirm, prompt, dialogElement };
+  return { confirm, prompt, alert, dialogElement };
 }

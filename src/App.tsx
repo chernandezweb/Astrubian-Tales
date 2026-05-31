@@ -3163,6 +3163,24 @@ export const App: React.FC = () => {
     body.classList.toggle('theme-dofus-day', gameSettings.themeMode === 'dofus-day');
   }, [gameSettings.highContrast, gameSettings.reducedMotion, gameSettings.fontScale, gameSettings.themeMode]);
 
+  // Route every legacy window.alert through the themed in-game modal so we
+  // don't have to touch the ~35 scattered call sites. The patch is installed
+  // once per mount and restored on unmount; if anything goes wrong we fall
+  // back to the native alert silently.
+  useEffect(() => {
+    const native = window.alert;
+    window.alert = (msg?: any) => {
+      try {
+        void dialog.alert(String(msg ?? ''));
+      } catch {
+        try { native?.(msg); } catch { /* noop */ }
+      }
+    };
+    return () => {
+      window.alert = native;
+    };
+  }, [dialog]);
+
   // Load gear loadouts whenever the active character changes.
   useEffect(() => {
     const key = activeCharId || 'guest';
@@ -10393,6 +10411,21 @@ export const App: React.FC = () => {
                           addLog(msg, 'info');
                           pushToast('info', 'HDV price alert', msg, '🏪');
                         }}
+                        wishlistResourceIds={(() => {
+                          // Compute resource ids the player still needs to buy
+                          // based on their crafting wishlist + current bag.
+                          const needed = new Set<string>();
+                          for (const w of wishlist) {
+                            const recipe = RECIPES.find(r => r.id === w.recipeId);
+                            if (!recipe) continue;
+                            for (const [resId, perCraft] of Object.entries(recipe.cost || {})) {
+                              const have = (inventory as any)[resId] || 0;
+                              const need = perCraft * w.qty;
+                              if (have < need) needed.add(resId);
+                            }
+                          }
+                          return needed;
+                        })()}
                       />
                     </div>
                   ) : socialSubTab === 'raid' ? (

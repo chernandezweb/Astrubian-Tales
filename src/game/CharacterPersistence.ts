@@ -1,6 +1,7 @@
 import { getSupabase } from './Multiplayer';
 import { isSupabaseConfigured } from '../supabaseConfig';
 import { Item, ITEMS_DATABASE } from './Items';
+import { log } from './Logger';
 
 export interface CharacterData {
   id?: string;
@@ -89,7 +90,7 @@ export async function saveCharacter(data: CharacterData): Promise<boolean> {
         .update(rest)
         .eq('id', id);
       if (error) {
-        console.error('Save character error:', error);
+        log.error('CharacterPersistence', 'Save character error', error);
         return false;
       }
     } else {
@@ -98,13 +99,13 @@ export async function saveCharacter(data: CharacterData): Promise<boolean> {
         .from('characters')
         .insert(rest);
       if (error) {
-        console.error('Create character error:', error);
+        log.error('CharacterPersistence', 'Create character error', error);
         return false;
       }
     }
     return true;
   } catch (err) {
-    console.error('Save character exception:', err);
+    log.error('CharacterPersistence', 'Save character exception', err);
     return false;
   }
 }
@@ -133,7 +134,7 @@ export async function loadCharacters(userId: string): Promise<CharacterData[]> {
       .order('updated_at', { ascending: false });
 
     if (error) {
-      console.error('Load characters error:', error);
+      log.error('CharacterPersistence', 'Load characters error', error);
       return [];
     }
 
@@ -158,7 +159,7 @@ export async function loadCharacters(userId: string): Promise<CharacterData[]> {
       friends: row.friends || [],
     }));
   } catch (err) {
-    console.error('Load characters exception:', err);
+    log.error('CharacterPersistence', 'Load characters exception', err);
     return [];
   }
 }
@@ -307,7 +308,7 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<string
         .update(rest)
         .eq('id', id);
       if (error) {
-        console.error('Save idle character error:', error);
+        log.error('CharacterPersistence', 'Save idle character error', error);
         return null;
       }
       return id;
@@ -318,13 +319,13 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<string
         .select('id')
         .single();
       if (error) {
-        console.error('Create idle character error:', error);
+        log.error('CharacterPersistence', 'Create idle character error', error);
         return null;
       }
       return inserted?.id || null;
     }
   } catch (err) {
-    console.error('Save idle character exception:', err);
+    log.error('CharacterPersistence', 'Save idle character exception', err);
     return null;
   }
 }
@@ -352,7 +353,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
       .order('updated_at', { ascending: false });
 
     if (error) {
-      console.error('Load idle characters error:', error);
+      log.error('CharacterPersistence', 'Load idle characters error', error);
       return [];
     }
 
@@ -479,7 +480,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
       };
     });
   } catch (err) {
-    console.error('Load idle characters exception:', err);
+    log.error('CharacterPersistence', 'Load idle characters exception', err);
     return [];
   }
 }
@@ -505,7 +506,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
       .select('name, class_name, level, xp, gold, map_x, friends')
       .limit(100);
     if (error) {
-      console.error('Fetch leaderboard error:', error);
+      log.error('CharacterPersistence', 'Fetch leaderboard error', error);
       return [];
     }
     // XP required for one full prestige cycle (levels 1 → 100)
@@ -527,7 +528,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     });
     return sorted;
   } catch (err) {
-    console.error('Fetch leaderboard exception:', err);
+    log.error('CharacterPersistence', 'Fetch leaderboard exception', err);
     return [];
   }
 }
@@ -543,12 +544,12 @@ export async function checkCharacterNameExists(name: string): Promise<boolean> {
       .ilike('name', name.trim())
       .limit(1);
     if (error) {
-      console.error('Check character name exists error:', error);
+      log.error('CharacterPersistence', 'Check character name exists error', error);
       return false;
     }
     return data && data.length > 0;
   } catch (err) {
-    console.error('Check character name exists exception:', err);
+    log.error('CharacterPersistence', 'Check character name exists exception', err);
     return false;
   }
 }

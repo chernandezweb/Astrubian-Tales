@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from '../supabaseConfig';
+import { log } from './Logger';
 
 export interface NetworkPlayer {
   id: string;
@@ -166,32 +167,31 @@ export function subscribeMultiplayer(
               new Date(p.onlineAt || 0).getTime() > new Date(myCurrentPresence.onlineAt || 0).getTime()
             );
             if (newerPresence) {
-              console.log('[Multiplayer] Kicked by newer session:', newerPresence);
+              log.info('Multiplayer', 'Kicked by newer session', newerPresence);
               onEventReceived('duplicate_login_kick', {});
               return;
             }
           }
         }
 
-        console.log('[Multiplayer] Presence sync:', players.length, 'players online', players.map(p => `${p.name}(${p.id})`));
+        log.debug('Multiplayer', `Presence sync: ${players.length} online`, players.map(p => `${p.name}(${p.id})`));
         onPlayersChange(players);
       })
       .on('presence', { event: 'join' }, ({ key, newPresences }: any) => {
-        console.log('[Multiplayer] Player joined:', key, newPresences);
+        log.debug('Multiplayer', `Player joined: ${key}`, newPresences);
       })
       .on('presence', { event: 'leave' }, ({ key, leftPresences }: any) => {
-        console.log('[Multiplayer] Player left:', key, leftPresences);
+        log.debug('Multiplayer', `Player left: ${key}`, leftPresences);
       });
 
     // 2. Register wildcard broadcast event listener
     realtimeChannel!.on('broadcast', { event: '*' }, (message: any) => {
-      console.log(`[Multiplayer] Broadcast received: ${message.event}`, message.payload);
+      log.debug('Multiplayer', `Broadcast received: ${message.event}`, message.payload);
       onEventReceived(message.event, message.payload);
     });
 
-    // Subscribe
     realtimeChannel.subscribe(async (status) => {
-      console.log('[Multiplayer] Channel status:', status);
+      log.debug('Multiplayer', `Channel status: ${status}`);
       if (status === 'SUBSCRIBED') {
         isSubscribed = true;
         const toTrack = pendingPresenceTrack || player;
@@ -201,10 +201,10 @@ export function subscribeMultiplayer(
           cleanPlayer.onlineAt = sessionStartTimestamp;
           await realtimeChannel!.track(cleanPlayer);
         } catch (e) {
-          console.error('Supabase initial track error:', e);
+          log.error('Multiplayer', 'Initial track error', e);
         }
         pendingPresenceTrack = null;
-        console.log('[Multiplayer] Tracking presence for:', toTrack.name, toTrack.id);
+        log.info('Multiplayer', `Tracking presence for: ${toTrack.name} (${toTrack.id})`);
       } else {
         isSubscribed = false;
       }
@@ -212,7 +212,7 @@ export function subscribeMultiplayer(
 
     return true;
   } catch (err) {
-    console.error('Supabase subscription error:', err);
+    log.error('Multiplayer', 'Subscription error', err);
     return false;
   }
 }
@@ -230,7 +230,7 @@ export async function trackPlayerPresence(player: NetworkPlayer) {
       cleanPlayer.onlineAt = sessionStartTimestamp;
       await realtimeChannel.track(cleanPlayer);
     } catch (e) {
-      console.error('Supabase track error:', e);
+      log.error('Multiplayer', 'Track error', e);
     }
   } else {
     pendingPresenceTrack = player;
@@ -239,7 +239,7 @@ export async function trackPlayerPresence(player: NetworkPlayer) {
 
 export function broadcastEvent(event: string, payload: any) {
   if (realtimeChannel) {
-    console.log(`[Multiplayer] Broadcasting: ${event}`, payload);
+    log.debug('Multiplayer', `Broadcasting: ${event}`, payload);
     realtimeChannel.send({
       type: 'broadcast',
       event,
@@ -249,7 +249,7 @@ export function broadcastEvent(event: string, payload: any) {
       },
     });
   } else {
-    console.warn('[Multiplayer] Cannot broadcast - no channel connected');
+    log.warn('Multiplayer', 'Cannot broadcast - no channel connected');
   }
 }
 
@@ -301,7 +301,7 @@ export function subscribeUserSession(
               new Date(p.onlineAt || 0).getTime() > new Date(myCurrentPresence.onlineAt || 0).getTime()
             );
             if (newerPresence) {
-              console.log('[UserSession] Kicked by newer session:', newerPresence);
+              log.info('UserSession', 'Kicked by newer session', newerPresence);
               onKick();
             }
           }
@@ -316,7 +316,7 @@ export function subscribeUserSession(
             onlineAt: sessionStart
           });
         } catch (e) {
-          console.error('[UserSession] Track error:', e);
+          log.error('UserSession', 'Track error', e);
         }
       }
     });
@@ -328,7 +328,7 @@ export function subscribeUserSession(
       }
     };
   } catch (err) {
-    console.error('[UserSession] Subscription error:', err);
+    log.error('UserSession', 'Subscription error', err);
     return () => {};
   }
 }
