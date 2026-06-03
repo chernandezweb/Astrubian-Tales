@@ -7875,6 +7875,7 @@ export const App: React.FC = () => {
                     {(() => {
                       const filteredAndSortedMobs = [...MONSTERS]
                         .filter(mob => mob.type !== 'alpha_prespic')
+                        .filter(mob => mob.level <= level)
                         .sort((a, b) => a.level - b.level)
                         .filter(mob => {
                           if (!combatMonsterSearch) return true;
@@ -7930,16 +7931,7 @@ export const App: React.FC = () => {
                             <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}{isFeatured ? ' ⭐' : ''}</div>
                             <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
                             <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
-                            {(() => {
-                              const kills = achievementStats.monstersKilled[mob.type] || 0;
-                              const tierIdx = getBestiaryTierIndex(kills);
-                              if (tierIdx < 0) return null;
-                              return (
-                                <div style={{ fontSize: '0.58rem', color: '#a78bfa', fontWeight: 'bold', marginTop: '2px' }}>
-                                  📖 {BESTIARY_TIERS[tierIdx].label} ({kills})
-                                </div>
-                              );
-                            })()}
+
                             <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
                               {mob.drops.map((d: any) => {
                                 const activeChance = d.chance * dropChanceMultiplier;
@@ -7977,7 +7969,7 @@ export const App: React.FC = () => {
                       🏰 Dungeon Challenges
                     </h3>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-                      {DUNGEONS.map(dungeon => {
+                       {DUNGEONS.filter(dungeon => level >= dungeon.levelReq).map(dungeon => {
                         const isRunActive = activeDungeonId === dungeon.id;
                         const keyCount = inventory[dungeon.keyRequired] || 0;
                         const isLevelLocked = level < dungeon.levelReq;
@@ -8075,45 +8067,7 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Monster Bestiary */}
-                  <div className="glass-panel" style={{ padding: '16px', background: 'rgba(0,0,0,0.15)' }}>
-                    <h3 style={{ margin: '0 0 8px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#a78bfa', textTransform: 'uppercase' }}>
-                      📖 Monster Bestiary
-                    </h3>
-                    <p style={{ margin: '0 0 12px 0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
-                      Defeat monsters to rank up and earn passive XP/Gold bonuses when fighting that type.
-                      Tiers: {BESTIARY_TIERS.map(t => `${t.killsRequired}=${t.label}`).join(' • ')}
-                    </p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto' }}>
-                      {MONSTERS.filter(m => m.type !== 'alpha_prespic').map(mob => {
-                        const kills = achievementStats.monstersKilled[mob.type] || 0;
-                        const tierIdx = getBestiaryTierIndex(kills);
-                        const nextTier = BESTIARY_TIERS[tierIdx + 1];
-                        return (
-                          <div
-                            key={mob.type}
-                            title={nextTier ? `${kills}/${nextTier.killsRequired} kills to ${nextTier.label}` : 'Max tier reached!'}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: '6px',
-                              background: tierIdx >= 0 ? 'rgba(167, 139, 250, 0.12)' : 'rgba(255,255,255,0.03)',
-                              border: `1px solid ${tierIdx >= 0 ? 'rgba(167, 139, 250, 0.3)' : 'rgba(255,255,255,0.06)'}`,
-                              fontSize: '0.68rem',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px'
-                            }}
-                          >
-                            <span>{mob.avatar}</span>
-                            <span style={{ color: '#fff', fontWeight: tierIdx >= 0 ? 'bold' : 'normal' }}>
-                              {kills}
-                              {tierIdx >= 0 && <span style={{ color: '#a78bfa', marginLeft: '4px' }}>({BESTIARY_TIERS[tierIdx].label})</span>}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+
                 </div>
               )}
 
