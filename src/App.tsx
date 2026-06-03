@@ -3234,47 +3234,7 @@ export const App: React.FC = () => {
     setDevLogsEnabled(!!gameSettings.devLogsEnabled);
   }, [gameSettings]);
 
-  // ===== MUSIC AND AUDIO CONTROLLER =====
-  useEffect(() => {
-    if (screen !== 'game') {
-      stopMusic();
-      return;
-    }
 
-    if (!gameSettings.soundEnabled) {
-      stopMusic();
-      return;
-    }
-
-    // Determine what track to play
-    let trackId: MusicId = 'astrub';
-
-    if (activeMonster) {
-      const name = activeMonster.name || '';
-      const isBoss = name.includes('Boss') || name.includes('Ultimate Boss') || name.includes('Warden') || name.includes('Chest') || activeDungeonId;
-      trackId = isBoss ? 'boss' : 'combat';
-    } else if (activeDungeonId) {
-      trackId = 'combat';
-    } else {
-      // Resting or gathering
-      const zoneId = activePrismZone || getZoneIdForCombat(selectedZone);
-      if (zoneId === 'astrub_fields') trackId = 'astrub';
-      else if (zoneId === 'astrub_forest') trackId = 'forest';
-      else if (zoneId === 'astrub_mines') trackId = 'mines';
-      else if (zoneId === 'jelly_peninsula') trackId = 'jelly';
-      else if (zoneId === 'frozen_peaks') trackId = 'frigost';
-      else if (zoneId.includes('pandala')) trackId = 'pandala';
-      else if (zoneId.includes('sufokia')) trackId = 'sufokia';
-      else if (zoneId.includes('zinit')) trackId = 'zinit';
-    }
-
-    try {
-      playMusic(trackId);
-      refreshAudioVolumes();
-    } catch (e) {
-      console.warn('[Audio] playMusic failed:', e);
-    }
-  }, [screen, activeMonster, activeDungeonId, activePrismZone, selectedZone, gameSettings.soundEnabled, gameSettings.musicVolume, gameSettings.sfxVolume]);
 
   // Accessibility: apply CSS body classes from settings so the theme + font
   // scale + motion preferences are global without per-component plumbing.
@@ -7248,26 +7208,6 @@ export const App: React.FC = () => {
                   </div>
                 );
               })()}
-              <button
-                onClick={() => setLoadoutsOpen(true)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(148, 163, 184, 0.3)',
-                  background: 'rgba(30, 41, 59, 0.4)',
-                  color: '#cbd5e1',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-                title="Gear loadouts"
-                aria-label="Open gear loadouts"
-              >
-                🎽 Loadouts {loadouts.length > 0 && <span style={{ opacity: 0.6 }}>({loadouts.length})</span>}
-              </button>
               {(() => {
                 const claimAvailable = isDailyLoginAvailable(loginStreakState);
                 return (
@@ -7298,46 +7238,6 @@ export const App: React.FC = () => {
                   </button>
                 );
               })()}
-              <button
-                onClick={() => setShoppingListOpen(true)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(148, 163, 184, 0.3)',
-                  background: 'rgba(30, 41, 59, 0.4)',
-                  color: '#cbd5e1',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-                title="Crafting shopping list"
-                aria-label="Open crafting shopping list"
-              >
-                🛒 Shopping {wishlist.length > 0 && <span style={{ opacity: 0.6 }}>({wishlist.length})</span>}
-              </button>
-              <button
-                onClick={() => setSettingsOpen(true)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(148, 163, 184, 0.3)',
-                  background: 'rgba(30, 41, 59, 0.4)',
-                  color: '#cbd5e1',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-                title="Settings"
-                aria-label="Open settings"
-              >
-                <SettingsIcon size={14} /> Settings
-              </button>
               <button
                 onClick={async () => {
                   await saveGame();
@@ -14298,30 +14198,6 @@ export const App: React.FC = () => {
       {/* ===== Round 4 global overlays ===== */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       {dialog.dialogElement}
-      {settingsOpen && (
-        <ErrorBoundary scope="Settings">
-          <SettingsPanel
-            settings={gameSettings}
-            onChange={(next) => setGameSettings(next)}
-            onClose={() => setSettingsOpen(false)}
-            onConfirm={dialog.confirm}
-          />
-        </ErrorBoundary>
-      )}
-      {loadoutsOpen && (
-        <ErrorBoundary scope="Loadouts">
-          <LoadoutsPanel
-            loadouts={loadouts}
-            onClose={() => setLoadoutsOpen(false)}
-            onSaveCurrent={handleSaveCurrentLoadout}
-            onOverwrite={handleOverwriteLoadout}
-            onApply={handleApplyLoadout}
-            onRename={handleRenameLoadout}
-            onDelete={handleDeleteLoadout}
-            onSuggest={handleSuggestLoadout}
-          />
-        </ErrorBoundary>
-      )}
       <ErrorBoundary scope="Login Streak">
         <LoginStreakPanel
           open={loginStreakOpen}
@@ -14338,29 +14214,6 @@ export const App: React.FC = () => {
           }}
         />
       </ErrorBoundary>
-      {shoppingListOpen && (
-        <ErrorBoundary scope="Shopping List">
-          <ShoppingListPanel
-            wishlist={wishlist}
-            inventory={inventory}
-            recipes={RECIPES}
-            monsters={MONSTERS}
-            onClose={() => setShoppingListOpen(false)}
-            onAdd={(recipeId, qty) => {
-              setWishlist(prev => {
-                if (prev.find(w => w.recipeId === recipeId)) {
-                  return prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w);
-                }
-                if (prev.length >= MAX_WISHLIST_ENTRIES) return prev;
-                return [...prev, { recipeId, qty }];
-              });
-            }}
-            onRemove={(recipeId) => setWishlist(prev => prev.filter(w => w.recipeId !== recipeId))}
-            onChangeQty={(recipeId, qty) => setWishlist(prev => prev.map(w => w.recipeId === recipeId ? { ...w, qty } : w))}
-            onClear={() => setWishlist([])}
-          />
-        </ErrorBoundary>
-      )}
     </div>
 
   );
