@@ -7319,15 +7319,7 @@ export const App: React.FC = () => {
                   <span>Succès ⭐</span>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'codex' ? 'active' : ''}`} onClick={() => handleTabChange('codex')}>
-                  <BookOpen size={18} />
-                  <span>Codex 📚</span>
-                </button>
 
-                <button className={`tab-btn ${activeTab === 'almanax' ? 'active' : ''}`} onClick={() => handleTabChange('almanax')}>
-                  <Calendar size={18} />
-                  <span>Almanax ☀️</span>
-                </button>
 
                 <button className={`tab-btn ${activeTab === 'anomaly' ? 'active' : ''}`} onClick={() => handleTabChange('anomaly')}>
                   <Sparkles size={18} />
@@ -8966,48 +8958,7 @@ export const App: React.FC = () => {
                           </button>
                         </div>
 
-                        {/* Prestige Rebirth Panel */}
-                        <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
-                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>⭐ Prestige Rebirth</h3>
-                          <div style={{ textAlign: 'center', margin: '20px 0' }}>
-                            <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>⭐</div>
-                            <h4 style={{ fontSize: '1.1rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Current Prestige: {prestigeLevel}</h4>
-                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '4px 0 12px 0' }}>
-                              Unlock Rebirth at level 100. Resets your level and stats back to 1.
-                            </p>
-                            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'left', fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Permanent Damage:</span>
-                                <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Permanent XP Gain:</span>
-                                <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Permanent Prospecting:</span>
-                                <strong style={{ color: 'var(--c-gold)' }}>+{prestigeLevel * 5}%</strong>
-                              </div>
-                            </div>
-                          </div>
-                          <button
-                            disabled={level < 100}
-                            onClick={handlePrestigeRebirth}
-                            style={{
-                              width: '100%',
-                              padding: '12px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              background: level >= 100 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                              color: level >= 100 ? '#020617' : 'var(--c-text-muted)',
-                              fontWeight: 'bold',
-                              cursor: level >= 100 ? 'pointer' : 'not-allowed',
-                              fontSize: '0.85rem'
-                            }}
-                          >
-                            {level >= 100 ? 'Rebirth Now!' : 'Requires Level 100'}
-                          </button>
-                        </div>
+
                       </div>
 
 
@@ -10169,388 +10120,194 @@ export const App: React.FC = () => {
 
               {activeTab === 'social' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-                  {/* Social Sub-tabs Navigation */}
-                  <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '10px', flexWrap: 'wrap' }}>
-                    <button
-                      onClick={() => setSocialSubTab('leaderboard')}
-                      className={`tab-btn ${socialSubTab === 'leaderboard' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      Leaderboard 🏆
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('guild')}
-                      className={`tab-btn ${socialSubTab === 'guild' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      Guild & Perceptors 👥
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('chat')}
-                      className={`tab-btn ${socialSubTab === 'chat' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      Chat 💬
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('friends')}
-                      className={`tab-btn ${socialSubTab === 'friends' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      Friends ({friendsList.length}) 🤝
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('marketplace')}
-                      className={`tab-btn ${socialSubTab === 'marketplace' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      HDV 🏪
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('raid')}
-                      className={`tab-btn ${socialSubTab === 'raid' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      Raid 🛡️
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('world_boss')}
-                      className={`tab-btn ${socialSubTab === 'world_boss' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      World Boss 🌍
-                    </button>
-                    <button
-                      onClick={() => setSocialSubTab('guild_bank')}
-                      className={`tab-btn ${socialSubTab === 'guild_bank' ? 'active' : ''}`}
-                      style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-                    >
-                      Guild Bank 🏦
-                    </button>
-                  </div>
-
-                  {socialSubTab === 'chat' ? (
-                    <div className="glass-panel codex-chat-wrap" style={{ padding: 0, overflow: 'hidden', borderRadius: 8, position: 'relative', height: 480, minHeight: 360 }}>
-                      <style>{`.codex-chat-wrap > .chat-window { position: relative !important; bottom: auto !important; height: 100% !important; }`}</style>
-                      <ChatWindow messages={chatMessages} onSendMessage={(text) => handleSendChat(text)} />
-                    </div>
-                  ) : socialSubTab === 'friends' ? (
-                    <div className="glass-panel" style={{ padding: 20 }}>
-                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                        🤝 Friends ({friendsList.length})
+                  <div className="social-grid">
+                    {/* Left Column: Online Players */}
+                    <div className="glass-panel" style={{ padding: '20px' }}>
+                      <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        👥 Players ({allCharactersList.length})
                       </h3>
-                      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                        <input
-                          type="text"
-                          placeholder="Add friend by name..."
-                          id="friend-name-input"
-                          style={{ flex: 1, padding: '8px 12px', background: '#18181b', border: '1px solid #3f3f46', borderRadius: 4, color: '#fff', fontSize: '0.85rem' }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              const v = (e.target as HTMLInputElement).value.trim();
-                              if (v && !friendsList.some(f => f.toLowerCase() === v.toLowerCase())) {
-                                setFriendsList(prev => [...prev, v]);
-                                (e.target as HTMLInputElement).value = '';
-                              }
-                            }
-                          }}
-                        />
-                      </div>
-                      {(() => {
-                        const onlineFriends = onlinePlayers.filter(p => friendsList.some(f => f.toLowerCase() === p.name.toLowerCase()));
-                        const offlineFriends = friendsList.filter(f => !onlinePlayers.some(p => p.name.toLowerCase() === f.toLowerCase()));
-                        if (friendsList.length === 0) {
-                          return <p style={{ color: '#71717a', fontSize: '0.85rem' }}>No friends yet. Add one above, or visit the Online subtab to add players.</p>;
-                        }
-                        return (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                            {onlineFriends.length > 0 && (
-                              <div style={{ fontSize: '0.8rem', color: '#10b981', textTransform: 'uppercase', fontWeight: 'bold' }}>● Online ({onlineFriends.length})</div>
-                            )}
-                            {onlineFriends.map(p => (
-                              <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 6 }}>
-                                <div>
-                                  <span style={{ fontSize: '1.1rem', marginRight: 6 }}>{p.avatar}</span>
-                                  <strong style={{ color: p.color }}>{p.name}</strong>
-                                  <span style={{ marginLeft: 8, fontSize: '0.75rem', color: '#a1a1aa' }}>Lv {p.level} {p.className?.toUpperCase()}</span>
-                                </div>
-                                <span style={{ fontSize: '0.7rem', color: '#c084fc' }}>📍 [{p.mapX}, {p.mapY}]</span>
-                              </div>
-                            ))}
-                            {offlineFriends.length > 0 && (
-                              <div style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 'bold', marginTop: 8 }}>○ Offline ({offlineFriends.length})</div>
-                            )}
-                            {offlineFriends.map(name => (
-                              <div key={name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 6 }}>
-                                <span style={{ color: '#9ca3af' }}>{name}</span>
-                                <button
-                                  onClick={() => setFriendsList(prev => prev.filter(f => f !== name))}
-                                  style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '0.85rem' }}
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  ) : socialSubTab === 'marketplace' ? (
-                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
-                      <HDVPanel
-                        selfPlayerId={activeCharId || 'guest'}
-                        selfPlayerName={charName || 'Guest'}
-                        inventory={inventory}
-                        kamas={gold}
-                        onItemSold={(itemId, qty) => {
-                          if (qty > 0) setInventory(prev => ({ ...prev, [itemId]: Math.max(0, (prev[itemId] || 0) - qty) }));
-                        }}
-                        onItemBought={(itemId, qty, kamasSpent) => {
-                          setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
-                          setGold(prev => Math.max(0, prev - kamasSpent));
-                        }}
-                        onItemCancelled={(itemId, qty) => {
-                          setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
-                        }}
-                        onPriceAlert={(msg) => {
-                          addLog(msg, 'info');
-                          pushToast('info', 'HDV price alert', msg, '🏪');
-                        }}
-                        wishlistResourceIds={(() => {
-                          // Compute resource ids the player still needs to buy
-                          // based on their crafting wishlist + current bag.
-                          const needed = new Set<string>();
-                          for (const w of wishlist) {
-                            const recipe = RECIPES.find(r => r.id === w.recipeId);
-                            if (!recipe) continue;
-                            for (const [resId, perCraft] of Object.entries(recipe.cost || {})) {
-                              const have = (inventory as any)[resId] || 0;
-                              const need = perCraft * w.qty;
-                              if (have < need) needed.add(resId);
-                            }
-                          }
-                          return needed;
-                        })()}
-                      />
-                    </div>
-                  ) : socialSubTab === 'raid' ? (
-                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
-                      <RaidPanel
-                        selfPlayerId={activeCharId || 'guest'}
-                        selfPlayerName={charName || 'Guest'}
-                        party={null}
-                        onLeave={() => {}}
-                      />
-                      <div style={{ padding: 16, color: '#94a3b8', fontSize: '0.85rem', borderTop: '1px solid #334155' }}>
-                        🛡️ <strong>Raid Foundation:</strong> Realtime raid channels and damage-tracking are wired through <code>src/game/Raids.ts</code>.
-                        Forming a party requires a raid invite (coming soon - currently raids are accessible via direct realtime channel join).
-                      </div>
-                    </div>
-                  ) : socialSubTab === 'world_boss' ? (
-                    <div className="glass-panel" style={{ padding: 24 }}>
-                      {(() => {
-                        const wb = currentWorldBoss();
-                        const active = isWorldBossActive();
-                        const ms = msUntilNextWorldBossEvent();
-                        const totalSec = Math.floor(ms / 1000);
-                        const h = Math.floor(totalSec / 3600);
-                        const m = Math.floor((totalSec % 3600) / 60);
-                        const s = totalSec % 60;
-                        return (
-                          <>
-                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--c-gold)' }}>
-                              🌍 World Boss: {wb.bossName} {wb.emoji}
-                            </h3>
-                            <div style={{ marginBottom: 16, padding: 12, background: active ? 'rgba(220,38,38,0.1)' : 'rgba(100,116,139,0.1)', border: `1px solid ${active ? '#dc2626' : '#475569'}`, borderRadius: 6 }}>
-                              <div style={{ fontWeight: 'bold', color: active ? '#fca5a5' : '#94a3b8', marginBottom: 4 }}>
-                                {active ? '⚔️ ACTIVE — Currently spawned!' : '💤 Awaiting next spawn'}
-                              </div>
-                              <div style={{ fontSize: '0.85rem', color: '#cbd5e1' }}>
-                                {active ? 'Despawns' : 'Spawns'} in {h}h {m}m {s}s
-                              </div>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-                              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, border: '1px solid #334155' }}>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Total HP</div>
-                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#fca5a5' }}>{wb.totalHp.toLocaleString()}</div>
-                              </div>
-                              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, border: '1px solid #334155' }}>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Spawn Window</div>
-                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#fbbf24' }}>1h every 6h</div>
-                              </div>
-                              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, border: '1px solid #334155' }}>
-                                <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Top Reward</div>
-                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#a78bfa' }}>{wb.topRewardItemId}</div>
-                              </div>
-                            </div>
-                            <p style={{ marginTop: 16, fontSize: '0.85rem', color: '#94a3b8' }}>
-                              World bosses spawn server-wide every 6 hours UTC. The first 100 players to deal damage receive the top-tier loot.
-                              Damage tracking and loot distribution are handled by the Supabase scheduled function (deployment pending).
-                            </p>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  ) : socialSubTab === 'guild_bank' ? (
-                    <div className="glass-panel" style={{ padding: 0, overflow: 'hidden', borderRadius: 8 }}>
-                      {!guild ? (
-                        <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
-                          🏦 You must be in a guild to use the Guild Bank. Visit the <strong>Guild & Perceptors</strong> subtab to create or join one.
-                        </div>
-                      ) : (
-                        <GuildBankPanel
-                          guildId={guild?.id || null}
-                          selfPlayerId={activeCharId || 'guest'}
-                          inventory={inventory}
-                          onWithdraw={async (itemId, qty) => {
-                            if (!guild?.id) return;
-                            const ok = await withdrawFromGuildBank(guild.id, itemId, qty);
-                            if (ok) {
-                              setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + qty }));
-                              pushToast('success', 'Withdrew from guild bank', `${qty}× ${itemId}`, '🏦');
-                            } else {
-                              pushToast('error', 'Withdraw failed', 'Item not available or DB offline.');
-                            }
-                          }}
-                          onDeposit={async (itemId, qty) => {
-                            if (!guild?.id) return;
-                            const have = inventory[itemId] || 0;
-                            if (have < qty) {
-                              pushToast('warning', 'Not enough', `You only have ${have}× ${itemId}`);
-                              return;
-                            }
-                            const ok = await depositToGuildBank(guild.id, itemId, qty);
-                            if (ok) {
-                              setInventory(prev => ({ ...prev, [itemId]: Math.max(0, (prev[itemId] || 0) - qty) }));
-                              pushToast('success', 'Deposited to guild bank', `${qty}× ${itemId}`, '🏦');
-                            } else {
-                              pushToast('error', 'Deposit failed', 'DB offline.');
-                            }
-                          }}
-                        />
-                      )}
-                    </div>
-                  ) : socialSubTab === 'leaderboard' ? (
-                    <div className="social-grid">
-                      {/* Left Column: Online Players */}
-                      <div className="glass-panel" style={{ padding: '20px' }}>
-                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          👥 Players ({allCharactersList.length})
-                        </h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
-                          {allCharactersList.length > 0 ? (
-                            allCharactersList.map((player, idx) => {
-                              const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
+                        {allCharactersList.length > 0 ? (
+                          allCharactersList.map((player, idx) => {
+                            const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
 
-                              let combatText = '';
-                              let gatherText = '';
+                            let combatText = '';
+                            let gatherText = '';
 
-                              const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
-                              const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+                            const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
+                            const monster = MONSTERS[zoneIdx] || MONSTERS[0];
 
-                              if (!player.friends?.adventurePaused) {
-                                combatText = `⚔️ ${monster.name}`;
-                              }
-                              if (player.friends?.activeGatherId) {
-                                const resource = GATHER_RESOURCES.find(r => r.id === player.friends.activeGatherId);
-                                gatherText = `⛏️ ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
-                              }
+                            if (!player.friends?.adventurePaused) {
+                              combatText = `⚔️ ${monster.name}`;
+                            }
+                            if (player.friends?.activeGatherId) {
+                              const resource = GATHER_RESOURCES.find(r => r.id === player.friends.activeGatherId);
+                              gatherText = `⛏️ ${resource ? resource.name.replace('Golden ', '').replace('Ash ', '') : 'Resources'}`;
+                            }
 
-                              return (
-                                <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
-                                    <span style={{ fontSize: '1.25rem' }}>{classInfo.avatar || '👤'}</span>
-                                    <div>
-                                      <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                        {player.name}
-                                        {player.friends?.prestige > 0 && (
-                                          <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem' }}>
-                                            ★{player.friends.prestige}
-                                          </span>
-                                        )}
-                                      </div>
-                                      {player.friends?.activeTitle && (
-                                        <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px' }}>
-                                          « {TITLES_DATABASE[player.friends.activeTitle]?.name} »
-                                        </div>
+                            return (
+                              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' }}>
+                                  <span style={{ fontSize: '1.25rem' }}>{classInfo.avatar || '👤'}</span>
+                                  <div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: classInfo.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                      {player.name}
+                                      {player.friends?.prestige > 0 && (
+                                        <span style={{ color: 'var(--c-gold)', fontSize: '0.75rem' }}>
+                                          ★{player.friends.prestige}
+                                        </span>
                                       )}
-                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
                                     </div>
-                                  </div>
-                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
-                                    {combatText && (
-                                      <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--c-red)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                                        {combatText}
-                                      </span>
+                                    {player.friends?.activeTitle && (
+                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginTop: '2px' }}>
+                                        « {TITLES_DATABASE[player.friends.activeTitle]?.name} »
+                                      </div>
                                     )}
-                                    {gatherText && (
-                                      <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.15)', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                                        {gatherText}
-                                      </span>
-                                    )}
-                                    {!combatText && !gatherText && (
-                                      <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(34, 197, 94, 0.15)', color: 'var(--c-green)', fontWeight: 'bold' }}>
-                                        💤 Idle
-                                      </span>
-                                    )}
+                                    <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>{player.class_name.toUpperCase()} • Level {player.level}</div>
                                   </div>
                                 </div>
-                              );
-                            })
-                          ) : (
-                            <div style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '24px' }}>
-                              No characters found in the database.
-                            </div>
-                          )}
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
+                                  {combatText && (
+                                    <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--c-red)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                      {combatText}
+                                    </span>
+                                  )}
+                                  {gatherText && (
+                                    <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.15)', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                      {gatherText}
+                                    </span>
+                                  )}
+                                  {!combatText && !gatherText && (
+                                    <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(34, 197, 94, 0.15)', color: 'var(--c-green)', fontWeight: 'bold' }}>
+                                      💤 Idle
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '24px' }}>
+                            No characters found in the database.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right Column: Global Leaderboard */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                      {/* Rank Leaderboard */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                          <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                            🏆 Global Leaderboard (Top 10)
+                          </h3>
+                          <button
+                            onClick={loadLeaderboardData}
+                            disabled={loadingLeaderboard}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '4px',
+                              border: 'none',
+                              background: 'rgba(255,255,255,0.05)',
+                              color: 'var(--c-gold)',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
+                          </button>
+                        </div>
+
+                        {/* Leaderboard Table */}
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                            <thead>
+                              <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                <th style={{ padding: '8px' }}>Rank</th>
+                                <th style={{ padding: '8px' }}>Name</th>
+                                <th style={{ padding: '8px' }}>Class</th>
+                                <th style={{ padding: '8px' }}>Level</th>
+                                <th style={{ padding: '8px' }}>Total XP</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {leaderboardData.length > 0 ? (
+                                leaderboardData.map((row, idx) => {
+                                  const rank = idx + 1;
+                                  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                  const totalXp = computeTotalXP(row.level, row.xp, row.friends?.lifetimeXp || 0, row.friends?.prestige || 0);
+                                  return (
+                                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
+                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                        {medal || rank}
+                                      </td>
+                                      <td style={{ padding: '8px', color: '#fff' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
+                                          {row.name}
+                                          {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
+                                          {row.name === charName && ' (You)'}
+                                        </div>
+                                        {row.friends?.activeTitle && (
+                                          <div style={{
+                                            fontSize: '0.65rem',
+                                            color: 'var(--c-gold)',
+                                            marginTop: '2px'
+                                          }}>
+                                            « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td style={{ padding: '8px', textTransform: 'capitalize' }}>
+                                        {row.class_name}
+                                      </td>
+                                      <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                        {row.level}
+                                      </td>
+                                      <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
+                                        {totalXp.toLocaleString()}
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              ) : (
+                                <tr>
+                                  <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                    No leaderboard data found.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
                         </div>
                       </div>
 
-                      {/* Right Column: Global Leaderboard */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-                        {/* Rank Leaderboard */}
-                        <div className="glass-panel" style={{ padding: '20px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                            <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                              🏆 Global Leaderboard (Top 10)
-                            </h3>
-                            <button
-                              onClick={loadLeaderboardData}
-                              disabled={loadingLeaderboard}
-                              style={{
-                                padding: '6px 12px',
-                                borderRadius: '4px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.05)',
-                                color: 'var(--c-gold)',
-                                fontSize: '0.75rem',
-                                fontWeight: 'bold',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
-                            </button>
-                          </div>
-
-                          {/* Leaderboard Table */}
-                          <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-                              <thead>
-                                <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
-                                  <th style={{ padding: '8px' }}>Rank</th>
-                                  <th style={{ padding: '8px' }}>Name</th>
-                                  <th style={{ padding: '8px' }}>Class</th>
-                                  <th style={{ padding: '8px' }}>Level</th>
-                                  <th style={{ padding: '8px' }}>Total XP</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {leaderboardData.length > 0 ? (
-                                  leaderboardData.map((row, idx) => {
+                      {/* Gold Leaderboard */}
+                      <div className="glass-panel" style={{ padding: '20px' }}>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                          🪙 Gold Leaderboard (Top 10)
+                        </h3>
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                            <thead>
+                              <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
+                                <th style={{ padding: '8px' }}>Rank</th>
+                                <th style={{ padding: '8px' }}>Name</th>
+                                <th style={{ padding: '8px' }}>Class</th>
+                                <th style={{ padding: '8px' }}>Level</th>
+                                <th style={{ padding: '8px' }}>🪙 Gold</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {leaderboardData.length > 0 ? (
+                                [...leaderboardData]
+                                  .sort((a, b) => (b.gold ?? 0) - (a.gold ?? 0))
+                                  .slice(0, 10)
+                                  .map((row, idx) => {
                                     const rank = idx + 1;
                                     const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                                    const totalXp = computeTotalXP(row.level, row.xp, row.friends?.lifetimeXp || 0, row.friends?.prestige || 0);
                                     return (
                                       <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
                                         <td style={{ padding: '8px', fontWeight: 'bold' }}>
@@ -10575,152 +10332,31 @@ export const App: React.FC = () => {
                                         <td style={{ padding: '8px', textTransform: 'capitalize' }}>
                                           {row.class_name}
                                         </td>
-                                        <td style={{ padding: '8px', fontWeight: 'bold' }}>
+                                        <td style={{ padding: '8px' }}>
                                           {row.level}
                                         </td>
-                                        <td style={{ padding: '8px', color: 'var(--c-text-muted)' }}>
-                                          {totalXp.toLocaleString()}
+                                        <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                                          {(row.gold ?? 0).toLocaleString()}g
                                         </td>
                                       </tr>
                                     );
                                   })
-                                ) : (
-                                  <tr>
-                                    <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
-                                      No leaderboard data found.
-                                    </td>
-                                  </tr>
-                                )}
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-
-                        {/* Gold Leaderboard */}
-                        <div className="glass-panel" style={{ padding: '20px' }}>
-                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                            🪙 Gold Leaderboard (Top 10)
-                          </h3>
-                          <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-                              <thead>
-                                <tr style={{ borderBottom: '1px solid var(--c-border)', color: 'var(--c-gold)' }}>
-                                  <th style={{ padding: '8px' }}>Rank</th>
-                                  <th style={{ padding: '8px' }}>Name</th>
-                                  <th style={{ padding: '8px' }}>Class</th>
-                                  <th style={{ padding: '8px' }}>Level</th>
-                                  <th style={{ padding: '8px' }}>🪙 Gold</th>
+                              ) : (
+                                <tr>
+                                  <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                    No leaderboard data found.
+                                  </td>
                                 </tr>
-                              </thead>
-                              <tbody>
-                                {leaderboardData.length > 0 ? (
-                                  [...leaderboardData]
-                                    .sort((a, b) => (b.gold ?? 0) - (a.gold ?? 0))
-                                    .slice(0, 10)
-                                    .map((row, idx) => {
-                                      const rank = idx + 1;
-                                      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                                      return (
-                                        <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', background: row.name === charName ? 'rgba(251, 191, 36, 0.05)' : 'transparent' }}>
-                                          <td style={{ padding: '8px', fontWeight: 'bold' }}>
-                                            {medal || rank}
-                                          </td>
-                                          <td style={{ padding: '8px', color: '#fff' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: row.name === charName ? 'bold' : 'normal', color: row.name === charName ? 'var(--c-gold)' : '#fff' }}>
-                                              {row.name}
-                                              {row.friends?.prestige > 0 ? ` ⭐${row.friends.prestige}` : ''}
-                                              {row.name === charName && ' (You)'}
-                                            </div>
-                                            {row.friends?.activeTitle && (
-                                              <div style={{
-                                                fontSize: '0.65rem',
-                                                color: 'var(--c-gold)',
-                                                marginTop: '2px'
-                                              }}>
-                                                « {TITLES_DATABASE[row.friends.activeTitle]?.name} »
-                                              </div>
-                                            )}
-                                          </td>
-                                          <td style={{ padding: '8px', textTransform: 'capitalize' }}>
-                                            {row.class_name}
-                                          </td>
-                                          <td style={{ padding: '8px' }}>
-                                            {row.level}
-                                          </td>
-                                          <td style={{ padding: '8px', color: 'var(--c-gold)', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                                            {(row.gold ?? 0).toLocaleString()}g
-                                          </td>
-                                        </tr>
-                                      );
-                                    })
-                                ) : (
-                                  <tr>
-                                    <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
-                                      No leaderboard data found.
-                                    </td>
-                                  </tr>
-                                )}
-                              </tbody>
-                            </table>
-                          </div>
+                              )}
+                            </tbody>
+                          </table>
                         </div>
                       </div>
                     </div>
-                  ) : (
-                    <div className="guild-container" style={{ display: 'flex', flexDirection: 'column', gap: '20px', textAlign: 'left' }}>
-                      {!guild ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-
-                          {/* Create a Guild */}
-                          <div className="glass-panel" style={{ padding: '20px' }}>
-                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                              🏰 Register a New Guild
-                            </h3>
-                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginBottom: '16px', lineHeight: '1.4' }}>
-                              Establish your own guild! As the Guild Leader, you can allocate Guild Points to upgrades like Wisdom, Prospecting, and Tax Collector capacity.
-                            </p>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                              <div>
-                                <label style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '4px' }}>Guild Name</label>
-                                <input
-                                  type="text"
-                                  id="guild-name-input"
-                                  placeholder="e.g. The Astrubian Knights"
-                                  style={{
-                                    width: '100%',
-                                    padding: '8px',
-                                    background: 'rgba(0,0,0,0.2)',
-                                    border: '1px solid var(--c-border)',
-                                    borderRadius: '4px',
-                                    color: '#fff',
-                                    fontSize: '0.85rem'
-                                  }}
-                                />
-                              </div>
-                              <div>
-                                <label style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '4px' }}>Guild Emblem Emoji</label>
-                                <select
-                                  id="guild-emblem-input"
-                                  style={{
-                                    width: '100%',
-                                    padding: '8px',
-                                    background: 'rgba(0,0,0,0.2)',
-                                    border: '1px solid var(--c-border)',
-                                    borderRadius: '4px',
-                                    color: '#fff',
-                                    fontSize: '0.85rem'
-                                  }}
-                                >
-                                  <option value="🛡️">🛡️ Shield</option>
-                                  <option value="⚔️">⚔️ Swords</option>
-                                  <option value="🐉">🐉 Dragon</option>
-                                  <option value="🦁">🦁 Lion</option>
-                                  <option value="🦅">🦅 Eagle</option>
-                                  <option value="👑">👑 Crown</option>
-                                  <option value="🍀">🍀 Clover</option>
-                                  <option value="🔥">🔥 Fire</option>
-                                </select>
-                              </div>
+                  </div>
+                </div>
+              )}
+                            </div>
                               <button
                                 onClick={() => {
                                   const nameVal = (document.getElementById('guild-name-input') as HTMLInputElement)?.value || '';
