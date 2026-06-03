@@ -11450,22 +11450,7 @@ export const App: React.FC = () => {
                     >
                       📜 Campaign Quests
                     </button>
-                    <button
-                      onClick={() => setQuestsSubTab('bounty')}
-                      style={{
-                        padding: '8px 16px',
-                        fontSize: '0.85rem',
-                        fontWeight: 'bold',
-                        borderRadius: '6px',
-                        background: questsSubTab === 'bounty' ? 'linear-gradient(135deg, #ef4444, #b91c1c)' : 'rgba(255,255,255,0.05)',
-                        border: questsSubTab === 'bounty' ? '1px solid rgba(239,68,68,0.5)' : '1px solid rgba(255,255,255,0.1)',
-                        color: '#fff',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s'
-                      }}
-                    >
-                      ☠️ Bounty Board
-                    </button>
+
                     <button
                       onClick={() => setQuestsSubTab('alignment')}
                       style={{
@@ -11726,135 +11711,7 @@ export const App: React.FC = () => {
                     </div>
                   )}
 
-                  {questsSubTab === 'bounty' && (
-                    <div className="glass-panel" style={{
-                      padding: '24px',
-                      background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.05), rgba(0, 0, 0, 0.3))',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      borderRadius: '12px'
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-                        <div>
-                          <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ef4444', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                            ☠️ Bounty Board
-                          </h2>
-                          <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                            Outlaws with bounties on their heads. Hunt them for massive kamas and XP rewards.
-                          </p>
-                        </div>
-                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.2)' }}>
-                          <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Bounties Claimed</span>
-                          <strong style={{ color: '#ef4444', fontSize: '1.2rem' }}>{completedBounties.length} / {BOUNTIES_DATABASE.length}</strong>
-                        </div>
-                      </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-                        {BOUNTIES_DATABASE.map(bounty => {
-                          const isClaimed = completedBounties.includes(bounty.id);
-                          const canHunt = level >= bounty.level;
-
-                          return (
-                            <div key={bounty.id} className="glass-panel" style={{
-                              padding: '20px',
-                              background: isClaimed ? 'rgba(34, 197, 94, 0.02)' : 'rgba(0,0,0,0.4)',
-                              border: isClaimed ? '1px solid rgba(34, 197, 94, 0.2)' : '1px solid rgba(255, 255, 255, 0.08)',
-                              borderRadius: '8px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '12px'
-                            }}>
-                              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                                <span style={{ fontSize: '2.5rem', filter: isClaimed ? 'grayscale(1) opacity(0.5)' : 'none' }}>{bounty.emoji}</span>
-                                <div>
-                                  <div style={{ fontWeight: 'bold', fontSize: '1rem', color: isClaimed ? 'var(--c-text-muted)' : '#fff' }}>
-                                    {isClaimed && <span style={{ textDecoration: 'line-through' }}>{bounty.name}</span>}
-                                    {!isClaimed && bounty.name}
-                                  </div>
-                                  <div style={{ fontSize: '0.7rem', color: canHunt ? '#ef4444' : 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>
-                                    {isClaimed ? '✓ Bounty Claimed' : `Min Level ${bounty.level} • ${bounty.location}`}
-                                  </div>
-                                </div>
-                                {!isClaimed && (
-                                  <div style={{
-                                    marginLeft: 'auto',
-                                    background: 'rgba(239,68,68,0.15)',
-                                    border: '1px solid rgba(239,68,68,0.3)',
-                                    padding: '4px 8px',
-                                    borderRadius: '4px',
-                                    fontSize: '0.65rem',
-                                    fontWeight: 'bold',
-                                    color: '#fca5a5',
-                                    textTransform: 'uppercase'
-                                  }}>WANTED</div>
-                                )}
-                              </div>
-
-                              <p style={{ margin: '0', fontSize: '0.77rem', color: 'rgba(255,255,255,0.6)', lineHeight: '1.4', fontStyle: 'italic' }}>
-                                "{bounty.description}"
-                              </p>
-
-                              {/* Combat Stats */}
-                              {!isClaimed && (
-                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: '0.72rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', padding: '2px 8px', borderRadius: '4px', color: '#fca5a5' }}>
-                                    ❤️ {bounty.hp} HP
-                                  </span>
-                                  <span style={{ fontSize: '0.72rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', padding: '2px 8px', borderRadius: '4px', color: '#fca5a5' }}>
-                                    ⚔️ {bounty.damage} Dmg
-                                  </span>
-                                </div>
-                              )}
-
-                              {/* Rewards & Button */}
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px', marginTop: 'auto', gap: '8px' }}>
-                                <div>
-                                  <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', display: 'block', marginBottom: '3px' }}>Bounty Reward:</span>
-                                  <div style={{ display: 'flex', gap: '8px' }}>
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>+{bounty.goldReward}g</span>
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#c084fc' }}>+{bounty.xpReward} XP</span>
-                                  </div>
-                                </div>
-                                {isClaimed ? (
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', fontWeight: 'bold' }}>✓ Collected</span>
-                                ) : canHunt ? (
-                                  <button
-                                    onClick={() => claimBounty(bounty.id)}
-                                    style={{
-                                      padding: '8px 14px',
-                                      fontSize: '0.75rem',
-                                      fontWeight: 'bold',
-                                      background: 'linear-gradient(135deg, #ef4444, #b91c1c)',
-                                      color: '#fff',
-                                      border: 'none',
-                                      borderRadius: '6px',
-                                      cursor: 'pointer',
-                                      boxShadow: '0 0 12px rgba(239,68,68,0.35)',
-                                      transition: 'all 0.2s'
-                                    }}
-                                  >
-                                    Hunt ☠️
-                                  </button>
-                                ) : (
-                                  <button disabled style={{
-                                    padding: '8px 14px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 'bold',
-                                    background: 'rgba(255,255,255,0.05)',
-                                    color: 'var(--c-text-muted)',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: 'not-allowed'
-                                  }}>
-                                    Lvl {bounty.level} Req
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
 
                   {questsSubTab === 'alignment' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
