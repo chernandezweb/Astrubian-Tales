@@ -1683,6 +1683,21 @@ export const App: React.FC = () => {
   const [selectedZone, setSelectedZone] = useState(0); // Index in MONSTERS
   const [combatMonsterFilter, setCombatMonsterFilter] = useState<'all' | 'early' | 'mid' | 'late' | 'endgame'>('all');
   const [combatMonsterSearch, setCombatMonsterSearch] = useState('');
+  const [filterDungeonsByLevel, setFilterDungeonsByLevel] = useState(true);
+
+  // Auto-select monster filter bracket based on level on start/level up
+  useEffect(() => {
+    if (level <= 20) {
+      setCombatMonsterFilter('early');
+    } else if (level <= 50) {
+      setCombatMonsterFilter('mid');
+    } else if (level <= 80) {
+      setCombatMonsterFilter('late');
+    } else {
+      setCombatMonsterFilter('endgame');
+    }
+  }, [level]);
+
   const [activeMonster, setActiveMonster] = useState<any>(null);
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
@@ -7875,7 +7890,6 @@ export const App: React.FC = () => {
                     {(() => {
                       const filteredAndSortedMobs = [...MONSTERS]
                         .filter(mob => mob.type !== 'alpha_prespic')
-                        .filter(mob => mob.level <= level)
                         .sort((a, b) => a.level - b.level)
                         .filter(mob => {
                           if (!combatMonsterSearch) return true;
@@ -7963,13 +7977,23 @@ export const App: React.FC = () => {
                     })()}
                   </div>
 
-                  {/* Dungeon Selection Panel */}
                   <div className="glass-panel" style={{ padding: '16px', background: 'rgba(0,0,0,0.15)' }}>
-                    <h3 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                      🏰 Dungeon Challenges
-                    </h3>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
+                        🏰 Dungeon Challenges
+                      </h3>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: 'var(--c-text-muted)', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={filterDungeonsByLevel}
+                          onChange={(e) => setFilterDungeonsByLevel(e.target.checked)}
+                          style={{ cursor: 'pointer' }}
+                        />
+                        Auto-filter by Level
+                      </label>
+                    </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-                       {DUNGEONS.filter(dungeon => level >= dungeon.levelReq).map(dungeon => {
+                       {DUNGEONS.filter(dungeon => !filterDungeonsByLevel || level >= dungeon.levelReq).map(dungeon => {
                         const isRunActive = activeDungeonId === dungeon.id;
                         const keyCount = inventory[dungeon.keyRequired] || 0;
                         const isLevelLocked = level < dungeon.levelReq;
