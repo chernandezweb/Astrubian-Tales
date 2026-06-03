@@ -1681,6 +1681,8 @@ export const App: React.FC = () => {
   // Idle loops toggles
   const [adventurePaused, setAdventurePaused] = useState(false);
   const [selectedZone, setSelectedZone] = useState(0); // Index in MONSTERS
+  const [combatMonsterFilter, setCombatMonsterFilter] = useState<'all' | 'early' | 'mid' | 'late' | 'endgame'>('all');
+  const [combatMonsterSearch, setCombatMonsterSearch] = useState('');
   const [activeMonster, setActiveMonster] = useState<any>(null);
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
@@ -7805,78 +7807,168 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Monster Search & Filter Controls */}
+                  <div className="glass-panel" style={{
+                    padding: '12px 16px',
+                    display: 'flex',
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    background: 'rgba(0,0,0,0.2)',
+                    border: '1px solid var(--c-border)'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '240px' }}>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>🔍 Search:</span>
+                      <input
+                        type="text"
+                        placeholder="Search monsters by name or level..."
+                        value={combatMonsterSearch}
+                        onChange={(e) => setCombatMonsterSearch(e.target.value)}
+                        style={{
+                          flex: 1,
+                          padding: '6px 12px',
+                          background: '#18181b',
+                          border: '1px solid #3f3f46',
+                          borderRadius: '6px',
+                          color: '#fff',
+                          fontSize: '0.85rem'
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>🎯 Level Filter:</span>
+                      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                        {[
+                          { id: 'all', name: 'All' },
+                          { id: 'early', name: '1-20' },
+                          { id: 'mid', name: '21-50' },
+                          { id: 'late', name: '51-80' },
+                          { id: 'endgame', name: '81+' }
+                        ].map(f => (
+                          <button
+                            key={f.id}
+                            onClick={() => setCombatMonsterFilter(f.id as any)}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '4px',
+                              border: 'none',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              cursor: 'pointer',
+                              background: combatMonsterFilter === f.id ? 'var(--c-gold)' : 'rgba(255, 255, 255, 0.05)',
+                              color: combatMonsterFilter === f.id ? '#000' : '#cbd5e1',
+                              transition: 'all 0.2s'
+                            }}
+                          >
+                            {f.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Zone Selector Bar */}
                   <div className="zones-grid">
-                    {MONSTERS.filter(mob => mob.type !== 'alpha_prespic').map((mob, idx) => {
-                      const zoneIdx = MONSTERS.indexOf(mob);
-                      const featured = getDailyFeaturedMonster();
-                      const isFeatured = mob.type === featured.type;
-                      const tooltip = `${mob.name}\nLevel: ${mob.level}${isFeatured ? '\n⭐ Monster of the Day (+30% XP, +15% Gold)' : ''}\n\nPotential Drops:\n` + mob.drops.map((d: any) => {
-                        const activeChance = d.chance * dropChanceMultiplier;
-                        return `- ${formatItemName(d.item)} ${formatDropQty(d.qty)}: ${formatDropChance(activeChance, d.item)}`;
-                      }).join('\n');
+                    {(() => {
+                      const filteredAndSortedMobs = [...MONSTERS]
+                        .filter(mob => mob.type !== 'alpha_prespic')
+                        .sort((a, b) => a.level - b.level)
+                        .filter(mob => {
+                          if (!combatMonsterSearch) return true;
+                          const query = combatMonsterSearch.toLowerCase();
+                          return mob.name.toLowerCase().includes(query) || String(mob.level).includes(query);
+                        })
+                        .filter(mob => {
+                          if (combatMonsterFilter === 'all') return true;
+                          if (combatMonsterFilter === 'early') return mob.level <= 20;
+                          if (combatMonsterFilter === 'mid') return mob.level > 20 && mob.level <= 50;
+                          if (combatMonsterFilter === 'late') return mob.level > 50 && mob.level <= 80;
+                          if (combatMonsterFilter === 'endgame') return mob.level > 80;
+                          return true;
+                        });
 
-                      return (
-                        <button
-                          key={mob.type}
-                          onClick={() => handleZoneSelect(zoneIdx)}
-                          title={tooltip}
-                          style={{
-                            padding: '12px 8px',
-                            borderRadius: '8px',
-                            border: `1px solid ${selectedZone === zoneIdx ? mob.color : isFeatured ? 'rgba(251, 191, 36, 0.5)' : 'var(--c-border)'}`,
-                            background: selectedZone === zoneIdx ? 'rgba(255,255,255,0.05)' : isFeatured ? 'rgba(251, 191, 36, 0.06)' : 'rgba(0,0,0,0.15)',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            color: '#fff',
-                            transition: 'all 0.2s',
-                            minHeight: '132px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'flex-start'
-                          }}
-                        >
-                          <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}{isFeatured ? ' ⭐' : ''}</div>
-                          <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
-                          <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
-                          {(() => {
-                            const kills = achievementStats.monstersKilled[mob.type] || 0;
-                            const tierIdx = getBestiaryTierIndex(kills);
-                            if (tierIdx < 0) return null;
-                            return (
-                              <div style={{ fontSize: '0.58rem', color: '#a78bfa', fontWeight: 'bold', marginTop: '2px' }}>
-                                📖 {BESTIARY_TIERS[tierIdx].label} ({kills})
-                              </div>
-                            );
-                          })()}
-                          <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
-                            {mob.drops.map((d: any) => {
-                              const activeChance = d.chance * dropChanceMultiplier;
-                              const isDofus = d.item.endsWith('_dofus');
+                      if (filteredAndSortedMobs.length === 0) {
+                        return (
+                          <div style={{ gridColumn: '1 / -1', padding: '40px', color: 'var(--c-text-muted)', fontSize: '0.9rem', textAlign: 'center' }}>
+                            No monsters match your search or filter.
+                          </div>
+                        );
+                      }
+
+                      return filteredAndSortedMobs.map((mob) => {
+                        const zoneIdx = MONSTERS.indexOf(mob);
+                        const featured = getDailyFeaturedMonster();
+                        const isFeatured = mob.type === featured.type;
+                        const tooltip = `${mob.name}\nLevel: ${mob.level}${isFeatured ? '\n⭐ Monster of the Day (+30% XP, +15% Gold)' : ''}\n\nPotential Drops:\n` + mob.drops.map((d: any) => {
+                          const activeChance = d.chance * dropChanceMultiplier;
+                          return `- ${formatItemName(d.item)} ${formatDropQty(d.qty)}: ${formatDropChance(activeChance, d.item)}`;
+                        }).join('\n');
+
+                        return (
+                          <button
+                            key={mob.type}
+                            onClick={() => handleZoneSelect(zoneIdx)}
+                            title={tooltip}
+                            style={{
+                              padding: '12px 8px',
+                              borderRadius: '8px',
+                              border: `1px solid ${selectedZone === zoneIdx ? mob.color : isFeatured ? 'rgba(251, 191, 36, 0.5)' : 'var(--c-border)'}`,
+                              background: selectedZone === zoneIdx ? 'rgba(255,255,255,0.05)' : isFeatured ? 'rgba(251, 191, 36, 0.06)' : 'rgba(0,0,0,0.15)',
+                              cursor: 'pointer',
+                              textAlign: 'center',
+                              color: '#fff',
+                              transition: 'all 0.2s',
+                              minHeight: '132px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'flex-start'
+                            }}
+                          >
+                            <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}{isFeatured ? ' ⭐' : ''}</div>
+                            <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
+                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
+                            {(() => {
+                              const kills = achievementStats.monstersKilled[mob.type] || 0;
+                              const tierIdx = getBestiaryTierIndex(kills);
+                              if (tierIdx < 0) return null;
                               return (
-                                <div
-                                  key={d.item}
-                                  style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'minmax(0, 1fr) auto',
-                                    gap: '6px',
-                                    alignItems: 'center',
-                                    fontSize: '0.58rem',
-                                    lineHeight: 1.2,
-                                    color: isDofus ? 'var(--c-gold)' : 'var(--c-text-muted)'
-                                  }}
-                                >
-                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isDofus ? 'bold' : 'normal' }}>
-                                    {formatItemName(d.item)}
-                                  </span>
-                                  <span style={{ fontWeight: isDofus ? 'bold' : 'normal' }}>{formatDropChance(activeChance, d.item)}</span>
+                                <div style={{ fontSize: '0.58rem', color: '#a78bfa', fontWeight: 'bold', marginTop: '2px' }}>
+                                  📖 {BESTIARY_TIERS[tierIdx].label} ({kills})
                                 </div>
                               );
-                            })}
-                          </div>
-                        </button>
-                      );
-                    })}
+                            })()}
+                            <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
+                              {mob.drops.map((d: any) => {
+                                const activeChance = d.chance * dropChanceMultiplier;
+                                const isDofus = d.item.endsWith('_dofus');
+                                return (
+                                  <div
+                                    key={d.item}
+                                    style={{
+                                      display: 'grid',
+                                      gridTemplateColumns: 'minmax(0, 1fr) auto',
+                                      gap: '6px',
+                                      alignItems: 'center',
+                                      fontSize: '0.58rem',
+                                      lineHeight: 1.2,
+                                      color: isDofus ? 'var(--c-gold)' : 'var(--c-text-muted)'
+                                    }}
+                                  >
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isDofus ? 'bold' : 'normal' }}>
+                                      {formatItemName(d.item)}
+                                    </span>
+                                    <span style={{ fontWeight: isDofus ? 'bold' : 'normal' }}>{formatDropChance(activeChance, d.item)}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </button>
+                        );
+                      });
+                    })()}
                   </div>
 
                   {/* Dungeon Selection Panel */}
