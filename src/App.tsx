@@ -7632,6 +7632,55 @@ export const App: React.FC = () => {
                     );
                   })()}
 
+                  {activeChallenge && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        background: 'rgba(15, 23, 42, 0.6)',
+                        border: activeChallenge.status === 'success'
+                          ? '1px solid #10b981'
+                          : activeChallenge.status === 'failed'
+                            ? '1px solid #ef4444'
+                            : '1px solid var(--c-gold)',
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                        marginBottom: '12px'
+                      }}
+                    >
+                      <span style={{ fontSize: '1.4rem' }}>{activeChallenge.emoji}</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#fff' }}>
+                            Challenge: {activeChallenge.name}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '0.65rem',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              textTransform: 'uppercase',
+                              fontWeight: 'bold',
+                              color: '#fff',
+                              background: activeChallenge.status === 'success'
+                                ? '#10b981'
+                                : activeChallenge.status === 'failed'
+                                  ? '#ef4444'
+                                  : 'var(--c-gold)'
+                            }}
+                          >
+                            {activeChallenge.status}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', textAlign: 'left', marginTop: '2px' }}>
+                          {activeChallenge.description} (+{activeChallenge.bonus * 100}% rewards)
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Active Fight Arena Container */}
                   <div
                     className={`arena-card glass-panel ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
@@ -7645,62 +7694,6 @@ export const App: React.FC = () => {
                       minHeight: '200px'
                     }}
                   >
-
-                    {activeChallenge && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: '10px',
-                          left: '50%',
-                          transform: 'translateX(-50%)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          background: 'rgba(15, 23, 42, 0.95)',
-                          border: activeChallenge.status === 'success'
-                            ? '1px solid #10b981'
-                            : activeChallenge.status === 'failed'
-                              ? '1px solid #ef4444'
-                              : '1px solid var(--c-gold)',
-                          boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                          zIndex: 20,
-                          pointerEvents: 'none',
-                          maxWidth: '85%',
-                          width: 'max-content'
-                        }}
-                      >
-                        <span style={{ fontSize: '1.2rem' }}>{activeChallenge.emoji}</span>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#fff' }}>
-                              Challenge: {activeChallenge.name}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: '0.65rem',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                textTransform: 'uppercase',
-                                fontWeight: 'bold',
-                                color: '#fff',
-                                background: activeChallenge.status === 'success'
-                                  ? '#10b981'
-                                  : activeChallenge.status === 'failed'
-                                    ? '#ef4444'
-                                    : 'var(--c-gold)'
-                              }}
-                            >
-                              {activeChallenge.status}
-                            </span>
-                          </div>
-                          <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'left' }}>
-                            {activeChallenge.description} (+{activeChallenge.bonus * 100}% rewards)
-                          </span>
-                        </div>
-                      </div>
-                    )}
 
                     {/* Render Combat Floating Text */}
                     {floatingTexts.map(t => (
