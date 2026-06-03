@@ -37,6 +37,8 @@ import logoImg from './assets/logo.png';
 import iopImg from './assets/iop.png';
 import sacrierImg from './assets/sacrier.png';
 import { ITEMS_DATABASE } from './game/Items';
+import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio';
+import type { MusicId } from './game/Audio';
 import { calculateAscensionTokens } from './game/AdvancedSystems';
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent } from './game/Multiplayer';
 import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
@@ -1190,6 +1192,86 @@ const generateDailyAlignmentOrder = (faction: 'bonta' | 'brakmar', level: number
       lastGeneratedDate: new Date().toDateString()
     };
   }
+};
+
+export const getInventoryItemDetails = (itemId: string) => {
+  // First check if it is in the ITEMS_DATABASE
+  const dbItem = ITEMS_DATABASE[itemId];
+  if (dbItem) {
+    return {
+      id: itemId,
+      name: dbItem.name,
+      emoji: dbItem.icon || '📦',
+      price: dbItem.price || 1
+    };
+  }
+
+  // Handle runes
+  if (itemId.startsWith('rune_')) {
+    const rTemplate = RUNE_TEMPLATES[itemId];
+    if (rTemplate) {
+      return {
+        id: itemId,
+        name: rTemplate.name,
+        emoji: rTemplate.emoji,
+        price: 15
+      };
+    }
+  }
+
+  // Handle scrolls
+  if (itemId.startsWith('scroll_')) {
+    const stat = itemId.replace('scroll_', '');
+    const capitalizedStat = stat.charAt(0).toUpperCase() + stat.slice(1);
+    return {
+      id: itemId,
+      name: `${capitalizedStat} Scroll`,
+      emoji: '📜',
+      price: 500
+    };
+  }
+
+  // Handle keys (if not in ITEMS_DATABASE)
+  if (itemId.endsWith('_key') || itemId.includes('key')) {
+    const cleanName = itemId
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+    return {
+      id: itemId,
+      name: cleanName,
+      emoji: '🔑',
+      price: 50
+    };
+  }
+
+  // Generic fallback
+  const cleanName = itemId
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  return {
+    id: itemId,
+    name: cleanName,
+    emoji: '📦',
+    price: 5
+  };
+};
+
+export const getItemCategoryValue = (itemId: string) => {
+  if (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(itemId)) {
+    return 1; // Consumables
+  }
+  if (itemId.startsWith('scroll_')) {
+    return 2; // Scrolls
+  }
+  if (itemId.endsWith('_key') || itemId.includes('key')) {
+    return 3; // Keys
+  }
+  if (itemId.startsWith('rune_')) {
+    return 4; // Runes
+  }
+  return 5; // Standard materials
 };
 
 export const App: React.FC = () => {
@@ -3152,6 +3234,48 @@ export const App: React.FC = () => {
     setDevLogsEnabled(!!gameSettings.devLogsEnabled);
   }, [gameSettings]);
 
+  // ===== MUSIC AND AUDIO CONTROLLER =====
+  useEffect(() => {
+    if (screen !== 'game') {
+      stopMusic();
+      return;
+    }
+
+    if (!gameSettings.soundEnabled) {
+      stopMusic();
+      return;
+    }
+
+    // Determine what track to play
+    let trackId: MusicId = 'astrub';
+
+    if (activeMonster) {
+      const name = activeMonster.name || '';
+      const isBoss = name.includes('Boss') || name.includes('Ultimate Boss') || name.includes('Warden') || name.includes('Chest') || activeDungeonId;
+      trackId = isBoss ? 'boss' : 'combat';
+    } else if (activeDungeonId) {
+      trackId = 'combat';
+    } else {
+      // Resting or gathering
+      const zoneId = activePrismZone || getZoneIdForCombat(selectedZone);
+      if (zoneId === 'astrub_fields') trackId = 'astrub';
+      else if (zoneId === 'astrub_forest') trackId = 'forest';
+      else if (zoneId === 'astrub_mines') trackId = 'mines';
+      else if (zoneId === 'jelly_peninsula') trackId = 'jelly';
+      else if (zoneId === 'frozen_peaks') trackId = 'frigost';
+      else if (zoneId.includes('pandala')) trackId = 'pandala';
+      else if (zoneId.includes('sufokia')) trackId = 'sufokia';
+      else if (zoneId.includes('zinit')) trackId = 'zinit';
+    }
+
+    try {
+      playMusic(trackId);
+      refreshAudioVolumes();
+    } catch (e) {
+      console.warn('[Audio] playMusic failed:', e);
+    }
+  }, [screen, activeMonster, activeDungeonId, activePrismZone, selectedZone, gameSettings.soundEnabled, gameSettings.musicVolume, gameSettings.sfxVolume]);
+
   // Accessibility: apply CSS body classes from settings so the theme + font
   // scale + motion preferences are global without per-component plumbing.
   useEffect(() => {
@@ -3549,6 +3673,7 @@ export const App: React.FC = () => {
       setCurrentHp(computedStats.maxHp);
       addLog(`✨ LEVEL UP! You reached Level ${currentLvl}! Gained ${pointsGained} Stat Points.`, 'success');
       addFloatingText('LEVEL UP! ✨', '#eab308', 'player', true);
+      playSfx('levelup');
     } else {
       setXp(currentXp);
     }
@@ -3581,6 +3706,7 @@ export const App: React.FC = () => {
         const readableName = key.replace('_', ' ').toUpperCase();
         addLog(`✨ MASTERY LEVEL UP! Your ${readableName} Mastery reached Level ${tempLvl}!`, 'success');
         addFloatingText(`${readableName} MASTERY UP! ✨`, '#f59e0b', 'player', true);
+        playSfx('levelup');
       }
 
       return {
@@ -5112,10 +5238,13 @@ export const App: React.FC = () => {
             return nextInv;
           });
 
-          // Wait a brief moment to log with extra loot message included
-          setTimeout(() => {
-            addLog(`🌾 Harvested ${finalQty}x ${resource.name}!${extraLootMsg}`, 'heal');
-          }, 0);
+          // Only log if a key was dropped to avoid spamming harvest logs
+          if (extraLootMsg.includes('Also found')) {
+            setTimeout(() => {
+              const keyName = extraLootMsg.split('Also found 1x ')[1]?.replace('! 🔑', '') || 'Dungeon Key';
+              addLog(`🔑 Found rare drop: 1x ${keyName}!`, 'heal');
+            }, 0);
+          }
 
           return {
             ...prev,
@@ -5891,6 +6020,7 @@ export const App: React.FC = () => {
       addLog(`💀 Defeated by ${monster.name}! Recovering health to fight again...`, 'defeat');
     }
     addFloatingText('KNOCKED OUT 💀', '#ef4444', 'player', true);
+    playSfx('death');
   };
 
   useEffect(() => {
@@ -6145,6 +6275,7 @@ export const App: React.FC = () => {
   const handleCraft = (recipe: EquipmentItem, quantity = 1) => {
     if (quantity <= 0 || !canCraft(recipe, quantity)) return;
 
+    playSfx('craft');
     gainMasteryXp(recipe.id, 8 * quantity);
     setAchievementStats(prev => ({
       ...prev,
@@ -7235,6 +7366,7 @@ export const App: React.FC = () => {
             {/* Sidebar Navigation */}
             <div className="glass-panel" style={{ padding: '12px', height: 'fit-content' }}>
               <div className="sidebar-nav">
+                <div className="sidebar-category-header">Activities</div>
                 <button className={`tab-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => handleTabChange('adventure')}>
                   <Swords size={18} />
                   <span>Adventure ⚔️</span>
@@ -7250,6 +7382,12 @@ export const App: React.FC = () => {
                   <span>Crafting 🔨</span>
                 </button>
 
+                <button className={`tab-btn ${activeTab === 'quests' ? 'active' : ''}`} onClick={() => handleTabChange('quests')}>
+                  <BookOpen size={18} />
+                  <span>Quests 📜</span>
+                </button>
+
+                <div className="sidebar-category-header">Hero</div>
                 <button className={`tab-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => handleTabChange('shop')}>
                   <ShoppingBag size={18} />
                   <span>Shop & Stats 🪙</span>
@@ -7260,14 +7398,9 @@ export const App: React.FC = () => {
                   <span>Inventory 🎒</span>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
-                  <Award size={18} />
-                  <span>Social & Rank 🏆</span>
-                </button>
-
-                <button className={`tab-btn ${activeTab === 'mastery' ? 'active' : ''}`} onClick={() => handleTabChange('mastery')}>
+                <button className={`tab-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
                   <Zap size={18} />
-                  <span>Mastery 👑</span>
+                  <span>Spells ⚡</span>
                 </button>
 
                 <button className={`tab-btn ${activeTab === 'pets' ? 'active' : ''}`} onClick={() => handleTabChange('pets')}>
@@ -7275,29 +7408,15 @@ export const App: React.FC = () => {
                   <span>Pets 🐾</span>
                 </button>
 
+                <button className={`tab-btn ${activeTab === 'mastery' ? 'active' : ''}`} onClick={() => handleTabChange('mastery')}>
+                  <Zap size={18} />
+                  <span>Mastery 👑</span>
+                </button>
+
+                <div className="sidebar-category-header">Progression</div>
                 <button className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
                   <Award size={18} />
                   <span>Succès ⭐</span>
-                </button>
-
-                <button className={`tab-btn ${activeTab === 'quests' ? 'active' : ''}`} onClick={() => handleTabChange('quests')}>
-                  <BookOpen size={18} />
-                  <span>Quests 📜</span>
-                </button>
-
-                <button className={`tab-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
-                  <Zap size={18} />
-                  <span>Spells ⚡</span>
-                </button>
-
-                <button className={`tab-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
-                  <Swords size={18} />
-                  <span>Colosseum 🏟️</span>
-                </button>
-
-                <button className={`tab-btn ${activeTab === 'almanax' ? 'active' : ''}`} onClick={() => handleTabChange('almanax')}>
-                  <Calendar size={18} />
-                  <span>Almanax ☀️</span>
                 </button>
 
                 <button className={`tab-btn ${activeTab === 'codex' ? 'active' : ''}`} onClick={() => handleTabChange('codex')}>
@@ -7305,9 +7424,25 @@ export const App: React.FC = () => {
                   <span>Codex 📚</span>
                 </button>
 
+                <button className={`tab-btn ${activeTab === 'almanax' ? 'active' : ''}`} onClick={() => handleTabChange('almanax')}>
+                  <Calendar size={18} />
+                  <span>Almanax ☀️</span>
+                </button>
+
                 <button className={`tab-btn ${activeTab === 'anomaly' ? 'active' : ''}`} onClick={() => handleTabChange('anomaly')}>
                   <Sparkles size={18} />
                   <span>Zaap Anomaly 🌌</span>
+                </button>
+
+                <div className="sidebar-category-header">Multiplayer</div>
+                <button className={`tab-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
+                  <Award size={18} />
+                  <span>Social & Rank 🏆</span>
+                </button>
+
+                <button className={`tab-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
+                  <Swords size={18} />
+                  <span>Colosseum 🏟️</span>
                 </button>
               </div>
 
@@ -8983,57 +9118,7 @@ export const App: React.FC = () => {
                       </div>
 
 
-                      {/* Class Spellbook & Unlocks */}
-                      <div className="glass-panel" style={{ padding: '20px' }}>
-                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>
-                          🔮 {classTemplate.name} Spellbook & Unlocks
-                        </h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-                          {classTemplate.spells.map((spell) => {
-                            const isUnlocked = level >= (spell.levelRequired || 1);
-                            return (
-                              <div
-                                key={spell.name}
-                                style={{
-                                  background: 'rgba(0,0,0,0.25)',
-                                  border: `1px solid ${isUnlocked ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.02)'}`,
-                                  borderRadius: '8px',
-                                  padding: '14px 12px',
-                                  opacity: isUnlocked ? 1 : 0.45,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'space-between',
-                                  gap: '8px'
-                                }}
-                              >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ fontSize: '1.25rem' }}>{spell.emoji}</span>
-                                  <span style={{
-                                    fontSize: '0.65rem',
-                                    padding: '2px 6px',
-                                    borderRadius: '4px',
-                                    background: isUnlocked ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                    color: isUnlocked ? 'var(--c-green)' : 'var(--c-red)',
-                                    fontWeight: 'bold'
-                                  }}>
-                                    {isUnlocked ? 'Unlocked' : `Lvl ${spell.levelRequired}`}
-                                  </span>
-                                </div>
-                                <div>
-                                  <h4 style={{ margin: '4px 0', fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? spell.color : 'var(--c-text-muted)' }}>{spell.name}</h4>
-                                  <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
-                                    Damage: {spell.damageMin}-{spell.damageMax}
-                                    {spell.healMin && ` | Heal: ${spell.healMin}-${spell.healMax}`}
-                                  </p>
-                                  <div style={{ fontSize: '0.65rem', color: isUnlocked ? 'var(--c-gold)' : 'var(--c-text-muted)', marginTop: '2px', fontWeight: 'bold' }}>
-                                    ⚡ Scales with {spell.scalingStat ? spell.scalingStat.charAt(0).toUpperCase() + spell.scalingStat.slice(1) : classTemplate.scalingAttribute.split(' ')[0]}
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                      
 
                       {/* Tavern Shop Items */}
                       <div className="glass-panel" style={{ padding: '20px' }}>
@@ -9813,58 +9898,22 @@ export const App: React.FC = () => {
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-                        {[
-                          { id: 'wheat', name: 'Golden Wheat', emoji: '🌾' },
-                          { id: 'bread', name: 'Astrubian Bread', emoji: '🍞' },
-                          { id: 'wood', name: 'Ash Wood', emoji: '🪓' },
-                          { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟' },
-                          { id: 'gudgeon_soup', name: 'Gudgeon Soup', emoji: '🥣' },
-                          { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤' },
-                          { id: 'tofu_omelette', name: 'Tofu Omelette', emoji: '🍳' },
-                          { id: 'prespic_bristle_stew', name: 'Prespic Bristle Stew', emoji: '🍲' },
-                          { id: 'iron', name: 'Iron Ore', emoji: '⛏️' },
-                          { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻' },
-                          { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶' },
-                          { id: 'prespic_bristle', name: 'Prespic Bristle', emoji: '🦔' },
-                          { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑' },
-                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑' },
-                          { id: 'blop_petal', name: 'Blop Petal', emoji: '🌸' },
-                          { id: 'kaniger_fur', name: 'Kaniger Fur', emoji: '🐅' },
-                          { id: 'coconut', name: 'Coconut', emoji: '🥥' },
-                          { id: 'moon_comb', name: 'Moon Comb', emoji: '🍯' },
-                          { id: 'grozilla_scale', name: 'Grozilla Scale', emoji: '🦖' },
-                          { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑' },
-                          { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳' },
-                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍' },
-                          { id: 'bouftou_wool', name: 'Bouftou Wool', emoji: '🧶' },
-                          { id: 'black_bouftou_horn', name: 'Black Bouftou Horn', emoji: '🐏' },
-                          { id: 'bwork_tooth', name: 'Bwork Tooth', emoji: '🦷' },
-                          { id: 'bwork_axe', name: 'Bwork Axe', emoji: '🪓' },
-                          { id: 'bwork_grimoire', name: 'Bwork Grimoire', emoji: '📕' },
-                          { id: 'bwork_chief_skull', name: 'Bwork Chief Skull', emoji: '💀' },
-                          { id: 'rune_hp', name: 'Vi Rune', emoji: '❤️' },
-                          { id: 'rune_strength', name: 'Fo Rune', emoji: '✊' },
-                          { id: 'rune_intelligence', name: 'Ine Rune', emoji: '🔥' },
-                          { id: 'rune_agility', name: 'Age Rune', emoji: '🍃' },
-                          { id: 'rune_wisdom', name: 'Sa Rune', emoji: '🎓' },
-                          { id: 'rune_crit', name: 'Cri Rune', emoji: '✨' },
-                          { id: 'rune_damage', name: 'Do Rune', emoji: '⚔️' },
-                          { id: 'rune_ap', name: 'Ga Pa Rune', emoji: '⚡' },
-                          { id: 'rune_mp', name: 'Ga Pme Rune', emoji: '🏃' }
-                        ].concat([
-                          { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜' },
-                          { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜' },
-                          { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜' },
-                          { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜' },
-                          { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜' },
-                          { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜' }
-                        ]).filter(mat => {
-                          if ((inventory[mat.id] || 0) <= 0) return false;
-                          const q = inventorySearch.trim().toLowerCase();
-                          if (!q) return true;
-                          return mat.name.toLowerCase().includes(q) || mat.id.toLowerCase().includes(q);
-                        }).map(mat => {
-                          const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
+                        {Object.keys(inventory)
+                          .filter(id => (inventory[id] || 0) > 0)
+                          .map(id => getInventoryItemDetails(id))
+                          .filter(mat => {
+                            const q = inventorySearch.trim().toLowerCase();
+                            if (!q) return true;
+                            return mat.name.toLowerCase().includes(q) || mat.id.toLowerCase().includes(q);
+                          })
+                          .sort((a, b) => {
+                            const catA = getItemCategoryValue(a.id);
+                            const catB = getItemCategoryValue(b.id);
+                            if (catA !== catB) return catA - catB;
+                            return a.name.localeCompare(b.name);
+                          })
+                          .map(mat => {
+                            const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
                           const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
@@ -9918,43 +9967,7 @@ export const App: React.FC = () => {
 
                       {/* Interactive Material Action Panel */}
                       {selectedInventoryItem && (() => {
-                        const matList = [
-                          { id: 'wheat', name: 'Golden Wheat', emoji: '🌾', price: 1 },
-                          { id: 'bread', name: 'Astrubian Bread', emoji: '🍞', price: 15 },
-                          { id: 'wood', name: 'Ash Wood', emoji: '🪓', price: 3 },
-                          { id: 'fish', name: 'Astrub Gudgeon', emoji: '🐟', price: 5 },
-                          { id: 'gudgeon_soup', name: 'Astrubian Gudgeon Soup', emoji: '🥣', price: 35 },
-                          { id: 'fried_gudgeon', name: 'Fried Gudgeon', emoji: '🍤', price: 15 },
-                          { id: 'tofu_omelette', name: 'Tofu Omelette', emoji: '🍳', price: 45 },
-                          { id: 'prespic_bristle_stew', name: 'Prespic Bristle Stew', emoji: '🍲', price: 60 },
-                          { id: 'iron', name: 'Iron Ore', emoji: '⛏️', price: 8 },
-                          { id: 'sunflower_seed', name: 'Sunflower Seeds', emoji: '🌻', price: 12 },
-                          { id: 'tofu_feather', name: 'Tofu Feather', emoji: '🪶', price: 4 },
-                          { id: 'prespic_bristle', name: 'Prespic Bristle', emoji: '🦔', price: 10 },
-                          { id: 'gobball_leather', name: 'Gobball Leather', emoji: '🐑', price: 8 },
-                          { id: 'royal_horn', name: 'Royal Horn', emoji: '👑', price: 50 },
-                          { id: 'blop_petal', name: 'Blop Petal', emoji: '🌸', price: 12 },
-                          { id: 'kaniger_fur', name: 'Kaniger Fur', emoji: '🐅', price: 18 },
-                          { id: 'coconut', name: 'Coconut', emoji: '🥥', price: 15 },
-                          { id: 'moon_comb', name: 'Moon Comb', emoji: '🍯', price: 30 },
-                          { id: 'grozilla_scale', name: 'Grozilla Scale', emoji: '🦖', price: 100 },
-                          { id: 'kralove_tentacle', name: 'Kralove Tentacle', emoji: '🦑', price: 120 },
-                          { id: 'soft_oak_bark', name: 'Soft Oak Bark', emoji: '🌳', price: 110 },
-                          { id: 'kimbo_fur', name: 'Kimbo Fur', emoji: '🦍', price: 130 },
-                          { id: 'bouftou_wool', name: 'Bouftou Wool', emoji: '🧶', price: 12 },
-                          { id: 'black_bouftou_horn', name: 'Black Bouftou Horn', emoji: '🐏', price: 22 },
-                          { id: 'bwork_tooth', name: 'Bwork Tooth', emoji: '🦷', price: 18 },
-                          { id: 'bwork_axe', name: 'Bwork Axe', emoji: '🪓', price: 60 },
-                          { id: 'bwork_grimoire', name: 'Bwork Grimoire', emoji: '📕', price: 80 },
-                          { id: 'bwork_chief_skull', name: 'Bwork Chief Skull', emoji: '💀', price: 140 },
-                          { id: 'scroll_vitality', name: 'Vitality Scroll', emoji: '📜', price: 500 },
-                          { id: 'scroll_strength', name: 'Strength Scroll', emoji: '📜', price: 500 },
-                          { id: 'scroll_intelligence', name: 'Intelligence Scroll', emoji: '📜', price: 500 },
-                          { id: 'scroll_agility', name: 'Agility Scroll', emoji: '📜', price: 500 },
-                          { id: 'scroll_chance', name: 'Chance Scroll', emoji: '📜', price: 500 },
-                          { id: 'scroll_wisdom', name: 'Wisdom Scroll', emoji: '📜', price: 500 }
-                        ];
-                        const mat = matList.find(m => m.id === selectedInventoryItem);
+                        const mat = getInventoryItemDetails(selectedInventoryItem);
                         if (!mat) return null;
                         const count = inventory[mat.id] || 0;
                         const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;

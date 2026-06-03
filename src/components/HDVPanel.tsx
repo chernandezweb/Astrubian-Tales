@@ -104,7 +104,8 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
   const filtered = listings.filter(l => {
     if (!filter) return true;
     const item = ITEMS_DATABASE[l.item_id];
-    return item?.name.toLowerCase().includes(filter.toLowerCase());
+    const name = item ? item.name : l.item_id.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    return name.toLowerCase().includes(filter.toLowerCase());
   });
 
   const myListings = filtered.filter(l => l.seller_id === selfPlayerId);
@@ -143,14 +144,14 @@ export const HDVPanel: React.FC<HDVPanelProps> = ({
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <select value={postItemId} onChange={e => {
             setPostItemId(e.target.value);
-            const npc = ITEMS_DATABASE[e.target.value]?.price || 0;
+            const npc = ITEMS_DATABASE[e.target.value]?.price || 10;
             setPostPrice(suggestPrice(npc, 0, 0));
           }} style={inputStyle}>
             <option value="">Pick item...</option>
             {Object.entries(inventory).filter(([_, qty]) => qty > 0).map(([id, qty]) => {
               const item = ITEMS_DATABASE[id];
-              if (!item) return null;
-              return <option key={id} value={id}>{item.name} ({qty})</option>;
+              const name = item ? item.name : id.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+              return <option key={id} value={id}>{name} ({qty})</option>;
             })}
           </select>
           <input type="number" min={1} max={inventory[postItemId] || 0} value={postQty}
@@ -258,7 +259,10 @@ const ListingTable: React.FC<ListingTableProps> = ({ listings, actionLabel, acti
         boxShadow: onWishlist ? '0 0 8px rgba(251,191,36,0.25)' : 'none',
       }}>
         <div style={{ fontSize: 13, fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span>{item?.icon || ''} {item?.name || l.item_id} × {l.qty}</span>
+          <span>
+            {item?.icon || (l.item_id.includes('key') ? '🔑' : '📦')}{' '}
+            {item?.name || l.item_id.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')} × {l.qty}
+          </span>
           {onWishlist && (
             <span
               style={{

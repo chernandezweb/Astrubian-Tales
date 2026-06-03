@@ -336,6 +336,21 @@ body {
   gap: 6px;
 }
 
+.sidebar-category-header {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--c-gold);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  padding: 16px 8px 4px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 4px;
+  opacity: 0.75;
+}
+.sidebar-category-header:first-of-type {
+  padding-top: 4px;
+}
+
 .active-focus-container {
   margin-top: 20px;
   border-top: 1px solid var(--c-border);
@@ -442,6 +457,10 @@ body {
     gap: 8px;
     padding-bottom: 8px;
     scrollbar-width: none; /* Hide scrollbar for Firefox */
+  }
+
+  .sidebar-category-header {
+    display: none !important;
   }
 
   .sidebar-nav::-webkit-scrollbar {
