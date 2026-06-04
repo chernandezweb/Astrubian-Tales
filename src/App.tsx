@@ -8318,7 +8318,7 @@ export const App: React.FC = () => {
                         <div style={{ flex: '1', minWidth: '150px' }}>
                           <select
                             value={craftingStatFilter}
-                            onChange={e => setCombatMonsterFilter && setCraftingStatFilter(e.target.value)}
+                            onChange={e => setCraftingStatFilter(e.target.value)}
                             style={{
                               width: '100%',
                               padding: '10px',
