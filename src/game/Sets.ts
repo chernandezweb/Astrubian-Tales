@@ -4,26 +4,68 @@ import type { EquipmentSet } from './types';
 
 export const SETS_DATABASE: EquipmentSet[] = [
   {
-    id: 'gobball_set',
-    name: 'Gobball Set 🐑',
-    itemIds: ['gobball_headgear', 'gobball_cloak'],
+    id: 'adventurer_set',
+    name: 'Adventurer Set 🗺️',
+    itemIds: ['adventurer_hat', 'adventurer_cape', 'adventurer_boots', 'adventurer_ring', 'adventurer_amulet', 'adventurer_wand'],
     bonuses: [
       {
         count: 2,
-        stats: { hp: 50, strength: 10, ap: 1 },
-        bonusText: '+50 HP, +10 Force, +1 AP'
+        stats: { hp: 10, wisdom: 2 },
+        bonusText: '+10 HP, +2 Sagesse'
+      },
+      {
+        count: 4,
+        stats: { hp: 25, wisdom: 5, strength: 5, intelligence: 5, agility: 5, chance: 5 },
+        bonusText: '+25 HP, +5 Sagesse, +5 All Stats'
+      },
+      {
+        count: 6,
+        stats: { hp: 50, wisdom: 10, strength: 10, intelligence: 10, agility: 10, chance: 10, ap: 1 },
+        bonusText: '+50 HP, +10 Sagesse, +10 All Stats, +1 AP'
+      }
+    ]
+  },
+  {
+    id: 'gobball_set',
+    name: 'Gobball Set 🐑',
+    itemIds: ['gobball_headgear', 'gobball_cape', 'gobball_ring', 'gobball_boots', 'gobball_amulet', 'gobball_hammer'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 30, strength: 10 },
+        bonusText: '+30 HP, +10 Force'
+      },
+      {
+        count: 4,
+        stats: { hp: 80, strength: 25 },
+        bonusText: '+80 HP, +25 Force'
+      },
+      {
+        count: 6,
+        stats: { hp: 150, strength: 50, ap: 1 },
+        bonusText: '+150 HP, +50 Force, +1 AP'
       }
     ]
   },
   {
     id: 'tofu_set',
     name: 'Tofu Set 🐤',
-    itemIds: ['toady_hat', 'tofu_cloak', 'mad_tofu_cloak'],
+    itemIds: ['toady_hat', 'tofu_cloak', 'mad_tofu_cloak', 'tofu_ring', 'tofu_boots', 'tofu_amulet', 'tofu_staff'],
     bonuses: [
       {
         count: 2,
-        stats: { hp: 30, agility: 10, mp: 1 },
-        bonusText: '+30 HP, +10 Agilité, +1 MP'
+        stats: { hp: 30, agility: 10 },
+        bonusText: '+30 HP, +10 Agilité'
+      },
+      {
+        count: 4,
+        stats: { hp: 70, agility: 25 },
+        bonusText: '+70 HP, +25 Agilité'
+      },
+      {
+        count: 6,
+        stats: { hp: 120, agility: 50, mp: 1 },
+        bonusText: '+120 HP, +50 Agilité, +1 MP'
       }
     ]
   },

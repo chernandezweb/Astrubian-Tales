@@ -3,19 +3,20 @@ import type { EquipmentItem } from './types';
 
 export const RECIPES: EquipmentItem[] = [
   {
-    id: 'adventure_hat',
-    name: 'Adventure Hat',
+    id: 'adventurer_hat',
+    name: 'Adventurer Hat',
     slot: 'hat',
     rarity: 'common',
-    stats: { hp: 15, wisdom: 2 },
-    cost: { wheat: 15, wood: 5 }
+    stats: { hp: 10, wisdom: 3, strength: 3, intelligence: 3, agility: 3, chance: 3 },
+    cost: { wheat: 15, wood: 5 },
+    setName: 'adventurer_set'
   },
   {
     id: 'gobball_headgear',
     name: 'Gobball Headgear',
     slot: 'hat',
     rarity: 'rare',
-    stats: { hp: 45, strength: 6 },
+    stats: { hp: 30, strength: 15 },
     cost: { gobball_leather: 20, wood: 15 },
     setName: 'gobball_set'
   },
@@ -38,11 +39,11 @@ export const RECIPES: EquipmentItem[] = [
     setName: 'tofu_set'
   },
   {
-    id: 'gobball_cloak',
+    id: 'gobball_cape',
     name: 'Gobball Cloak',
     slot: 'cloak',
     rarity: 'rare',
-    stats: { hp: 50, strength: 5, ap: 1 },
+    stats: { hp: 20, strength: 10 },
     cost: { gobball_leather: 18, iron: 5 },
     setName: 'gobball_set'
   },
@@ -537,5 +538,122 @@ export const RECIPES: EquipmentItem[] = [
     rarity: 'epic',
     stats: { ap: 1 },
     cost: { blop_petal: 30, iron: 50 }
+  },
+  {
+    id: 'adventurer_cape',
+    name: 'Adventurer Cloak',
+    slot: 'cloak',
+    rarity: 'common',
+    stats: { hp: 10, wisdom: 3, strength: 3, intelligence: 3, agility: 3, chance: 3 },
+    cost: { wheat: 15, wood: 10 },
+    setName: 'adventurer_set'
+  },
+  {
+    id: 'adventurer_boots',
+    name: 'Adventurer Boots',
+    slot: 'boots',
+    rarity: 'common',
+    stats: { hp: 8, wisdom: 2, strength: 2, intelligence: 2, agility: 2, chance: 2 },
+    cost: { wheat: 10, wood: 12 },
+    setName: 'adventurer_set'
+  },
+  {
+    id: 'adventurer_ring',
+    name: 'Adventurer Ring',
+    slot: 'ring',
+    rarity: 'common',
+    stats: { hp: 5, wisdom: 1, strength: 1, intelligence: 1, agility: 1, chance: 1 },
+    cost: { wheat: 8, wood: 8 },
+    setName: 'adventurer_set'
+  },
+  {
+    id: 'adventurer_amulet',
+    name: 'Adventurer Amulet',
+    slot: 'amulet',
+    rarity: 'common',
+    stats: { hp: 6, wisdom: 1, strength: 1, intelligence: 1, agility: 1, chance: 1 },
+    cost: { wheat: 12, wood: 8 },
+    setName: 'adventurer_set'
+  },
+  {
+    id: 'adventurer_wand',
+    name: 'Adventurer Wand',
+    slot: 'weapon',
+    rarity: 'common',
+    stats: { wisdom: 2, intelligence: 2, strength: 2, agility: 2, chance: 2 },
+    cost: { wheat: 20, wood: 10 },
+    setName: 'adventurer_set'
+  },
+  {
+    id: 'gobball_boots',
+    name: 'Gobball Boots',
+    slot: 'boots',
+    rarity: 'rare',
+    stats: { hp: 15, strength: 5 },
+    cost: { gobball_leather: 22, iron: 5 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'gobball_ring',
+    name: 'Gobball Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { strength: 8, hp: 10 },
+    cost: { gobball_leather: 15, iron: 4 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'gobball_amulet',
+    name: 'Gobball Amulet',
+    slot: 'amulet',
+    rarity: 'rare',
+    stats: { hp: 20, strength: 8 },
+    cost: { gobball_leather: 25, iron: 10 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'gobball_hammer',
+    name: 'Gobball Hammer',
+    slot: 'weapon',
+    rarity: 'rare',
+    stats: { strength: 12, hp: 15 },
+    cost: { gobball_leather: 30, iron: 15 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'tofu_boots',
+    name: 'Tofu Boots',
+    slot: 'boots',
+    rarity: 'rare',
+    stats: { hp: 20, agility: 6 },
+    cost: { tofu_feather: 25, wheat: 15 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'tofu_ring',
+    name: 'Tofu Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 15, agility: 5 },
+    cost: { tofu_feather: 20, wheat: 12 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'tofu_amulet',
+    name: 'Tofu Amulet',
+    slot: 'amulet',
+    rarity: 'rare',
+    stats: { hp: 25, agility: 8, wisdom: 5 },
+    cost: { tofu_feather: 30, sunflower_seed: 8 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'tofu_staff',
+    name: 'Tofu Staff',
+    slot: 'weapon',
+    rarity: 'rare',
+    stats: { agility: 12, wisdom: 8 },
+    cost: { tofu_feather: 35, wood: 15 },
+    setName: 'tofu_set'
   }
 ];
