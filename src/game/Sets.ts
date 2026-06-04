@@ -293,6 +293,30 @@ export const SETS_DATABASE: EquipmentSet[] = [
         bonusText: '+900 HP, +60 Frost Resist, +1 AP, +1 MP - immune to Frigost'
       }
     ]
+  },
+  {
+    id: 'kitsou_set',
+    name: 'Kitsou Set 🦊',
+    itemIds: ['kitsou_hat', 'kitsou_cape'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 120, wisdom: 10 },
+        bonusText: '+120 HP, +10 Wisdom'
+      }
+    ]
+  },
+  {
+    id: 'moowolf_set',
+    name: 'Moowolf Set 🐺',
+    itemIds: ['moowolf_hat', 'moowolf_cape'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 200, strength: 30, ap: 1 },
+        bonusText: '+200 HP, +30 Strength, +1 AP'
+      }
+    ]
   }
 ];
 

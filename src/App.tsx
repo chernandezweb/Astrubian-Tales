@@ -8269,7 +8269,7 @@ export const App: React.FC = () => {
 
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
-                        <div style={{ flex: 1, minWidth: '200px' }}>
+                        <div style={{ flex: '2', minWidth: '200px' }}>
                           <input
                             type="text"
                             placeholder="Search recipes..."
@@ -8287,49 +8287,60 @@ export const App: React.FC = () => {
                             }}
                           />
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            {['all', 'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'food', 'scroll', 'key'].map(slot => (
-                              <button
-                                key={slot}
-                                onClick={() => setCraftingFilter(slot)}
-                                style={{
-                                  padding: '8px 12px',
-                                  background: craftingFilter === slot ? 'var(--c-gold)' : 'rgba(255,255,255,0.03)',
-                                  border: `1px solid ${craftingFilter === slot ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                                  color: craftingFilter === slot ? '#020617' : 'var(--c-text-muted)',
-                                  borderRadius: '6px',
-                                  cursor: 'pointer',
-                                  fontSize: '0.75rem',
-                                  fontWeight: 'bold',
-                                  textTransform: 'uppercase'
-                                }}
-                              >
-                                {CRAFT_SLOT_LABELS[slot] || slot}
-                              </button>
-                            ))}
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            {['all', 'strength', 'intelligence', 'agility', 'chance', 'wisdom', 'hp', 'ap', 'mp'].map(stat => (
-                              <button
-                                key={stat}
-                                onClick={() => setCraftingStatFilter(stat)}
-                                style={{
-                                  padding: '6px 10px',
-                                  background: craftingStatFilter === stat ? 'var(--c-green)' : 'rgba(255,255,255,0.03)',
-                                  border: `1px solid ${craftingStatFilter === stat ? 'var(--c-green)' : 'var(--c-border)'}`,
-                                  color: craftingStatFilter === stat ? '#020617' : 'var(--c-text-muted)',
-                                  borderRadius: '6px',
-                                  cursor: 'pointer',
-                                  fontSize: '0.7rem',
-                                  fontWeight: 'bold',
-                                  textTransform: 'capitalize'
-                                }}
-                              >
-                                {stat === 'all' ? 'All Stats' : stat}
-                              </button>
-                            ))}
-                          </div>
+                        <div style={{ flex: '1', minWidth: '150px' }}>
+                          <select
+                            value={craftingFilter}
+                            onChange={e => setCraftingFilter(e.target.value as any)}
+                            style={{
+                              width: '100%',
+                              padding: '10px',
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid var(--c-border)',
+                              borderRadius: '6px',
+                              color: '#fff',
+                              outline: 'none',
+                              fontSize: '0.85rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <option value="all">All Categories</option>
+                            <option value="hat">Hats</option>
+                            <option value="cloak">Cloaks</option>
+                            <option value="weapon">Weapons</option>
+                            <option value="ring">Rings</option>
+                            <option value="amulet">Amulets</option>
+                            <option value="boots">Boots</option>
+                            <option value="food">Foods</option>
+                            <option value="scroll">Scrolls</option>
+                            <option value="key">Keys</option>
+                          </select>
+                        </div>
+                        <div style={{ flex: '1', minWidth: '150px' }}>
+                          <select
+                            value={craftingStatFilter}
+                            onChange={e => setCombatMonsterFilter && setCraftingStatFilter(e.target.value)}
+                            style={{
+                              width: '100%',
+                              padding: '10px',
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid var(--c-border)',
+                              borderRadius: '6px',
+                              color: '#fff',
+                              outline: 'none',
+                              fontSize: '0.85rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <option value="all">All Stats</option>
+                            <option value="strength">Strength</option>
+                            <option value="intelligence">Intelligence</option>
+                            <option value="agility">Agility</option>
+                            <option value="chance">Chance</option>
+                            <option value="wisdom">Wisdom</option>
+                            <option value="hp">HP</option>
+                            <option value="ap">AP</option>
+                            <option value="mp">MP</option>
+                          </select>
                         </div>
                       </div>
 

@@ -485,5 +485,57 @@ export const RECIPES: EquipmentItem[] = [
     stats: { strength: 75, damage: 38, frostResist: 15, hp: 150 },
     cost: { frostbitten_core: 4, harebourg_crown: 1, iron: 25 },
     setName: 'glacial_set'
+  },
+  {
+    id: 'solomonk',
+    name: 'Solomonk',
+    slot: 'hat',
+    rarity: 'legendary',
+    stats: { hp: 150, strength: 30, agility: 35, wisdom: 20 },
+    cost: { soft_oak_bark: 10, tanuki_pelt: 15, jade: 5 }
+  },
+  {
+    id: 'kitsou_hat',
+    name: 'Kitsou Hat',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 100 },
+    cost: { tanuki_pelt: 12, pandala_silk: 8 },
+    setName: 'kitsou_set'
+  },
+  {
+    id: 'kitsou_cape',
+    name: 'Kitsou Cloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 120, wisdom: 10 },
+    cost: { tanuki_pelt: 10, pandala_silk: 12 },
+    setName: 'kitsou_set'
+  },
+  {
+    id: 'moowolf_hat',
+    name: 'Moowolf Headgear',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 200, strength: 40, wisdom: 20 },
+    cost: { kaniger_fur: 30, soft_oak_bark: 15, iron: 40 },
+    setName: 'moowolf_set'
+  },
+  {
+    id: 'moowolf_cape',
+    name: 'Moowolf Cloak',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 250, strength: 35 },
+    cost: { kaniger_fur: 25, soft_oak_bark: 12, iron: 35 },
+    setName: 'moowolf_set'
+  },
+  {
+    id: 'ring_of_ap',
+    name: 'Gelano',
+    slot: 'ring',
+    rarity: 'epic',
+    stats: { ap: 1 },
+    cost: { blop_petal: 30, iron: 50 }
   }
 ];
