@@ -4252,11 +4252,13 @@ export const App: React.FC = () => {
         const newProgress = [...progressArr];
         quest.objectives.forEach((obj, idx) => {
           if (obj.type === 'defeat') {
-            const isMatch = obj.target === monsterId ||
-              (obj.target === 'gobball' && (monsterId === 'royal_gobball' || monsterId === 'gobball_royal')) ||
-              (obj.target === 'gobball_royal' && monsterId === 'royal_gobball') ||
-              (obj.target === 'royal_gobball' && monsterId === 'gobball_royal') ||
-              (obj.target === 'sunflower_giant' && monsterId === 'sunflower');
+            const normTarget = obj.target.replace('bouftou', 'gobball');
+            const normMonster = monsterId.replace('bouftou', 'gobball');
+            const isMatch = normTarget === normMonster ||
+              (normTarget === 'gobball' && (normMonster === 'royal_gobball' || normMonster === 'gobball_royal' || normMonster === 'black_gobball')) ||
+              (normTarget === 'gobball_royal' && normMonster === 'royal_gobball') ||
+              (normTarget === 'royal_gobball' && normMonster === 'gobball_royal') ||
+              (normTarget === 'sunflower_giant' && normMonster === 'sunflower');
             if (isMatch) {
               const oldProgress = newProgress[idx] || 0;
               if (oldProgress < obj.qtyRequired) {
@@ -5463,8 +5465,8 @@ export const App: React.FC = () => {
         if (prev.completed.includes(cid)) return;
         const contract = CONTRACT_POOL.find(c => c.id === cid);
         if (contract) {
-          const mType = (monster.type || '').toLowerCase();
-          const cType = (contract.monsterType || '').toLowerCase();
+          const mType = (monster.type || '').toLowerCase().replace('bouftou', 'gobball');
+          const cType = (contract.monsterType || '').toLowerCase().replace('bouftou', 'gobball');
           if (mType.includes(cType) || cType.includes(mType)) {
             const current = nextProgress[cid] || 0;
             if (current < contract.qtyRequired) {
@@ -5557,7 +5559,7 @@ export const App: React.FC = () => {
       const wk = getCurrentTournamentWeekKey();
       const charId = activeCharId || 'default';
       let delta = 0;
-      if (challenge.metric === 'gobball_kills' && /^(gobball|royal_gobball|frost_gobball)$/.test(monster.type)) delta = 1;
+      if (challenge.metric === 'gobball_kills' && /^(gobball|royal_gobball|frost_gobball|bouftou|black_bouftou|royal_bouftou)$/.test(monster.type)) delta = 1;
       else if (challenge.metric === 'crackler_kills' && /^(crackler|royal_crackler|ice_crackler)$/.test(monster.type)) delta = 1;
       else if (challenge.metric === 'frigost_kills' && /^(snow_|frost_|glacial_|ice_|snowfoux$|frigost_)/.test(monster.type)) delta = 1;
       else if (challenge.metric === 'tofu_kills' && /^(tofu|snow_tofu)$/.test(monster.type)) delta = 1;
