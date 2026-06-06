@@ -8698,9 +8698,38 @@ export const App: React.FC = () => {
                                     </h3>
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }} onClick={e => e.stopPropagation()}>
                                       {setDef.bonuses.map((bonus, bIdx) => (
-                                        <span key={bIdx} style={{ fontSize: '0.65rem', color: '#a855f7', background: 'rgba(168,85,247,0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(168,85,247,0.2)' }} title={bonus.bonusText}>
-                                          {bonus.count} pcs: {bonus.bonusText.split(', ').slice(0, 2).join(', ')}
-                                        </span>
+                                        <div
+                                          key={bIdx}
+                                          style={{
+                                            fontSize: '0.7rem',
+                                            fontWeight: '600',
+                                            color: '#f8fafc',
+                                            background: 'rgba(30, 41, 59, 0.75)',
+                                            padding: '3px 8px 3px 4px',
+                                            borderRadius: '6px',
+                                            border: '1px solid rgba(168, 85, 247, 0.45)',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
+                                          }}
+                                          title={bonus.bonusText}
+                                        >
+                                          <span style={{
+                                            fontSize: '0.65rem',
+                                            background: '#a855f7',
+                                            color: '#ffffff',
+                                            padding: '1px 5px',
+                                            borderRadius: '4px',
+                                            fontWeight: 'bold',
+                                            textTransform: 'uppercase'
+                                          }}>
+                                            {bonus.count} pcs
+                                          </span>
+                                          <span>
+                                            {bonus.bonusText.split(', ').slice(0, 2).join(', ')}
+                                          </span>
+                                        </div>
                                       ))}
                                     </div>
                                   </div>
