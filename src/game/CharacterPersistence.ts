@@ -270,6 +270,7 @@ export interface IdleCharacterData {
     lastChallengeResetDate?: string | null;
     purchasedTitles?: string[];
     unlockedLoreCards?: string[];
+    unlockedTalents?: string[];
     dofusPity?: Record<string, number>;
     autoPauseHpThreshold?: number;
     hirelings?: { id: string; name: string; profession: 'gathering' | 'crafting' | 'idle'; targetId: string | null; hiredAt: number }[];
@@ -359,7 +360,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [] };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [], unlockedTalents: [] };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -406,7 +407,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           dailyChallenges: row.friends.dailyChallenges || [],
           lastChallengeResetDate: row.friends.lastChallengeResetDate || null,
           purchasedTitles: row.friends.purchasedTitles || [],
-          unlockedLoreCards: row.friends.unlockedLoreCards || []
+          unlockedLoreCards: row.friends.unlockedLoreCards || [],
+          unlockedTalents: row.friends.unlockedTalents || []
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -456,7 +458,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             dailyChallenges: parsed.dailyChallenges || [],
             lastChallengeResetDate: parsed.lastChallengeResetDate || null,
             purchasedTitles: parsed.purchasedTitles || [],
-            unlockedLoreCards: parsed.unlockedLoreCards || []
+            unlockedLoreCards: parsed.unlockedLoreCards || [],
+            unlockedTalents: parsed.unlockedTalents || []
           };
         } catch {}
       }

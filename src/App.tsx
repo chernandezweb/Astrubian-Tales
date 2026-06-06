@@ -2560,6 +2560,12 @@ export const App: React.FC = () => {
       } else {
         setZoneControl({ astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 });
       }
+      setDailyMedals(char.friends.dailyMedals || 0);
+      setDailyChallenges(char.friends.dailyChallenges || []);
+      setLastChallengeResetDate(char.friends.lastChallengeResetDate || null);
+      setPurchasedTitles(char.friends.purchasedTitles || []);
+      setUnlockedLoreCards(char.friends.unlockedLoreCards || []);
+      setUnlockedTalents(new Set((char.friends as any).unlockedTalents || []));
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
@@ -2596,6 +2602,12 @@ export const App: React.FC = () => {
       setActiveColosseumMatch(null);
       setMounts({});
       setEquippedMount(null);
+      setDailyMedals(0);
+      setDailyChallenges([]);
+      setLastChallengeResetDate(null);
+      setPurchasedTitles([]);
+      setUnlockedLoreCards([]);
+      setUnlockedTalents(new Set());
     }
 
     // Offline progress check
@@ -2960,7 +2972,13 @@ export const App: React.FC = () => {
         dofusPity,
         autoPauseHpThreshold,
         hirelings,
-        hirelingLastTickAt
+        hirelingLastTickAt,
+        dailyMedals,
+        dailyChallenges,
+        lastChallengeResetDate,
+        purchasedTitles,
+        unlockedLoreCards,
+        unlockedTalents: Array.from(unlockedTalents)
       }
     };
 
@@ -2968,7 +2986,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -6388,7 +6406,13 @@ export const App: React.FC = () => {
         achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 },
         lastAlmanaxClaimedDate: null,
         almanaxBuff: null,
-        almatokens: 0
+        almatokens: 0,
+        dailyMedals: 0,
+        dailyChallenges: [],
+        lastChallengeResetDate: null,
+        purchasedTitles: [],
+        unlockedLoreCards: [],
+        unlockedTalents: []
       }
     };
 
