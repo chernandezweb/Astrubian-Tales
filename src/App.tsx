@@ -4865,8 +4865,10 @@ export const App: React.FC = () => {
   const handleDismissHireling = (hirelingId: string) => {
     const target = hirelings.find(h => h.id === hirelingId);
     if (!target) return;
+    const refund = Math.floor(HIRELING_HIRE_COST * 0.5);
     setHirelings(prev => prev.filter(h => h.id !== hirelingId));
-    addLog(`👋 Dismissed ${target.name}.`, 'info');
+    setGold(prev => prev + refund);
+    addLog(`👋 Dismissed ${target.name}. Refunded ${refund} Gold.`, 'info');
   };
 
   const handleRequestDailyOrder = () => {
