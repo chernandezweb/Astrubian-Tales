@@ -11,17 +11,17 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 10, wisdom: 2 },
-        bonusText: '+10 HP, +2 Sagesse'
+        bonusText: '+10 HP, +2 Wisdom'
       },
       {
         count: 4,
         stats: { hp: 25, wisdom: 5, strength: 5, intelligence: 5, agility: 5, chance: 5 },
-        bonusText: '+25 HP, +5 Sagesse, +5 All Stats'
+        bonusText: '+25 HP, +5 Wisdom, +5 All Stats'
       },
       {
         count: 6,
         stats: { hp: 50, wisdom: 10, strength: 10, intelligence: 10, agility: 10, chance: 10, ap: 1 },
-        bonusText: '+50 HP, +10 Sagesse, +10 All Stats, +1 AP'
+        bonusText: '+50 HP, +10 Wisdom, +10 All Stats, +1 AP'
       }
     ]
   },
@@ -33,17 +33,17 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 30, strength: 10 },
-        bonusText: '+30 HP, +10 Force'
+        bonusText: '+30 HP, +10 Strength'
       },
       {
         count: 4,
         stats: { hp: 80, strength: 25 },
-        bonusText: '+80 HP, +25 Force'
+        bonusText: '+80 HP, +25 Strength'
       },
       {
         count: 6,
         stats: { hp: 150, strength: 50, ap: 1 },
-        bonusText: '+150 HP, +50 Force, +1 AP'
+        bonusText: '+150 HP, +50 Strength, +1 AP'
       }
     ]
   },
@@ -55,17 +55,17 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 30, agility: 10 },
-        bonusText: '+30 HP, +10 Agilité'
+        bonusText: '+30 HP, +10 Agility'
       },
       {
         count: 4,
         stats: { hp: 70, agility: 25 },
-        bonusText: '+70 HP, +25 Agilité'
+        bonusText: '+70 HP, +25 Agility'
       },
       {
         count: 6,
         stats: { hp: 120, agility: 50, mp: 1 },
-        bonusText: '+120 HP, +50 Agilité, +1 MP'
+        bonusText: '+120 HP, +50 Agility, +1 MP'
       }
     ]
   },
@@ -77,12 +77,12 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { wisdom: 15, damage: 3 },
-        bonusText: '+15 Sagesse, +3 Dommages'
+        bonusText: '+15 Wisdom, +3 Damage'
       },
       {
         count: 4,
         stats: { wisdom: 35, damage: 6 },
-        bonusText: '+35 Sagesse, +6 Dommages'
+        bonusText: '+35 Wisdom, +6 Damage'
       }
     ]
   },
@@ -94,12 +94,12 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 40, strength: 15 },
-        bonusText: '+40 HP, +15 Force'
+        bonusText: '+40 HP, +15 Strength'
       },
       {
         count: 3,
         stats: { hp: 90, strength: 35 },
-        bonusText: '+90 HP, +35 Force'
+        bonusText: '+90 HP, +35 Strength'
       }
     ]
   },
@@ -128,12 +128,12 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 40, agility: 15 },
-        bonusText: '+40 HP, +15 Agilité'
+        bonusText: '+40 HP, +15 Agility'
       },
       {
         count: 3,
         stats: { hp: 90, agility: 35 },
-        bonusText: '+90 HP, +35 Agilité'
+        bonusText: '+90 HP, +35 Agility'
       }
     ]
   },
@@ -145,12 +145,12 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 50, strength: 20 },
-        bonusText: '+50 HP, +20 Force'
+        bonusText: '+50 HP, +20 Strength'
       },
       {
         count: 3,
         stats: { hp: 110, strength: 50, mp: 1 },
-        bonusText: '+110 HP, +50 Force, +1 MP'
+        bonusText: '+110 HP, +50 Strength, +1 MP'
       }
     ]
   },
@@ -179,12 +179,12 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 50, agility: 20 },
-        bonusText: '+50 HP, +20 Agilité'
+        bonusText: '+50 HP, +20 Agility'
       },
       {
         count: 3,
         stats: { hp: 110, agility: 50, mp: 1 },
-        bonusText: '+110 HP, +50 Agilité, +1 MP'
+        bonusText: '+110 HP, +50 Agility, +1 MP'
       }
     ]
   },
@@ -196,7 +196,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 60, chance: 15, strength: 15 },
-        bonusText: '+60 HP, +15 Chance, +15 Force'
+        bonusText: '+60 HP, +15 Chance, +15 Strength'
       }
     ]
   },
@@ -208,7 +208,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 2,
         stats: { hp: 100, intelligence: 25, strength: 25, ap: 1 },
-        bonusText: '+100 HP, +25 Intelligence, +25 Force, +1 AP'
+        bonusText: '+100 HP, +25 Intelligence, +25 Strength, +1 AP'
       }
     ]
   },
