@@ -1950,6 +1950,8 @@ export const App: React.FC = () => {
     let talentKamasPct = 0;
     let talentXpPct = 0;
     let talentHpPctBonus = 0;
+    let talentHealPct = 0;
+    let talentPiercePct = 0;
     try {
       const validTalentClasses: TalentClassId[] = ['iop', 'cra', 'eniripsa', 'sacrier', 'enutrof'];
       const classKey = (selectedClassId || 'iop').toLowerCase() as TalentClassId;
@@ -1970,10 +1972,13 @@ export const App: React.FC = () => {
         talentKamasPct = t.kamasPct || 0;
         talentXpPct = t.xpPct || 0;
         talentHpPctBonus = t.maxHpPct || 0;
+        talentHealPct = t.healPct || 0;
+        talentPiercePct = t.pierceResistPct || 0;
       }
     } catch { /* ignore */ }
     const finalMaxHp = Math.round(maxHp * (1 + talentHpPctBonus));
-    const finalDamage = Math.round(rawDmg * (1 + talentDmgPct));
+    // Gear `damage` stat is kept raw here; `talentDmgPct` is exposed separately and applied
+    // to the FULL spell damage in performCombatAction (so it buffs everything, not just gear).
     return {
       maxHp: finalMaxHp,
       ap: extraAp,
@@ -1983,14 +1988,17 @@ export const App: React.FC = () => {
       agility: agiBonus,
       chance: chanceBonus,
       wisdom: wisBonus,
-      damage: finalDamage,
+      damage: rawDmg,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
       luckyStrikeChance, // chance to deal double damage (water magic)
       luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus + talentDropPct, // bonus additive drop rate multiplier
+      talentDmgPct,
       talentSpellDmgPct,
       talentLifestealPct,
       talentKamasPct,
       talentXpPct,
+      talentHealPct,
+      talentPiercePct,
     };
   }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards, unlockedTalents]);
 
@@ -5151,8 +5159,9 @@ export const App: React.FC = () => {
         }
       }
 
-      // Check Crit — use the higher of spell's innate crit chance vs. equipment crit
-      const effectiveCritChance = Math.max(spell.critChance || 0, computedStats.critChance || 0);
+      // Check Crit — spell's innate crit + equipment/agility crit are additive (Dofus-style),
+      // capped at 95% so a crit is never guaranteed (and lucky strikes can still proc).
+      const effectiveCritChance = Math.min(0.95, (spell.critChance || 0) + (computedStats.critChance || 0));
       const isCrit = Math.random() < effectiveCritChance;
       const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
 
@@ -5204,7 +5213,14 @@ export const App: React.FC = () => {
       const prestigeDmgMult = 1 + (prestigeLevel * 0.05);
       const monsterMasteryLvl = mastery[currentMonster.type]?.level || 1;
       const masteryDmgMult = 1 + (monsterMasteryLvl - 1) * 0.005;
-      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult);
+      // Talent multipliers: damagePct + spellDamagePct + pierceResistPct all add up as one
+      // outgoing damage bonus. (No monster resist system exists yet, so pierce behaves as
+      // bonus damage. Stacks additively so multiple damage talents don't multiply explosively.)
+      const talentSpellDmgMult = 1
+        + ((computedStats as any).talentDmgPct || 0)
+        + ((computedStats as any).talentSpellDmgPct || 0)
+        + ((computedStats as any).talentPiercePct || 0);
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult * talentSpellDmgMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
       if (activeFightDamageBonusRef.current > 0) {
@@ -5213,16 +5229,29 @@ export const App: React.FC = () => {
 
       // Apply healing if spell supports it
       let healText = '';
+      const talentHealMult = 1 + ((computedStats as any).talentHealPct || 0);
       if (spell.healMin && spell.healMax) {
         const baseHeal = Math.floor(Math.random() * (spell.healMax - spell.healMin + 1)) + spell.healMin;
         // Chance-scaled spells use chance for healing, otherwise intelligence
         const healStat = spell.scalingStat === 'chance' ? computedStats.chance : computedStats.intelligence;
-        const finalHeal = Math.round(baseHeal * (1 + healStat / 100) * spellLevelMult);
+        const finalHeal = Math.round(baseHeal * (1 + healStat / 100) * spellLevelMult * talentHealMult);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
         addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
         setPlayerFlashHeal(true);
         setTimeout(() => setPlayerFlashHeal(false), 300);
         healText = ` and healed ${finalHeal} HP`;
+      }
+
+      // Talent: % lifesteal on every hit (Sacrier/Iop/Eni trees). Stacks with class-specific
+      // life-leech spells (Sacrier's Foot, Attraction) and with Eni heal-on-cast.
+      const talentLifesteal = (computedStats as any).talentLifestealPct || 0;
+      if (talentLifesteal > 0 && finalDamage > 0) {
+        const stealAmt = Math.max(1, Math.round(finalDamage * talentLifesteal * talentHealMult));
+        setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
+        addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
+        setPlayerFlashHeal(true);
+        setTimeout(() => setPlayerFlashHeal(false), 300);
+        healText = healText ? `${healText} (+${stealAmt} 🩸)` : ` and stole ${stealAmt} HP`;
       }
 
       // Sacrier's Foot life-steal (heals 20% of damage dealt)
@@ -5327,7 +5356,8 @@ export const App: React.FC = () => {
     let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
 
     if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.bread >= 1 && Date.now() >= nextBreadUseAtRef.current) {
-      const healQty = Math.round(computedStats.maxHp * 0.35);
+      const breadHealMult = 1 + ((computedStats as any).talentHealPct || 0);
+      const healQty = Math.round(computedStats.maxHp * 0.35 * breadHealMult);
       startBreadCooldown();
       nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
       setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
@@ -5505,9 +5535,11 @@ export const App: React.FC = () => {
     let finalGold = 0;
 
     const prestigeXpMult = 1 + (prestigeLevel * 0.05) + ((prestigeUpgrades?.xp || 0) * 0.10);
-    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult;
+    const talentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
+    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult;
     const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0));
-    const goldScale = 1 + ((prestigeUpgrades?.kamas || 0) * 0.10);
+    const talentKamasMult = 1 + ((computedStats as any).talentKamasPct || 0);
+    const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult;
     const baseFinalGold = Math.round(monster.goldReward * goldScale);
 
     if (activeChallenge) {
@@ -5780,8 +5812,11 @@ export const App: React.FC = () => {
     activeMonsterRef.current = null;
     setCombatProgress(0);
 
-    const finalXp = dungeon.chestReward.xp;
-    const finalGold = dungeon.chestReward.gold;
+    // Talent XP/Kamas mults apply to dungeon chest rewards too, so capstone investments scale endgame.
+    const dungeonTalentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
+    const dungeonTalentKamasMult = 1 + ((computedStats as any).talentKamasPct || 0);
+    const finalXp = Math.round(dungeon.chestReward.xp * dungeonTalentXpMult);
+    const finalGold = Math.round(dungeon.chestReward.gold * dungeonTalentKamasMult);
     const { finalXpGained, finalGoldGained } = handleGuildAndPerceptorRewards(finalXp, finalGold, null, true);
     setGold(prev => prev + finalGoldGained);
     checkLevelUp(xp + finalXpGained);

@@ -53,7 +53,7 @@ export const CLASSES: Record<string, ClassTemplate> = {
       { name: 'Absorptive Arrow', emoji: '🍃', damageMin: 120, damageMax: 175, healMin: 25, healMax: 45, critChance: 0.50, color: '#10b981', levelRequired: 140, scalingStat: 'agility' },
       { name: 'Atonement Arrow', emoji: '🌀', damageMin: 210, damageMax: 315, critChance: 0.55, color: '#0284c7', levelRequired: 200, scalingStat: 'agility' }
     ],
-    statBonuses: { agility: 8, wisdom: 2 }
+    statBonuses: { agility: 12, wisdom: 4 }
   },
   eniripsa: {
     id: 'eniripsa',
@@ -77,7 +77,7 @@ export const CLASSES: Record<string, ClassTemplate> = {
       { name: 'Turbulent Word', emoji: '💨', damageMin: 140, damageMax: 215, critChance: 0.30, color: '#8b5cf6', levelRequired: 140, scalingStat: 'intelligence' },
       { name: 'Healing Word', emoji: '🌈', damageMin: 210, damageMax: 320, healMin: 90, healMax: 150, critChance: 0.35, color: '#3b82f6', levelRequired: 200, scalingStat: 'intelligence' }
     ],
-    statBonuses: { intelligence: 6, wisdom: 6, chance: 8 }
+    statBonuses: { intelligence: 12, wisdom: 8 }
   },
   sacrier: {
     id: 'sacrier',
