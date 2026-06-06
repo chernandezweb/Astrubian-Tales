@@ -6226,6 +6226,56 @@ export const App: React.FC = () => {
     return { recommended: false, reason: '' };
   };
 
+  const getMonsterDescription = (mob: any): string => {
+    if (!mob) return '';
+    const descriptions: Record<string, string> = {
+      tofu: 'Astrub Tofu is a speedy, feather-shedding avian creature that roams the fields of Astrub, picking at seeds.',
+      sunflower: 'Wild Sunflower is a corrupted plant spirit that whips adventurers with thorny vines and spreads toxic spores.',
+      gobball: 'Meadow Gobball is a woolly, grass-munching beast known for its stubbornness and valuable fleece.',
+      prespic: 'Wild Prespic is a spike-shooting woodland rodent capable of reflecting damage back to its attackers.',
+      alpha_prespic: 'The fearsome Alpha Prespic is the pack leader of the forest prespics, possessing sharper quills and higher reflectivity.',
+      royal_gobball: 'The Royal Gobball rules the meadow pastures. Defeating this crowned monarch demands high survivability.',
+      crackler: 'Stone Crackler is a rocky elemental forged from boulders, highly resistant to physical blows.',
+      royal_crackler: 'Royal Crackler is a mountain titan made of solid mineral, defending its cavernous domain with seismic smashes.',
+      blop: 'Blops are jelly-like blob organisms that absorb elemental power and duplicate when split.',
+      kaniger: 'Kanigers are striped, feline wildmen that hunt down trespassers in the rocky plains with high agility.',
+      kokoko: 'Kokoko is a possessed coconut tree creature inhabiting tropical shores, throwing heavy coconuts at invaders.',
+      moon: 'The legendary Moon is an ancient monkey deity ruling over Moon Island, wielding a powerful magical mallet.',
+      dark_vlad: 'Dark Vlad is a fiery, spectral warrior riding a demonic mount, unleashing hellfire on anyone brave enough to challenge him.',
+      grozilla: 'Grozilla is a prehistoric reptilian titan slumbering under deep craters, capable of crushing whole parties underfoot.',
+      kralove: 'Kralove Giant is an abyssal kraken that rules the dark ocean depths with massive crushing tentacles.',
+      soft_oak: 'Soft Oak is an ancient, corrupted tree spirit of immense age, guarding forest secrets with root binds.',
+      kimbo: 'Kimbo is a legendary guardian primate dwelling at the summit of the canopy, mastering complex grid-based elemental fields.',
+      bouftou: 'Wild Gobball is a aggressive forest variant of the common Gobball, tough and fierce.',
+      black_bouftou: 'Black Gobball is a rarer, dark-furred subspecies with tougher horns and aggressive temper.',
+      royal_bouftou: 'The Royal Gobball rules the pastures, demanding high resilience to withstand its crown-crushing charges.',
+      bwork: 'Bwork Scout is a green-skinned goblinoid sent to patrol the borders of the Bwork camp.',
+      bwork_warrior: 'Bwork Warrior is a bloodthirsty green-skinned fighter armed with heavy crude steel axes.',
+      bwork_mage: 'Bwork Mage is a spellcaster of the Bwork tribe, hurling fireballs and invoking minor lightning bolts.',
+      bwork_chief: 'Bwork Chief is the absolute leader of the Bwork tribe, demanding respect and gold tribute.',
+      pandikaze: 'Pandikazes are martial artist fighters of Pandala, using wind-infused kicks and palm strikes.',
+      bamboo_bandit: 'Bamboo Bandit is a stealthy thief of Pandala who ambushes travelers to steal their precious rice and bamboo.',
+      tanuki: 'Tanuki is a mischievous forest spirit of Pandala that shifts shapes and plays illusions to confuse foes.',
+      firefoux: 'Firefoux is a mystical fire-fox beast that channels hot spiritual embers to singe attackers.',
+      sun_pandawa: 'Sun Pandawa is a solar-devoted monk of Pandala practicing fiery martial arts.',
+      moon_pandawa: 'Moon Pandawa is a lunar monk of Pandala using shadow strikes and drunken defense stances.',
+      plain_pandawa_cub: 'Plain Pandawa Cub is a young, playful panda creature that rolls around the grassy plains.',
+      kitsou_nakatomi: 'Kitsou Nakatomi is the ancient multi-tailed fox boss, capable of cloning itself and healing with fire magic.',
+      drunken_master: 'Drunken Master is a legendary Pandawa martial artist who gains speed and power from special sake brews.',
+      dragon_pig: 'Dragon Pig is a legendary beast combining draconic breath with pig-like gluttony, guarding its swamp maze.',
+      sramva_shadow: 'Sramva of Srambad is a shadow assassin sent by the god Sram to eliminate mortal threats in absolute secrecy.',
+      enutrosor_avarice: 'Avarice of Enutrosor is a golden elemental representing greed, turning its victims to solid gold.',
+      xelorium_chronoseer: 'Xelorium Chronoseer is a clockwork guardian patrolling the time rifts to prevent timeline alterations.',
+      ecaflipus_lucky_paw: 'Lucky Paw of Ecaflipus is a feline high-roller that uses dice rolls to determine its luck and combat buffs.',
+      inglorium_archon: 'Archon of Inglorium is a divine guardian sentinel standing at the pearly gates of the gods.',
+      brutas_warmaster: 'Warmaster of Brutas is a demonic general forged in blood battles, thriving on the pain of its enemies.',
+      frigost_yeti: 'Frigost Yeti is a woolly, ice-dwelling beast that throws snowballs and crushes travelers in frozen passes.',
+      frigost_tengu: 'Frigost Tengu is a winged mountain demon of Frigost, calling down blizzards and ice storm curses.',
+      mush_mush: 'Mush-Mush Sprite is a frozen mushroom spirit that spreads spores to slow down the target\'s speed.',
+    };
+    return descriptions[mob.type] || `${mob.name} is a dangerous level ${mob.level} creature native to the lands of Astrub.`;
+  };
+
   // --- CRAFTING LOGIC ---
   const canCraft = (recipe: EquipmentItem, quantity = 1) => {
     return Object.entries(recipe.cost).every(([mat, qty]) => (inventory[mat] || 0) >= qty * quantity);
@@ -8253,94 +8303,169 @@ export const App: React.FC = () => {
                   </div>
 
                   {/* Zone Selector Bar */}
-                  <div className="zones-grid">
-                    {(() => {
-                      const filteredAndSortedMobs = [...MONSTERS]
-                        .filter(mob => mob.type !== 'alpha_prespic')
-                        .sort((a, b) => a.level - b.level)
-                        .filter(mob => {
-                          if (!combatMonsterSearch) return true;
-                          const query = combatMonsterSearch.toLowerCase();
-                          return mob.name.toLowerCase().includes(query) || String(mob.level).includes(query);
-                        })
-                        .filter(mob => {
-                          if (combatMonsterFilter === 'all') return true;
-                          if (combatMonsterFilter === 'early') return mob.level <= 20;
-                          if (combatMonsterFilter === 'mid') return mob.level > 20 && mob.level <= 50;
-                          if (combatMonsterFilter === 'late') return mob.level > 50 && mob.level <= 80;
-                          if (combatMonsterFilter === 'endgame') return mob.level > 80;
-                          return true;
-                        });
+                  <div className="monster-explorer-layout">
+                    {/* Left Pane: Monster Cards Grid */}
+                    <div className="monster-list-column">
+                      <div className="monster-grid-new">
+                        {(() => {
+                          const filteredAndSortedMobs = [...MONSTERS]
+                            .filter(mob => mob.type !== 'alpha_prespic')
+                            .sort((a, b) => a.level - b.level)
+                            .filter(mob => {
+                              if (!combatMonsterSearch) return true;
+                              const query = combatMonsterSearch.toLowerCase();
+                              return mob.name.toLowerCase().includes(query) || String(mob.level).includes(query);
+                            })
+                            .filter(mob => {
+                              if (combatMonsterFilter === 'all') return true;
+                              if (combatMonsterFilter === 'early') return mob.level <= 20;
+                              if (combatMonsterFilter === 'mid') return mob.level > 20 && mob.level <= 50;
+                              if (combatMonsterFilter === 'late') return mob.level > 50 && mob.level <= 80;
+                              if (combatMonsterFilter === 'endgame') return mob.level > 80;
+                              return true;
+                            });
 
-                      if (filteredAndSortedMobs.length === 0) {
-                        return (
-                          <div style={{ gridColumn: '1 / -1', padding: '40px', color: 'var(--c-text-muted)', fontSize: '0.9rem', textAlign: 'center' }}>
-                            No monsters match your search or filter.
-                          </div>
-                        );
-                      }
+                          if (filteredAndSortedMobs.length === 0) {
+                            return (
+                              <div style={{ gridColumn: '1 / -1', padding: '40px', color: 'var(--c-text-muted)', fontSize: '0.9rem', textAlign: 'center' }}>
+                                No monsters match your search or filter.
+                              </div>
+                            );
+                          }
 
-                      return filteredAndSortedMobs.map((mob) => {
-                        const zoneIdx = MONSTERS.indexOf(mob);
-                        const featured = getDailyFeaturedMonster();
-                        const isFeatured = mob.type === featured.type;
-                        const tooltip = `${mob.name}\nLevel: ${mob.level}${isFeatured ? '\n⭐ Monster of the Day (+30% XP, +15% Gold)' : ''}\n\nPotential Drops:\n` + mob.drops.map((d: any) => {
-                          const activeChance = d.chance * dropChanceMultiplier;
-                          return `- ${formatItemName(d.item)} ${formatDropQty(d.qty)}: ${formatDropChance(activeChance, d.item)}`;
-                        }).join('\n');
+                          return filteredAndSortedMobs.map((mob) => {
+                            const zoneIdx = MONSTERS.indexOf(mob);
+                            const featured = getDailyFeaturedMonster();
+                            const isFeatured = mob.type === featured.type;
+                            const isSelected = selectedZone === zoneIdx;
+                            const tooltip = `${mob.name}\nLevel: ${mob.level}${isFeatured ? '\n⭐ Monster of the Day (+30% XP, +15% Gold)' : ''}\n\nPotential Drops:\n` + mob.drops.map((d: any) => {
+                              const activeChance = d.chance * dropChanceMultiplier;
+                              return `- ${formatItemName(d.item)} ${formatDropQty(d.qty)}: ${formatDropChance(activeChance, d.item)}`;
+                            }).join('\n');
 
-                        return (
-                          <button
-                            key={mob.type}
-                            onClick={() => handleZoneSelect(zoneIdx)}
-                            title={tooltip}
-                            style={{
-                              padding: '12px 8px',
-                              borderRadius: '8px',
-                              border: `1px solid ${selectedZone === zoneIdx ? mob.color : isFeatured ? 'rgba(251, 191, 36, 0.5)' : 'var(--c-border)'}`,
-                              background: selectedZone === zoneIdx ? 'rgba(255,255,255,0.05)' : isFeatured ? 'rgba(251, 191, 36, 0.06)' : 'rgba(0,0,0,0.15)',
-                              cursor: 'pointer',
-                              textAlign: 'center',
-                              color: '#fff',
-                              transition: 'all 0.2s',
-                              minHeight: '132px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              justifyContent: 'flex-start'
-                            }}
-                          >
-                            <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{mob.avatar}{isFeatured ? ' ⭐' : ''}</div>
-                            <div style={{ fontWeight: 'bold', fontSize: '0.8rem' }}>{mob.name.replace(' (Boss)', '')}</div>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Lvl {mob.level}+</div>
-
-                            <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
-                              {mob.drops.map((d: any) => {
-                                const activeChance = d.chance * dropChanceMultiplier;
-                                const isDofus = d.item.endsWith('_dofus');
-                                return (
-                                  <div
-                                    key={d.item}
-                                    style={{
-                                      display: 'grid',
-                                      gridTemplateColumns: 'minmax(0, 1fr) auto',
-                                      gap: '6px',
-                                      alignItems: 'center',
-                                      fontSize: '0.58rem',
-                                      lineHeight: 1.2,
-                                      color: isDofus ? 'var(--c-gold)' : 'var(--c-text-muted)'
-                                    }}
-                                  >
-                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isDofus ? 'bold' : 'normal' }}>
-                                      {formatItemName(d.item)}
-                                    </span>
-                                    <span style={{ fontWeight: isDofus ? 'bold' : 'normal' }}>{formatDropChance(activeChance, d.item)}</span>
+                            return (
+                              <div
+                                key={mob.type}
+                                onClick={() => handleZoneSelect(zoneIdx)}
+                                title={tooltip}
+                                className={`monster-card-new ${isSelected ? 'selected' : ''}`}
+                                style={{
+                                  border: isSelected ? '2px solid #3b82f6' : isFeatured ? '1px solid rgba(251, 191, 36, 0.5)' : undefined
+                                }}
+                              >
+                                <div className="monster-card-header-new">
+                                  <div className="monster-card-info-new">
+                                    <span className="monster-card-avatar-new">{mob.avatar}</span>
+                                    <h4 className="monster-card-title-new">{mob.name.replace(' (Boss)', '')}</h4>
                                   </div>
-                                );
-                              })}
-                            </div>
-                          </button>
-                        );
-                      });
+                                  <span className="monster-card-level-new">Lvl {mob.level}+</span>
+                                </div>
+
+                                <div className="monster-drops-list-new">
+                                  {mob.drops.map((d: any) => {
+                                    const activeChance = d.chance * dropChanceMultiplier;
+                                    const isDofus = d.item.endsWith('_dofus');
+                                    const pct = Math.min(100, activeChance * 100);
+
+                                    return (
+                                      <div key={d.item} className="monster-drop-row-new">
+                                        <span className={`monster-drop-name-new ${isDofus ? 'dofus' : ''}`}>
+                                          {isDofus ? '⭐ ' : ''}{formatItemName(d.item)}
+                                        </span>
+                                        <div className="monster-drop-chance-container">
+                                          <svg width="10" height="10" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+                                            <path
+                                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                              fill="none"
+                                              stroke="rgba(255,255,255,0.08)"
+                                              strokeWidth="4"
+                                            />
+                                            <path
+                                              strokeDasharray={`${pct}, 100`}
+                                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                              fill="none"
+                                              stroke={isDofus ? '#fbbf24' : pct >= 100 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#3b82f6'}
+                                              strokeWidth="4"
+                                            />
+                                          </svg>
+                                          <span style={{ color: isDofus ? '#fbbf24' : pct >= 100 ? '#10b981' : '#94a3b8' }}>
+                                            {formatDropChance(activeChance, d.item)}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    </div>
+
+                    {/* Right Pane: Selected Monster Sidebar Detail */}
+                    {(() => {
+                      const activeSelectedMob = MONSTERS[selectedZone];
+                      if (!activeSelectedMob) return null;
+                      const featured = getDailyFeaturedMonster();
+                      const isFeatured = activeSelectedMob.type === featured.type;
+
+                      return (
+                        <div className="monster-detail-sidebar">
+                          <div className="monster-detail-preview-box">
+                            {activeSelectedMob.img ? (
+                              <img
+                                src={activeSelectedMob.img}
+                                alt={activeSelectedMob.name}
+                                className="monster-detail-image"
+                                style={{
+                                  mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeSelectedMob.type) ? 'screen' : 'normal'
+                                }}
+                              />
+                            ) : (
+                              <span className="monster-detail-emoji">{activeSelectedMob.avatar}</span>
+                            )}
+                          </div>
+
+                          <div style={{ textAlign: 'center' }}>
+                            <h3 style={{ margin: '0', fontSize: '1.1rem', fontWeight: 'bold', color: activeSelectedMob.color || '#fff' }}>
+                              {activeSelectedMob.name}
+                            </h3>
+                            <span style={{ fontSize: '0.72rem', color: '#fbbf24', background: 'rgba(0,0,0,0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 'bold', display: 'inline-block', marginTop: '6px' }}>
+                              Lvl {activeSelectedMob.level}+ {isFeatured ? '⭐ Featured' : ''}
+                            </span>
+                          </div>
+
+                          <p className="monster-detail-desc">
+                            {getMonsterDescription(activeSelectedMob)}
+                          </p>
+
+                          <table className="monster-stat-table">
+                            <tbody>
+                              <tr>
+                                <td className="monster-stat-label">❤️ Max HP</td>
+                                <td className="monster-stat-val">{activeSelectedMob.maxHp} HP</td>
+                              </tr>
+                              <tr>
+                                <td className="monster-stat-label">⚔️ Min Damage</td>
+                                <td className="monster-stat-val">{activeSelectedMob.damageMin} DMG</td>
+                              </tr>
+                              <tr>
+                                <td className="monster-stat-label">💥 Max Damage</td>
+                                <td className="monster-stat-val">{activeSelectedMob.damageMax} DMG</td>
+                              </tr>
+                              <tr>
+                                <td className="monster-stat-label">✨ XP Reward</td>
+                                <td className="monster-stat-val" style={{ color: '#c084fc' }}>+{activeSelectedMob.xpReward} XP</td>
+                              </tr>
+                              <tr>
+                                <td className="monster-stat-label">💰 Kamas Reward</td>
+                                <td className="monster-stat-val" style={{ color: '#fbbf24' }}>+{activeSelectedMob.goldReward} Kamas</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      );
                     })()}
                   </div>
 
