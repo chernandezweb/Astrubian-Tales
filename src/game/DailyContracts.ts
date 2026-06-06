@@ -58,7 +58,7 @@ export const CONTRACT_POOL: DailyContract[] = [
     title: 'Gobball Round-Up',
     npcName: 'Astrub Shepherd',
     npcEmoji: '🐑',
-    monsterType: 'bouftou',
+    monsterType: 'gobball',
     qtyRequired: 25,
     rewardKamas: 4500,
     rewardXp: 10000,

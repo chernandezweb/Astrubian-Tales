@@ -5119,9 +5119,18 @@ export const App: React.FC = () => {
 
     // A. Player attacks Monster
     const castSpell = (isDouble: boolean) => {
-      // Select class spell randomly from unlocked ones
+      // Select class spell with weighted random — higher-tier spells are cast much more often
       const availableSpells = classTemplate.spells.filter(s => !s.levelRequired || level >= s.levelRequired);
-      const spell = availableSpells.length > 0 ? availableSpells[Math.floor(Math.random() * availableSpells.length)] : classTemplate.spells[0];
+      let spell = classTemplate.spells[0];
+      if (availableSpells.length > 0) {
+        const weights = availableSpells.map((_, i) => (i + 1) * (i + 1));
+        const totalWeight = weights.reduce((a, b) => a + b, 0);
+        let roll = Math.random() * totalWeight;
+        for (let i = 0; i < weights.length; i++) {
+          roll -= weights[i];
+          if (roll <= 0) { spell = availableSpells[i]; break; }
+        }
+      }
 
       spellsUsedThisFightRef.current.add(spell.name);
 
@@ -5142,8 +5151,9 @@ export const App: React.FC = () => {
         }
       }
 
-      // Check Crit
-      const isCrit = Math.random() < computedStats.critChance;
+      // Check Crit — use the higher of spell's innate crit chance vs. equipment crit
+      const effectiveCritChance = Math.max(spell.critChance || 0, computedStats.critChance || 0);
+      const isCrit = Math.random() < effectiveCritChance;
       const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
 
       // Scale damage with spell's specific scaling stat (falling back to class template primary)
