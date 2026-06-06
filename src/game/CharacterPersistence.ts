@@ -461,6 +461,33 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         } catch {}
       }
 
+      let parsedBag = [];
+      if (Array.isArray(row.bag)) {
+        parsedBag = row.bag;
+      } else if (typeof row.bag === 'string') {
+        try {
+          parsedBag = JSON.parse(row.bag);
+        } catch {}
+      }
+
+      let parsedEquipment = { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null };
+      if (row.equipment && typeof row.equipment === 'object') {
+        parsedEquipment = row.equipment;
+      } else if (typeof row.equipment === 'string') {
+        try {
+          parsedEquipment = JSON.parse(row.equipment);
+        } catch {}
+      }
+
+      let parsedBaseStats = { vitality: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0 };
+      if (row.base_stats && typeof row.base_stats === 'object') {
+        parsedBaseStats = row.base_stats;
+      } else if (typeof row.base_stats === 'string') {
+        try {
+          parsedBaseStats = JSON.parse(row.base_stats);
+        } catch {}
+      }
+
       return {
         id: row.id,
         user_id: row.user_id,
@@ -471,9 +498,9 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         xp_needed: row.xp_needed,
         gold: row.gold,
         stat_points: row.stat_points,
-        base_stats: row.base_stats || { vitality: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0 },
-        equipment: row.equipment || { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null },
-        bag: Array.isArray(row.bag) ? row.bag : [],
+        base_stats: parsedBaseStats,
+        equipment: parsedEquipment,
+        bag: parsedBag,
         map_x: row.map_x || 0,
         friends: parsedFriends,
         updated_at: row.updated_at
