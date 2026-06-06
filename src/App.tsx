@@ -2910,9 +2910,9 @@ export const App: React.FC = () => {
 
     // Restore gathering and adventure state so AFK modal claim doesn't reset them
     const restoredGatherId = char.friends?.activeGatherId || null;
-    const restoredAdventurePaused = char.friends?.adventurePaused !== undefined ? char.friends.adventurePaused : false;
     setActiveGatherId(restoredGatherId);
-    setAdventurePaused(restoredAdventurePaused);
+    // Always ensure adventure combat is unpaused and auto-plays when coming back/loading the character
+    setAdventurePaused(false);
 
     setScreen('game');
     addLog(`✨ Loaded character ${char.name}! Welcome back.`, 'success');
