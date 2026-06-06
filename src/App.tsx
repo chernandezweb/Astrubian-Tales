@@ -4379,7 +4379,7 @@ export const App: React.FC = () => {
         // Randomly determine who attacks
         const playerTurn = Math.random() < 0.55; // Player slightly favored
         if (playerTurn) {
-          const dmg = Math.round((20 + level * 3) * (1 + (baseStats.strength + baseStats.intelligence + baseStats.agility) * 0.005));
+          const dmg = Math.round((20 + level * 3) * (1 + (computedStats.strength + computedStats.intelligence + computedStats.agility + computedStats.chance) * 0.005));
           oActiveHp = Math.max(0, oActiveHp - dmg);
           newLogs.unshift(`🗡️ You cast spell and deal ${dmg} damage to ${prev.opponentName}!`);
         } else {
@@ -4416,7 +4416,7 @@ export const App: React.FC = () => {
     }, 1500);
 
     return () => clearInterval(interval);
-  }, [activeColosseumMatch]);
+  }, [activeColosseumMatch, level, computedStats, colosseumRating]);
 
   const handleStartColosseumMatch = () => {
     if (activeColosseumMatch && activeColosseumMatch.status === 'active') {
