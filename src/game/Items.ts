@@ -2670,6 +2670,54 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🔨',
     levelRequired: 80,
   },
+  bwork_boots: {
+    id: 'bwork_boots',
+    name: 'Bwork Boots',
+    type: 'boots',
+    rarity: 'rare',
+    stats: { hp: 45, strength: 10, mp: 1 },
+    description: 'Crude leather boots weighted down with plates of iron.',
+    price: 3200,
+    icon: '🥾',
+    levelRequired: 28,
+    setName: 'bwork_set'
+  },
+  bwork_cloak: {
+    id: 'bwork_cloak',
+    name: 'Bwork Cloak',
+    type: 'cape',
+    rarity: 'rare',
+    stats: { hp: 45, strength: 10 },
+    description: 'A coarse, heavy cape smellier than the Bworks themselves.',
+    price: 3400,
+    icon: '🧥',
+    levelRequired: 28,
+    setName: 'bwork_set'
+  },
+  moowolf_ring: {
+    id: 'moowolf_ring',
+    name: 'Moowolf Ring',
+    type: 'ring',
+    rarity: 'epic',
+    stats: { hp: 120, strength: 25 },
+    description: 'A thick bone ring carved with ancient runes of strength.',
+    price: 9500,
+    icon: '💍',
+    levelRequired: 85,
+    setName: 'moowolf_set'
+  },
+  moowolf_boots: {
+    id: 'moowolf_boots',
+    name: 'Moowolf Boots',
+    type: 'boots',
+    rarity: 'epic',
+    stats: { hp: 150, strength: 30, mp: 1 },
+    description: 'Made from premium Moowolf hide. Extremely sturdy and light.',
+    price: 11000,
+    icon: '🥾',
+    levelRequired: 85,
+    setName: 'moowolf_set'
+  },
 };
 
 // Loot table definition

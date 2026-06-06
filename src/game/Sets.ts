@@ -181,7 +181,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'bwork_set',
     name: 'Bwork Set 🪓',
-    itemIds: ['bwork_axe_recipe', 'bwork_helm', 'bwork_belt'],
+    itemIds: ['bwork_axe_recipe', 'bwork_helm', 'bwork_belt', 'bwork_boots', 'bwork_cloak'],
     bonuses: [
       {
         count: 2,
@@ -191,7 +191,12 @@ export const SETS_DATABASE: EquipmentSet[] = [
       {
         count: 3,
         stats: { hp: 250, strength: 60, damage: 5 },
-        bonusText: '+250 HP, +60 Strength, +5 Damage - full Bwork warband'
+        bonusText: '+250 HP, +60 Strength, +5 Damage - Bwork warband'
+      },
+      {
+        count: 5,
+        stats: { hp: 450, strength: 100, damage: 10, ap: 1, mp: 1 },
+        bonusText: '+450 HP, +100 Strength, +10 Damage, +1 AP, +1 MP - Bwork Warlord!'
       }
     ]
   },
@@ -351,12 +356,17 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'moowolf_set',
     name: 'Moowolf Set 🐺',
-    itemIds: ['moowolf_hat', 'moowolf_cape'],
+    itemIds: ['moowolf_hat', 'moowolf_cape', 'moowolf_ring', 'moowolf_boots'],
     bonuses: [
       {
         count: 2,
         stats: { hp: 200, strength: 30, ap: 1 },
         bonusText: '+200 HP, +30 Strength, +1 AP'
+      },
+      {
+        count: 4,
+        stats: { hp: 450, strength: 80, ap: 1, mp: 1, wisdom: 20 },
+        bonusText: '+450 HP, +80 Strength, +20 Wisdom, +1 AP, +1 MP - Moowolf Instinct!'
       }
     ]
   },

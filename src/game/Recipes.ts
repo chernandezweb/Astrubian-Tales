@@ -725,5 +725,68 @@ export const RECIPES: EquipmentItem[] = [
     rarity: 'epic',
     stats: { intelligence: 55, hp: 80 },
     cost: { iron: 80, coconut: 15, blop_petal: 30 }
+  },
+  {
+    id: 'bwork_helm',
+    name: 'Bwork Helm',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 60, strength: 15 },
+    cost: { bwork_tooth: 25, iron: 25 },
+    setName: 'bwork_set'
+  },
+  {
+    id: 'bwork_belt',
+    name: 'Bwork Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 50, strength: 12 },
+    cost: { bwork_tooth: 20, wood: 20 },
+    setName: 'bwork_set'
+  },
+  {
+    id: 'bwork_boots',
+    name: 'Bwork Boots',
+    slot: 'boots',
+    rarity: 'rare',
+    stats: { hp: 45, strength: 10, mp: 1 },
+    cost: { bwork_tooth: 20, gobball_leather: 15, iron: 15 },
+    setName: 'bwork_set'
+  },
+  {
+    id: 'bwork_cloak',
+    name: 'Bwork Cloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 45, strength: 10 },
+    cost: { bwork_tooth: 15, gobball_leather: 15, wood: 15 },
+    setName: 'bwork_set'
+  },
+  {
+    id: 'bwork_axe_recipe',
+    name: 'Bwork Axe',
+    slot: 'weapon',
+    rarity: 'rare',
+    stats: { strength: 25 },
+    cost: { bwork_axe: 5, iron: 30 },
+    setName: 'bwork_set'
+  },
+  {
+    id: 'moowolf_ring',
+    name: 'Moowolf Ring',
+    slot: 'ring',
+    rarity: 'epic',
+    stats: { hp: 120, strength: 25 },
+    cost: { kaniger_fur: 40, iron: 50, bwork_chief_skull: 3 },
+    setName: 'moowolf_set'
+  },
+  {
+    id: 'moowolf_boots',
+    name: 'Moowolf Boots',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 150, strength: 30, mp: 1 },
+    cost: { kaniger_fur: 45, soft_oak_bark: 15, iron: 40 },
+    setName: 'moowolf_set'
   }
 ];
