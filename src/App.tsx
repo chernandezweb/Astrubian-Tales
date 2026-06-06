@@ -1573,6 +1573,9 @@ export const App: React.FC = () => {
   const [mounts, setMounts] = useState<Record<string, { id: string; name: string; level: number; xp: number; energy: number; active: boolean }>>({});
   const [equippedMount, setEquippedMount] = useState<string | null>(null);
   const [petsSubTab, setPetsSubTab] = useState<'pets' | 'mounts'>('pets');
+  const [hideMonsterOfDay, setHideMonsterOfDay] = useState<boolean>(false);
+  const [hideWeeklyTournament, setHideWeeklyTournament] = useState<boolean>(false);
+  const [hideFeaturedHunt, setHideFeaturedHunt] = useState<boolean>(false);
 
   const [rosesOfSands, setRosesOfSands] = useState<number>(0);
   const [activeTreasureHunt, setActiveTreasureHunt] = useState<any | null>(null);
@@ -7484,140 +7487,283 @@ export const App: React.FC = () => {
                     const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div className="glass-panel" style={{
-                        padding: '12px 16px',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.08) 0%, rgba(0,0,0,0.25) 100%)',
-                        border: '1px solid rgba(251, 191, 36, 0.2)',
-                        borderRadius: '10px'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span style={{ fontSize: '1.4rem' }}>{featured.avatar}</span>
-                          <div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                              ⭐ Monster of the Day
-                            </div>
-                            <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
-                              {featured.name.replace(' (Boss)', '')} — +30% XP, +15% Gold
-                            </div>
+                        {/* Restore Event Banners Row */}
+                        {(hideMonsterOfDay || hideWeeklyTournament || (weeklyBase && hideFeaturedHunt)) && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '4px', alignItems: 'center', background: 'rgba(255,255,255,0.02)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>Minimized:</span>
+                            {hideMonsterOfDay && (
+                              <button
+                                onClick={() => setHideMonsterOfDay(false)}
+                                style={{
+                                  padding: '4px 10px',
+                                  background: 'rgba(251, 191, 36, 0.08)',
+                                  border: '1px solid rgba(251, 191, 36, 0.2)',
+                                  color: '#fbbf24',
+                                  borderRadius: '16px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  transition: 'all 0.2s'
+                                }}
+                              >
+                                ⭐ Monster ➕
+                              </button>
+                            )}
+                            {hideWeeklyTournament && (
+                              <button
+                                onClick={() => setHideWeeklyTournament(false)}
+                                style={{
+                                  padding: '4px 10px',
+                                  background: 'rgba(56, 189, 248, 0.08)',
+                                  border: '1px solid rgba(56, 189, 248, 0.2)',
+                                  color: '#38bdf8',
+                                  borderRadius: '16px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  transition: 'all 0.2s'
+                                }}
+                              >
+                                🏟️ Tournament ➕
+                              </button>
+                            )}
+                            {weeklyBase && hideFeaturedHunt && (
+                              <button
+                                onClick={() => setHideFeaturedHunt(false)}
+                                style={{
+                                  padding: '4px 10px',
+                                  background: 'rgba(168, 85, 247, 0.08)',
+                                  border: '1px solid rgba(168, 85, 247, 0.2)',
+                                  color: '#c084fc',
+                                  borderRadius: '16px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  transition: 'all 0.2s'
+                                }}
+                              >
+                                🏹 Hunt ➕
+                              </button>
+                            )}
                           </div>
-                        </div>
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          background: combatKillStreak > 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(255,255,255,0.04)',
-                          border: `1px solid ${combatKillStreak > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(255,255,255,0.08)'}`
-                        }}>
-                          <span style={{ fontSize: '1rem' }}>🔥</span>
-                          <div>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Kill Streak</div>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: combatKillStreak > 0 ? '#f87171' : '#fff' }}>
-                              x{combatKillStreak}{streakBonusPct > 0 ? ` (+${streakBonusPct}% rewards)` : ''}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                        )}
 
-                      <div className="glass-panel" style={{
-                        padding: '10px 16px',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(0,0,0,0.25) 100%)',
-                        border: '1px solid rgba(56, 189, 248, 0.30)',
-                        borderRadius: '10px'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span style={{ fontSize: '1.4rem' }}>{tournamentChallenge.emoji}</span>
-                          <div>
-                            <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                              🏟️ Weekly Tournament — {tournamentChallenge.title}
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
-                              {tournamentChallenge.description}
-                            </div>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Score</div>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#38bdf8' }}>
-                              {tournamentScore}
-                              {tournamentReward && <span style={{ marginLeft: 6, color: '#22c55e' }}>· {tournamentReward.label}</span>}
-                            </div>
-                          </div>
-                          {tournamentReward && !tournamentClaimed && (
-                            <button
-                              className="btn"
-                              onClick={() => {
-                                setKolossokens((k: number) => k + tournamentReward.kolossokens);
-                                if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
-                                  setCompletedAchievements(prev => [...prev, tournamentReward.titleId!]);
-                                }
-                                markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
-                                addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
-                              }}
-                              style={{ padding: '6px 12px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '6px', fontSize: '0.75rem' }}
-                            >
-                              📬 Claim {tournamentReward.kolossokens} 🏟️
-                            </button>
-                          )}
-                          {tournamentReward && tournamentClaimed && (
-                            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', padding: '6px 10px' }}>✅ Claimed</span>
-                          )}
-                        </div>
-                      </div>
-
-                      {weeklyBase && (
-                        <div className="glass-panel" style={{
-                          padding: '10px 16px',
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '12px',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.10) 0%, rgba(0,0,0,0.25) 100%)',
-                          border: '1px solid rgba(168, 85, 247, 0.25)',
-                          borderRadius: '10px'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ fontSize: '1.4rem' }}>{weeklyMini.avatarOverride}</span>
-                            <div>
-                              <div style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                🏹 Featured Hunt — This Week
-                              </div>
-                              <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
-                                Hunt {weeklyBase.name.replace(' (Boss)', '')} — 2x XP & Gold
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{
+                        {!hideMonsterOfDay && (
+                          <div className="glass-panel" style={{
+                            padding: '12px 16px',
                             display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '12px',
                             alignItems: 'center',
-                            gap: '8px',
-                            padding: '6px 12px',
-                            borderRadius: '8px',
-                            background: 'rgba(168, 85, 247, 0.12)',
-                            border: '1px solid rgba(168, 85, 247, 0.35)'
+                            justifyContent: 'space-between',
+                            background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.08) 0%, rgba(0,0,0,0.25) 100%)',
+                            border: '1px solid rgba(251, 191, 36, 0.2)',
+                            borderRadius: '10px',
+                            position: 'relative'
                           }}>
-                            <div>
-                              <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Progress</div>
-                              <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#c084fc' }}>
-                                {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)} / {WEEKLY_MINIBOSS_TITLE_THRESHOLD} for title
+                            <button
+                              onClick={() => setHideMonsterOfDay(true)}
+                              title="Minimize banner"
+                              style={{
+                                position: 'absolute',
+                                top: '8px',
+                                right: '8px',
+                                background: 'none',
+                                border: 'none',
+                                color: 'rgba(255,255,255,0.3)',
+                                cursor: 'pointer',
+                                fontSize: '0.85rem',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1,
+                                transition: 'color 0.2s'
+                              }}
+                            >
+                              ✕
+                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontSize: '1.4rem' }}>{featured.avatar}</span>
+                              <div style={{ paddingRight: '20px' }}>
+                                <div style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  ⭐ Monster of the Day
+                                </div>
+                                <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
+                                  {featured.name.replace(' (Boss)', '')} — +30% XP, +15% Gold
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              background: combatKillStreak > 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(255,255,255,0.04)',
+                              border: `1px solid ${combatKillStreak > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(255,255,255,0.08)'}`
+                            }}>
+                              <span style={{ fontSize: '1rem' }}>🔥</span>
+                              <div>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Kill Streak</div>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: combatKillStreak > 0 ? '#f87171' : '#fff' }}>
+                                  x{combatKillStreak}{streakBonusPct > 0 ? ` (+${streakBonusPct}% rewards)` : ''}
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      )}
+                        )}
+
+                        {!hideWeeklyTournament && (
+                          <div className="glass-panel" style={{
+                            padding: '10px 16px',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '12px',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(0,0,0,0.25) 100%)',
+                            border: '1px solid rgba(56, 189, 248, 0.30)',
+                            borderRadius: '10px',
+                            position: 'relative'
+                          }}>
+                            <button
+                              onClick={() => setHideWeeklyTournament(true)}
+                              title="Minimize banner"
+                              style={{
+                                position: 'absolute',
+                                top: '8px',
+                                right: '8px',
+                                background: 'none',
+                                border: 'none',
+                                color: 'rgba(255,255,255,0.3)',
+                                cursor: 'pointer',
+                                fontSize: '0.85rem',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1,
+                                transition: 'color 0.2s'
+                              }}
+                            >
+                              ✕
+                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontSize: '1.4rem' }}>{tournamentChallenge.emoji}</span>
+                              <div style={{ paddingRight: '20px' }}>
+                                <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  🏟️ Weekly Tournament — {tournamentChallenge.title}
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                                  {tournamentChallenge.description}
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <div style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Score</div>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#38bdf8' }}>
+                                  {tournamentScore}
+                                  {tournamentReward && <span style={{ marginLeft: 6, color: '#22c55e' }}>· {tournamentReward.label}</span>}
+                                </div>
+                              </div>
+                              {tournamentReward && !tournamentClaimed && (
+                                <button
+                                  className="btn"
+                                  onClick={() => {
+                                    setKolossokens((k: number) => k + tournamentReward.kolossokens);
+                                    if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
+                                      setCompletedAchievements(prev => [...prev, tournamentReward.titleId!]);
+                                    }
+                                    markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
+                                    addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
+                                  }}
+                                  style={{ padding: '6px 12px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '6px', fontSize: '0.75rem' }}
+                                >
+                                  📬 Claim {tournamentReward.kolossokens} 🏟️
+                                </button>
+                              )}
+                              {tournamentReward && tournamentClaimed && (
+                                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', padding: '6px 10px' }}>✅ Claimed</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {weeklyBase && !hideFeaturedHunt && (
+                          <div className="glass-panel" style={{
+                            padding: '10px 16px',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '12px',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.10) 0%, rgba(0,0,0,0.25) 100%)',
+                            border: '1px solid rgba(168, 85, 247, 0.25)',
+                            borderRadius: '10px',
+                            position: 'relative'
+                          }}>
+                            <button
+                              onClick={() => setHideFeaturedHunt(true)}
+                              title="Minimize banner"
+                              style={{
+                                position: 'absolute',
+                                top: '8px',
+                                right: '8px',
+                                background: 'none',
+                                border: 'none',
+                                color: 'rgba(255,255,255,0.3)',
+                                cursor: 'pointer',
+                                fontSize: '0.85rem',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1,
+                                transition: 'color 0.2s'
+                              }}
+                            >
+                              ✕
+                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontSize: '1.4rem' }}>{weeklyMini.avatarOverride}</span>
+                              <div style={{ paddingRight: '20px' }}>
+                                <div style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  🏹 Featured Hunt — This Week
+                                </div>
+                                <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
+                                  Hunt {weeklyBase.name.replace(' (Boss)', '')} — 2x XP & Gold
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              background: 'rgba(168, 85, 247, 0.12)',
+                              border: '1px solid rgba(168, 85, 247, 0.35)'
+                            }}>
+                              <div>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Progress</div>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#c084fc' }}>
+                                  {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)} / {WEEKLY_MINIBOSS_TITLE_THRESHOLD} for title
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })()}
