@@ -202,7 +202,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   },
   {
     id: 'royal_bouftou_set',
-    name: 'Royal Bouftou Set 👑🐏',
+    name: 'Royal Gobball Set 👑🐏',
     itemIds: ['royal_bouftou_helm', 'royal_bouftou_cape', 'royal_bouftou_belt', 'royal_bouftou_ring'],
     bonuses: [
       {

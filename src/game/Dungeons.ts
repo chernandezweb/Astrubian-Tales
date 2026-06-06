@@ -68,11 +68,11 @@ export const DUNGEONS = [
   },
   {
     id: 'bouftou_dungeon',
-    name: 'Bouftou Dungeon',
+    name: 'Gobball Pastures Dungeon',
     keyRequired: 'bouftou_dungeon_key',
     levelReq: 10,
     stages: ['bouftou', 'black_bouftou', 'royal_bouftou'],
-    description: 'Trek through the wooly hills and confront the Royal Bouftou.',
+    description: 'Trek through the wooly hills and confront the Royal Gobball.',
     chestReward: {
       xp: 950,
       gold: 200,

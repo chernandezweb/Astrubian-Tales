@@ -326,10 +326,10 @@ export const MONSTERS: MonsterTemplate[] = [
     ]
   },
 
-  // ============= BOUFTOU FAMILY (lv 8 - 22) =============
+  // ============= GOBBALL FAMILY (lv 8 - 22) =============
   {
     type: 'bouftou',
-    name: 'Bouftou',
+    name: 'Wild Gobball',
     level: 8,
     maxHp: 65,
     img: bouftouImg,
@@ -346,7 +346,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'black_bouftou',
-    name: 'Black Bouftou',
+    name: 'Black Gobball',
     level: 14,
     maxHp: 180,
     img: blackBouftouImg,
@@ -364,7 +364,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'royal_bouftou',
-    name: 'Royal Bouftou (Boss)',
+    name: 'Royal Gobball (Boss)',
     level: 22,
     maxHp: 360,
     img: royalBouftouImg,

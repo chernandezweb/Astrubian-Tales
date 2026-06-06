@@ -55,7 +55,7 @@ export const CONTRACT_POOL: DailyContract[] = [
   // Mid-level
   {
     id: 'bouftou_round_up',
-    title: 'Bouftou Round-Up',
+    title: 'Gobball Round-Up',
     npcName: 'Astrub Shepherd',
     npcEmoji: '🐑',
     monsterType: 'bouftou',
