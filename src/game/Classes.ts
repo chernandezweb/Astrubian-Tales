@@ -4,11 +4,7 @@ import iopImg from '../assets/iop.png';
 import craImg from '../assets/cra.png';
 import eniripsaImg from '../assets/eniripsa.png';
 import sacrierImg from '../assets/sacrier.png';
-
-// Enutrof class avatar - reusing a placeholder existing asset until a
-// dedicated enutrof.png is commissioned. Replace this import when the
-// custom Enutrof portrait is added to src/assets/.
-const enutrofImg = sacrierImg;
+import enutrofImg from '../assets/enutrof.png';
 
 export const CLASSES: Record<string, ClassTemplate> = {
   iop: {
