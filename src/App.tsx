@@ -123,7 +123,7 @@ import {
   loadLockedItems,
   saveLockedItems,
 } from './game/Polish';
-import { getDailyContractRefreshIn, type DailyContract } from './game/DailyContracts';
+import { getDailyContractRefreshIn, getTodaysDailyContracts, type DailyContract } from './game/DailyContracts';
 import { EXPEDITIONS, resolveExpedition, type ExpeditionInstance, type ExpeditionTemplate } from './game/Expeditions';
 import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATOKENS, type AlmanaxMission } from './game/AlmanaxPass';
 import { depositToGuildBank, withdrawFromGuildBank } from './game/Social';
@@ -5453,6 +5453,33 @@ export const App: React.FC = () => {
         return next.slice(0, 8);
       });
     }
+
+    // Update daily contract progress
+    const activeContracts = getTodaysDailyContracts();
+    setContractsState(prev => {
+      const nextProgress = { ...prev.progress };
+      let updated = false;
+      prev.accepted.forEach(cid => {
+        if (prev.completed.includes(cid)) return;
+        const contract = activeContracts.find(c => c.id === cid);
+        if (contract) {
+          const mType = (monster.type || '').toLowerCase();
+          const cType = (contract.monsterType || '').toLowerCase();
+          if (mType.includes(cType) || cType.includes(mType)) {
+            const current = nextProgress[cid] || 0;
+            if (current < contract.qtyRequired) {
+              nextProgress[cid] = current + 1;
+              updated = true;
+            }
+          }
+        }
+      });
+      if (!updated) return prev;
+      return {
+        ...prev,
+        progress: nextProgress
+      };
+    });
 
     // Determine challenge success
     let isChallengeSuccess = false;
