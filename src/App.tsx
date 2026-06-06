@@ -6553,11 +6553,11 @@ export const App: React.FC = () => {
       setCraftedInventory(prev => [...prev, ...offlineReport.equipment]);
     }
 
-    addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
+     addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
     setOfflineReport(null);
     setTimeout(() => {
-      saveGame();
-    }, 100);
+      saveGameRef.current();
+    }, 200);
   };
 
   const handlePrestigeRebirth = async () => {
@@ -6585,7 +6585,7 @@ export const App: React.FC = () => {
       setSpellLevels({});
 
       setTimeout(async () => {
-        await saveGame();
+        await saveGameRef.current();
         addLog(`⭐ REBIRTH SUCCESSFUL! You are now Prestige ${nextPrestige} and earned +${tokensEarned} Anomaly Tokens!`, 'success');
       }, 500);
     });
@@ -6601,9 +6601,9 @@ export const App: React.FC = () => {
         [upgradeId]: currentLevel + 1
       }));
       setTimeout(async () => {
-        await saveGame();
+        await saveGameRef.current();
         addLog(`🌌 Upgraded permanent attribute ${upgradeId.toUpperCase()} to level ${currentLevel + 1}!`, 'success');
-      }, 100);
+      }, 200);
     } else {
       alert("You need more Zaap Anomaly Tokens to purchase this upgrade!");
     }
