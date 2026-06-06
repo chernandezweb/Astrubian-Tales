@@ -9,6 +9,8 @@ import {
   User,
   Sparkles,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Plus,
   Heart,
   Flame,
@@ -1724,6 +1726,7 @@ export const App: React.FC = () => {
   const nextBreadUseAtRef = useRef(0);
   const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
   const [combatLogs, setCombatLogs] = useState<string[]>([]);
+  const [hideCombatLogs, setHideCombatLogs] = useState(false);
   const [combatProgress, setCombatProgress] = useState(0); // 0 to 100
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
@@ -7381,169 +7384,139 @@ export const App: React.FC = () => {
           )}
 
           {/* Main Header Bar */}
-          <div className="glass-panel idle-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <div style={{ position: 'relative' }}>
-                <img
-                  src={classTemplate.img}
-                  alt={charName}
-                  style={{
-                    width: '56px',
-                    height: '56px',
-                    objectFit: 'contain',
-                    background: 'rgba(0,0,0,0.3)',
-                    borderRadius: '50%',
-                    border: `2px solid ${classTemplate.color}`,
-                    padding: '4px'
-                  }}
-                />
-                <div style={{ position: 'absolute', bottom: '-4px', right: '-4px', background: classTemplate.color, color: '#fff', fontSize: '0.65rem', fontWeight: 'bold', padding: '2px 5px', borderRadius: '4px' }}>
-                  Lvl {level}
+          {/* Main Header Bar */}
+          <div className="premium-header-panel">
+            <div className="header-top-row">
+              <div className="header-profile-section">
+                <div className="header-avatar-circle" style={{ borderColor: classTemplate.color }}>
+                  <img src={classTemplate.img} alt={charName} />
                 </div>
-              </div>
-              <div>
-                <h1 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span>{charName}</span>
-                  {activeTitle && (
-                    <span style={{ fontSize: '0.7rem', background: 'rgba(251, 191, 36, 0.15)', color: 'var(--c-gold)', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(251, 191, 36, 0.25)', fontWeight: 'bold' }}>
-                      « {TITLES_DATABASE[activeTitle]?.name} »
-                    </span>
-                  )}
-                </h1>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.75rem', color: classTemplate.color, textTransform: 'uppercase', fontWeight: 'bold' }}>{classTemplate.name}</span>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>XP: {xp} / {xpNeeded}</span>
-                </div>
-                <div className="progress-container" style={{ width: '180px', marginTop: '6px' }}>
-                  <div className="progress-fill xp" style={{ width: `${(xp / xpNeeded) * 100}%` }} />
-                </div>
-              </div>
-            </div>
-
-            {/* Middle Stats Summary */}
-            <div className="header-stats-summary">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Heart size={20} color="var(--c-red)" />
-                <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>HEALTH POINTS</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 'bold' }}>{currentHp} / {computedStats.maxHp}</div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Coins size={20} color="var(--c-gold)" />
-                <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>GOLD PIECES</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#fbbf24' }}>{gold} 🪙</div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Zap size={20} color="#f59e0b" />
-                <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>AP / MP</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 'bold' }} title="AP gives extra attacks in combat. MP grants +5% Dodge & +10% Drop Rate per point.">
-                    {computedStats.ap} / {computedStats.mp}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Award size={20} color="var(--c-blue)" />
-                <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>STATS POINTS</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#60a5fa' }}>{statPoints} Points</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Status and Actions */}
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <ResetCountdown />
-              {(() => {
-                const mood = getActiveWorldEvent();
-                const mods = mood.modifiers || {};
-                const tooltip = [
-                  mods.combatXpBonus ? `${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
-                  mods.combatDropBonus ? `${Math.round(mods.combatDropBonus * 100)}% Combat Drops` : null,
-                  mods.gatheringXpBonus ? `${Math.round(mods.gatheringXpBonus * 100)}% Gathering XP` : null,
-                  mods.gatheringSpeedBonus ? `${Math.round(mods.gatheringSpeedBonus * 100)}% Gathering Speed` : null,
-                  mods.kamasBonus ? `${Math.round(mods.kamasBonus * 100)}% Gold` : null,
-                  mods.dailyOrderBonus ? `${Math.round(mods.dailyOrderBonus * 100)}% Daily Orders` : null,
-                  mods.breadHealBonus ? `${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
-                ].filter(Boolean).join(' · ') || 'Flavor event';
-                return (
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: `1px solid ${mood.color || '#fbbf24'}88`,
-                      background: 'linear-gradient(135deg, rgba(251,191,36,0.10), rgba(0,0,0,0.25))',
-                      color: '#fff',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      cursor: 'help',
-                      maxWidth: 320,
-                    }}
-                    title={`${mood.name} — ${mood.description}\n${tooltip}`}
-                    aria-label={`Mood of the day: ${mood.name}`}
-                  >
-                    <span style={{ fontSize: '1rem' }}>{mood.emoji}</span>
-                    <span>
-                      <span style={{ opacity: 0.7, marginRight: 4 }}>Mood:</span>
-                      <strong style={{ color: mood.color || '#fbbf24' }}>{mood.name}</strong>
-                    </span>
-                  </div>
-                );
-              })()}
-              {(() => {
-                const claimAvailable = isDailyLoginAvailable(loginStreakState);
-                return (
-                  <button
-                    onClick={() => setLoginStreakOpen(true)}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      border: `1px solid ${claimAvailable ? '#fbbf24' : 'rgba(148, 163, 184, 0.3)'}`,
-                      background: claimAvailable ? 'rgba(251, 191, 36, 0.12)' : 'rgba(30, 41, 59, 0.4)',
-                      color: claimAvailable ? '#fbbf24' : '#cbd5e1',
-                      fontSize: '0.75rem',
-                      cursor: 'pointer',
-                      fontWeight: '600',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      position: 'relative',
-                    }}
-                    title={claimAvailable ? "Today's daily reward is ready!" : 'Daily login streak'}
-                    aria-label="Daily login streak"
-                  >
-                    🎁 Daily
-                    {loginStreakState && <span style={{ opacity: 0.7 }}>({loginStreakState.streak}/7)</span>}
-                    {claimAvailable && (
-                      <span style={{ position: 'absolute', top: -3, right: -3, width: 8, height: 8, borderRadius: '50%', background: '#fbbf24', boxShadow: '0 0 6px #fbbf24' }} />
+                <div className="header-profile-details">
+                  <div className="header-name-row">
+                    <h1 className="header-char-name">{charName}</h1>
+                    {activeTitle && (
+                      <span style={{ fontSize: '0.62rem', background: 'rgba(251, 191, 36, 0.12)', color: 'var(--c-gold)', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(251, 191, 36, 0.25)', fontWeight: 'bold' }}>
+                        « {TITLES_DATABASE[activeTitle]?.name} »
+                      </span>
                     )}
-                  </button>
-                );
-              })()}
+                    {prestigeLevel > 0 && (
+                      <span className="header-prestige-badge">Prestige {prestigeLevel}</span>
+                    )}
+                  </div>
+                  <div className="header-class-level-row">
+                    <span style={{ color: classTemplate.color, textTransform: 'uppercase' }}>{classTemplate.name}</span>
+                    <span className="header-level-pill">Lv {level}</span>
+                  </div>
+                  <div className="header-xp-bar-container">
+                    <div className="header-xp-bar-bg">
+                      <div className="header-xp-bar-fill" style={{ width: `${(xp / xpNeeded) * 100}%` }} />
+                    </div>
+                    <span className="header-xp-text">XP: {xp} / {xpNeeded}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats Grid on Header */}
+              <div className="header-stats-grid">
+                <div className="header-stat-box" style={{ borderLeft: '3px solid var(--c-red)' }}>
+                  <span className="header-stat-icon">❤️</span>
+                  <div className="header-stat-info">
+                    <span className="header-stat-label">Health Points</span>
+                    <span className="header-stat-value">{currentHp} / {computedStats.maxHp}</span>
+                  </div>
+                </div>
+
+                <div className="header-stat-box" style={{ borderLeft: '3px solid var(--c-gold)' }}>
+                  <span className="header-stat-icon">🪙</span>
+                  <div className="header-stat-info">
+                    <span className="header-stat-label">Gold Pieces</span>
+                    <span className="header-stat-value" style={{ color: '#fbbf24' }}>{gold}</span>
+                  </div>
+                </div>
+
+                <div className="header-stat-box" style={{ borderLeft: '3px solid #f59e0b' }}>
+                  <span className="header-stat-icon">⚡</span>
+                  <div className="header-stat-info">
+                    <span className="header-stat-label">AP / MP</span>
+                    <span className="header-stat-value">{computedStats.ap} / {computedStats.mp}</span>
+                  </div>
+                </div>
+
+                <div className="header-stat-box" style={{ borderLeft: '3px solid var(--c-blue)' }}>
+                  <span className="header-stat-icon">🎖️</span>
+                  <div className="header-stat-info">
+                    <span className="header-stat-label">Stats Points</span>
+                    <span className="header-stat-value" style={{ color: '#60a5fa' }}>{statPoints} Points</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Status Info Bar */}
+            <div className="header-bottom-bar">
+              <div className="header-pills-row">
+                <div className="header-info-pill">
+                  <span>⏳ Daily Reset:</span>
+                  <ResetCountdown />
+                </div>
+                {(() => {
+                  const mood = getActiveWorldEvent();
+                  const mods = mood.modifiers || {};
+                  const tooltip = [
+                    mods.combatXpBonus ? `${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
+                    mods.combatDropBonus ? `${Math.round(mods.combatDropBonus * 100)}% Combat Drops` : null,
+                    mods.gatheringXpBonus ? `${Math.round(mods.gatheringXpBonus * 100)}% Gathering XP` : null,
+                    mods.gatheringSpeedBonus ? `${Math.round(mods.gatheringSpeedBonus * 100)}% Gathering Speed` : null,
+                    mods.kamasBonus ? `${Math.round(mods.kamasBonus * 100)}% Gold` : null,
+                    mods.dailyOrderBonus ? `${Math.round(mods.dailyOrderBonus * 100)}% Daily Orders` : null,
+                    mods.breadHealBonus ? `${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
+                  ].filter(Boolean).join(' · ') || 'Flavor event';
+                  return (
+                    <div
+                      className="header-info-pill"
+                      style={{ cursor: 'help' }}
+                      title={`${mood.name} — ${mood.description}\n${tooltip}`}
+                    >
+                      <span>🎭 Mood:</span>
+                      <span style={{ color: mood.color || '#fbbf24', fontWeight: 'bold' }}>{mood.name}</span>
+                      <span>{mood.emoji}</span>
+                    </div>
+                  );
+                })()}
+                {(() => {
+                  const claimAvailable = isDailyLoginAvailable(loginStreakState);
+                  return (
+                    <button
+                      onClick={() => setLoginStreakOpen(true)}
+                      className="header-info-pill"
+                      style={{
+                        background: claimAvailable ? 'rgba(251, 191, 36, 0.12)' : 'rgba(0, 0, 0, 0.25)',
+                        border: `1px solid ${claimAvailable ? '#fbbf24' : 'rgba(255, 255, 255, 0.04)'}`,
+                        color: claimAvailable ? '#fbbf24' : '#cbd5e1',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontWeight: 'bold'
+                      }}
+                      title={claimAvailable ? "Today's daily reward is ready!" : 'Daily login streak'}
+                    >
+                      🎁 Daily
+                      {loginStreakState && <span>({loginStreakState.streak}/7)</span>}
+                      {claimAvailable && (
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#fbbf24', display: 'inline-block' }} />
+                      )}
+                    </button>
+                  );
+                })()}
+              </div>
+
               <button
+                className="switch-char-btn"
                 onClick={async () => {
                   await saveGame();
                   setScreen('creation');
                   resetAllCharacterStates();
-                }}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(251, 191, 36, 0.3)',
-                  background: 'rgba(251, 191, 36, 0.1)',
-                  color: 'var(--c-gold)',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  fontWeight: '600'
                 }}
               >
                 🔄 Switch Character
@@ -7555,98 +7528,136 @@ export const App: React.FC = () => {
           <div className="game-layout-grid">
 
             {/* Sidebar Navigation */}
-            <div className="glass-panel" style={{ padding: '12px', height: 'fit-content' }}>
+            <div className="glass-panel sidebar-premium-container" style={{ padding: '14px', height: 'fit-content' }}>
               <div className="sidebar-nav">
                 <div className="sidebar-category-header">Activities</div>
-                <button className={`tab-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => handleTabChange('adventure')}>
-                  <Swords size={18} />
-                  <span>Adventure ⚔️</span>
+                
+                <button className={`sidebar-nav-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => handleTabChange('adventure')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Swords size={16} />
+                    <span>Adventure ⚔️</span>
+                  </div>
+                  {!adventurePaused && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAdventurePaused(true);
+                      }}
+                      style={{ fontSize: '0.75rem', opacity: 0.5, padding: '2px 6px', cursor: 'pointer' }}
+                      title="Pause Adventure"
+                    >
+                      ✕
+                    </span>
+                  )}
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'gathering' ? 'active' : ''}`} onClick={() => handleTabChange('gathering')}>
-                  <Sparkles size={18} />
-                  <span>Farming 🌾</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'gathering' ? 'active' : ''}`} onClick={() => handleTabChange('gathering')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Farming 🌾</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'crafting' ? 'active' : ''}`} onClick={() => handleTabChange('crafting')}>
-                  <Hammer size={18} />
-                  <span>Crafting 🔨</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'crafting' ? 'active' : ''}`} onClick={() => handleTabChange('crafting')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Hammer size={16} />
+                    <span>Crafting 🔨</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'quests' ? 'active' : ''}`} onClick={() => handleTabChange('quests')}>
-                  <BookOpen size={18} />
-                  <span>Quests 📜</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'quests' ? 'active' : ''}`} onClick={() => handleTabChange('quests')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <BookOpen size={16} />
+                    <span>Quests 📜</span>
+                  </div>
                 </button>
 
                 <div className="sidebar-category-header">Hero</div>
-                <button className={`tab-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => handleTabChange('shop')}>
-                  <ShoppingBag size={18} />
-                  <span>Shop & Stats 🪙</span>
+                
+                <button className={`sidebar-nav-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => handleTabChange('shop')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ShoppingBag size={16} />
+                    <span>Shop & Stats 🪙</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'inventory' ? 'active' : ''}`} onClick={() => handleTabChange('inventory')}>
-                  <Backpack size={18} />
-                  <span>Inventory 🎒</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'inventory' ? 'active' : ''}`} onClick={() => handleTabChange('inventory')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Backpack size={16} />
+                    <span>Inventory 🎒</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
-                  <Zap size={18} />
-                  <span>Spells ⚡</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Zap size={16} />
+                    <span>Spells ⚡</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'pets' ? 'active' : ''}`} onClick={() => handleTabChange('pets')}>
-                  <User size={18} />
-                  <span>Pets 🐾</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'pets' ? 'active' : ''}`} onClick={() => handleTabChange('pets')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <User size={16} />
+                    <span>Pets 🐾</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'mastery' ? 'active' : ''}`} onClick={() => handleTabChange('mastery')}>
-                  <Zap size={18} />
-                  <span>Mastery 👑</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'mastery' ? 'active' : ''}`} onClick={() => handleTabChange('mastery')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Zap size={16} />
+                    <span>Mastery 👑</span>
+                  </div>
                 </button>
 
                 <div className="sidebar-category-header">Progression</div>
-                <button className={`tab-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
-                  <Award size={18} />
-                  <span>Succès ⭐</span>
+                
+                <button className={`sidebar-nav-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Award size={16} />
+                    <span>Succès ⭐</span>
+                  </div>
                 </button>
 
-
-
-                <button className={`tab-btn ${activeTab === 'anomaly' ? 'active' : ''}`} onClick={() => handleTabChange('anomaly')}>
-                  <Sparkles size={18} />
-                  <span>Zaap Anomaly 🌌</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'anomaly' ? 'active' : ''}`} onClick={() => handleTabChange('anomaly')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Zaap Anomaly 🌌</span>
+                  </div>
                 </button>
 
                 <div className="sidebar-category-header">Multiplayer</div>
-                <button className={`tab-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
-                  <Award size={18} />
-                  <span>Social & Rank 🏆</span>
+                
+                <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Award size={16} />
+                    <span>Social & Rank 🏆</span>
+                  </div>
                 </button>
 
-                <button className={`tab-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
-                  <Swords size={18} />
-                  <span>Colosseum 🏟️</span>
+                <button className={`sidebar-nav-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Swords size={16} />
+                    <span>Colosseum 🏟️</span>
+                  </div>
                 </button>
               </div>
 
-              <div className="active-focus-container">
-                <h4 style={{ fontSize: '0.75rem', color: 'var(--c-gold)', textTransform: 'uppercase', marginBottom: '8px' }}>Active Focus</h4>
-                <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: 'var(--c-text-muted)' }}>Gathering:</span>
-                    <strong style={{ color: activeGatherId ? 'var(--c-gold)' : 'var(--c-text-muted)' }}>
-                      {(() => {
-                        const resource = activeGatherId ? GATHER_RESOURCES.find(r => r.id === activeGatherId) : null;
-                        return resource ? `${resource.emoji} ${resource.name.replace('Golden ', '').replace('Ash ', '')}` : 'Paused';
-                      })()}
-                    </strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: 'var(--c-text-muted)' }}>Adventure:</span>
-                    <strong style={{ color: isRecovering ? 'var(--c-red)' : adventurePaused ? 'var(--c-text-muted)' : 'var(--c-green)' }}>
-                      {isRecovering ? '💀 Recovery' : adventurePaused ? 'Paused' : `⚔️ ${activeMonster ? activeMonster.name.replace('Astrub ', '').replace('Wild ', '') : (MONSTERS[selectedZone]?.name.replace('Astrub ', '').replace('Wild ', '') || 'Monster')}`}
-                    </strong>
-                  </div>
+              <div className="sidebar-focus-card">
+                <span className="sidebar-focus-title">Active Focus</span>
+                <div className="sidebar-focus-item">
+                  <span>Gathering:</span>
+                  <span className="sidebar-focus-val">
+                    {(() => {
+                      const resource = activeGatherId ? GATHER_RESOURCES.find(r => r.id === activeGatherId) : null;
+                      return resource ? `${resource.emoji} ${resource.name.replace('Golden ', '').replace('Ash ', '')}` : 'Paused';
+                    })()}
+                  </span>
+                </div>
+                <div className="sidebar-focus-item">
+                  <span>Adventure:</span>
+                  <span className="sidebar-focus-val" style={{ color: isRecovering ? 'var(--c-red)' : adventurePaused ? 'var(--c-text-muted)' : 'var(--c-green)' }}>
+                    {isRecovering ? '💀 Recovery' : adventurePaused ? 'Paused' : `⚔️ ${activeMonster ? activeMonster.name.replace('Astrub ', '').replace('Wild ', '') : (MONSTERS[selectedZone]?.name.replace('Astrub ', '').replace('Wild ', '') || 'Monster')}`}
+                  </span>
                 </div>
               </div>
             </div>
@@ -7675,201 +7686,65 @@ export const App: React.FC = () => {
                     const tournamentScore = loadTournamentScore(tournamentCharId, tournamentWeek);
                     const tournamentReward = computeTournamentReward(tournamentChallenge, tournamentScore);
                     const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
+
                     return (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {/* Restore Event Banners Row */}
-                        {(hideMonsterOfDay || hideWeeklyTournament || (weeklyBase && hideFeaturedHunt)) && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '4px', alignItems: 'center', background: 'rgba(255,255,255,0.02)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>Minimized:</span>
-                            {hideMonsterOfDay && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {/* Event Carousel Row */}
+                        <div className="event-carousel-row">
+                          {/* Card 1: Monster of the Day */}
+                          {!hideMonsterOfDay ? (
+                            <div className="event-card-premium yellow-glow">
                               <button
-                                onClick={() => setHideMonsterOfDay(false)}
-                                style={{
-                                  padding: '4px 10px',
-                                  background: 'rgba(251, 191, 36, 0.08)',
-                                  border: '1px solid rgba(251, 191, 36, 0.2)',
-                                  color: '#fbbf24',
-                                  borderRadius: '16px',
-                                  fontSize: '0.68rem',
-                                  fontWeight: 'bold',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  transition: 'all 0.2s'
-                                }}
+                                className="event-card-close-btn"
+                                onClick={() => setHideMonsterOfDay(true)}
+                                title="Minimize banner"
                               >
-                                ⭐ Monster ➕
+                                ✕
                               </button>
-                            )}
-                            {hideWeeklyTournament && (
-                              <button
-                                onClick={() => setHideWeeklyTournament(false)}
-                                style={{
-                                  padding: '4px 10px',
-                                  background: 'rgba(56, 189, 248, 0.08)',
-                                  border: '1px solid rgba(56, 189, 248, 0.2)',
-                                  color: '#38bdf8',
-                                  borderRadius: '16px',
-                                  fontSize: '0.68rem',
-                                  fontWeight: 'bold',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  transition: 'all 0.2s'
-                                }}
-                              >
-                                🏟️ Tournament ➕
-                              </button>
-                            )}
-                            {weeklyBase && hideFeaturedHunt && (
-                              <button
-                                onClick={() => setHideFeaturedHunt(false)}
-                                style={{
-                                  padding: '4px 10px',
-                                  background: 'rgba(168, 85, 247, 0.08)',
-                                  border: '1px solid rgba(168, 85, 247, 0.2)',
-                                  color: '#c084fc',
-                                  borderRadius: '16px',
-                                  fontSize: '0.68rem',
-                                  fontWeight: 'bold',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  transition: 'all 0.2s'
-                                }}
-                              >
-                                🏹 Hunt ➕
-                              </button>
-                            )}
-                          </div>
-                        )}
+                              <div className="event-card-icon-container">
+                                {featured.avatar}
+                              </div>
+                              <span className="event-card-label">Monster of the Day</span>
+                              <h4 className="event-card-title">{featured.name.replace(' (Boss)', '')}</h4>
+                              <span className="event-card-subtitle" style={{ color: 'var(--c-gold)' }}>
+                                +30% XP, +15% Gold
+                              </span>
+                              {combatKillStreak > 0 && (
+                                <div style={{ fontSize: '0.62rem', color: '#f87171', marginTop: '6px', fontWeight: 'bold' }}>
+                                  🔥 Streak: x{combatKillStreak} (+{streakBonusPct}%)
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="event-card-premium yellow-glow" style={{ justifyContent: 'center', minHeight: '140px', cursor: 'pointer' }} onClick={() => setHideMonsterOfDay(false)}>
+                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
+                                ⭐
+                              </div>
+                              <span className="event-card-label">Monster</span>
+                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Restore Banner</span>
+                            </div>
+                          )}
 
-                        {!hideMonsterOfDay && (
-                          <div className="glass-panel" style={{
-                            padding: '12px 16px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '12px',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.08) 0%, rgba(0,0,0,0.25) 100%)',
-                            border: '1px solid rgba(251, 191, 36, 0.2)',
-                            borderRadius: '10px',
-                            position: 'relative'
-                          }}>
-                            <button
-                              onClick={() => setHideMonsterOfDay(true)}
-                              title="Minimize banner"
-                              style={{
-                                position: 'absolute',
-                                top: '8px',
-                                right: '8px',
-                                background: 'none',
-                                border: 'none',
-                                color: 'rgba(255,255,255,0.3)',
-                                cursor: 'pointer',
-                                fontSize: '0.85rem',
-                                padding: '4px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                lineHeight: 1,
-                                transition: 'color 0.2s'
-                              }}
-                            >
-                              ✕
-                            </button>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <span style={{ fontSize: '1.4rem' }}>{featured.avatar}</span>
-                              <div style={{ paddingRight: '20px' }}>
-                                <div style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                  ⭐ Monster of the Day
-                                </div>
-                                <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
-                                  {featured.name.replace(' (Boss)', '')} — +30% XP, +15% Gold
-                                </div>
+                          {/* Card 2: Weekly Tournament */}
+                          {!hideWeeklyTournament ? (
+                            <div className="event-card-premium blue-glow">
+                              <button
+                                className="event-card-close-btn"
+                                onClick={() => setHideWeeklyTournament(true)}
+                                title="Minimize banner"
+                              >
+                                ✕
+                              </button>
+                              <div className="event-card-icon-container">
+                                {tournamentChallenge.emoji}
                               </div>
-                            </div>
-                            <div style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                              padding: '6px 12px',
-                              borderRadius: '8px',
-                              background: combatKillStreak > 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(255,255,255,0.04)',
-                              border: `1px solid ${combatKillStreak > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(255,255,255,0.08)'}`
-                            }}>
-                              <span style={{ fontSize: '1rem' }}>🔥</span>
-                              <div>
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Kill Streak</div>
-                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: combatKillStreak > 0 ? '#f87171' : '#fff' }}>
-                                  x{combatKillStreak}{streakBonusPct > 0 ? ` (+${streakBonusPct}% rewards)` : ''}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {!hideWeeklyTournament && (
-                          <div className="glass-panel" style={{
-                            padding: '10px 16px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '12px',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(0,0,0,0.25) 100%)',
-                            border: '1px solid rgba(56, 189, 248, 0.30)',
-                            borderRadius: '10px',
-                            position: 'relative'
-                          }}>
-                            <button
-                              onClick={() => setHideWeeklyTournament(true)}
-                              title="Minimize banner"
-                              style={{
-                                position: 'absolute',
-                                top: '8px',
-                                right: '8px',
-                                background: 'none',
-                                border: 'none',
-                                color: 'rgba(255,255,255,0.3)',
-                                cursor: 'pointer',
-                                fontSize: '0.85rem',
-                                padding: '4px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                lineHeight: 1,
-                                transition: 'color 0.2s'
-                              }}
-                            >
-                              ✕
-                            </button>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <span style={{ fontSize: '1.4rem' }}>{tournamentChallenge.emoji}</span>
-                              <div style={{ paddingRight: '20px' }}>
-                                <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                  🏟️ Weekly Tournament — {tournamentChallenge.title}
-                                </div>
-                                <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
-                                  {tournamentChallenge.description}
-                                </div>
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <div style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Score</div>
-                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#38bdf8' }}>
-                                  {tournamentScore}
-                                  {tournamentReward && <span style={{ marginLeft: 6, color: '#22c55e' }}>· {tournamentReward.label}</span>}
-                                </div>
-                              </div>
+                              <span className="event-card-label">Weekly Tournament</span>
+                              <h4 className="event-card-title">{tournamentChallenge.title}</h4>
+                              <span className="event-card-subtitle">
+                                Score: {tournamentScore}
+                              </span>
                               {tournamentReward && !tournamentClaimed && (
                                 <button
-                                  className="btn"
                                   onClick={() => {
                                     setKolossokens((k: number) => k + tournamentReward.kolossokens);
                                     if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
@@ -7878,147 +7753,105 @@ export const App: React.FC = () => {
                                     markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
                                     addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
                                   }}
-                                  style={{ padding: '6px 12px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '6px', fontSize: '0.75rem' }}
+                                  style={{ marginTop: '8px', padding: '4px 8px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
                                 >
-                                  📬 Claim {tournamentReward.kolossokens} 🏟️
+                                  Claim {tournamentReward.kolossokens} 🏟️
                                 </button>
                               )}
                               {tournamentReward && tournamentClaimed && (
-                                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', padding: '6px 10px' }}>✅ Claimed</span>
+                                <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>✅ Claimed</span>
                               )}
                             </div>
-                          </div>
-                        )}
+                          ) : (
+                            <div className="event-card-premium blue-glow" style={{ justifyContent: 'center', minHeight: '140px', cursor: 'pointer' }} onClick={() => setHideWeeklyTournament(false)}>
+                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
+                                🏟️
+                              </div>
+                              <span className="event-card-label">Tournament</span>
+                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem', fontWeight: 'bold', color: '#38bdf8' }}>Restore Banner</span>
+                            </div>
+                          )}
 
-                        {weeklyBase && !hideFeaturedHunt && (
-                          <div className="glass-panel" style={{
+                          {/* Card 3: Featured Hunt */}
+                          {weeklyBase && (!hideFeaturedHunt ? (
+                            <div className="event-card-premium purple-glow">
+                              <button
+                                className="event-card-close-btn"
+                                onClick={() => setHideFeaturedHunt(true)}
+                                title="Minimize banner"
+                              >
+                                ✕
+                              </button>
+                              <div className="event-card-icon-container">
+                                {weeklyMini.avatarOverride}
+                              </div>
+                              <span className="event-card-label">Featured Hunt</span>
+                              <h4 className="event-card-title">{weeklyBase.name.replace(' (Boss)', '')}</h4>
+                              <span className="event-card-subtitle" style={{ color: '#c084fc' }}>
+                                Progress: {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)}/{WEEKLY_MINIBOSS_TITLE_THRESHOLD}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="event-card-premium purple-glow" style={{ justifyContent: 'center', minHeight: '140px', cursor: 'pointer' }} onClick={() => setHideFeaturedHunt(false)}>
+                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
+                                🏹
+                              </div>
+                              <span className="event-card-label">Hunt</span>
+                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem', fontWeight: 'bold', color: '#c084fc' }}>Restore Banner</span>
+                            </div>
+                          ))}
+
+                          {/* Card 4: Active Challenge */}
+                          {activeChallenge ? (
+                            <div className="event-card-premium cyan-glow">
+                              <div className="event-card-icon-container">
+                                {activeChallenge.emoji}
+                              </div>
+                              <span className="event-card-label">Active Challenge</span>
+                              <h4 className="event-card-title">{activeChallenge.name}</h4>
+                              <span className="event-card-subtitle" style={{
+                                color: activeChallenge.status === 'success' ? 'var(--c-green)' : activeChallenge.status === 'failed' ? 'var(--c-red)' : '#22d3ee'
+                              }}>
+                                {activeChallenge.status.toUpperCase()} (+{Math.round(activeChallenge.bonus * 100)}%)
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="event-card-premium cyan-glow" style={{ justifyContent: 'center', minHeight: '140px' }}>
+                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
+                                🎯
+                              </div>
+                              <span className="event-card-label">Challenge</span>
+                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem' }}>No Active Challenge</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Active Challenge Detail Bar */}
+                        {activeChallenge && (
+                          <div className="quick-heal-container-new" style={{
+                            background: 'rgba(34, 211, 238, 0.05)',
+                            border: '1px solid rgba(34, 211, 238, 0.2)',
                             padding: '10px 16px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '12px',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.10) 0%, rgba(0,0,0,0.25) 100%)',
-                            border: '1px solid rgba(168, 85, 247, 0.25)',
-                            borderRadius: '10px',
-                            position: 'relative'
+                            borderRadius: '10px'
                           }}>
-                            <button
-                              onClick={() => setHideFeaturedHunt(true)}
-                              title="Minimize banner"
-                              style={{
-                                position: 'absolute',
-                                top: '8px',
-                                right: '8px',
-                                background: 'none',
-                                border: 'none',
-                                color: 'rgba(255,255,255,0.3)',
-                                cursor: 'pointer',
-                                fontSize: '0.85rem',
-                                padding: '4px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                lineHeight: 1,
-                                transition: 'color 0.2s'
-                              }}
-                            >
-                              ✕
-                            </button>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <span style={{ fontSize: '1.4rem' }}>{weeklyMini.avatarOverride}</span>
-                              <div style={{ paddingRight: '20px' }}>
-                                <div style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                  🏹 Featured Hunt — This Week
-                                </div>
-                                <div style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 'bold' }}>
-                                  Hunt {weeklyBase.name.replace(' (Boss)', '')} — 2x XP & Gold
-                                </div>
-                              </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '1rem' }}>💎</span>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: '#22d3ee', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                Challenger {activeChallenge.name} Active
+                              </span>
                             </div>
-                            <div style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                              padding: '6px 12px',
-                              borderRadius: '8px',
-                              background: 'rgba(168, 85, 247, 0.12)',
-                              border: '1px solid rgba(168, 85, 247, 0.35)'
-                            }}>
-                              <div>
-                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Progress</div>
-                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#c084fc' }}>
-                                  {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)} / {WEEKLY_MINIBOSS_TITLE_THRESHOLD} for title
-                                </div>
-                              </div>
-                            </div>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>
+                              {activeChallenge.description} (+{activeChallenge.bonus * 100}% rewards)
+                            </span>
                           </div>
                         )}
                       </div>
                     );
                   })()}
 
-                  {activeChallenge && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        padding: '10px 16px',
-                        borderRadius: '10px',
-                        background: 'rgba(15, 23, 42, 0.6)',
-                        border: activeChallenge.status === 'success'
-                          ? '1px solid #10b981'
-                          : activeChallenge.status === 'failed'
-                            ? '1px solid #ef4444'
-                            : '1px solid var(--c-gold)',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-                        marginBottom: '12px'
-                      }}
-                    >
-                      <span style={{ fontSize: '1.4rem' }}>{activeChallenge.emoji}</span>
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#fff' }}>
-                            Challenge: {activeChallenge.name}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '0.65rem',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              textTransform: 'uppercase',
-                              fontWeight: 'bold',
-                              color: '#fff',
-                              background: activeChallenge.status === 'success'
-                                ? '#10b981'
-                                : activeChallenge.status === 'failed'
-                                  ? '#ef4444'
-                                  : 'var(--c-gold)'
-                            }}
-                          >
-                            {activeChallenge.status}
-                          </span>
-                        </div>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', textAlign: 'left', marginTop: '2px' }}>
-                          {activeChallenge.description} (+{activeChallenge.bonus * 100}% rewards)
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
                   {/* Active Fight Arena Container */}
                   <div
-                    className={`arena-card glass-panel ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
-                    style={{
-                      padding: '24px',
-                      display: 'flex',
-                      justifyContent: 'space-around',
-                      alignItems: 'center',
-                      position: 'relative',
-                      background: 'rgba(0,0,0,0.2)',
-                      minHeight: '200px'
-                    }}
+                    className={`fight-arena-new ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
                   >
 
                     {/* Render Combat Floating Text */}
@@ -8038,70 +7871,61 @@ export const App: React.FC = () => {
                     ))}
 
                     {/* Left side: Character Card */}
-                    <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
-                      <img src={classTemplate.img} alt={charName} style={{ width: '72px', height: '72px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))' }} />
-                      <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold' }}>{charName}</h3>
-                      <div style={{ fontSize: '0.75rem', color: classTemplate.color, marginBottom: '6px' }}>Lvl {level} {classTemplate.name}</div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>
-                        <span>HP:</span>
-                        <span>{currentHp} / {computedStats.maxHp}</span>
+                    <div className="arena-entity-card">
+                      <div className="arena-entity-image-box">
+                        <img src={classTemplate.img} alt={charName} className="arena-entity-image" />
                       </div>
-                      <div className="progress-container">
-                        <div className="progress-fill hp" style={{ width: `${(currentHp / computedStats.maxHp) * 100}%` }} />
+                      <h3 className="arena-entity-name">{charName}</h3>
+                      <div className="arena-entity-desc" style={{ color: classTemplate.color }}>Lvl {level} {classTemplate.name}</div>
+
+                      <div className="arena-entity-hp-row">
+                        <span>HP:</span>
+                        <span className="arena-entity-hp-val">{currentHp} / {computedStats.maxHp}</span>
+                      </div>
+                      <div className="arena-progress-container">
+                        <div className="arena-progress-fill-hp" style={{ width: `${(currentHp / computedStats.maxHp) * 100}%` }} />
                       </div>
                     </div>
 
                     {/* Middle: Turn Progress & VS icon */}
-                    <div style={{ textAlign: 'center', zIndex: 10 }}>
+                    <div className="arena-vs-panel">
                       {isRecovering ? (
-                        <div style={{ width: '120px' }}>
+                        <div style={{ width: '120px', textAlign: 'center' }}>
                           <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
                           <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
-                          <div className="progress-container" style={{ marginTop: '8px' }}>
-                            <div className="progress-fill xp" style={{ width: `${recoveryProgress}%`, background: 'var(--c-red)' }} />
+                          <div className="arena-progress-container" style={{ marginTop: '8px' }}>
+                            <div className="arena-progress-fill-hp" style={{ width: `${recoveryProgress}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
                           </div>
                         </div>
                       ) : (
-                        <div style={{ width: '120px' }}>
-                          <Swords size={32} color="var(--c-gold)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
+                        <div style={{ width: '120px', textAlign: 'center' }}>
+                          <div className="arena-vs-icon-box" style={{ margin: '0 auto 8px auto' }}>
+                            <Swords size={20} color="var(--c-gold)" />
+                          </div>
 
-                          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
+                          <div className="arena-control-row" style={{ justifyContent: 'center' }}>
                             <button
                               onClick={() => setAdventurePaused(!adventurePaused)}
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                color: '#fff'
-                              }}
+                              className="arena-play-pause-btn"
                             >
-                              {adventurePaused ? <Play size={18} color="var(--c-green)" /> : <Pause size={18} color="var(--c-gold)" />}
+                              {adventurePaused ? <Play size={16} color="var(--c-green)" /> : <Pause size={16} color="var(--c-gold)" />}
                             </button>
                             <select
                               value={autoPauseHpThreshold}
                               onChange={(e) => setAutoPauseHpThreshold(Number(e.target.value))}
                               title="Auto-pause adventure when HP drops below this fraction of your max HP."
-                              style={{
-                                background: 'rgba(0,0,0,0.4)',
-                                color: autoPauseHpThreshold > 0 ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                border: '1px solid var(--c-border)',
-                                borderRadius: '4px',
-                                fontSize: '0.65rem',
-                                padding: '2px 4px',
-                                cursor: 'pointer'
-                              }}
+                              className="arena-pause-select"
                             >
                               <option value={0}>🛡️ Off</option>
-                              <option value={0.15}>🛡️ 15% HP</option>
-                              <option value={0.25}>🛡️ 25% HP</option>
-                              <option value={0.4}>🛡️ 40% HP</option>
-                              <option value={0.6}>🛡️ 60% HP</option>
+                              <option value={0.15}>🛡️ 15%</option>
+                              <option value={0.25}>🛡️ 25%</option>
+                              <option value={0.4}>🛡️ 40%</option>
+                              <option value={0.6}>🛡️ 60%</option>
                             </select>
                           </div>
 
-                          <div className="progress-container">
-                            <div className="progress-fill combat" style={{ width: `${combatProgress}%` }} />
+                          <div className="arena-progress-container">
+                            <div className="arena-progress-fill-combat" style={{ width: `${combatProgress}%` }} />
                           </div>
                         </div>
                       )}
@@ -8109,40 +7933,35 @@ export const App: React.FC = () => {
 
                     {/* Right side: Monster Card */}
                     {activeMonster ? (
-                      <div style={{ width: '200px', textAlign: 'center', zIndex: 10 }}>
-                        {activeMonster.img && (activeMonster.img.startsWith('/') || activeMonster.img.includes('data:') || activeMonster.img.includes('blob:') || activeMonster.img.includes('static') || activeMonster.img.includes('assets/')) ? (
-                          <img
-                            src={activeMonster.img}
-                            alt={activeMonster.name}
-                            style={{
-                              width: '72px',
-                              height: '72px',
-                              objectFit: 'contain',
-                              filter: selectedZone === 3 ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))',
-                              transform: 'scaleX(-1)', // Monster facing player
-                              mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
-                            }}
-                          />
-                        ) : (
-                          <div style={{ fontSize: '3.5rem', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'center', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))' }}>
-                            {activeMonster.img || '👾'}
-                          </div>
-                        )}
-                        <h3 style={{ margin: '8px 0 4px 0', fontSize: '0.95rem', fontWeight: 'bold', color: activeMonster.color }}>
-                          {activeMonster.name}
-                        </h3>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', marginBottom: '6px' }}>Lvl {activeMonster.level} Monster</div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>
-                          <span>HP:</span>
-                          <span>{activeMonster.hp} / {activeMonster.maxHp}</span>
+                      <div className="arena-entity-card">
+                        <div className="arena-entity-image-box">
+                          {activeMonster.img && (activeMonster.img.startsWith('/') || activeMonster.img.includes('data:') || activeMonster.img.includes('blob:') || activeMonster.img.includes('static') || activeMonster.img.includes('assets/')) ? (
+                            <img
+                              src={activeMonster.img}
+                              alt={activeMonster.name}
+                              className="arena-entity-image"
+                              style={{
+                                transform: 'scaleX(-1)', // Monster facing player
+                                mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
+                              }}
+                            />
+                          ) : (
+                            <span className="arena-entity-emoji">{activeMonster.img || '👾'}</span>
+                          )}
                         </div>
-                        <div className="progress-container" style={{ marginBottom: '8px' }}>
-                          <div className="progress-fill hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 8px rgba(239, 68, 68, 0.3)' }} />
+                        <h3 className="arena-entity-name" style={{ color: activeMonster.color }}>{activeMonster.name}</h3>
+                        <div className="arena-entity-desc">Lvl {activeMonster.level} Monster</div>
+
+                        <div className="arena-entity-hp-row">
+                          <span>HP:</span>
+                          <span className="arena-entity-hp-val">{activeMonster.hp} / {activeMonster.maxHp}</span>
+                        </div>
+                        <div className="arena-progress-container">
+                          <div className="arena-progress-fill-hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
                         </div>
                       </div>
                     ) : (
-                      <div style={{ width: '200px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      <div style={{ width: '220px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.8rem', zIndex: 10 }}>
                         Searching for monsters...
                       </div>
                     )}
@@ -8161,16 +7980,15 @@ export const App: React.FC = () => {
                     if (foods.length === 0) return null;
 
                     return (
-                      <div className="glass-panel" style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      <div className="quick-heal-container-new">
+                        <span className="quick-heal-label">
                           ⚡ Quick Heal:
                         </span>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <div className="quick-heal-pills">
                           {foods.map(food => {
                             const count = inventory[food.id] || 0;
                             const isBreadCooldown = food.id === 'bread' && breadCooldownRemainingMs > 0;
                             const isCooling = isBreadCooldown;
-                            // Stew is also useful at full HP (grants +5% damage on the next fight)
                             const isStew = food.id === 'prespic_bristle_stew';
                             const fullHpBlock = !isStew && currentHp >= computedStats.maxHp;
                             const isDisabled = isCooling || fullHpBlock;
@@ -8186,11 +8004,11 @@ export const App: React.FC = () => {
                                   alignItems: 'center',
                                   gap: '6px',
                                   padding: '6px 12px',
-                                  background: isCooling ? 'rgba(255,255,255,0.05)' : fullHpBlock ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                                  border: isCooling ? '1px solid rgba(255,255,255,0.05)' : fullHpBlock ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid rgba(16, 185, 129, 0.4)',
+                                  background: isCooling ? 'rgba(255,255,255,0.03)' : fullHpBlock ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                                  border: isCooling ? '1px solid rgba(255,255,255,0.04)' : fullHpBlock ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
                                   color: isCooling ? 'var(--c-text-muted)' : fullHpBlock ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80',
                                   borderRadius: '6px',
-                                  fontSize: '0.75rem',
+                                  fontSize: '0.72rem',
                                   fontWeight: 'bold',
                                   cursor: isDisabled ? 'not-allowed' : 'pointer',
                                   transition: 'all 0.2s'
@@ -8201,17 +8019,17 @@ export const App: React.FC = () => {
                                   {food.name} ({food.heal})
                                 </span>
                                 <span style={{
-                                  background: 'rgba(0,0,0,0.3)',
+                                  background: 'rgba(0,0,0,0.35)',
                                   padding: '1px 5px',
                                   borderRadius: '4px',
-                                  fontSize: '0.65rem',
+                                  fontSize: '0.62rem',
                                   color: 'var(--c-text-muted)',
                                   fontWeight: 'normal'
                                 }}>
                                   x{count}
                                 </span>
                                 {isCooling && (
-                                  <span style={{ fontSize: '0.65rem', color: 'var(--c-gold)', marginLeft: '2px' }}>
+                                  <span style={{ fontSize: '0.62rem', color: 'var(--c-gold)', marginLeft: '2px' }}>
                                     ({Math.ceil(breadCooldownRemainingMs / 1000)}s)
                                   </span>
                                 )}
@@ -8224,19 +8042,36 @@ export const App: React.FC = () => {
                   })()}
 
                   {/* Fight Action Console Logs */}
-                  <div className="glass-panel" style={{ padding: '16px', background: '#070a12', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Adventure Combat Console</h4>
-                    <div style={{ height: '140px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', fontFamily: 'monospace', direction: 'ltr', textAlign: 'left' }}>
-                      {combatLogs.length > 0 ? (
-                        combatLogs.map((log, idx) => (
-                          <div key={idx} style={{ color: log.includes('Defeated') ? 'var(--c-green)' : log.includes('hits') ? 'var(--c-red)' : log.includes('LEVEL UP') ? '#a855f7' : '#94a3b8' }}>
-                            {log}
-                          </div>
-                        ))
-                      ) : (
-                        <div style={{ color: 'var(--c-text-muted)' }}>Adventure logs will show up here. Auto-combat triggers automatically.</div>
-                      )}
+                  <div className="combat-console-premium">
+                    <div className="console-header" onClick={() => setHideCombatLogs(!hideCombatLogs)}>
+                      <h4 className="console-title">Adventure Combat Console</h4>
+                      <button className="console-caret-btn">
+                        {hideCombatLogs ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                      </button>
                     </div>
+                    {!hideCombatLogs && (
+                      <div className="console-logs-container">
+                        {combatLogs.length > 0 ? (
+                          combatLogs.map((log, idx) => {
+                            let logColor = '#94a3b8';
+                            if (log.includes('Defeated') || log.includes('Looted:')) {
+                              logColor = 'var(--c-green)';
+                            } else if (log.includes('hits') || log.includes('damage') || log.includes('critically hit')) {
+                              logColor = 'var(--c-red)';
+                            } else if (log.includes('LEVEL UP')) {
+                              logColor = '#a855f7';
+                            }
+                            return (
+                              <div key={idx} style={{ color: logColor }}>
+                                {log}
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div style={{ color: 'var(--c-text-muted)' }}>Adventure logs will show up here. Auto-combat triggers automatically.</div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Monster Search & Filter Controls */}
