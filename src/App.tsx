@@ -1302,6 +1302,14 @@ export const App: React.FC = () => {
   const [purchasedStatsCount, setPurchasedStatsCount] = useState(0);
   const [baseStats, setBaseStats] = useState(normalizeBaseStats());
 
+  // Level Up Overlay State
+  const [levelUpOverlay, setLevelUpOverlay] = useState<{
+    oldLevel: number;
+    newLevel: number;
+    statPointsGained: number;
+    unlockedSpells: any[];
+  } | null>(null);
+
   // In-app Custom Dialog Modals
   interface CustomConfirmConfig {
     isOpen: boolean;
@@ -3551,6 +3559,19 @@ export const App: React.FC = () => {
       addLog(`✨ LEVEL UP! You reached Level ${currentLvl}! Gained ${pointsGained} Stat Points.`, 'success');
       addFloatingText('LEVEL UP! ✨', '#eab308', 'player', true);
       playSfx('levelup');
+
+      // Detect unlocked spells
+      const classTemplate = CLASSES[selectedClassId];
+      const unlockedSpells = classTemplate
+        ? classTemplate.spells.filter(s => s.levelRequired > level && s.levelRequired <= currentLvl)
+        : [];
+
+      setLevelUpOverlay({
+        oldLevel: level,
+        newLevel: currentLvl,
+        statPointsGained: pointsGained,
+        unlockedSpells
+      });
     } else {
       setXp(currentXp);
     }
@@ -13117,6 +13138,96 @@ export const App: React.FC = () => {
                 OK
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Level Up Overlay Modal ─────────────────────────── */}
+      {levelUpOverlay && (
+        <div className="level-up-modal">
+          <div className="level-up-box">
+            <div className="level-up-glow" />
+            
+            {/* Golden wings / Level Up badge icon */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
+              <span style={{ fontSize: '3.5rem', filter: 'drop-shadow(0 0 12px rgba(251, 191, 36, 0.8))', animation: 'scaleIn 0.5s ease-out' }}>
+                ⭐
+              </span>
+            </div>
+
+            <h2 className="level-up-title" style={{ position: 'relative', zIndex: 1 }}>
+              Level Up!
+            </h2>
+            <div className="level-up-subtitle" style={{ position: 'relative', zIndex: 1 }}>
+              You reached Level <span style={{ color: '#fbbf24', fontSize: '1.5rem', fontWeight: 900 }}>{levelUpOverlay.newLevel}</span>!
+            </div>
+
+            <div className="level-up-section" style={{ position: 'relative', zIndex: 1 }}>
+              <div className="level-up-section-title">📈 Gained Stats & Bonuses</div>
+              <div className="level-up-stat-item">
+                <span style={{ color: '#fbbf24', fontSize: '1.1rem' }}>✨</span>
+                <span>+{levelUpOverlay.statPointsGained} Stat Points (Distribute in Character sheet)</span>
+              </div>
+              <div className="level-up-stat-item">
+                <span style={{ color: '#ef4444', fontSize: '1.1rem' }}>❤️</span>
+                <span>Max Health Increased</span>
+              </div>
+            </div>
+
+            {levelUpOverlay.unlockedSpells.length > 0 && (
+              <div className="level-up-section" style={{ position: 'relative', zIndex: 1 }}>
+                <div className="level-up-section-title">🔮 Spells Unlocked!</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {levelUpOverlay.unlockedSpells.map((spell, idx) => (
+                    <div key={idx} className="level-up-spell-item">
+                      <div style={{
+                        width: '36px', height: '36px', borderRadius: '6px',
+                        background: spell.color || '#3b82f6',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '1.3rem', boxShadow: 'inset 0 0 5px rgba(0,0,0,0.5)'
+                      }}>
+                        {spell.emoji || '🔮'}
+                      </div>
+                      <div style={{ flex: 1, textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#fbbf24' }}>{spell.name}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>
+                          Dmg: {spell.damageMin}-{spell.damageMax} | Req. Lvl: {spell.levelRequired}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={() => setLevelUpOverlay(null)}
+              style={{
+                position: 'relative', zIndex: 1,
+                marginTop: '12px',
+                width: '100%',
+                padding: '12px',
+                background: 'linear-gradient(135deg, #fbbf24, #d97706)',
+                border: 'none',
+                borderRadius: '8px',
+                color: '#1a1a00',
+                fontWeight: 800,
+                fontSize: '1rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 15px rgba(251,191,36,0.4)',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.filter = 'brightness(1.15)';
+                e.currentTarget.style.transform = 'scale(1.02)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.filter = 'brightness(1)';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+            >
+              Awesome!
+            </button>
           </div>
         </div>
       )}
