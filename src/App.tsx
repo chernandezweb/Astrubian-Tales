@@ -6066,6 +6066,69 @@ export const App: React.FC = () => {
     }
   };
 
+  const getRecipeRecommendation = (recipe: EquipmentItem) => {
+    // Level 1-15: Adventurer Set is recommended for everyone!
+    if (level <= 15) {
+      if (recipe.setName === 'adventurer_set') {
+        return { recommended: true, reason: 'Level 1-15 Starter Set' };
+      }
+    }
+
+    // Level 10-45 recommendations:
+    if (level >= 10 && level <= 45) {
+      if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
+        if (recipe.setName === 'gobball_set') return { recommended: true, reason: 'Best Strength & HP Set' };
+      }
+      if (selectedClassId === 'cra') {
+        if (recipe.setName === 'tofu_set') return { recommended: true, reason: 'Best Agility Match (AP/MP bonus)' };
+      }
+      if (selectedClassId === 'eniripsa') {
+        if (recipe.setName === 'red_scara_set') return { recommended: true, reason: 'Best Intelligence Set' };
+      }
+      if (selectedClassId === 'enutrof') {
+        if (recipe.id === 'fish_scale_ring' || recipe.id === 'amulet_luck' || recipe.id === 'tofu_amulet') {
+          return { recommended: true, reason: 'Chance & Wisdom Stats' };
+        }
+      }
+      // Wisdom/leveling set for all classes
+      if (recipe.setName === 'prespic_set') return { recommended: true, reason: 'Leveling & Wisdom Booster' };
+    }
+
+    // Level 45-80 recommendations:
+    if (level >= 45 && level <= 85) {
+      if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
+        if (recipe.setName === 'bwork_set') return { recommended: true, reason: 'Strength & MP Set' };
+        if (recipe.setName === 'ancestral_set') return { recommended: true, reason: 'Strength & HP Set' };
+      }
+      if (selectedClassId === 'enutrof') {
+        if (recipe.setName === 'ancestral_set') return { recommended: true, reason: 'Chance & HP Set' };
+      }
+      if (selectedClassId === 'eniripsa') {
+        if (recipe.setName === 'feudala_set') return { recommended: true, reason: 'Intelligence Set' };
+      }
+      if (selectedClassId === 'cra') {
+        if (recipe.setName === 'glacial_set') return { recommended: true, reason: 'Agility & HP Set' };
+      }
+    }
+
+    // Level 80-140 recommendations:
+    if (level >= 80) {
+      if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
+        if (recipe.setName === 'moowolf_set') return { recommended: true, reason: 'High Strength Set' };
+        if (recipe.setName === 'soft_oak_set') return { recommended: true, reason: 'Strength/Intelligence Set' };
+        if (recipe.id === 'solomonk') return { recommended: true, reason: 'High Strength/Agility Gear' };
+      }
+      if (selectedClassId === 'eniripsa') {
+        if (recipe.setName === 'soft_oak_set') return { recommended: true, reason: 'Intelligence & HP Set' };
+      }
+      if (selectedClassId === 'cra') {
+        if (recipe.id === 'solomonk') return { recommended: true, reason: 'High Agility & HP Hat' };
+      }
+    }
+
+    return { recommended: false, reason: '' };
+  };
+
   // --- CRAFTING LOGIC ---
   const canCraft = (recipe: EquipmentItem, quantity = 1) => {
     return Object.entries(recipe.cost).every(([mat, qty]) => (inventory[mat] || 0) >= qty * quantity);
@@ -8209,6 +8272,64 @@ export const App: React.FC = () => {
                     <>
                       <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
 
+                      {/* Smart Recommendation Assistant Banner */}
+                      <div style={{
+                        background: 'linear-gradient(135deg, rgba(251,191,36,0.1) 0%, rgba(217,119,6,0.05) 100%)',
+                        border: '1px solid rgba(251,191,36,0.3)',
+                        borderRadius: '10px',
+                        padding: '16px',
+                        margin: '12px 0 16px 0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '16px',
+                        boxShadow: '0 4px 15px rgba(0,0,0,0.2)'
+                      }}>
+                        <div style={{ fontSize: '2.2rem', filter: 'drop-shadow(0 0 8px rgba(251,191,36,0.5))' }}>💡</div>
+                        <div>
+                          <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', color: '#fbbf24', fontWeight: 800 }}>
+                            Crafting Recommendation Guide
+                          </h4>
+                          <p style={{ margin: '0', fontSize: '0.8rem', color: '#e2e8f0', lineHeight: '1.4' }}>
+                            {(() => {
+                              const clsName = CLASSES[selectedClassId]?.name || 'Your Class';
+                              const scalingAttr = CLASSES[selectedClassId]?.scalingAttribute || 'your stats';
+                              if (level <= 10) {
+                                return `At Level ${level}, the Adventurer Set (🗺️) is the absolute best starter gear for a ${clsName}. Craft all 6 pieces (Hat, Cloak, Boots, Ring, Amulet, Wand) for a massive +1 AP set bonus!`;
+                              } else if (level <= 40) {
+                                if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
+                                  return `At Level ${level}, you should focus on the Gobball Set (🐑) for Strength & HP bonuses, or the Prespic Set (🦔) for Wisdom to level up faster.`;
+                                } else if (selectedClassId === 'cra') {
+                                  return `At Level ${level}, look to craft the Tofu Set (🐤) to boost your Agility & MP, or the Prespic Set (🦔) to boost Wisdom.`;
+                                } else if (selectedClassId === 'eniripsa') {
+                                  return `At Level ${level}, focus on the Red Scara Set (🐞) to boost Intelligence & Fire damage, or the Prespic Set (🦔) for Wisdom.`;
+                                } else if (selectedClassId === 'enutrof') {
+                                  return `At Level ${level}, look for Chance & Wisdom gear like the Gudgeon Scale Ring, Amulet of Luck, and the Prespic Set (🦔).`;
+                                }
+                              } else if (level <= 80) {
+                                if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
+                                  return `At Level ${level}, target the Bwork Set (👹) for high Strength & MP, or the Ancestral Set (🌳) for Strength and HP.`;
+                                } else if (selectedClassId === 'enutrof') {
+                                  return `At Level ${level}, target the Ancestral Set (🌳) for Chance & HP bonuses.`;
+                                } else if (selectedClassId === 'eniripsa') {
+                                  return `At Level ${level}, target the Feudala Set (🎋) or Glacial Set (❄️) for Fire damage and healing.`;
+                                } else if (selectedClassId === 'cra') {
+                                  return `At Level ${level}, target the Glacial Set (❄️) to boost Agility & Frost Resistance.`;
+                                }
+                              } else {
+                                if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
+                                  return `At Level ${level}, craft the Moowolf Set (🐺) or Soft Oak Set (🍂) for high end Strength damage, and the Solomonk Hat!`;
+                                } else if (selectedClassId === 'eniripsa') {
+                                  return `At Level ${level}, craft the Soft Oak Set (🍂) or Glacial Set (❄️) for high Intelligence & HP.`;
+                                } else if (selectedClassId === 'cra') {
+                                  return `At Level ${level}, look for the Solomonk Hat and Glacial/Tofu hybrid gear to maximize Agility.`;
+                                }
+                              }
+                              return `Focus on items that boost stats matching ${scalingAttr} and Wisdom for faster leveling!`;
+                            })()}
+                          </p>
+                        </div>
+                      </div>
+
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
                         <div style={{ flex: '2', minWidth: '200px' }}>
@@ -8287,53 +8408,71 @@ export const App: React.FC = () => {
                       </div>
 
                       <div className="responsive-grid-2">
-                        {RECIPES.filter(recipe => {
-                          if (recipe.slot === 'dofus') return false; // Hide Dofus eggs from workshop crafting
-                          const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                          const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                          const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
-                          return matchesSearch && matchesSlot && matchesStat;
-                        }).map(recipe => {
-                          const craftable = canCraft(recipe);
-                          const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                          const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
-                          const bagCount = isInventoryCraftSlot(recipe.slot)
-                            ? (inventory[recipe.id] || 0)
-                            : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
-                          const totalOwned = (isEquipped ? 1 : 0) + bagCount;
+                        {(() => {
+                          const filtered = RECIPES.filter(recipe => {
+                            if (recipe.slot === 'dofus') return false; // Hide Dofus eggs from workshop crafting
+                            const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
+                            const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+                            const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
+                            return matchesSearch && matchesSlot && matchesStat;
+                          });
 
-                          return (
-                            <div
-                              key={recipe.id}
-                              className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
-                              style={{
-                                padding: '16px',
-                                background: 'rgba(0,0,0,0.15)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                justifyContent: 'space-between',
-                                gap: '12px'
-                              }}
-                            >
-                              <div>
-                                <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                    <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
-                                    <div>
-                                      <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                        {recipe.name}
-                                      </h4>
-                                      {totalOwned > 0 && (
-                                        <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
-                                          Owned in Inventory: {totalOwned}
-                                        </div>
+                          // Sort: recommended items first
+                          return filtered.sort((a, b) => {
+                            const recA = getRecipeRecommendation(a).recommended ? 1 : 0;
+                            const recB = getRecipeRecommendation(b).recommended ? 1 : 0;
+                            return recB - recA;
+                          }).map(recipe => {
+                            const recommendation = getRecipeRecommendation(recipe);
+                            const craftable = canCraft(recipe);
+                            const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                            const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
+                            const bagCount = isInventoryCraftSlot(recipe.slot)
+                              ? (inventory[recipe.id] || 0)
+                              : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+                            const totalOwned = (isEquipped ? 1 : 0) + bagCount;
+
+                            return (
+                              <div
+                                key={recipe.id}
+                                className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
+                                style={{
+                                  padding: '16px',
+                                  background: 'rgba(0,0,0,0.15)',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  justifyContent: 'space-between',
+                                  gap: '12px',
+                                  border: recommendation.recommended ? '1px solid rgba(251,191,36,0.4)' : '1px solid var(--c-border)',
+                                  boxShadow: recommendation.recommended ? '0 0 10px rgba(251,191,36,0.05)' : 'none'
+                                }}
+                              >
+                                <div>
+                                  <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                      <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
+                                      <div>
+                                        <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
+                                          {recipe.name}
+                                        </h4>
+                                        {totalOwned > 0 && (
+                                          <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
+                                            Owned in Inventory: {totalOwned}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                                      <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
+                                        {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
+                                      </span>
+                                      {recommendation.recommended && (
+                                        <span style={{ fontSize: '0.6rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }} title={recommendation.reason}>
+                                          👍 Recommended
+                                        </span>
                                       )}
                                     </div>
                                   </div>
-                                  <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
-                                    {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
-                                  </span>
-                                </div>
 
                                 {recipe.setName && (() => {
                                   const setDef = SETS_DATABASE.find(s => s.id === recipe.setName);
