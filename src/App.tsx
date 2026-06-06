@@ -11053,13 +11053,6 @@ export const App: React.FC = () => {
                                 <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
                                   🧑 {h.name}
                                 </span>
-                                <button
-                                  onClick={() => handleDismissHireling(h.id)}
-                                  title="Dismiss this hireling"
-                                  style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--c-red)', borderRadius: '4px', padding: '2px 8px', fontSize: '0.7rem', cursor: 'pointer' }}
-                                >
-                                  Dismiss ✕
-                                </button>
                               </div>
                               <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
                                 Status: {h.profession === 'gathering' && target
