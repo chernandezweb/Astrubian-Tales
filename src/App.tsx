@@ -6243,6 +6243,144 @@ export const App: React.FC = () => {
     return maxQty === Infinity ? 0 : maxQty;
   };
 
+  const renderRecipeCard = (recipe: EquipmentItem) => {
+    const recommendation = getRecipeRecommendation(recipe);
+    const craftable = canCraft(recipe);
+    const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+    const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
+    const bagCount = isInventoryCraftSlot(recipe.slot)
+      ? (inventory[recipe.id] || 0)
+      : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+    const totalOwned = (isEquipped ? 1 : 0) + bagCount;
+    const maxQty = getMaxCraftQuantity(recipe);
+    const statEntries = Object.entries(recipe.stats || {}).filter(([, val]) => val !== undefined && val !== 0);
+
+    return (
+      <div
+        key={recipe.id}
+        className={`recipe-card-new ${recommendation.recommended ? 'recommended' : ''} ${craftable ? 'craftable' : ''}`}
+        style={{
+          border: recommendation.recommended ? '1.5px solid #fbbf24' : undefined,
+        }}
+      >
+        <div className="recipe-card-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={44} />
+            <div>
+              <h4 style={{ margin: '0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor }}>
+                {recipe.name}
+              </h4>
+              {totalOwned > 0 && (
+                <div style={{ fontSize: '0.62rem', color: '#ef4444', fontWeight: 'bold', marginTop: '2px' }}>
+                  Owned in Inventory: {totalOwned}
+                </div>
+              )}
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
+            <span style={{ fontSize: '0.58rem', background: 'rgba(255,255,255,0.05)', padding: '1px 5px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', fontWeight: 600 }}>
+              {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
+            </span>
+            <span style={{ fontSize: '0.62rem', color: '#fbbf24', fontWeight: 'bold' }}>
+              Lv. {getOptimalLevel(recipe)}
+            </span>
+            {recommendation.recommended && (
+              <span style={{ fontSize: '0.55rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid rgba(251,191,36,0.25)', display: 'inline-flex', alignItems: 'center', gap: '2px' }} title={recommendation.reason}>
+                ★ Recommended
+              </span>
+            )}
+            {recipe.setName && (() => {
+              const setDef = SETS_DATABASE.find(s => s.id === recipe.setName);
+              return setDef ? (
+                <span style={{ fontSize: '0.55rem', background: 'rgba(168,85,247,0.15)', color: '#d8b4fe', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid rgba(168,85,247,0.25)', marginTop: '2px' }}>
+                  🛡️ {setDef.name.replace(/[^a-zA-Z0-9\s]/g, '').trim()}
+                </span>
+              ) : null;
+            })()}
+          </div>
+        </div>
+
+        <div className="recipe-card-body">
+          {/* Column Left: Buffs */}
+          <div className="recipe-card-body-col-left">
+            <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.3px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '2px', marginBottom: '2px' }}>Buffs</span>
+            {statEntries.length === 0 && !recipe.consumableEffect ? (
+              <span style={{ fontSize: '0.68rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>No stats</span>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                {statEntries.map(([stat, val]) => (
+                  <span key={stat} style={{ color: '#10b981', fontWeight: 'bold', fontSize: '0.7rem' }}>
+                    +{val} {stat.replace('flat', '').toUpperCase()}
+                  </span>
+                ))}
+                {recipe.consumableEffect && (
+                  <span style={{ color: '#4ade80', fontWeight: 'bold', fontSize: '0.68rem', lineHeight: '1.2' }}>
+                    {recipe.consumableEffect}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Column Right: Materials */}
+          <div className="recipe-card-body-col-right">
+            <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.3px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '2px', marginBottom: '4px' }}>Materials</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              {Object.entries(recipe.cost).map(([mat, qty]) => {
+                const currentQty = inventory[mat] || 0;
+                const isEnough = currentQty >= qty;
+                const ratio = Math.min(100, (currentQty / qty) * 100);
+                return (
+                  <div key={mat} className="material-progress-item">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem', fontWeight: 600 }}>
+                      <span style={{ color: isEnough ? '#e2e8f0' : 'rgba(226,232,240,0.6)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100px' }} title={ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}>
+                        {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}
+                      </span>
+                      <span style={{ color: isEnough ? '#10b981' : '#ef4444' }}>
+                        {currentQty}/{qty}
+                      </span>
+                    </div>
+                    <div className="material-progress-bar-bg">
+                      <div
+                        className="material-progress-bar-fill"
+                        style={{
+                          width: `${ratio}%`,
+                          background: isEnough ? '#10b981' : '#ef4444'
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="recipe-card-footer">
+          <div className="recipe-card-buttons-row">
+            <button
+              disabled={!craftable}
+              onClick={() => handleCraft(recipe, 1)}
+              className="craft-btn"
+            >
+              🔨 Craft
+            </button>
+            <button
+              disabled={maxQty <= 1}
+              onClick={() => handleCraft(recipe, maxQty)}
+              className="max-btn"
+            >
+              ⚡ Max ({maxQty})
+            </button>
+          </div>
+          <div style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)', textAlign: 'center', marginTop: '2px', fontWeight: 600 }}>
+            Inventory: {bagCount}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const handleResetAttributes = () => {
     showConfirm('Are you sure you want to reset your attribute points?', () => {
       const allocatedPoints =
@@ -8757,142 +8895,8 @@ export const App: React.FC = () => {
                                 </div>
 
                                 {!isCollapsed && (
-                                  <div className="responsive-grid-2">
-                                    {matchingRecipes.map(recipe => {
-                                      const recommendation = getRecipeRecommendation(recipe);
-                                      const craftable = canCraft(recipe);
-                                      const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                                      const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
-                                      const bagCount = isInventoryCraftSlot(recipe.slot)
-                                        ? (inventory[recipe.id] || 0)
-                                        : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
-                                      const totalOwned = (isEquipped ? 1 : 0) + bagCount;
-                                      const maxQty = getMaxCraftQuantity(recipe);
-
-                                      return (
-                                        <div
-                                          key={recipe.id}
-                                          className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
-                                          style={{
-                                            padding: '12px',
-                                            background: 'rgba(0,0,0,0.2)',
-                                            border: recommendation.recommended ? '1px solid rgba(251,191,36,0.3)' : '1px solid rgba(255,255,255,0.05)',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            justifyContent: 'space-between',
-                                            gap: '8px'
-                                          }}
-                                        >
-                                          <div>
-                                            <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={32} />
-                                                <div>
-                                                  <h4 style={{ margin: '0', fontSize: '0.8rem', fontWeight: 'bold', color: rarityColor }}>
-                                                    {recipe.name}
-                                                  </h4>
-                                                  {totalOwned > 0 && (
-                                                    <div style={{ fontSize: '0.6rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '1px' }}>
-                                                      Owned: {totalOwned}
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              </div>
-                                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
-                                                <span style={{ fontSize: '0.55rem', background: 'rgba(255,255,255,0.05)', padding: '1px 4px', borderRadius: '3px', textTransform: 'uppercase', color: 'var(--c-text-muted)' }}>
-                                                  {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
-                                                </span>
-                                                <span style={{ fontSize: '0.55rem', color: '#fbbf24', fontWeight: 'bold' }}>
-                                                  Lv. {getOptimalLevel(recipe)}
-                                                </span>
-                                                {recommendation.recommended && (
-                                                  <span style={{ fontSize: '0.5rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', padding: '1px 3px', borderRadius: '3px', fontWeight: 'bold' }} title={recommendation.reason}>
-                                                    👍 Rec
-                                                  </span>
-                                                )}
-                                              </div>
-                                            </div>
-
-                                            {(() => {
-                                              const statEntries = Object.entries(recipe.stats || {}).filter(([, val]) => val !== undefined && val !== 0);
-                                              if (statEntries.length === 0 && !recipe.consumableEffect) return null;
-                                              return (
-                                                <div style={{ fontSize: '0.7rem', color: '#fff', margin: '4px 0' }}>
-                                                  {statEntries.length > 0 && (
-                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                                                      {statEntries.map(([stat, val]) => (
-                                                        <span key={stat} style={{ color: '#22c55e', fontWeight: 'bold' }}>
-                                                          +{val} {stat.toUpperCase()}
-                                                        </span>
-                                                      ))}
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              );
-                                            })()}
-
-                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
-                                              {Object.entries(recipe.cost).map(([mat, qty]) => {
-                                                const currentQty = inventory[mat] || 0;
-                                                const isEnough = currentQty >= qty;
-                                                return (
-                                                  <span
-                                                    key={mat}
-                                                    style={{
-                                                      fontSize: '0.6rem',
-                                                      background: isEnough ? 'rgba(34, 197, 94, 0.05)' : 'rgba(239, 68, 68, 0.05)',
-                                                      color: isEnough ? 'var(--c-green)' : 'var(--c-red)',
-                                                      padding: '1px 4px',
-                                                      borderRadius: '3px',
-                                                      border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)'}`
-                                                    }}
-                                                  >
-                                                    {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
-                                                  </span>
-                                                );
-                                              })}
-                                            </div>
-                                          </div>
-
-                                          <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
-                                            <button
-                                              disabled={!craftable}
-                                              onClick={() => handleCraft(recipe, 1)}
-                                              style={{
-                                                flex: 1,
-                                                padding: '4px',
-                                                borderRadius: '3px',
-                                                border: 'none',
-                                                background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                                color: craftable ? '#020617' : 'var(--c-text-muted)',
-                                                fontWeight: 'bold',
-                                                fontSize: '0.65rem',
-                                                cursor: craftable ? 'pointer' : 'not-allowed',
-                                              }}
-                                            >
-                                              🔨 Craft 1
-                                            </button>
-                                            <button
-                                              disabled={maxQty <= 1}
-                                              onClick={() => handleCraft(recipe, maxQty)}
-                                              style={{
-                                                flex: 1,
-                                                padding: '4px',
-                                                borderRadius: '3px',
-                                                border: 'none',
-                                                background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                                color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
-                                                fontWeight: 'bold',
-                                                fontSize: '0.65rem',
-                                                cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
-                                              }}
-                                            >
-                                              ⚡ Max ({maxQty})
-                                            </button>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
+                                  <div className="crafting-grid">
+                                    {matchingRecipes.map(recipe => renderRecipeCard(recipe))}
                                   </div>
                                 )}
                               </div>
@@ -8903,7 +8907,7 @@ export const App: React.FC = () => {
                             <h3 style={{ margin: '0 0 12px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
                               ⚔️ Other Equipment & Items
                             </h3>
-                            <div className="responsive-grid-2">
+                            <div className="crafting-grid">
                               {RECIPES.filter(recipe => {
                                 if (recipe.setName) return false;
                                 if (recipe.slot === 'dofus') return false;
@@ -8913,152 +8917,12 @@ export const App: React.FC = () => {
                                 const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
                                 const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
                                 return matchesSearch && matchesSlot && matchesStat;
-                              }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => {
-                                const recommendation = getRecipeRecommendation(recipe);
-                                const craftable = canCraft(recipe);
-                                const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                                const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
-                                const bagCount = isInventoryCraftSlot(recipe.slot)
-                                  ? (inventory[recipe.id] || 0)
-                                  : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
-                                const totalOwned = (isEquipped ? 1 : 0) + bagCount;
-                                const maxQty = getMaxCraftQuantity(recipe);
-
-                                return (
-                                  <div
-                                    key={recipe.id}
-                                    className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
-                                    style={{
-                                      padding: '16px',
-                                      background: 'rgba(0,0,0,0.15)',
-                                      display: 'flex',
-                                      flexDirection: 'column',
-                                      justifyContent: 'space-between',
-                                      gap: '12px',
-                                      border: recommendation.recommended ? '1px solid rgba(251,191,36,0.4)' : '1px solid var(--c-border)',
-                                    }}
-                                  >
-                                    <div>
-                                      <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                          <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
-                                          <div>
-                                            <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                              {recipe.name}
-                                            </h4>
-                                            {totalOwned > 0 && (
-                                              <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
-                                                Owned: {totalOwned}
-                                              </div>
-                                            )}
-                                          </div>
-                                        </div>
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                                          <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
-                                            {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
-                                          </span>
-                                          <span style={{ fontSize: '0.65rem', color: '#fbbf24', background: 'rgba(0,0,0,0.3)', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                                            Lv. {getOptimalLevel(recipe)}
-                                          </span>
-                                          {recommendation.recommended && (
-                                            <span style={{ fontSize: '0.6rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }} title={recommendation.reason}>
-                                              👍 Rec
-                                            </span>
-                                          )}
-                                        </div>
-                                      </div>
-
-                                      {(() => {
-                                        const statEntries = Object.entries(recipe.stats || {}).filter(([, val]) => val !== undefined && val !== 0);
-                                        if (statEntries.length === 0 && !recipe.consumableEffect) return null;
-                                        return (
-                                          <div style={{ fontSize: '0.75rem', color: '#fff', marginBottom: '10px' }}>
-                                            {statEntries.length > 0 && (
-                                              <>
-                                                <span style={{ color: 'var(--c-text-muted)' }}>Buffs: </span>
-                                                {statEntries.map(([stat, val]) => (
-                                                  <span key={stat} style={{ marginRight: '8px', color: '#22c55e', fontWeight: 'bold' }}>
-                                                    +{val} {stat.toUpperCase()}
-                                                  </span>
-                                                ))}
-                                              </>
-                                            )}
-                                            {recipe.consumableEffect && (
-                                              <div style={{ color: '#4ade80', fontWeight: 'bold', marginTop: statEntries.length > 0 ? '4px' : 0 }}>
-                                                {recipe.consumableEffect}
-                                              </div>
-                                            )}
-                                          </div>
-                                        );
-                                      })()}
-
-                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                        {Object.entries(recipe.cost).map(([mat, qty]) => {
-                                          const currentQty = inventory[mat] || 0;
-                                          const isEnough = currentQty >= qty;
-                                          return (
-                                            <span
-                                              key={mat}
-                                              style={{
-                                                fontSize: '0.65rem',
-                                                background: isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                                color: isEnough ? 'var(--c-green)' : 'var(--c-red)',
-                                                padding: '2px 6px',
-                                                borderRadius: '4px',
-                                                border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
-                                              }}
-                                            >
-                                              {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
-                                            </span>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
-
-                                    <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                                      <button
-                                        disabled={!craftable}
-                                        onClick={() => handleCraft(recipe, 1)}
-                                        style={{
-                                          flex: 1,
-                                          padding: '8px',
-                                          borderRadius: '4px',
-                                          border: 'none',
-                                          background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                          color: craftable ? '#020617' : 'var(--c-text-muted)',
-                                          fontWeight: 'bold',
-                                          fontSize: '0.72rem',
-                                          cursor: craftable ? 'pointer' : 'not-allowed',
-                                        }}
-                                      >
-                                        🔨 Craft 1
-                                      </button>
-                                      <button
-                                        disabled={maxQty <= 1}
-                                        onClick={() => handleCraft(recipe, maxQty)}
-                                        style={{
-                                          flex: 1,
-                                          padding: '8px',
-                                          borderRadius: '4px',
-                                          border: 'none',
-                                          background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                          color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
-                                          fontWeight: 'bold',
-                                          fontSize: '0.72rem',
-                                          cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
-                                        }}
-                                      >
-                                        ⚡ Craft Max ({maxQty})
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                              }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => renderRecipeCard(recipe))}
                             </div>
                           </div>
                         </div>
                       ) : (
-                        <div className="responsive-grid-2">
+                        <div className="crafting-grid">
                           {(() => {
                             const filtered = RECIPES.filter(recipe => {
                               if (recipe.slot === 'dofus') return false;
@@ -9070,161 +8934,7 @@ export const App: React.FC = () => {
                               return matchesSearch && matchesSlot && matchesStat;
                             });
 
-                            return filtered.sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => {
-                              const recommendation = getRecipeRecommendation(recipe);
-                              const craftable = canCraft(recipe);
-                              const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                              const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
-                              const bagCount = isInventoryCraftSlot(recipe.slot)
-                                ? (inventory[recipe.id] || 0)
-                                : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
-                              const totalOwned = (isEquipped ? 1 : 0) + bagCount;
-                              const maxQty = getMaxCraftQuantity(recipe);
-
-                              return (
-                                <div
-                                  key={recipe.id}
-                                  className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
-                                  style={{
-                                    padding: '16px',
-                                    background: 'rgba(0,0,0,0.15)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    justifyContent: 'space-between',
-                                    gap: '12px',
-                                    border: recommendation.recommended ? '1px solid rgba(251,191,36,0.4)' : '1px solid var(--c-border)',
-                                    boxShadow: recommendation.recommended ? '0 0 10px rgba(251,191,36,0.05)' : 'none'
-                                  }}
-                                >
-                                  <div>
-                                    <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
-                                        <div>
-                                          <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                            {recipe.name}
-                                          </h4>
-                                          {totalOwned > 0 && (
-                                            <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
-                                              Owned in Inventory: {totalOwned}
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                                        <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
-                                          {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
-                                        </span>
-                                        <span style={{ fontSize: '0.65rem', color: '#fbbf24', background: 'rgba(0,0,0,0.3)', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                                          Lv. {getOptimalLevel(recipe)}
-                                        </span>
-                                        {recommendation.recommended && (
-                                          <span style={{ fontSize: '0.6rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }} title={recommendation.reason}>
-                                            👍 Recommended
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {recipe.setName && (() => {
-                                      const setDef = SETS_DATABASE.find(s => s.id === recipe.setName);
-                                      return setDef ? (
-                                        <div style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontWeight: 'bold', marginBottom: '8px' }}>
-                                          📦 Part of {setDef.name}
-                                        </div>
-                                      ) : null;
-                                    })()}
-
-                                    {(() => {
-                                      const statEntries = Object.entries(recipe.stats || {}).filter(([, val]) => val !== undefined && val !== 0);
-                                      if (statEntries.length === 0 && !recipe.consumableEffect) return null;
-                                      return (
-                                        <div style={{ fontSize: '0.75rem', color: '#fff', marginBottom: '10px' }}>
-                                          {statEntries.length > 0 && (
-                                            <>
-                                              <span style={{ color: 'var(--c-text-muted)' }}>Buffs: </span>
-                                              {statEntries.map(([stat, val]) => (
-                                                <span key={stat} style={{ marginRight: '8px', color: '#22c55e', fontWeight: 'bold' }}>
-                                                  +{val} {stat.toUpperCase()}
-                                                </span>
-                                              ))}
-                                            </>
-                                          )}
-                                          {recipe.consumableEffect && (
-                                            <div style={{ color: '#4ade80', fontWeight: 'bold', marginTop: statEntries.length > 0 ? '4px' : 0 }}>
-                                              {recipe.consumableEffect}
-                                            </div>
-                                          )}
-                                        </div>
-                                      );
-                                    })()}
-
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                      {Object.entries(recipe.cost).map(([mat, qty]) => {
-                                        const currentQty = inventory[mat] || 0;
-                                        const isEnough = currentQty >= qty;
-                                        return (
-                                          <span
-                                            key={mat}
-                                            style={{
-                                              fontSize: '0.65rem',
-                                              background: isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                              color: isEnough ? 'var(--c-green)' : 'var(--c-red)',
-                                              padding: '2px 6px',
-                                              borderRadius: '4px',
-                                              border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
-                                            }}
-                                          >
-                                            {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
-                                          </span>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
-                                  <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                                    <button
-                                      disabled={!craftable}
-                                      onClick={() => handleCraft(recipe, 1)}
-                                      style={{
-                                        flex: 1,
-                                        padding: '8px',
-                                        borderRadius: '4px',
-                                        border: 'none',
-                                        background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                        color: craftable ? '#020617' : 'var(--c-text-muted)',
-                                        fontWeight: 'bold',
-                                        fontSize: '0.72rem',
-                                        cursor: craftable ? 'pointer' : 'not-allowed',
-                                        transition: 'background 0.2s',
-                                        textAlign: 'center'
-                                      }}
-                                    >
-                                      🔨 Craft 1
-                                    </button>
-                                    <button
-                                      disabled={maxQty <= 1}
-                                      onClick={() => handleCraft(recipe, maxQty)}
-                                      style={{
-                                        flex: 1,
-                                        padding: '8px',
-                                        borderRadius: '4px',
-                                        border: 'none',
-                                        background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                        color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
-                                        fontWeight: 'bold',
-                                        fontSize: '0.72rem',
-                                        cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
-                                        transition: 'background 0.2s',
-                                        textAlign: 'center'
-                                      }}
-                                    >
-                                      ⚡ Craft Max ({maxQty})
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            });
+                            return filtered.sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => renderRecipeCard(recipe));
                           })()}
                         </div>
                       )}
