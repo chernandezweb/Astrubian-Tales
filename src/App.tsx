@@ -5157,31 +5157,31 @@ export const App: React.FC = () => {
       );
       statScale = 1 + (computedStats[primaryStat as keyof typeof computedStats] || 0) / 100;
 
-      // Berserker Rage passive scaling for Sacrier (up to +100% damage as HP approaches 0)
+      // Berserker Rage passive scaling for Sacrier (up to +60% damage as HP approaches 0)
       let berserkerMult = 1;
       if (selectedClassId === 'sacrier') {
-        berserkerMult = 1 + (1 - currentHp / computedStats.maxHp);
+        berserkerMult = 1 + (1 - currentHp / computedStats.maxHp) * 0.6;
       }
 
-      // Punishment sweet-spot logic (2.0x damage if HP is between 40% and 60% of Max HP)
+      // Punishment sweet-spot logic (1.7x damage if HP is between 40% and 60% of Max HP)
       let isEmpoweredPunishment = false;
       let punishmentMult = 1;
       if (selectedClassId === 'sacrier' && spell.name === 'Punishment') {
         const hpPercent = currentHp / computedStats.maxHp;
         if (hpPercent >= 0.4 && hpPercent <= 0.6) {
           isEmpoweredPunishment = true;
-          punishmentMult = 2;
+          punishmentMult = 1.7;
         }
       }
 
-      // Sacrier's Fury bonus damage (+30% if current HP is below 30% of Max HP)
+      // Sacrier's Fury bonus damage (+25% if current HP is below 30% of Max HP)
       let furyMult = 1;
       let isEmpoweredFury = false;
       if (selectedClassId === 'sacrier' && spell.name === 'Fury') {
         const hpPercent = currentHp / computedStats.maxHp;
         if (hpPercent < 0.3) {
           isEmpoweredFury = true;
-          furyMult = 1.3;
+          furyMult = 1.25;
         }
       }
 
@@ -5215,9 +5215,9 @@ export const App: React.FC = () => {
         healText = ` and healed ${finalHeal} HP`;
       }
 
-      // Sacrier's Foot life-steal (heals 30% of damage dealt)
+      // Sacrier's Foot life-steal (heals 20% of damage dealt)
       if (selectedClassId === 'sacrier' && spell.name === "Sacrier's Foot") {
-        const stealAmt = Math.round(finalDamage * 0.3);
+        const stealAmt = Math.round(finalDamage * 0.20);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
         addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
         setPlayerFlashHeal(true);
@@ -5225,9 +5225,9 @@ export const App: React.FC = () => {
         healText = ` and stole ${stealAmt} HP`;
       }
 
-      // Sacrier's Attraction life-steal (heals 15% of damage dealt)
+      // Sacrier's Attraction life-steal (heals 10% of damage dealt)
       if (selectedClassId === 'sacrier' && spell.name === "Attraction") {
-        const stealAmt = Math.round(finalDamage * 0.15);
+        const stealAmt = Math.round(finalDamage * 0.10);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
         addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
         setPlayerFlashHeal(true);
