@@ -8523,7 +8523,24 @@ export const App: React.FC = () => {
 
                             return (
                               <div key={setDef.id} className="glass-panel" style={{ border: '1px solid rgba(251,191,36,0.25)', borderRadius: '12px', padding: '16px', background: 'rgba(15,23,42,0.4)' }}>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', justifyItems: 'center', justifyContent: 'space-between', alignItems: 'center', gap: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '12px', marginBottom: '12px' }}>
+                                <div
+                                  onClick={() => setCollapsedSets(prev => ({ ...prev, [setDef.id]: !isCollapsed }))}
+                                  className="set-header-clickable"
+                                  style={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '12px',
+                                    borderBottom: isCollapsed ? 'none' : '1px solid rgba(255,255,255,0.05)',
+                                    paddingBottom: '12px',
+                                    marginBottom: isCollapsed ? '0' : '12px',
+                                    cursor: 'pointer',
+                                    userSelect: 'none',
+                                    borderRadius: '8px',
+                                    padding: '8px'
+                                  }}
+                                >
                                   <div>
                                     <h3 style={{ margin: '0', fontSize: '1.05rem', color: '#fbbf24', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
                                       {setDef.name}
@@ -8531,7 +8548,7 @@ export const App: React.FC = () => {
                                         Optimal Lv. {SET_LEVELS[setDef.id] || 1}
                                       </span>
                                     </h3>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }} onClick={e => e.stopPropagation()}>
                                       {setDef.bonuses.map((bonus, bIdx) => (
                                         <span key={bIdx} style={{ fontSize: '0.65rem', color: '#a855f7', background: 'rgba(168,85,247,0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(168,85,247,0.2)' }} title={bonus.bonusText}>
                                           {bonus.count} pcs: {bonus.bonusText.split(', ').slice(0, 2).join(', ')}
@@ -8539,25 +8556,26 @@ export const App: React.FC = () => {
                                       ))}
                                     </div>
                                   </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }} onClick={e => e.stopPropagation()}>
                                     <span style={{ fontSize: '0.75rem', color: ownedCount === setRecipes.length ? '#22c55e' : 'var(--c-text-muted)', fontWeight: 'bold' }}>
                                       📦 {ownedCount}/{setRecipes.length} pieces owned
                                     </span>
-                                    <button
+                                    <div
                                       onClick={() => setCollapsedSets(prev => ({ ...prev, [setDef.id]: !isCollapsed }))}
                                       style={{
-                                        padding: '6px 12px',
-                                        background: 'rgba(255,255,255,0.05)',
+                                        padding: '8px 16px',
+                                        background: isCollapsed ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
                                         border: '1px solid var(--c-border)',
-                                        color: '#fff',
-                                        borderRadius: '4px',
-                                        fontSize: '0.72rem',
+                                        color: isCollapsed ? '#020617' : '#fff',
+                                        borderRadius: '6px',
+                                        fontSize: '0.75rem',
                                         fontWeight: 'bold',
-                                        cursor: 'pointer'
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s'
                                       }}
                                     >
                                       {isCollapsed ? 'Show Recipes ▾' : 'Hide Recipes ▴'}
-                                    </button>
+                                    </div>
                                   </div>
                                 </div>
 

@@ -1751,3 +1751,14 @@ body, html, #root {
   animation: followPulse 1s infinite alternate;
   border: 2px dashed #fbbf24 !important;
 }
+
+/* Set Clickable Header Hover/Active Effects */
+.set-header-clickable {
+  transition: all 0.2s ease-in-out;
+}
+.set-header-clickable:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+.set-header-clickable:active {
+  background-color: rgba(255, 255, 255, 0.06);
+}
