@@ -7687,145 +7687,144 @@ export const App: React.FC = () => {
                     const tournamentReward = computeTournamentReward(tournamentChallenge, tournamentScore);
                     const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
 
-                    return (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {/* Event Carousel Row */}
-                        <div className="event-carousel-row">
-                          {/* Card 1: Monster of the Day */}
-                          {!hideMonsterOfDay ? (
-                            <div className="event-card-premium yellow-glow">
-                              <button
-                                className="event-card-close-btn"
-                                onClick={() => setHideMonsterOfDay(true)}
-                                title="Minimize banner"
-                              >
-                                ✕
-                              </button>
-                              <div className="event-card-icon-container">
-                                {featured.avatar}
-                              </div>
-                              <span className="event-card-label">Monster of the Day</span>
-                              <h4 className="event-card-title">{featured.name.replace(' (Boss)', '')}</h4>
-                              <span className="event-card-subtitle" style={{ color: 'var(--c-gold)' }}>
-                                +30% XP, +15% Gold
-                              </span>
-                              {combatKillStreak > 0 && (
-                                <div style={{ fontSize: '0.62rem', color: '#f87171', marginTop: '6px', fontWeight: 'bold' }}>
-                                  🔥 Streak: x{combatKillStreak} (+{streakBonusPct}%)
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="event-card-premium yellow-glow" style={{ justifyContent: 'center', minHeight: '140px', cursor: 'pointer' }} onClick={() => setHideMonsterOfDay(false)}>
-                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
-                                ⭐
-                              </div>
-                              <span className="event-card-label">Monster</span>
-                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Restore Banner</span>
-                            </div>
-                          )}
-
-                          {/* Card 2: Weekly Tournament */}
-                          {!hideWeeklyTournament ? (
-                            <div className="event-card-premium blue-glow">
-                              <button
-                                className="event-card-close-btn"
-                                onClick={() => setHideWeeklyTournament(true)}
-                                title="Minimize banner"
-                              >
-                                ✕
-                              </button>
-                              <div className="event-card-icon-container">
-                                {tournamentChallenge.emoji}
-                              </div>
-                              <span className="event-card-label">Weekly Tournament</span>
-                              <h4 className="event-card-title">{tournamentChallenge.title}</h4>
-                              <span className="event-card-subtitle">
-                                Score: {tournamentScore}
-                              </span>
-                              {tournamentReward && !tournamentClaimed && (
-                                <button
-                                  onClick={() => {
-                                    setKolossokens((k: number) => k + tournamentReward.kolossokens);
-                                    if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
-                                      setCompletedAchievements(prev => [...prev, tournamentReward.titleId!]);
-                                    }
-                                    markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
-                                    addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
-                                  }}
-                                  style={{ marginTop: '8px', padding: '4px 8px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
-                                >
-                                  Claim {tournamentReward.kolossokens} 🏟️
-                                </button>
-                              )}
-                              {tournamentReward && tournamentClaimed && (
-                                <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>✅ Claimed</span>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="event-card-premium blue-glow" style={{ justifyContent: 'center', minHeight: '140px', cursor: 'pointer' }} onClick={() => setHideWeeklyTournament(false)}>
-                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
-                                🏟️
-                              </div>
-                              <span className="event-card-label">Tournament</span>
-                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem', fontWeight: 'bold', color: '#38bdf8' }}>Restore Banner</span>
-                            </div>
-                          )}
-
-                          {/* Card 3: Featured Hunt */}
-                          {weeklyBase && (!hideFeaturedHunt ? (
-                            <div className="event-card-premium purple-glow">
-                              <button
-                                className="event-card-close-btn"
-                                onClick={() => setHideFeaturedHunt(true)}
-                                title="Minimize banner"
-                              >
-                                ✕
-                              </button>
-                              <div className="event-card-icon-container">
-                                {weeklyMini.avatarOverride}
-                              </div>
-                              <span className="event-card-label">Featured Hunt</span>
-                              <h4 className="event-card-title">{weeklyBase.name.replace(' (Boss)', '')}</h4>
-                              <span className="event-card-subtitle" style={{ color: '#c084fc' }}>
-                                Progress: {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)}/{WEEKLY_MINIBOSS_TITLE_THRESHOLD}
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="event-card-premium purple-glow" style={{ justifyContent: 'center', minHeight: '140px', cursor: 'pointer' }} onClick={() => setHideFeaturedHunt(false)}>
-                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
-                                🏹
-                              </div>
-                              <span className="event-card-label">Hunt</span>
-                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem', fontWeight: 'bold', color: '#c084fc' }}>Restore Banner</span>
-                            </div>
-                          ))}
-
-                          {/* Card 4: Active Challenge */}
-                          {activeChallenge ? (
-                            <div className="event-card-premium cyan-glow">
-                              <div className="event-card-icon-container">
-                                {activeChallenge.emoji}
-                              </div>
-                              <span className="event-card-label">Active Challenge</span>
-                              <h4 className="event-card-title">{activeChallenge.name}</h4>
-                              <span className="event-card-subtitle" style={{
-                                color: activeChallenge.status === 'success' ? 'var(--c-green)' : activeChallenge.status === 'failed' ? 'var(--c-red)' : '#22d3ee'
-                              }}>
-                                {activeChallenge.status.toUpperCase()} (+{Math.round(activeChallenge.bonus * 100)}%)
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="event-card-premium cyan-glow" style={{ justifyContent: 'center', minHeight: '140px' }}>
-                              <div className="event-card-icon-container" style={{ fontSize: '1.25rem', width: '36px', height: '36px', marginBottom: '6px' }}>
-                                🎯
-                              </div>
-                              <span className="event-card-label">Challenge</span>
-                              <span className="event-card-subtitle" style={{ fontSize: '0.62rem' }}>No Active Challenge</span>
+                    const visibleEvents = [
+                      { id: 'monster', active: !hideMonsterOfDay, node: (
+                        <div key="monster" className="event-card-premium yellow-glow">
+                          <button
+                            className="event-card-close-btn"
+                            onClick={() => setHideMonsterOfDay(true)}
+                            title="Minimize banner"
+                          >
+                            ✕
+                          </button>
+                          <div className="event-card-icon-container">
+                            {featured.avatar}
+                          </div>
+                          <span className="event-card-label">Monster of the Day</span>
+                          <h4 className="event-card-title">{featured.name.replace(' (Boss)', '')}</h4>
+                          <span className="event-card-subtitle" style={{ color: 'var(--c-gold)' }}>
+                            +30% XP, +15% Gold
+                          </span>
+                          {combatKillStreak > 0 && (
+                            <div style={{ fontSize: '0.62rem', color: '#f87171', marginTop: '6px', fontWeight: 'bold' }}>
+                              🔥 Streak: x{combatKillStreak} (+{streakBonusPct}%)
                             </div>
                           )}
                         </div>
+                      ) },
+                      { id: 'tournament', active: !hideWeeklyTournament, node: (
+                        <div key="tournament" className="event-card-premium blue-glow">
+                          <button
+                            className="event-card-close-btn"
+                            onClick={() => setHideWeeklyTournament(true)}
+                            title="Minimize banner"
+                          >
+                            ✕
+                          </button>
+                          <div className="event-card-icon-container">
+                            {tournamentChallenge.emoji}
+                          </div>
+                          <span className="event-card-label">Weekly Tournament</span>
+                          <h4 className="event-card-title">{tournamentChallenge.title}</h4>
+                          <span className="event-card-subtitle">
+                            Score: {tournamentScore}
+                          </span>
+                          {tournamentReward && !tournamentClaimed && (
+                            <button
+                              onClick={() => {
+                                setKolossokens((k: number) => k + tournamentReward.kolossokens);
+                                if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
+                                  setCompletedAchievements(prev => [...prev, tournamentReward.titleId!]);
+                                }
+                                markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
+                                addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
+                              }}
+                              style={{ marginTop: '8px', padding: '4px 8px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
+                            >
+                              Claim {tournamentReward.kolossokens} 🏟️
+                            </button>
+                          )}
+                          {tournamentReward && tournamentClaimed && (
+                            <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>✅ Claimed</span>
+                          )}
+                        </div>
+                      ) },
+                      { id: 'hunt', active: !!weeklyBase && !hideFeaturedHunt, node: weeklyBase && (
+                        <div key="hunt" className="event-card-premium purple-glow">
+                          <button
+                            className="event-card-close-btn"
+                            onClick={() => setHideFeaturedHunt(true)}
+                            title="Minimize banner"
+                          >
+                            ✕
+                          </button>
+                          <div className="event-card-icon-container">
+                            {weeklyMini.avatarOverride}
+                          </div>
+                          <span className="event-card-label">Featured Hunt</span>
+                          <h4 className="event-card-title">{weeklyBase.name.replace(' (Boss)', '')}</h4>
+                          <span className="event-card-subtitle" style={{ color: '#c084fc' }}>
+                            Progress: {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)}/{WEEKLY_MINIBOSS_TITLE_THRESHOLD}
+                          </span>
+                        </div>
+                      ) },
+                      { id: 'challenge', active: !!activeChallenge, node: activeChallenge && (
+                        <div key="challenge" className="event-card-premium cyan-glow">
+                          <div className="event-card-icon-container">
+                            {activeChallenge.emoji}
+                          </div>
+                          <span className="event-card-label">Active Challenge</span>
+                          <h4 className="event-card-title">{activeChallenge.name}</h4>
+                          <span className="event-card-subtitle" style={{
+                            color: activeChallenge.status === 'success' ? 'var(--c-green)' : activeChallenge.status === 'failed' ? 'var(--c-red)' : '#22d3ee'
+                          }}>
+                            {activeChallenge.status.toUpperCase()} (+{Math.round(activeChallenge.bonus * 100)}%)
+                          </span>
+                        </div>
+                      ) }
+                    ].filter(e => e.active && e.node);
 
+                    const hasMinimized = hideMonsterOfDay || hideWeeklyTournament || (weeklyBase && hideFeaturedHunt);
+
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {/* Minimized Banners Restoration Bar */}
+                        {hasMinimized && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '6px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.08)' }}>
+                            <span style={{ fontSize: '0.68rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>Minimized Events:</span>
+                            {hideMonsterOfDay && (
+                              <button
+                                onClick={() => setHideMonsterOfDay(false)}
+                                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--c-gold)', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
+                              >
+                                ➕ Monster of the Day
+                              </button>
+                            )}
+                            {hideWeeklyTournament && (
+                              <button
+                                onClick={() => setHideWeeklyTournament(false)}
+                                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.25)', color: '#38bdf8', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
+                              >
+                                ➕ Weekly Tournament
+                              </button>
+                            )}
+                            {weeklyBase && hideFeaturedHunt && (
+                              <button
+                                onClick={() => setHideFeaturedHunt(false)}
+                                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(168,85,247,0.08)', border: '1px solid rgba(168,85,247,0.25)', color: '#c084fc', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
+                              >
+                                ➕ Featured Hunt
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Event Carousel Row */}
+                        {visibleEvents.length > 0 && (
+                          <div className="event-carousel-row" style={{ gridTemplateColumns: `repeat(${visibleEvents.length}, 1fr)` }}>
+                            {visibleEvents.map(e => e.node)}
+                          </div>
+                        )}
                         {/* Active Challenge Detail Bar */}
                         {activeChallenge && (
                           <div className="quick-heal-container-new" style={{
