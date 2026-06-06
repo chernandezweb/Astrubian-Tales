@@ -4479,15 +4479,16 @@ export const App: React.FC = () => {
       alert("Finish your current dungeon run first!");
       return;
     }
-    if (activeMonster && !adventurePaused && activeMonster.type !== 'prism_guard') {
-      alert("Please pause your adventure first before attacking the Prism!");
-      return;
-    }
-    setAdventurePaused(false);
     if (isRecovering) {
       alert("Recovering from defeat... Please wait.");
       return;
     }
+
+    // Automatically pause current grinding/adventure and clear current monster
+    setAdventurePaused(true);
+    setActiveMonster(null);
+    activeMonsterRef.current = null;
+
     setActivePrismZone(zoneId);
     // Spawns the monster warden
     const zoneLevelMap: Record<string, { level: number; hp: number; damage: number }> = {
@@ -4522,7 +4523,11 @@ export const App: React.FC = () => {
     setChallengeTurns(0);
     setLastSpellCast('');
     addLog(`🛡️ Territory War Prism Battle! Attacking the ${enemyFaction} Prism in ${getZoneName(zoneId)} (Lvl ${stats.level})!`, 'info');
-    setScreen('game'); // redirect to combat view
+    
+    // Automatically switch to the adventure tab and start the combat
+    setAdventurePaused(false);
+    setScreen('game');
+    setActiveTab('adventure');
   };
   const handleGuildAndPerceptorRewards = (
     baseXp: number,
