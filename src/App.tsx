@@ -9065,7 +9065,7 @@ export const App: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="responsive-grid-2" style={{ marginTop: '16px' }}>
+                      <div className="crafting-grid" style={{ marginTop: '16px' }}>
                         {(() => {
                           const filtered = RECIPES.filter(recipe => {
                             const isConsumable = ['food', 'key', 'scroll'].includes(recipe.slot);
@@ -9075,123 +9075,7 @@ export const App: React.FC = () => {
                             return matchesSearch && matchesSlot;
                           });
 
-                          return filtered.sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => {
-                            const craftable = canCraft(recipe);
-                            const rarityColor = recipe.rarity === 'mythic' ? '#ec4899' : recipe.rarity === 'legendary' ? '#f59e0b' : recipe.rarity === 'epic' ? '#a855f7' : recipe.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
-                            const totalOwned = inventory[recipe.id] || 0;
-                            const maxQty = getMaxCraftQuantity(recipe);
-
-                            return (
-                              <div
-                                key={recipe.id}
-                                className={`recipe-card glass-panel ${craftable ? 'craftable' : ''}`}
-                                style={{
-                                  padding: '16px',
-                                  background: 'rgba(0,0,0,0.15)',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'space-between',
-                                  gap: '12px',
-                                  border: '1px solid var(--c-border)',
-                                }}
-                              >
-                                <div>
-                                  <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                      <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={40} />
-                                      <div>
-                                        <h4 style={{ margin: '0', fontSize: '0.9rem', fontWeight: 'bold', color: rarityColor }}>
-                                          {recipe.name}
-                                        </h4>
-                                        {totalOwned > 0 && (
-                                          <div style={{ fontSize: '0.65rem', color: 'var(--c-red)', fontWeight: 'bold', marginTop: '2px' }}>
-                                            Owned: {totalOwned}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                                      <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', height: 'fit-content' }}>
-                                        {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
-                                      </span>
-                                      <span style={{ fontSize: '0.65rem', color: '#fbbf24', background: 'rgba(0,0,0,0.3)', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                                        Lv. {getOptimalLevel(recipe)}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  {recipe.consumableEffect && (
-                                    <div style={{ fontSize: '0.75rem', color: '#4ade80', fontWeight: 'bold', marginBottom: '10px' }}>
-                                      {recipe.consumableEffect}
-                                    </div>
-                                  )}
-
-                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                    {Object.entries(recipe.cost).map(([mat, qty]) => {
-                                      const currentQty = inventory[mat] || 0;
-                                      const isEnough = currentQty >= qty;
-                                      return (
-                                        <span
-                                          key={mat}
-                                          style={{
-                                            fontSize: '0.65rem',
-                                            background: isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                            color: isEnough ? 'var(--c-green)' : 'var(--c-red)',
-                                            padding: '2px 6px',
-                                            borderRadius: '4px',
-                                            border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
-                                          }}
-                                        >
-                                          {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-
-                                <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                                  <button
-                                    disabled={!craftable}
-                                    onClick={() => handleCraft(recipe, 1)}
-                                    style={{
-                                      flex: 1,
-                                      padding: '8px',
-                                      borderRadius: '4px',
-                                      border: 'none',
-                                      background: craftable ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      color: craftable ? '#020617' : 'var(--c-text-muted)',
-                                      fontWeight: 'bold',
-                                      fontSize: '0.72rem',
-                                      cursor: craftable ? 'pointer' : 'not-allowed',
-                                      transition: 'background 0.2s',
-                                      textAlign: 'center'
-                                    }}
-                                  >
-                                    🔨 Craft 1
-                                  </button>
-                                  <button
-                                    disabled={maxQty <= 1}
-                                    onClick={() => handleCraft(recipe, maxQty)}
-                                    style={{
-                                      flex: 1,
-                                      padding: '8px',
-                                      borderRadius: '4px',
-                                      border: 'none',
-                                      background: maxQty > 1 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      color: maxQty > 1 ? '#020617' : 'var(--c-text-muted)',
-                                      fontWeight: 'bold',
-                                      fontSize: '0.72rem',
-                                      cursor: maxQty > 1 ? 'pointer' : 'not-allowed',
-                                      transition: 'background 0.2s',
-                                      textAlign: 'center'
-                                    }}
-                                  >
-                                    ⚡ Craft Max ({maxQty})
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          });
+                          return filtered.sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => renderRecipeCard(recipe));
                         })()}
                       </div>
                     </>
