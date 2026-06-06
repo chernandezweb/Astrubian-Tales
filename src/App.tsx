@@ -4362,7 +4362,7 @@ export const App: React.FC = () => {
         return nextInv;
       });
       const itemsList = Object.entries(quest.rewards.items!)
-        .map(([k, q]) => `${q}x ${k.replace('_', ' ')}`)
+        .map(([k, q]) => `${q}x ${ITEMS_DATABASE[k]?.name || k.replace('_', ' ')}`)
         .join(', ');
       addLog(`🎁 Received quest rewards: ${itemsList}`, 'success');
     }
@@ -5809,7 +5809,7 @@ export const App: React.FC = () => {
       });
     }
 
-    const dropsStr = itemsLooted.map(l => `${l.qty}x ${l.item.replace('_', ' ')}`).join(', ');
+    const dropsStr = itemsLooted.map(l => `${l.qty}x ${ITEMS_DATABASE[l.item]?.name || l.item.replace('_', ' ')}`).join(', ');
     addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${weeklyBonusText}${bestiaryBonusText}${varietyBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
     addFloatingText(`+${finalXp} XP 🏆`, '#c084fc', 'player');
 
@@ -8818,7 +8818,7 @@ export const App: React.FC = () => {
                                                       border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)'}`
                                                     }}
                                                   >
-                                                    {mat.replace('_', ' ')}: {currentQty}/{qty}
+                                                    {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
                                                   </span>
                                                 );
                                               })}
@@ -8979,7 +8979,7 @@ export const App: React.FC = () => {
                                                 border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
                                               }}
                                             >
-                                              {mat.replace('_', ' ')}: {currentQty}/{qty}
+                                              {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
                                             </span>
                                           );
                                         })}
@@ -9146,7 +9146,7 @@ export const App: React.FC = () => {
                                               border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
                                             }}
                                           >
-                                            {mat.replace('_', ' ')}: {currentQty}/{qty}
+                                            {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
                                           </span>
                                         );
                                       })}
@@ -9327,7 +9327,7 @@ export const App: React.FC = () => {
                                             border: `1px solid ${isEnough ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
                                           }}
                                         >
-                                          {mat.replace('_', ' ')}: {currentQty}/{qty}
+                                          {ITEMS_DATABASE[mat]?.name || mat.replace('_', ' ')}: {currentQty}/{qty}
                                         </span>
                                       );
                                     })}
@@ -10006,7 +10006,7 @@ export const App: React.FC = () => {
                       </span>
                       {recentlyLooted.map((loot, idx) => {
                         const isLocked = lockedItems.has(loot.itemId);
-                        const displayName = loot.itemId.charAt(0).toUpperCase() + loot.itemId.slice(1).replace(/_/g, ' ');
+                        const displayName = ITEMS_DATABASE[loot.itemId]?.name || (loot.itemId.charAt(0).toUpperCase() + loot.itemId.slice(1).replace(/_/g, ' '));
                         return (
                           <button
                             key={`${loot.itemId}-${loot.ts}-${idx}`}
@@ -12014,7 +12014,7 @@ export const App: React.FC = () => {
                                     {(quest.rewards.xp || 0) > 0 && <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#c084fc' }}>+{(quest.rewards.xp || 0)} XP</span>}
                                     {Object.entries(quest.rewards.items || {}).map(([iKey, qty]) => (
                                       <span key={iKey} style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'cyan' }}>
-                                        +{Number(qty)} {iKey.replace('_', ' ')}
+                                        +{Number(qty)} {ITEMS_DATABASE[iKey]?.name || iKey.replace('_', ' ')}
                                       </span>
                                     ))}
                                   </div>
