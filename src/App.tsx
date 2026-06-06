@@ -9051,6 +9051,8 @@ export const App: React.FC = () => {
                           })()}
                         </div>
                       )}
+                    </>
+                  )}
 
                   {craftingSubTab === 'forgemagic' && (
                     <div className="glass-panel" style={{ padding: '24px', border: '1px solid var(--c-border)' }}>
