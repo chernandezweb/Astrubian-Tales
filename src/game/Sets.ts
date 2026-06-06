@@ -359,6 +359,40 @@ export const SETS_DATABASE: EquipmentSet[] = [
         bonusText: '+200 HP, +30 Strength, +1 AP'
       }
     ]
+  },
+  {
+    id: 'red_scara_set',
+    name: 'Red Scara Set 🐞',
+    itemIds: ['red_scararing', 'red_scaracloak', 'red_scaramahelm'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 40, intelligence: 15 },
+        bonusText: '+40 HP, +15 Intelligence'
+      },
+      {
+        count: 3,
+        stats: { hp: 90, intelligence: 35, critChance: 0.05 },
+        bonusText: '+90 HP, +35 Intelligence, +5% Crit'
+      }
+    ]
+  },
+  {
+    id: 'feudala_set',
+    name: 'Feudala Set ⛩️',
+    itemIds: ['feudala_hat', 'feudala_cloak', 'feudala_geta'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 80, intelligence: 25 },
+        bonusText: '+80 HP, +25 Intelligence'
+      },
+      {
+        count: 3,
+        stats: { hp: 180, intelligence: 60, ap: 1 },
+        bonusText: '+180 HP, +60 Intelligence, +1 AP'
+      }
+    ]
   }
 ];
 

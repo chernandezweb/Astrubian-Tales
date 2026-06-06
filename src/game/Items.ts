@@ -23,6 +23,7 @@ export interface Item {
   price: number;
   icon: string;
   levelRequired: number;
+  setName?: string;
 }
 
 export const ITEMS_DATABASE: Record<string, Item> = {
@@ -2574,6 +2575,100 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     price: 400,
     icon: '🪄',
     levelRequired: 12,
+  },
+  red_scararing: {
+    id: 'red_scararing',
+    name: 'Red Scararing',
+    type: 'ring',
+    rarity: 'rare',
+    stats: { hp: 30, intelligence: 15 },
+    description: 'A ring forged from Red Scarab carapace.',
+    price: 1800,
+    icon: '💍',
+    levelRequired: 45,
+    setName: 'red_scara_set'
+  },
+  red_scaracloak: {
+    id: 'red_scaracloak',
+    name: 'Red Scaracloak',
+    type: 'cape',
+    rarity: 'rare',
+    stats: { hp: 50, intelligence: 20, wisdom: 8 },
+    description: 'A fiery red cloak made of Scarab wings.',
+    price: 2400,
+    icon: '🧣',
+    levelRequired: 45,
+    setName: 'red_scara_set'
+  },
+  red_scaramahelm: {
+    id: 'red_scaramahelm',
+    name: 'Red Scaramahelm',
+    type: 'hat',
+    rarity: 'rare',
+    stats: { hp: 45, intelligence: 22 },
+    description: 'A matching helmet that glows with heat.',
+    price: 2600,
+    icon: '🪖',
+    levelRequired: 45,
+    setName: 'red_scara_set'
+  },
+  feudala_hat: {
+    id: 'feudala_hat',
+    name: 'Feudala Hat',
+    type: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, intelligence: 45, wisdom: 15 },
+    description: 'Traditional Fire Firefoux hat.',
+    price: 12000,
+    icon: '👒',
+    levelRequired: 90,
+    setName: 'feudala_set'
+  },
+  feudala_cloak: {
+    id: 'feudala_cloak',
+    name: 'Feudala Cloak',
+    type: 'cape',
+    rarity: 'epic',
+    stats: { hp: 100, intelligence: 40, wisdom: 15 },
+    description: 'A beautifully embroidered silken cape.',
+    price: 11000,
+    icon: '🧣',
+    levelRequired: 90,
+    setName: 'feudala_set'
+  },
+  feudala_geta: {
+    id: 'feudala_geta',
+    name: 'Feudala Geta',
+    type: 'boots',
+    rarity: 'epic',
+    stats: { hp: 90, intelligence: 35, mp: 1 },
+    description: 'Wooden clogs that leave charred footprints.',
+    price: 10500,
+    icon: '👡',
+    levelRequired: 90,
+    setName: 'feudala_set'
+  },
+  god_rod: {
+    id: 'god_rod',
+    name: 'God Rod',
+    type: 'weapon',
+    rarity: 'rare',
+    stats: { intelligence: 35, hp: 50, ap: 1 },
+    description: 'A legendary golden rod that crackles with divine flame.',
+    price: 6500,
+    icon: '🪄',
+    levelRequired: 60,
+  },
+  toy_hammer: {
+    id: 'toy_hammer',
+    name: 'Toy Hammer',
+    type: 'weapon',
+    rarity: 'epic',
+    stats: { intelligence: 55, hp: 80 },
+    description: 'A squeaky hammer that deals surprisingly hot fire damage.',
+    price: 10800,
+    icon: '🔨',
+    levelRequired: 80,
   },
 };
 

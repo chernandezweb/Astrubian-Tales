@@ -655,5 +655,75 @@ export const RECIPES: EquipmentItem[] = [
     stats: { agility: 12, wisdom: 8 },
     cost: { tofu_feather: 35, wood: 15 },
     setName: 'tofu_set'
+  },
+  {
+    id: 'red_scararing',
+    name: 'Red Scararing',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 30, intelligence: 15 },
+    cost: { iron: 25, blop_petal: 15 },
+    setName: 'red_scara_set'
+  },
+  {
+    id: 'red_scaracloak',
+    name: 'Red Scaracloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 50, intelligence: 20, wisdom: 8 },
+    cost: { gobball_leather: 35, blop_petal: 20 },
+    setName: 'red_scara_set'
+  },
+  {
+    id: 'red_scaramahelm',
+    name: 'Red Scaramahelm',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 45, intelligence: 22 },
+    cost: { tofu_feather: 45, blop_petal: 25 },
+    setName: 'red_scara_set'
+  },
+  {
+    id: 'feudala_hat',
+    name: 'Feudala Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, intelligence: 45, wisdom: 15 },
+    cost: { kaniger_fur: 30, soft_oak_bark: 10 },
+    setName: 'feudala_set'
+  },
+  {
+    id: 'feudala_cloak',
+    name: 'Feudala Cloak',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 100, intelligence: 40, wisdom: 15 },
+    cost: { kaniger_fur: 35, moon_comb: 5 },
+    setName: 'feudala_set'
+  },
+  {
+    id: 'feudala_geta',
+    name: 'Feudala Geta',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 90, intelligence: 35, mp: 1 },
+    cost: { kaniger_fur: 25, soft_oak_bark: 15 },
+    setName: 'feudala_set'
+  },
+  {
+    id: 'god_rod',
+    name: 'God Rod',
+    slot: 'weapon',
+    rarity: 'rare',
+    stats: { intelligence: 35, hp: 50, ap: 1 },
+    cost: { wood: 100, iron: 50, sunflower_seed: 50 }
+  },
+  {
+    id: 'toy_hammer',
+    name: 'Toy Hammer',
+    slot: 'weapon',
+    rarity: 'epic',
+    stats: { intelligence: 55, hp: 80 },
+    cost: { iron: 80, coconut: 15, blop_petal: 30 }
   }
 ];
