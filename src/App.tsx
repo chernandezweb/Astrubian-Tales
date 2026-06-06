@@ -1382,6 +1382,7 @@ export const App: React.FC = () => {
   const [selectedEquipSlot, setSelectedEquipSlot] = useState<string | null>(null);
   const [activeDungeonId, setActiveDungeonId] = useState<string | null>(null);
   const [dungeonStage, setDungeonStage] = useState<number>(0);
+  const [autoRepeatDungeonId, setAutoRepeatDungeonId] = useState<string | null>(null);
 
   // Inventories (materials + crafted gear items)
   const [inventory, setInventory] = useState<Record<string, number>>({
@@ -5742,6 +5743,24 @@ export const App: React.FC = () => {
       'success'
     );
 
+    if (autoRepeatDungeonId === dungeon.id) {
+      const currentKeys = inventory[dungeon.keyRequired] || 0;
+      if (currentKeys > 0) {
+        setInventory(prev => ({ ...prev, [dungeon.keyRequired]: currentKeys - 1 }));
+        setTimeout(() => {
+          setActiveDungeonId(dungeon.id);
+          setDungeonStage(0);
+          setActiveMonster(null);
+          activeMonsterRef.current = null;
+          setCombatProgress(0);
+          addLog(`🏰 Auto-Repeat: Re-entered ${dungeon.name}! Deducted 1 key (Remaining: ${currentKeys - 1}).`, 'success');
+        }, 1500);
+      } else {
+        setAutoRepeatDungeonId(null);
+        addLog(`🏰 Auto-Repeat: Stopped (Out of keys for ${dungeon.name}).`, 'info');
+      }
+    }
+
     try {
       const challenge = getCurrentTournamentChallenge();
       if (challenge.metric === 'dungeon_clears') {
@@ -5771,6 +5790,7 @@ export const App: React.FC = () => {
     if (activeDungeonId) {
       setActiveDungeonId(null);
       setDungeonStage(0);
+      setAutoRepeatDungeonId(null);
       addLog(`💀 Defeated in the dungeon by ${monster.name}! Dungeon run failed.`, 'defeat');
     } else if (monster.type === 'treasure_chest') {
       setActiveTreasureHunt(null);
@@ -7813,9 +7833,24 @@ export const App: React.FC = () => {
                             </div>
 
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-                              <span style={{ fontSize: '0.7rem', color: hasKey ? 'var(--c-green)' : 'var(--c-red)' }}>
-                                Key: {keyCount}x {dungeon.keyRequired.replace(/_/g, ' ')}
-                              </span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <span style={{ fontSize: '0.7rem', color: hasKey ? 'var(--c-green)' : 'var(--c-red)' }}>
+                                  Key: {keyCount}x {dungeon.keyRequired.replace(/_/g, ' ')}
+                                </span>
+                                {hasKey && (
+                                  <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.65rem', color: 'var(--c-text-muted)', cursor: 'pointer', userSelect: 'none' }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={autoRepeatDungeonId === dungeon.id}
+                                      onChange={(e) => {
+                                        setAutoRepeatDungeonId(e.target.checked ? dungeon.id : null);
+                                      }}
+                                      style={{ cursor: 'pointer', width: '12px', height: '12px' }}
+                                    />
+                                    Auto-Repeat 🔁
+                                  </label>
+                                )}
+                              </div>
 
                               {isRunActive ? (
                                 <button
@@ -7825,6 +7860,7 @@ export const App: React.FC = () => {
                                     setActiveMonster(null);
                                     activeMonsterRef.current = null;
                                     setCombatProgress(0);
+                                    setAutoRepeatDungeonId(null);
                                     addLog('🏃 You ran away from the dungeon and abandoned the run!', 'info');
                                   }}
                                   style={{
