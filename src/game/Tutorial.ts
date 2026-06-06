@@ -40,7 +40,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'first_kill',
     title: 'Defeat your first monster',
-    body: 'The Adventure tab is your main combat surface. Pick a monster, watch the auto-combat resolve, and collect the kamas + XP.',
+    body: 'The Adventure tab is your main combat surface. Pick a monster, watch the auto-combat resolve, and collect the gold + XP.',
     highlightSelector: '[data-tutorial="adventure-tab"]',
     emoji: '⚔️',
     completionPredicate: { kind: 'monsters_killed_at_least', count: 1 },

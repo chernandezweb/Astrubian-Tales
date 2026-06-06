@@ -108,7 +108,7 @@ export default function QuestLog({ activeQuests, completedQuests, onClose }: Que
                     {/* Rewards */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.72rem', background: 'rgba(0,0,0,0.15)', padding: '6px 10px', borderRadius: '4px' }}>
                       <span style={{ color: '#94a3b8' }}>Rewards:</span>
-                      <span style={{ color: '#fbbf24', fontWeight: '600' }}>🪙 {quest.rewardKamas} Kamas</span>
+                      <span style={{ color: '#fbbf24', fontWeight: '600' }}>🪙 {quest.rewardKamas} Gold</span>
                       <span style={{ color: '#a855f7', fontWeight: '600' }}>✨ {quest.rewardXp} XP</span>
                       {quest.rewardItemId && (
                         <span style={{ color: '#eab308', fontWeight: '600' }}>

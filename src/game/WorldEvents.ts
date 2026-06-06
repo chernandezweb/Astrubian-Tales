@@ -23,7 +23,7 @@ export const WORLD_EVENTS: WorldEvent[] = [
     id: 'bontas_triumph',
     name: "Bonta's Triumph",
     emoji: '🕊️',
-    description: 'Light shines over Bonta! All Alignment Daily Orders reward double XP and Kamas today.',
+    description: 'Light shines over Bonta! All Alignment Daily Orders reward double XP and Gold today.',
     color: '#93c5fd',
     modifiers: { dailyOrderBonus: 1.00 }
   },
@@ -47,7 +47,7 @@ export const WORLD_EVENTS: WorldEvent[] = [
     id: 'prespic_prank',
     name: 'Prespic Prank',
     emoji: '🦔',
-    description: 'Prespics have stolen a cache of Kamas! Defeat any monster today for +25% Kamas drops.',
+    description: 'Prespics have stolen a cache of Gold! Defeat any monster today for +25% Gold drops.',
     color: '#a78bfa',
     modifiers: { kamasBonus: 0.25 }
   },
@@ -83,7 +83,7 @@ export const WORLD_EVENTS: WorldEvent[] = [
     id: 'wisecrack_festival',
     name: 'Wisecrack Festival',
     emoji: '🥚',
-    description: 'Cracked Wisecrack Eggs hide secret riddles in treasure hunts. Treasure Hunts grant +100% XP and Kamas.',
+    description: 'Cracked Wisecrack Eggs hide secret riddles in treasure hunts. Treasure Hunts grant +100% XP and Gold.',
     color: '#fde68a',
     modifiers: { gatheringXpBonus: 0.20, kamasBonus: 0.50, dailyOrderBonus: 0.50 },
     season: { startMonth: 4, startDay: 1, endMonth: 4, endDay: 14 }
@@ -205,7 +205,7 @@ export const LORE_CARDS: LoreCard[] = [
     emoji: '⚖️',
     lore: 'Choosing an alignment in Astrub is not merely a faction choice — it is a spiritual calling. Warriors of Bonta follow the path of Justice and Light; warriors of Brakmar embrace Power and Chaos. Reaching alignment rank 10 marks an adventurer as a true champion of their chosen order, recognized across all of Astrub.',
     unlockDescription: 'Reach Alignment Level 10',
-    passive: { label: '+5% Kamas from combat', kamasPct: 0.05 },
+    passive: { label: '+5% Gold from combat', kamasPct: 0.05 },
     checkUnlocked: (_, __, alignmentLvl) => alignmentLvl >= 10,
     getProgress: (_, __, alignmentLvl) => ({ current: Math.min(alignmentLvl, 10), needed: 10 })
   },

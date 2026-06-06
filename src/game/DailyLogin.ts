@@ -9,11 +9,11 @@ export interface DailyLoginReward {
 }
 
 export const DAILY_LOGIN_LADDER: DailyLoginReward[] = [
-  { day: 1, emoji: '💰', description: '500 Kamas', payload: { kamas: 500 } },
+  { day: 1, emoji: '💰', description: '500 Gold', payload: { kamas: 500 } },
   { day: 2, emoji: '⚡', description: '1500 XP', payload: { xp: 1500 } },
   { day: 3, emoji: '🍞', description: '5x Bread', payload: { item: 'bread', qty: 5 } },
   { day: 4, emoji: '🎓', description: '+10 Wisdom Rune', payload: { item: 'rune_wisdom', qty: 1 } },
-  { day: 5, emoji: '💎', description: '5000 Kamas', payload: { kamas: 5000 } },
+  { day: 5, emoji: '💎', description: '5000 Gold', payload: { kamas: 5000 } },
   { day: 6, emoji: '🌟', description: '15000 XP', payload: { xp: 15000 } },
   { day: 7, emoji: '🏆', description: 'Dimensional Shard or Almatoken', payload: { item: 'dimensional_shard', qty: 1 } }
 ];

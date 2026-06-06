@@ -106,7 +106,7 @@ export const CLASSES: Record<string, ClassTemplate> = {
   enutrof: {
     id: 'enutrof',
     name: 'Enutrof',
-    description: 'Treasure hunter. Every spell scales prospecting and kamas, not raw damage. Critical hits stack Greed (+1% kamas drop, max 100), decaying out of combat.',
+    description: 'Treasure hunter. Every spell scales prospecting and gold, not raw damage. Critical hits stack Greed (+1% gold drop, max 100), decaying out of combat.',
     avatar: '⛏️',
     img: enutrofImg,
     color: '#facc15',

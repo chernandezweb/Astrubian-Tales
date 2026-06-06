@@ -146,7 +146,7 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
         )}
       </div>
       <div className="shop-footer">
-        <span>Your Balance: 💰 <strong>{playerGold} Kamas</strong></span>
+        <span>Your Balance: 💰 <strong>{playerGold} Gold</strong></span>
       </div>
     </div>
   );

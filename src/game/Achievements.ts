@@ -62,13 +62,13 @@ export const ACHIEVEMENTS_DATABASE: Achievement[] = [
     criterion: { kind: 'bosses_defeated_count', threshold: 25 }, reward: { kamas: 100000, xp: 200000 } },
 
   // Wealth
-  { id: 'pocket_change',   name: 'Pocket Change',    description: 'Earn 10,000 Kamas total.',      emoji: '💰', category: 'wealth', rarity: 'common',
+  { id: 'pocket_change',   name: 'Pocket Change',    description: 'Earn 10,000 Gold total.',       emoji: '💰', category: 'wealth', rarity: 'common',
     criterion: { kind: 'gold_earned_lifetime', threshold: 10000 }, reward: { xp: 1500 } },
-  { id: 'savings',         name: 'Savings Plan',     description: 'Earn 100,000 Kamas total.',     emoji: '💎', category: 'wealth', rarity: 'rare',
+  { id: 'savings',         name: 'Savings Plan',     description: 'Earn 100,000 Gold total.',      emoji: '💎', category: 'wealth', rarity: 'rare',
     criterion: { kind: 'gold_earned_lifetime', threshold: 100000 }, reward: { xp: 15000 } },
-  { id: 'millionaire_ach', name: 'Millionaire',      description: 'Earn 1,000,000 Kamas total.',   emoji: '🏦', category: 'wealth', rarity: 'epic',
+  { id: 'millionaire_ach', name: 'Millionaire',      description: 'Earn 1,000,000 Gold total.',    emoji: '🏦', category: 'wealth', rarity: 'epic',
     criterion: { kind: 'gold_earned_lifetime', threshold: 1000000 }, reward: { titleId: 'millionaire', kamas: 100000 } },
-  { id: 'midas',           name: 'Midas Touch',      description: 'Earn 10,000,000 Kamas total.',  emoji: '👑', category: 'wealth', rarity: 'legendary',
+  { id: 'midas',           name: 'Midas Touch',      description: 'Earn 10,000,000 Gold total.',   emoji: '👑', category: 'wealth', rarity: 'legendary',
     criterion: { kind: 'gold_earned_lifetime', threshold: 10000000 }, reward: { kamas: 1000000 } },
 
   // Mastery

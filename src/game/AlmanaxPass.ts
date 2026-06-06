@@ -25,7 +25,7 @@ const DAILY_MISSION_POOL: AlmanaxMission[] = [
   { id: 'almapass_kill_crackler', description: 'Defeat 10 Cracklers', almapointsReward: 110, missionType: 'kill', target: 'crackler', qty: 10 },
   { id: 'almapass_kill_kaniger', description: 'Defeat 8 Kanigers', almapointsReward: 130, missionType: 'kill', target: 'kaniger', qty: 8 },
   { id: 'almapass_craft_anything', description: 'Craft 10 items', almapointsReward: 100, missionType: 'craft', qty: 10 },
-  { id: 'almapass_spend_kamas', description: 'Spend 50,000 Kamas at any vendor', almapointsReward: 120, missionType: 'spend', qty: 50000 },
+  { id: 'almapass_spend_kamas', description: 'Spend 50,000 Gold at any vendor', almapointsReward: 120, missionType: 'spend', qty: 50000 },
   { id: 'almapass_login', description: 'Log in today', almapointsReward: 50, missionType: 'login', qty: 1 },
 ];
 

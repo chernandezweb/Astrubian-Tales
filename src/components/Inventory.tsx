@@ -125,7 +125,7 @@ export const Inventory: React.FC<InventoryProps> = ({
                       onEquipItem(item);
                     }
                   }}
-                  title={item.type === 'resource' ? 'Resource (sell for Kamas)' : 'Click to Equip'}
+                  title={item.type === 'resource' ? 'Resource (sell for Gold)' : 'Click to Equip'}
                 >
                   <span className="item-icon">{item.icon}</span>
                   {quantity > 1 && <span className="item-qty">x{quantity}</span>}
@@ -145,7 +145,7 @@ export const Inventory: React.FC<InventoryProps> = ({
                       </div>
                     )}
                     <div className="tooltip-desc">{item.description}</div>
-                    <div className="tooltip-value">Sell Value: 💰 {item.price} Kamas</div>
+                    <div className="tooltip-value">Sell Value: 💰 {item.price} Gold</div>
                   </div>
                 </button>
               );

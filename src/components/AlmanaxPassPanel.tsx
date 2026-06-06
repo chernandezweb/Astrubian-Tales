@@ -52,7 +52,7 @@ export const AlmanaxPassPanel: React.FC<AlmanaxPassPanelProps> = ({
               onClick={onUpgradePremiumWithKamas}
               style={btnUpgrade}
             >
-              💎 Premium ({PREMIUM_PASS_COST_KAMAS.toLocaleString()} K)
+              💎 Premium ({PREMIUM_PASS_COST_KAMAS.toLocaleString()} G)
             </button>
             <button
               disabled={almatokens < PREMIUM_PASS_COST_ALMATOKENS}
@@ -116,7 +116,7 @@ export const AlmanaxPassPanel: React.FC<AlmanaxPassPanelProps> = ({
                 Level {r.level}
               </div>
               <div style={{ fontSize: 11, marginBottom: 4 }}>
-                Free: {r.freeReward?.gold ? `${r.freeReward.gold} K ` : ''}
+                Free: {r.freeReward?.gold ? `${r.freeReward.gold} G ` : ''}
                 {r.freeReward?.xp ? `+${r.freeReward.xp} XP ` : ''}
                 {r.freeReward?.item ? `${r.freeReward.qty}× ${r.freeReward.item}` : ''}
               </div>
@@ -127,7 +127,7 @@ export const AlmanaxPassPanel: React.FC<AlmanaxPassPanelProps> = ({
               {premiumUnlocked && (
                 <>
                   <div style={{ fontSize: 11, marginTop: 6, color: '#fbbf24' }}>
-                    💎 Premium: {r.premiumReward?.gold ? `${r.premiumReward.gold} K ` : ''}
+                    💎 Premium: {r.premiumReward?.gold ? `${r.premiumReward.gold} G ` : ''}
                     {r.premiumReward?.xp ? `+${r.premiumReward.xp} XP ` : ''}
                     {r.premiumReward?.item ? `${r.premiumReward.qty}× ${r.premiumReward.item}` : ''}
                   </div>

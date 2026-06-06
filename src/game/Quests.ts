@@ -231,7 +231,7 @@ export const QUESTS_DATABASE: Quest[] = [
     npcEmoji: '🧙‍♂️',
     description: 'Gather Ash Wood to help reinforce the city walls.',
     introDialogue: 'Hello! The city walls need reinforcements. Bring me Ash Wood so we can start building.',
-    completeDialogue: 'Excellent! These logs are sturdy. Take these kamas for your hard work.',
+    completeDialogue: 'Excellent! These logs are sturdy. Take this gold for your hard work.',
     minLevel: 10,
     objectives: [
       { type: 'gather', target: 'wood', qtyRequired: 30 }

@@ -59,7 +59,7 @@ export const DailyContractsPanel: React.FC<DailyContractsPanelProps> = ({
               </div>
               <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 8 }}>
                 Progress: {progress} / {goal}
-                {' · '}Reward: {c.rewardKamas} K, {c.rewardXp} XP
+                {' · '}Reward: {c.rewardKamas} G, {c.rewardXp} XP
               </div>
               {!accepted && !completed && (
                 <button onClick={() => onAccept(c)} style={btnPrimary}>Accept</button>

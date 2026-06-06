@@ -31,7 +31,7 @@ export const PRESTIGE_PATH_INFO: Record<PrestigePath, { name: string; emoji: str
   conqueror: { name: 'Conqueror', emoji: '⚔️',
     description: 'Per prestige: +5% damage, +0.5% crit chance.', gain: PATH_GAIN.conqueror },
   tycoon: { name: 'Tycoon', emoji: '💰',
-    description: 'Per prestige: +8% kamas drop, +4% drop chance.', gain: PATH_GAIN.tycoon },
+    description: 'Per prestige: +8% gold drop, +4% drop chance.', gain: PATH_GAIN.tycoon },
   sage: { name: 'Sage', emoji: '📚',
     description: 'Per prestige: +10% combat XP, +2% drop chance.', gain: PATH_GAIN.sage },
 };
@@ -55,7 +55,7 @@ export const aggregatePathPassive = (
 export const formatPassiveSummary = (p: PrestigePathPassive): string[] => {
   const lines: string[] = [];
   if (p.damageMult !== 1) lines.push(`+${Math.round((p.damageMult - 1) * 100)}% damage`);
-  if (p.kamasMult !== 1)  lines.push(`+${Math.round((p.kamasMult - 1) * 100)}% kamas`);
+  if (p.kamasMult !== 1)  lines.push(`+${Math.round((p.kamasMult - 1) * 100)}% gold`);
   if (p.xpMult !== 1)     lines.push(`+${Math.round((p.xpMult - 1) * 100)}% XP`);
   if (p.dropMult !== 1)   lines.push(`+${Math.round((p.dropMult - 1) * 100)}% drop`);
   if (p.critFlat !== 0)   lines.push(`+${(p.critFlat * 100).toFixed(1)}% crit`);

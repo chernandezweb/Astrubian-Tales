@@ -431,7 +431,7 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
   millionaire: {
     id: 'millionaire',
     name: 'Millionaire',
-    bonusText: '+10% Kamas from combat',
+    bonusText: '+10% Gold from combat',
     applyBonus: (stats) => { stats.kamasPct = (stats.kamasPct || 0) + 0.10; }
   },
   dofus_collector: {
@@ -4811,7 +4811,7 @@ export const App: React.FC = () => {
       return;
     }
     if (gold < HIRELING_HIRE_COST) {
-      addLog(`🚫 Not enough Kamas. Need ${HIRELING_HIRE_COST}.`, 'damage');
+      addLog(`🚫 Not enough Gold. Need ${HIRELING_HIRE_COST}.`, 'damage');
       return;
     }
     const name = pickHirelingName(hirelings.map(h => h.name));
@@ -4903,7 +4903,7 @@ export const App: React.FC = () => {
     const upgradeCost = currentLvl * 1000;
     const reqCharLevel = currentLvl * 15;
     if (gold < upgradeCost) {
-      addLog(`❌ Not enough Kamas! Upgrading ${spellName} requires ${upgradeCost} Kamas.`, 'damage');
+      addLog(`❌ Not enough Gold! Upgrading ${spellName} requires ${upgradeCost} Gold.`, 'damage');
       return;
     }
     if (level < reqCharLevel) {
@@ -4915,7 +4915,7 @@ export const App: React.FC = () => {
       ...prev,
       [spellName]: currentLvl + 1
     }));
-    addFloatingText(`-${upgradeCost} Kamas 🪙`, '#ef4444', 'player');
+    addFloatingText(`-${upgradeCost} Gold 🪙`, '#ef4444', 'player');
     addLog(`⚡ Upgraded Spell: ${spellName} to Level ${currentLvl + 1}!`, 'success');
   };
 
@@ -5987,7 +5987,7 @@ export const App: React.FC = () => {
     // Add XP
     const newXp = xp + almanaxOffering.rewardXp;
     checkLevelUp(newXp);
-    addLog(`☀️ Offering accepted! Earned 1x Almatoken, +${almanaxOffering.rewardXp} XP, and +${almanaxOffering.rewardGold} Kamas.`, 'success');
+    addLog(`☀️ Offering accepted! Earned 1x Almatoken, +${almanaxOffering.rewardXp} XP, and +${almanaxOffering.rewardGold} Gold.`, 'success');
     addFloatingText('+1 Almatoken 🪙', '#fbbf24', 'player', false);
 
     // Apply blessing buff (1 hour = 3600 seconds)
@@ -7099,7 +7099,7 @@ export const App: React.FC = () => {
                   mods.combatDropBonus ? `${Math.round(mods.combatDropBonus * 100)}% Combat Drops` : null,
                   mods.gatheringXpBonus ? `${Math.round(mods.gatheringXpBonus * 100)}% Gathering XP` : null,
                   mods.gatheringSpeedBonus ? `${Math.round(mods.gatheringSpeedBonus * 100)}% Gathering Speed` : null,
-                  mods.kamasBonus ? `${Math.round(mods.kamasBonus * 100)}% Kamas` : null,
+                  mods.kamasBonus ? `${Math.round(mods.kamasBonus * 100)}% Gold` : null,
                   mods.dailyOrderBonus ? `${Math.round(mods.dailyOrderBonus * 100)}% Daily Orders` : null,
                   mods.breadHealBonus ? `${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
                 ].filter(Boolean).join(' · ') || 'Flavor event';
@@ -10967,7 +10967,7 @@ export const App: React.FC = () => {
                             📜 Dofus Campaign & Quests
                           </h2>
                           <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                            Visit famous NPCs in Astrub, accept their challenges, and prove your dedication to earn rare items, kamas, and experience.
+                            Visit famous NPCs in Astrub, accept their challenges, and prove your dedication to earn rare items, gold, and experience.
                           </p>
                         </div>
                         <div style={{ display: 'flex', gap: '16px', fontSize: '0.85rem' }}>
@@ -11979,7 +11979,7 @@ export const App: React.FC = () => {
                         <div>
                           <h3 style={{ margin: 0, color: '#fbbf24', fontSize: '1rem' }}>📋 Daily Contracts</h3>
                           <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '0.8rem' }}>
-                            Refreshes in {getDailyContractRefreshIn()}. Contracts grant kamas, XP, and resources on turn-in.
+                            Refreshes in {getDailyContractRefreshIn()}. Contracts grant gold, XP, and resources on turn-in.
                           </p>
                         </div>
                       </div>
@@ -12011,7 +12011,7 @@ export const App: React.FC = () => {
                               return next;
                             });
                           }
-                          pushToast('success', `Contract complete!`, `+${c.rewardKamas?.toLocaleString() || 0} kamas, +${c.rewardXp?.toLocaleString() || 0} XP`, '🎉');
+                          pushToast('success', `Contract complete!`, `+${c.rewardKamas?.toLocaleString() || 0} gold, +${c.rewardXp?.toLocaleString() || 0} XP`, '🎉');
                         }}
                       />
                     </div>
@@ -12139,7 +12139,7 @@ export const App: React.FC = () => {
                                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                                     <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase' }}>Upgrade Cost:</span>
                                     <strong style={{ color: canAfford ? 'var(--c-gold)' : 'var(--c-red)', fontSize: '0.85rem' }}>
-                                      🪙 {upgradeCost.toLocaleString()} Kamas
+                                      🪙 {upgradeCost.toLocaleString()} Gold
                                     </strong>
                                     <span style={{ fontSize: '0.65rem', color: isCharLvlMet ? 'var(--c-green)' : 'var(--c-red)' }}>
                                       {isCharLvlMet ? '✓ Level Met' : `Requires Lvl ${reqCharLevel}`}
@@ -12501,7 +12501,7 @@ export const App: React.FC = () => {
                           <div style={{ background: 'rgba(16,185,129,0.05)', borderLeft: '3px solid var(--c-green)', padding: '12px', borderRadius: '4px' }}>
                             <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', display: 'block', fontWeight: 'bold' }}>Reward:</span>
                             <span style={{ fontSize: '0.8rem', color: '#fff' }}>
-                              🎁 1x Almatoken, +{almanaxOffering.rewardXp} XP, +{almanaxOffering.rewardGold} Kamas, & Daily Blessing Buff
+                              🎁 1x Almatoken, +{almanaxOffering.rewardXp} XP, +{almanaxOffering.rewardGold} Gold, & Daily Blessing Buff
                             </span>
                           </div>
 
@@ -12626,7 +12626,7 @@ export const App: React.FC = () => {
                       }}
                       onUpgradePremiumWithKamas={() => {
                         if (gold < PREMIUM_PASS_COST_KAMAS) {
-                          pushToast('warning', 'Not enough kamas', `Need ${PREMIUM_PASS_COST_KAMAS.toLocaleString()} kamas.`);
+                          pushToast('warning', 'Not enough gold', `Need ${PREMIUM_PASS_COST_KAMAS.toLocaleString()} gold.`);
                           return;
                         }
                         setGold(prev => prev - PREMIUM_PASS_COST_KAMAS);
@@ -12697,7 +12697,7 @@ export const App: React.FC = () => {
                       onStart={(template: ExpeditionTemplate) => {
                         const COST = 1000;
                         if (gold < COST) {
-                          pushToast('warning', 'Not enough kamas', `Need ${COST.toLocaleString()} kamas to dispatch.`);
+                          pushToast('warning', 'Not enough gold', `Need ${COST.toLocaleString()} gold to dispatch.`);
                           return;
                         }
                         const now = Date.now();
@@ -12725,10 +12725,10 @@ export const App: React.FC = () => {
                             }
                             return next;
                           });
-                          pushToast('success', `${tpl.name} succeeded!`, `+${result.gold.toLocaleString()} kamas, +${result.xp.toLocaleString()} XP`, '🎉');
+                          pushToast('success', `${tpl.name} succeeded!`, `+${result.gold.toLocaleString()} gold, +${result.xp.toLocaleString()} XP`, '🎉');
                         } else {
                           setGold(prev => Math.max(0, prev + result.gold));
-                          pushToast('error', `${tpl.name} failed`, `Lost ${Math.abs(result.gold).toLocaleString()} kamas`, '💸');
+                          pushToast('error', `${tpl.name} failed`, `Lost ${Math.abs(result.gold).toLocaleString()} gold`, '💸');
                         }
                         setExpeditionInstances(prev => prev.filter(i => i !== instance));
                       }}
@@ -12760,7 +12760,7 @@ export const App: React.FC = () => {
                         { label: 'Spell Damage', val: effects.spellDamagePct, fmt: fmtPct },
                         { label: 'Lifesteal', val: effects.lifestealPct, fmt: fmtPct },
                         { label: 'Drop Rate', val: effects.dropChancePct, fmt: fmtPct },
-                        { label: 'Kamas', val: effects.kamasPct, fmt: fmtPct },
+                        { label: 'Gold', val: effects.kamasPct, fmt: fmtPct },
                         { label: 'XP', val: effects.xpPct, fmt: fmtPct },
                       ].filter(e => e.val);
                       const totalNodes = TALENT_TREES[classKey]?.length || 0;
@@ -12768,11 +12768,11 @@ export const App: React.FC = () => {
                         if (unlockedTalents.size === 0) return;
                         const cost = Math.min(50000, unlockedTalents.size * 2000);
                         if (gold < cost) {
-                          pushToast('warning', 'Cannot respec', `Need ${cost.toLocaleString()} kamas. You only have ${gold.toLocaleString()}.`);
+                          pushToast('warning', 'Cannot respec', `Need ${cost.toLocaleString()} gold. You only have ${gold.toLocaleString()}.`);
                           return;
                         }
                         const ok = await dialog.confirm(
-                          `Respec all ${unlockedTalents.size} talents for ${cost.toLocaleString()} kamas?`,
+                          `Respec all ${unlockedTalents.size} talents for ${cost.toLocaleString()} gold?`,
                           { title: 'Respec talents', confirmLabel: 'Respec', destructive: true },
                         );
                         if (!ok) return;
@@ -12804,9 +12804,9 @@ export const App: React.FC = () => {
                                   fontWeight: 'bold',
                                   fontSize: '0.85rem',
                                 }}
-                                title="Refund all talent points (kamas cost)"
+                                title="Refund all talent points (gold cost)"
                               >
-                                🔄 Respec ({Math.min(50000, unlockedTalents.size * 2000).toLocaleString()} kamas)
+                                🔄 Respec ({Math.min(50000, unlockedTalents.size * 2000).toLocaleString()} gold)
                               </button>
                             </div>
                             {summaryEntries.length > 0 ? (
@@ -12938,7 +12938,7 @@ export const App: React.FC = () => {
                         {[
                           { id: 'xp', name: 'Wisdom of the Anomaly', desc: 'Increases combat & gathering XP by +10% per level.', multiplier: '10% XP' },
                           { id: 'prospecting', name: 'Luck of the Anomaly', desc: 'Increases prospecting rate by +15 flat per level.', multiplier: '+15 Prospecting' },
-                          { id: 'kamas', name: 'Greed of the Anomaly', desc: 'Increases combat kamas drop by +10% per level.', multiplier: '10% Kamas' },
+                          { id: 'kamas', name: 'Greed of the Anomaly', desc: 'Increases combat gold drop by +10% per level.', multiplier: '10% Gold' },
                           { id: 'gathering', name: 'Synergy of the Anomaly', desc: 'Reduces gathering duration by -5% per level.', multiplier: '-5% Time' },
                           { id: 'power', name: 'Power of the Anomaly', desc: 'Adds +5 to Strength, Intelligence, Agility, and Chance per level.', multiplier: '+5 Stats' }
                         ].map(upgrade => {

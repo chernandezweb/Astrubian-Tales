@@ -990,7 +990,7 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     type: 'ring',
     rarity: 'legendary',
     stats: { chance: 80, wisdom: 30 },
-    description: 'A gold-flecked egg of greed. Doubles kamas drops on critical hits.',
+    description: 'A gold-flecked egg of greed. Doubles gold drops on critical hits.',
     price: 250000,
     icon: '💰',
     levelRequired: 150,

@@ -151,8 +151,8 @@ export const validateOffer = (
   inventory: Record<string, number>,
   kamas: number
 ): string | null => {
-  if (offer.kamas < 0) return 'Negative kamas';
-  if (offer.kamas > kamas) return 'Not enough kamas';
+  if (offer.kamas < 0) return 'Negative gold';
+  if (offer.kamas > kamas) return 'Not enough gold';
   for (const [itemId, qty] of Object.entries(offer.items)) {
     if (qty < 0) return `Invalid quantity for ${itemId}`;
     if ((inventory[itemId] || 0) < qty) return `Not enough ${itemId}`;

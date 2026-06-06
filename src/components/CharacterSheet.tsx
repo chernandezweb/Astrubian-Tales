@@ -73,7 +73,7 @@ export const CharacterSheet: React.FC<CharacterSheetProps> = ({
           <div className="sheet-meta">
             <h2>{player.className}</h2>
             <div className="sheet-level">Level {player.level}</div>
-            <div className="sheet-gold">💰 {player.gold} Kamas</div>
+            <div className="sheet-gold">💰 {player.gold} Gold</div>
           </div>
         </div>
 
