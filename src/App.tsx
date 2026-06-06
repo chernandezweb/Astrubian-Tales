@@ -8352,64 +8352,6 @@ export const App: React.FC = () => {
                     <>
                       <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔨 Workshop Crafting Recipes</h3>
 
-                      {/* Smart Recommendation Assistant Banner */}
-                      <div style={{
-                        background: 'linear-gradient(135deg, rgba(251,191,36,0.1) 0%, rgba(217,119,6,0.05) 100%)',
-                        border: '1px solid rgba(251,191,36,0.3)',
-                        borderRadius: '10px',
-                        padding: '16px',
-                        margin: '12px 0 16px 0',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '16px',
-                        boxShadow: '0 4px 15px rgba(0,0,0,0.2)'
-                      }}>
-                        <div style={{ fontSize: '2.2rem', filter: 'drop-shadow(0 0 8px rgba(251,191,36,0.5))' }}>💡</div>
-                        <div>
-                          <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', color: '#fbbf24', fontWeight: 800 }}>
-                            Crafting Recommendation Guide
-                          </h4>
-                          <p style={{ margin: '0', fontSize: '0.8rem', color: '#e2e8f0', lineHeight: '1.4' }}>
-                            {(() => {
-                              const clsName = CLASSES[selectedClassId]?.name || 'Your Class';
-                              const scalingAttr = CLASSES[selectedClassId]?.scalingAttribute || 'your stats';
-                              if (level <= 10) {
-                                return `At Level ${level}, the Adventurer Set (🗺️) is the absolute best starter gear for a ${clsName}. Craft all 6 pieces (Hat, Cloak, Boots, Ring, Amulet, Wand) for a massive +1 AP set bonus!`;
-                              } else if (level <= 40) {
-                                if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
-                                  return `At Level ${level}, you should focus on the Gobball Set (🐑) for Strength & HP bonuses, or the Prespic Set (🦔) for Wisdom to level up faster.`;
-                                } else if (selectedClassId === 'cra') {
-                                  return `At Level ${level}, look to craft the Tofu Set (🐤) to boost your Agility & MP, or the Prespic Set (🦔) to boost Wisdom.`;
-                                } else if (selectedClassId === 'eniripsa') {
-                                  return `At Level ${level}, focus on the Red Scara Set (🐞) to boost Intelligence & Fire damage, or the Prespic Set (🦔) for Wisdom.`;
-                                } else if (selectedClassId === 'enutrof') {
-                                  return `At Level ${level}, look for Chance & Wisdom gear like the Gudgeon Scale Ring, Amulet of Luck, and the Prespic Set (🦔).`;
-                                }
-                              } else if (level <= 80) {
-                                if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
-                                  return `At Level ${level}, target the Bwork Set (👹) for high Strength & MP, or the Ancestral Set (🌳) for Strength and HP.`;
-                                } else if (selectedClassId === 'enutrof') {
-                                  return `At Level ${level}, target the Ancestral Set (🌳) for Chance & HP bonuses.`;
-                                } else if (selectedClassId === 'eniripsa') {
-                                  return `At Level ${level}, target the Feudala Set (🎋) or Glacial Set (❄️) for Fire damage and healing.`;
-                                } else if (selectedClassId === 'cra') {
-                                  return `At Level ${level}, target the Glacial Set (❄️) to boost Agility & Frost Resistance.`;
-                                }
-                              } else {
-                                if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
-                                  return `At Level ${level}, craft the Moowolf Set (🐺) or Soft Oak Set (🍂) for high end Strength damage, and the Solomonk Hat!`;
-                                } else if (selectedClassId === 'eniripsa') {
-                                  return `At Level ${level}, craft the Soft Oak Set (🍂) or Glacial Set (❄️) for high Intelligence & HP.`;
-                                } else if (selectedClassId === 'cra') {
-                                  return `At Level ${level}, look for the Solomonk Hat and Glacial/Tofu hybrid gear to maximize Agility.`;
-                                }
-                              }
-                              return `Focus on items that boost stats matching ${scalingAttr} and Wisdom for faster leveling!`;
-                            })()}
-                          </p>
-                        </div>
-                      </div>
-
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
                         <div style={{ flex: '2', minWidth: '200px' }}>
