@@ -8807,8 +8807,11 @@ export const App: React.FC = () => {
 
                             const isCollapsed = collapsedSets[setDef.id] !== false;
 
+                            const setEmoji = setDef.name.match(/[\p{Emoji}\u200d]+/gu)?.[0] || '🛡️';
+                            const cleanSetName = setDef.name.replace(/[\p{Emoji}\u200d]+/gu, '').trim();
+
                             return (
-                              <div key={setDef.id} className="glass-panel" style={{ border: '1px solid rgba(251,191,36,0.25)', borderRadius: '12px', padding: '16px', background: 'rgba(15,23,42,0.4)' }}>
+                              <div key={setDef.id} className="glass-panel" style={{ border: isCollapsed ? '1px solid rgba(255,255,255,0.05)' : '1px solid var(--c-gold)', borderRadius: '12px', padding: '16px', background: 'rgba(15,23,42,0.4)', transition: 'border-color 0.2s' }}>
                                 <div
                                   onClick={() => setCollapsedSets(prev => ({ ...prev, [setDef.id]: !isCollapsed }))}
                                   className="set-header-clickable"
@@ -8817,9 +8820,9 @@ export const App: React.FC = () => {
                                     flexWrap: 'wrap',
                                     justifyContent: 'space-between',
                                     alignItems: 'center',
-                                    gap: '12px',
+                                    gap: '16px',
                                     borderBottom: isCollapsed ? 'none' : '1px solid rgba(255,255,255,0.05)',
-                                    paddingBottom: '12px',
+                                    paddingBottom: isCollapsed ? '0' : '12px',
                                     marginBottom: isCollapsed ? '0' : '12px',
                                     cursor: 'pointer',
                                     userSelect: 'none',
@@ -8827,66 +8830,139 @@ export const App: React.FC = () => {
                                     padding: '8px'
                                   }}
                                 >
-                                  <div>
-                                    <h3 style={{ margin: '0', fontSize: '1.05rem', color: '#fbbf24', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                      {setDef.name}
-                                      <span style={{ fontSize: '0.75rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', padding: '2px 8px', borderRadius: '12px', fontWeight: 'bold' }}>
-                                        Optimal Lv. {SET_LEVELS[setDef.id] || 1}
-                                      </span>
-                                    </h3>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }} onClick={e => e.stopPropagation()}>
-                                      {setDef.bonuses.map((bonus, bIdx) => (
-                                        <div
-                                          key={bIdx}
-                                          style={{
-                                            fontSize: '0.7rem',
-                                            fontWeight: '600',
-                                            color: '#f8fafc',
-                                            background: 'rgba(30, 41, 59, 0.75)',
-                                            padding: '3px 8px 3px 4px',
-                                            borderRadius: '6px',
-                                            border: '1px solid rgba(168, 85, 247, 0.45)',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
-                                          }}
-                                          title={bonus.bonusText}
-                                        >
-                                          <span style={{
-                                            fontSize: '0.65rem',
-                                            background: '#a855f7',
-                                            color: '#ffffff',
-                                            padding: '1px 5px',
-                                            borderRadius: '4px',
-                                            fontWeight: 'bold',
-                                            textTransform: 'uppercase'
-                                          }}>
-                                            {bonus.count} pcs
-                                          </span>
-                                          <span>
-                                            {bonus.bonusText.split(', ').slice(0, 2).join(', ')}
-                                          </span>
-                                        </div>
-                                      ))}
+                                  {/* Left section: Icon + Name + Bonuses */}
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1', minWidth: '300px', flexWrap: 'wrap' }}>
+                                    {/* Set Icon Emoji Box */}
+                                    <div style={{
+                                      width: '48px',
+                                      height: '48px',
+                                      background: 'rgba(255, 255, 255, 0.03)',
+                                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                                      borderRadius: '10px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontSize: '1.8rem',
+                                      boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)'
+                                    }}>
+                                      {setEmoji}
+                                    </div>
+                                    
+                                    {/* Set Name & Level */}
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                      <h3 style={{ margin: '0', fontSize: '1.1rem', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        {cleanSetName}
+                                        <span style={{ fontSize: '0.68rem', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', padding: '1px 6px', borderRadius: '10px', fontWeight: 'bold', border: '1px solid rgba(251,191,36,0.2)' }}>
+                                          Lv. {SET_LEVELS[setDef.id] || 1}
+                                        </span>
+                                      </h3>
+                                      
+                                      {/* Bonuses Row */}
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '2px' }} onClick={e => e.stopPropagation()}>
+                                        {setDef.bonuses.map((bonus, bIdx) => (
+                                          <div
+                                            key={bIdx}
+                                            style={{
+                                              fontSize: '0.65rem',
+                                              fontWeight: '600',
+                                              color: '#f8fafc',
+                                              background: 'rgba(30, 41, 59, 0.65)',
+                                              padding: '2px 6px 2px 2px',
+                                              borderRadius: '4px',
+                                              border: '1px solid rgba(255,255,255,0.06)',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              gap: '4px'
+                                            }}
+                                            title={bonus.bonusText}
+                                          >
+                                            <span style={{
+                                              fontSize: '0.58rem',
+                                              background: 'rgba(255, 255, 255, 0.08)',
+                                              color: 'var(--c-text-muted)',
+                                              padding: '1px 4px',
+                                              borderRadius: '3px',
+                                              fontWeight: 'bold',
+                                              textTransform: 'uppercase'
+                                            }}>
+                                              {bonus.count} pcs
+                                            </span>
+                                            <span style={{ fontSize: '0.62rem' }}>
+                                              {bonus.bonusText.split(', ').slice(0, 2).join(', ')}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
                                     </div>
                                   </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }} onClick={e => e.stopPropagation()}>
-                                    <span style={{ fontSize: '0.75rem', color: ownedCount === setRecipes.length ? '#22c55e' : 'var(--c-text-muted)', fontWeight: 'bold' }}>
-                                      📦 {ownedCount}/{setRecipes.length} pieces owned
-                                    </span>
+
+                                  {/* Right section: Item Slots, Owned Progress, Show/Hide Button */}
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }} onClick={e => e.stopPropagation()}>
+                                    {/* Set Pieces Item Icons */}
+                                    <div style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.15)', padding: '4px 6px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                                      {setRecipes.map(recipe => {
+                                        const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
+                                        const bagCount = isInventoryCraftSlot(recipe.slot)
+                                          ? (inventory[recipe.id] || 0)
+                                          : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+                                        const isOwned = isEquipped || bagCount > 0;
+                                        return (
+                                          <div key={recipe.id} style={{ opacity: isOwned ? 1 : 0.25, filter: isOwned ? 'none' : 'grayscale(100%)', transition: 'all 0.2s', border: isOwned ? '1px solid var(--c-gold)' : '1px solid transparent', borderRadius: '4px', overflow: 'hidden' }}>
+                                            <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={24} />
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+
+                                    {/* Circular Progress & Pieces Owned */}
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                                      <span style={{ fontSize: '0.65rem', color: ownedCount === setRecipes.length ? '#22c55e' : 'var(--c-text-muted)', fontWeight: 'bold' }}>
+                                        📦 {ownedCount}/{setRecipes.length} pieces owned
+                                      </span>
+                                      {(() => {
+                                        const percentage = Math.round((ownedCount / setRecipes.length) * 100);
+                                        const radius = 12;
+                                        const circumference = 2 * Math.PI * radius;
+                                        const strokeDashoffset = circumference - (percentage / 100) * circumference;
+                                        return (
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.65rem', fontWeight: 'bold' }}>
+                                            <svg width="18" height="18" viewBox="0 0 32 32">
+                                              <circle cx="16" cy="16" r={radius} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3" />
+                                              <circle
+                                                cx="16"
+                                                cy="16"
+                                                r={radius}
+                                                fill="none"
+                                                stroke={ownedCount === setRecipes.length ? '#22c55e' : '#fbbf24'}
+                                                strokeWidth="3"
+                                                strokeDasharray={circumference}
+                                                strokeDashoffset={strokeDashoffset}
+                                                strokeLinecap="round"
+                                                transform="rotate(-90 16 16)"
+                                                style={{ transition: 'stroke-dashoffset 0.3s ease' }}
+                                              />
+                                            </svg>
+                                            <span style={{ color: ownedCount === setRecipes.length ? '#22c55e' : '#fbbf24' }}>{percentage}%</span>
+                                          </div>
+                                        );
+                                      })()}
+                                    </div>
+
+                                    {/* Clickable Show Recipes Button */}
                                     <div
                                       onClick={() => setCollapsedSets(prev => ({ ...prev, [setDef.id]: !isCollapsed }))}
+                                      className="craft-btn"
                                       style={{
-                                        padding: '8px 16px',
-                                        background: isCollapsed ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                        border: '1px solid var(--c-border)',
-                                        color: isCollapsed ? '#020617' : '#fff',
-                                        borderRadius: '6px',
-                                        fontSize: '0.75rem',
+                                        padding: '8px 14px',
+                                        fontSize: '0.72rem',
                                         fontWeight: 'bold',
                                         cursor: 'pointer',
-                                        transition: 'all 0.2s'
+                                        borderRadius: '8px',
+                                        background: isCollapsed ? 'linear-gradient(135deg, #fbbf24, #d97706)' : 'rgba(255,255,255,0.06)',
+                                        border: isCollapsed ? 'none' : '1px solid rgba(255,255,255,0.1)',
+                                        color: isCollapsed ? '#020617' : '#fff',
+                                        transition: 'all 0.2s',
+                                        userSelect: 'none'
                                       }}
                                     >
                                       {isCollapsed ? 'Show Recipes ▾' : 'Hide Recipes ▴'}
