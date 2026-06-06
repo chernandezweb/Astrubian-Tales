@@ -788,5 +788,200 @@ export const RECIPES: EquipmentItem[] = [
     stats: { hp: 150, strength: 30, mp: 1 },
     cost: { kaniger_fur: 45, soft_oak_bark: 15, iron: 40 },
     setName: 'moowolf_set'
+  },
+
+  // ===================== NEW SET ITEMS =====================
+  // Prespic Set expansion
+  {
+    id: 'prespic_ring',
+    name: 'Prespic Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { wisdom: 5, damage: 1 },
+    cost: { prespic_bristle: 10, iron: 5 },
+    setName: 'prespic_set'
+  },
+  {
+    id: 'prespic_belt',
+    name: 'Prespic Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { wisdom: 6 },
+    cost: { prespic_bristle: 12, gobball_leather: 8 },
+    setName: 'prespic_set'
+  },
+
+  // Green Scara Set (Earth/Strength, Lv. 30)
+  {
+    id: 'green_scararing',
+    name: 'Green Scararing',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 30, strength: 15 },
+    cost: { iron: 25, blop_petal: 15 },
+    setName: 'green_scara_set'
+  },
+  {
+    id: 'green_scaracloak',
+    name: 'Green Scaracloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 50, strength: 20, wisdom: 8 },
+    cost: { gobball_leather: 35, blop_petal: 20 },
+    setName: 'green_scara_set'
+  },
+  {
+    id: 'green_scaramahelm',
+    name: 'Green Scaramahelm',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 45, strength: 22 },
+    cost: { tofu_feather: 45, blop_petal: 25 },
+    setName: 'green_scara_set'
+  },
+
+  // Blue Scara Set (Water/Chance, Lv. 30)
+  {
+    id: 'blue_scararing',
+    name: 'Blue Scararing',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 30, chance: 15 },
+    cost: { iron: 25, fish: 15 },
+    setName: 'blue_scara_set'
+  },
+  {
+    id: 'blue_scaracloak',
+    name: 'Blue Scaracloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 50, chance: 20, wisdom: 8 },
+    cost: { gobball_leather: 35, fish: 20 },
+    setName: 'blue_scara_set'
+  },
+  {
+    id: 'blue_scaramahelm',
+    name: 'Blue Scaramahelm',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 45, chance: 22 },
+    cost: { tofu_feather: 45, fish: 25 },
+    setName: 'blue_scara_set'
+  },
+
+  // White Scara Set (Air/Agility, Lv. 30)
+  {
+    id: 'white_scararing',
+    name: 'White Scararing',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 30, agility: 15 },
+    cost: { iron: 25, tofu_feather: 25 },
+    setName: 'white_scara_set'
+  },
+  {
+    id: 'white_scaracloak',
+    name: 'White Scaracloak',
+    slot: 'cloak',
+    rarity: 'rare',
+    stats: { hp: 50, agility: 20, wisdom: 8 },
+    cost: { gobball_leather: 35, tofu_feather: 30 },
+    setName: 'white_scara_set'
+  },
+  {
+    id: 'white_scaramahelm',
+    name: 'White Scaramahelm',
+    slot: 'hat',
+    rarity: 'rare',
+    stats: { hp: 45, agility: 22 },
+    cost: { tofu_feather: 45, sunflower_seed: 15 },
+    setName: 'white_scara_set'
+  },
+
+  // Terradala Set (Strength/Earth, Lv. 50)
+  {
+    id: 'terradala_hat',
+    name: 'Terradala Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, strength: 45, wisdom: 15 },
+    cost: { kaniger_fur: 30, soft_oak_bark: 10 },
+    setName: 'terradala_set'
+  },
+  {
+    id: 'terradala_cloak',
+    name: 'Terradala Cloak',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 100, strength: 40, wisdom: 15 },
+    cost: { kaniger_fur: 35, iron: 15 },
+    setName: 'terradala_set'
+  },
+  {
+    id: 'terradala_geta',
+    name: 'Terradala Geta',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 90, strength: 35, mp: 1 },
+    cost: { kaniger_fur: 25, soft_oak_bark: 15 },
+    setName: 'terradala_set'
+  },
+
+  // Akwadala Set (Chance/Water, Lv. 50)
+  {
+    id: 'akwadala_hat',
+    name: 'Akwadala Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, chance: 45, wisdom: 15 },
+    cost: { kaniger_fur: 30, fish: 25 },
+    setName: 'akwadala_set'
+  },
+  {
+    id: 'akwadala_cloak',
+    name: 'Akwadala Cloak',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 100, chance: 40, wisdom: 15 },
+    cost: { kaniger_fur: 35, blop_petal: 20 },
+    setName: 'akwadala_set'
+  },
+  {
+    id: 'akwadala_geta',
+    name: 'Akwadala Geta',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 90, chance: 35, mp: 1 },
+    cost: { kaniger_fur: 25, fish: 20 },
+    setName: 'akwadala_set'
+  },
+
+  // Aerdala Set (Agility/Air, Lv. 50)
+  {
+    id: 'aerdala_hat',
+    name: 'Aerdala Hat',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 120, agility: 45, wisdom: 15 },
+    cost: { kaniger_fur: 30, tofu_feather: 40 },
+    setName: 'aerdala_set'
+  },
+  {
+    id: 'aerdala_cloak',
+    name: 'Aerdala Cloak',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 100, agility: 40, wisdom: 15 },
+    cost: { kaniger_fur: 35, sunflower_seed: 20 },
+    setName: 'aerdala_set'
+  },
+  {
+    id: 'aerdala_geta',
+    name: 'Aerdala Geta',
+    slot: 'boots',
+    rarity: 'epic',
+    stats: { hp: 90, agility: 35, mp: 1 },
+    cost: { kaniger_fur: 25, tofu_feather: 30 },
+    setName: 'aerdala_set'
   }
 ];

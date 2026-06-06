@@ -72,12 +72,119 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'prespic_set',
     name: 'Prespic Set 🦔',
-    itemIds: ['prespic_hat', 'prespic_cloak'],
+    itemIds: ['prespic_hat', 'prespic_cloak', 'prespic_ring', 'prespic_belt'],
     bonuses: [
       {
         count: 2,
         stats: { wisdom: 15, damage: 3 },
         bonusText: '+15 Sagesse, +3 Dommages'
+      },
+      {
+        count: 4,
+        stats: { wisdom: 35, damage: 6 },
+        bonusText: '+35 Sagesse, +6 Dommages'
+      }
+    ]
+  },
+  {
+    id: 'green_scara_set',
+    name: 'Green Scara Set 🐞',
+    itemIds: ['green_scaramahelm', 'green_scaracloak', 'green_scararing'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 40, strength: 15 },
+        bonusText: '+40 HP, +15 Force'
+      },
+      {
+        count: 3,
+        stats: { hp: 90, strength: 35 },
+        bonusText: '+90 HP, +35 Force'
+      }
+    ]
+  },
+  {
+    id: 'blue_scara_set',
+    name: 'Blue Scara Set 🐞',
+    itemIds: ['blue_scaramahelm', 'blue_scaracloak', 'blue_scararing'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 40, chance: 15 },
+        bonusText: '+40 HP, +15 Chance'
+      },
+      {
+        count: 3,
+        stats: { hp: 90, chance: 35 },
+        bonusText: '+90 HP, +35 Chance'
+      }
+    ]
+  },
+  {
+    id: 'white_scara_set',
+    name: 'White Scara Set 🐞',
+    itemIds: ['white_scaramahelm', 'white_scaracloak', 'white_scararing'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 40, agility: 15 },
+        bonusText: '+40 HP, +15 Agilité'
+      },
+      {
+        count: 3,
+        stats: { hp: 90, agility: 35 },
+        bonusText: '+90 HP, +35 Agilité'
+      }
+    ]
+  },
+  {
+    id: 'terradala_set',
+    name: 'Terradala Set 🎋',
+    itemIds: ['terradala_hat', 'terradala_cloak', 'terradala_geta'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 50, strength: 20 },
+        bonusText: '+50 HP, +20 Force'
+      },
+      {
+        count: 3,
+        stats: { hp: 110, strength: 50, mp: 1 },
+        bonusText: '+110 HP, +50 Force, +1 MP'
+      }
+    ]
+  },
+  {
+    id: 'akwadala_set',
+    name: 'Akwadala Set 🎋',
+    itemIds: ['akwadala_hat', 'akwadala_cloak', 'akwadala_geta'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 50, chance: 20 },
+        bonusText: '+50 HP, +20 Chance'
+      },
+      {
+        count: 3,
+        stats: { hp: 110, chance: 50, mp: 1 },
+        bonusText: '+110 HP, +50 Chance, +1 MP'
+      }
+    ]
+  },
+  {
+    id: 'aerdala_set',
+    name: 'Aerdala Set 🎋',
+    itemIds: ['aerdala_hat', 'aerdala_cloak', 'aerdala_geta'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 50, agility: 20 },
+        bonusText: '+50 HP, +20 Agilité'
+      },
+      {
+        count: 3,
+        stats: { hp: 110, agility: 50, mp: 1 },
+        bonusText: '+110 HP, +50 Agilité, +1 MP'
       }
     ]
   },

@@ -6074,8 +6074,14 @@ export const App: React.FC = () => {
     tofu_set: 10,
     prespic_set: 20,
     red_scara_set: 30,
+    green_scara_set: 30,
+    blue_scara_set: 30,
+    white_scara_set: 30,
     bwork_set: 50,
     feudala_set: 50,
+    terradala_set: 50,
+    akwadala_set: 50,
+    aerdala_set: 50,
     kitsou_set: 60,
     ancestral_set: 70,
     glacial_set: 85,
@@ -6158,14 +6164,17 @@ export const App: React.FC = () => {
     if (level >= 10 && level <= 45) {
       if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
         if (recipe.setName === 'gobball_set') return { recommended: true, reason: 'Best Strength & HP Set' };
+        if (recipe.setName === 'green_scara_set') return { recommended: true, reason: 'Earth & HP Scarab Set' };
       }
       if (selectedClassId === 'cra') {
         if (recipe.setName === 'tofu_set') return { recommended: true, reason: 'Best Agility Match (AP/MP bonus)' };
+        if (recipe.setName === 'white_scara_set') return { recommended: true, reason: 'Air & HP Scarab Set' };
       }
       if (selectedClassId === 'eniripsa') {
         if (recipe.setName === 'red_scara_set') return { recommended: true, reason: 'Best Intelligence Set' };
       }
       if (selectedClassId === 'enutrof') {
+        if (recipe.setName === 'blue_scara_set') return { recommended: true, reason: 'Chance & HP Scarab Set' };
         if (recipe.id === 'fish_scale_ring' || recipe.id === 'amulet_luck' || recipe.id === 'tofu_amulet') {
           return { recommended: true, reason: 'Chance & Wisdom Stats' };
         }
@@ -6179,15 +6188,18 @@ export const App: React.FC = () => {
       if (selectedClassId === 'iop' || selectedClassId === 'sacrier') {
         if (recipe.setName === 'bwork_set') return { recommended: true, reason: 'Strength & MP Set' };
         if (recipe.setName === 'ancestral_set') return { recommended: true, reason: 'Strength & HP Set' };
+        if (recipe.setName === 'terradala_set') return { recommended: true, reason: 'Earth & HP Dala Set' };
       }
       if (selectedClassId === 'enutrof') {
         if (recipe.setName === 'ancestral_set') return { recommended: true, reason: 'Chance & HP Set' };
+        if (recipe.setName === 'akwadala_set') return { recommended: true, reason: 'Chance & HP Dala Set' };
       }
       if (selectedClassId === 'eniripsa') {
         if (recipe.setName === 'feudala_set') return { recommended: true, reason: 'Intelligence Set' };
       }
       if (selectedClassId === 'cra') {
         if (recipe.setName === 'glacial_set') return { recommended: true, reason: 'Agility & HP Set' };
+        if (recipe.setName === 'aerdala_set') return { recommended: true, reason: 'Agility & HP Dala Set' };
       }
     }
 
