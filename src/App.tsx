@@ -123,7 +123,7 @@ import {
   loadLockedItems,
   saveLockedItems,
 } from './game/Polish';
-import { getDailyContractRefreshIn, getTodaysDailyContracts, type DailyContract } from './game/DailyContracts';
+import { getDailyContractRefreshIn, getTodaysDailyContracts, CONTRACT_POOL, type DailyContract } from './game/DailyContracts';
 import { EXPEDITIONS, resolveExpedition, type ExpeditionInstance, type ExpeditionTemplate } from './game/Expeditions';
 import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATOKENS, type AlmanaxMission } from './game/AlmanaxPass';
 import { depositToGuildBank, withdrawFromGuildBank } from './game/Social';
@@ -1372,6 +1372,7 @@ export const App: React.FC = () => {
     ring: null,
     amulet: null,
     boots: null,
+    belt: null,
     dofus1: null,
     dofus2: null,
     dofus3: null,
@@ -2266,7 +2267,7 @@ export const App: React.FC = () => {
     setGold(100);
     setStatPoints(0);
     setBaseStats(normalizeBaseStats());
-    setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+    setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
     setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -2322,7 +2323,6 @@ export const App: React.FC = () => {
     if (char.stat_points !== undefined) setStatPoints(char.stat_points);
     if (char.base_stats) setBaseStats(normalizeBaseStats(char.base_stats));
 
-    // Resolve equipment to full EquipmentItem objects
     const resolvedEquipped: Record<string, EquipmentItem | null> = {
       hat: null,
       cloak: null,
@@ -2330,6 +2330,7 @@ export const App: React.FC = () => {
       ring: null,
       amulet: null,
       boots: null,
+      belt: null,
       dofus1: null,
       dofus2: null,
       dofus3: null,
@@ -5455,13 +5456,12 @@ export const App: React.FC = () => {
     }
 
     // Update daily contract progress
-    const activeContracts = getTodaysDailyContracts();
     setContractsState(prev => {
       const nextProgress = { ...prev.progress };
       let updated = false;
       prev.accepted.forEach(cid => {
         if (prev.completed.includes(cid)) return;
-        const contract = activeContracts.find(c => c.id === cid);
+        const contract = CONTRACT_POOL.find(c => c.id === cid);
         if (contract) {
           const mType = (monster.type || '').toLowerCase();
           const cType = (contract.monsterType || '').toLowerCase();
@@ -6344,7 +6344,7 @@ export const App: React.FC = () => {
       setGold(100);
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
-      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
       setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -6417,7 +6417,7 @@ export const App: React.FC = () => {
       gold: 100,
       stat_points: 0,
       base_stats: normalizeBaseStats(),
-      equipment: { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null },
+      equipment: { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null },
       bag: [],
       map_x: 0,
       friends: {
@@ -6473,7 +6473,7 @@ export const App: React.FC = () => {
       setGold(100);
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
-      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
       setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });

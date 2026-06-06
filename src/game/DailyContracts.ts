@@ -17,7 +17,7 @@ export interface DailyContract {
   minLevel: number;
 }
 
-const CONTRACT_POOL: DailyContract[] = [
+export const CONTRACT_POOL: DailyContract[] = [
   // Astrub starter contracts
   {
     id: 'tofu_pest_control',
