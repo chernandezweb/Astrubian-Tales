@@ -3442,6 +3442,21 @@ body, html, #root {
     height: 36px;
     margin-bottom: 4px;
   }
+  
+  .premium-char-card {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+  }
+  .premium-char-controls {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+    padding-top: 10px !important;
+    margin-top: 4px !important;
+  }
 }
 
 

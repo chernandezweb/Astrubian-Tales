@@ -7210,7 +7210,7 @@ export const App: React.FC = () => {
                               </div>
                             </div>
                             
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div className="premium-char-controls" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                               <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
                                 🪙 {char.gold} Gold
                               </span>
