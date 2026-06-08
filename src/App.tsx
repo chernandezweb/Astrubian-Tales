@@ -3393,6 +3393,16 @@ export const App: React.FC = () => {
     }
   }, [almanaxPass.date]);
 
+  // Auto-reset alignment daily order on date change
+  useEffect(() => {
+    if (alignmentDailyOrder) {
+      const todayStr = new Date().toDateString();
+      if (alignmentDailyOrder.lastGeneratedDate !== todayStr) {
+        setAlignmentDailyOrder(null);
+      }
+    }
+  }, [alignmentDailyOrder]);
+
   // Toast dispatcher
   const pushToast = useCallback((severity: ToastSeverity, title: string, body?: string, iconEmoji?: string, durationMs?: number) => {
     const t = makeToast(severity, title, body, iconEmoji, durationMs);
