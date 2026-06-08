@@ -8503,75 +8503,96 @@ export const App: React.FC = () => {
 
               {/* TAB 2: GATHERING (RESOURCES) */}
               {activeTab === 'gathering' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <div className="responsive-grid-2">
-                    {GATHER_RESOURCES.map(res => {
-                      const toolLvl = toolsUpgrade[res.id] || 1;
-                      const actualDuration = getGatherDurationSeconds(res.duration, toolLvl).toFixed(1);
-                      const isLocked = level < res.levelReq;
-                      const isActive = activeGatherId === res.id;
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
+                  
+                  {/* ACTIVE HARVESTING ACTIVITIES (Parchment Scroll) */}
+                  <div className="medieval-parchment-scroll">
+                    <div className="scroll-header-badge">
+                      <h3 className="scroll-header-title">Active Harvesting Activities</h3>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                      {GATHER_RESOURCES.map(res => {
+                        const toolLvl = toolsUpgrade[res.id] || 1;
+                        const actualDuration = getGatherDurationSeconds(res.duration, toolLvl).toFixed(1);
+                        const isLocked = level < res.levelReq;
+                        const isActive = activeGatherId === res.id;
 
-                      return (
-                        <div
-                          key={res.id}
-                          className="glass-panel"
-                          style={{
-                            padding: '16px',
-                            background: 'rgba(0,0,0,0.15)',
-                            border: `1px solid ${isActive ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                            opacity: isLocked ? 0.5 : 1,
-                            position: 'relative'
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <span style={{ fontSize: '1.8rem' }}>{res.emoji}</span>
-                              <div>
-                                <h3 style={{ margin: '0', fontSize: '0.95rem', fontWeight: 'bold' }}>{res.name}</h3>
-                                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {res.levelReq} Required • Speed: {actualDuration}s</span>
+                        return (
+                          <div
+                            key={res.id}
+                            className={`scroll-resource-card ${isActive ? 'active-gather' : ''}`}
+                            style={{ opacity: isLocked ? 0.55 : 1 }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <span style={{ fontSize: '2.2rem', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }}>{res.emoji}</span>
+                                <div>
+                                  <h4 className="scroll-text-primary" style={{ margin: '0', fontSize: '1rem' }}>{res.name}</h4>
+                                  <span className="scroll-text-muted" style={{ fontSize: '0.72rem' }}>
+                                    Lvl {res.levelReq} Required • Speed: {actualDuration}s
+                                  </span>
+                                </div>
                               </div>
+
+                              {!isLocked && (
+                                <button
+                                  onClick={() => setActiveGatherId(isActive ? null : res.id)}
+                                  className={`wood-action-button ${isActive ? 'stop-btn' : ''}`}
+                                >
+                                  {isActive ? 'STOP' : 'HARVEST'}
+                                </button>
+                              )}
                             </div>
 
-                            {!isLocked && (
-                              <button
-                                onClick={() => setActiveGatherId(isActive ? null : res.id)}
-                                style={{
-                                  padding: '6px 12px',
-                                  borderRadius: '6px',
-                                  border: 'none',
-                                  background: isActive ? 'var(--c-red)' : 'var(--c-gold)',
-                                  color: '#020617',
-                                  fontWeight: 'bold',
-                                  fontSize: '0.75rem',
-                                  cursor: 'pointer',
-                                  transition: 'background 0.2s'
-                                }}
-                              >
-                                {isActive ? 'Stop' : 'Harvest'}
-                              </button>
+                            {isLocked ? (
+                              <div style={{ background: 'rgba(0,0,0,0.4)', padding: '8px', borderRadius: '4px', textAlign: 'center', fontSize: '0.75rem', color: 'var(--c-red)', marginTop: '14px', fontWeight: 'bold', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+                                🔒 Unlock at lvl {res.levelReq}
+                              </div>
+                            ) : (
+                              <div className="scroll-progress-container">
+                                <div 
+                                  className={`scroll-progress-fill ${isActive ? 'active-glow' : ''}`} 
+                                  style={{ 
+                                    width: `${gatherProgress[res.id] || 0}%`, 
+                                    background: isActive ? undefined : res.color || 'var(--c-gold)' 
+                                  }} 
+                                />
+                              </div>
                             )}
                           </div>
-
-                          {isLocked ? (
-                            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '8px', borderRadius: '4px', textAlign: 'center', fontSize: '0.75rem', color: 'var(--c-red)' }}>
-                              🔒 Unlock at Character Level {res.levelReq}
-                            </div>
-                          ) : (
-                            <div style={{ marginTop: '14px' }}>
-                              <div className="progress-container">
-                                <div className="progress-fill harvest" style={{ width: `${gatherProgress[res.id] || 0}%`, background: res.color }} />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  {/* Tool Upgrades Panel */}
-                  <div className="glass-panel" style={{ padding: '20px' }}>
-                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔧 Upgrade Gathering Tools</h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+                  {/* TOOLMASTER'S FORGE */}
+                  <div className="stone-forge-panel">
+                    <div className="forge-header-badge">
+                      <h3 className="forge-header-title">Toolmaster's Forge</h3>
+                    </div>
+
+                    <div style={{ marginBottom: '20px', textAlign: 'left' }}>
+                      <span className="scroll-text-primary" style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '1px', display: 'block', marginBottom: '8px' }}>
+                        🛡️ Gathering Tool Mastery
+                      </span>
+                      {(() => {
+                        const totalUpgrades = Object.values(toolsUpgrade).reduce((sum: number, val: number) => sum + val, 0);
+                        const maxPossible = GATHER_RESOURCES.length * 10;
+                        const percent = Math.round((totalUpgrades / maxPossible) * 100);
+                        return (
+                          <div>
+                            <div style={{ width: '100%', height: '10px', background: 'rgba(0, 0, 0, 0.4)', borderRadius: '5px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '6px' }}>
+                              <div style={{ height: '100%', width: `${percent}%`, background: 'linear-gradient(90deg, #f59e0b, #ef4444)', boxShadow: '0 0 8px rgba(245, 158, 11, 0.6)' }} />
+                            </div>
+                            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                              Global farming mastery progression: <strong>{percent}%</strong> ({totalUpgrades} / {maxPossible} Total Tool Levels)
+                            </span>
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
                       {GATHER_RESOURCES.map(res => {
                         const lvl = toolsUpgrade[res.id] || 1;
                         const cost = Math.round(50 * Math.pow(1.8, lvl));
@@ -8596,34 +8617,20 @@ export const App: React.FC = () => {
                         return (
                           <div
                             key={res.id}
-                            style={{
-                              background: 'rgba(0,0,0,0.2)',
-                              border: '1px solid var(--c-border)',
-                              borderRadius: '8px',
-                              padding: '12px',
-                              textAlign: 'center',
-                              opacity: isLocked ? 0.4 : 1
-                            }}
+                            className={`forge-tool-card ${isLocked ? 'locked' : ''}`}
                           >
-                            <span style={{ fontSize: '1.25rem' }}>{toolEmoji}</span>
-                            <div style={{ fontWeight: 'bold', fontSize: '0.8rem', margin: '4px 0' }}>{toolName}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '8px' }}>Lvl {lvl} (+{speedBonus}% Speed) • {cycleTime}s</div>
+                            <span style={{ fontSize: '2rem', display: 'block', margin: '4px 0', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }}>{toolEmoji}</span>
+                            <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: '#fff', margin: '4px 0' }}>{toolName}</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)', marginBottom: '12px' }}>
+                              Lvl {lvl} (+{speedBonus}% Speed)<br />
+                              Speed: {cycleTime}s
+                            </div>
                             <button
                               disabled={isLocked || lvl >= 10 || gold < cost}
                               onClick={() => handleToolUpgrade(res.id)}
-                              style={{
-                                width: '100%',
-                                padding: '6px',
-                                borderRadius: '4px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.08)',
-                                color: (gold >= cost && lvl < 10) ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                fontWeight: 'bold',
-                                fontSize: '0.7rem',
-                                cursor: isLocked || lvl >= 10 || gold < cost ? 'not-allowed' : 'pointer'
-                              }}
+                              className="forge-action-button"
                             >
-                              {lvl >= 10 ? 'MAX LEVEL' : `Upgrade (${cost}g)`}
+                              {lvl >= 10 ? 'MAX LEVEL' : `Upgrade ${cost}g`}
                             </button>
                           </div>
                         );

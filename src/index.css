@@ -3201,6 +3201,227 @@ body, html, #root {
   transform: translateY(0);
 }
 
+/* ========================================================
+   MEDIEVAL PARCHMENT SCROLL & FORGE PANEL (FARMING)
+   ======================================================== */
+
+.medieval-parchment-scroll {
+  position: relative;
+  background: linear-gradient(135deg, #eddcb9 0%, #e5d2aa 50%, #d8c297 100%);
+  border: 10px solid #5c4033; /* Dark Wood Frame */
+  border-radius: 12px;
+  padding: 32px 24px 24px 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(78, 54, 30, 0.15);
+  margin-top: 15px;
+}
+
+.scroll-header-badge {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #4b3e34 0%, #2e241c 100%);
+  border: 2px solid var(--c-gold);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 8px 24px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  z-index: 10;
+}
+
+.scroll-header-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--c-gold);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Scroll resource cards */
+.scroll-resource-card {
+  background: linear-gradient(185deg, #503d2e 0%, #3a2a1d 100%);
+  border: 2px solid #281d14;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 10px rgba(0,0,0,0.4), 0 4px 8px rgba(0,0,0,0.25);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.scroll-resource-card:hover {
+  transform: translateY(-1px);
+  border-color: #f59e0b;
+}
+
+.scroll-resource-card.active-gather {
+  border-color: #f59e0b;
+  box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.12), 0 0 15px rgba(245, 158, 11, 0.2), 0 4px 8px rgba(0,0,0,0.3);
+}
+
+.scroll-text-primary {
+  color: #fff;
+  font-weight: bold;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.scroll-text-muted {
+  color: #c9b097;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Wood Carved Action Buttons */
+.wood-action-button {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #1c130d;
+  background: linear-gradient(180deg, #10b981 0%, #065f46 100%); /* Green Harvest */
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.75rem;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  transition: filter 0.2s, transform 0.1s;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.wood-action-button:hover {
+  filter: brightness(1.1);
+}
+
+.wood-action-button:active {
+  transform: translateY(1px);
+}
+
+.wood-action-button.stop-btn {
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%); /* Red Stop */
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+}
+
+/* Custom progress bars inside scroll */
+.scroll-progress-container {
+  width: 100%;
+  height: 12px;
+  background: #1e150f;
+  border: 1px solid #3c2a1e;
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+  margin-top: 14px;
+}
+
+.scroll-progress-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.1s linear;
+}
+
+.scroll-progress-fill.active-glow {
+  background: linear-gradient(90deg, #fbbf24 0%, #ef4444 50%, #f59e0b 100%) !important;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+  animation: active-pulse 1.5s infinite alternate;
+}
+
+@keyframes active-pulse {
+  from { opacity: 0.85; filter: brightness(0.9); }
+  to { opacity: 1; filter: brightness(1.2); }
+}
+
+/* ========================================================
+   STONE FORGE PANEL (GATHERING TOOLS)
+   ======================================================== */
+
+.stone-forge-panel {
+  position: relative;
+  background: linear-gradient(135deg, #1e1e24 0%, #121216 100%);
+  background-image: radial-gradient(circle at bottom, rgba(239, 68, 68, 0.1) 0%, transparent 60%),
+                    linear-gradient(135deg, #1e1e24 0%, #121216 100%);
+  border: 8px solid #3e3e4a; /* Stone Trim */
+  border-radius: 12px;
+  padding: 32px 24px 24px 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), inset 0 0 30px rgba(0, 0, 0, 0.6);
+  margin-top: 30px;
+}
+
+.forge-header-badge {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #32323e 0%, #1f1f26 100%);
+  border: 2px solid #5c5c6d;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 8px 24px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  z-index: 10;
+}
+
+.forge-header-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.forge-tool-card {
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid #2e2e38;
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.forge-tool-card:hover:not(.locked) {
+  border-color: var(--c-gold);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.15), inset 0 0 12px rgba(0, 0, 0, 0.5);
+}
+
+.forge-tool-card.locked {
+  opacity: 0.35;
+}
+
+/* Forge Button */
+.forge-action-button {
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #d97706;
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  color: #1e1b15;
+  font-weight: 900;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
+  transition: filter 0.2s, transform 0.1s;
+}
+
+.forge-action-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+
+.forge-action-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.forge-action-button:disabled {
+  background: #27272a;
+  border-color: #3f3f46;
+  color: #71717a;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 @media (max-width: 600px) {
   .premium-class-select-grid {
     grid-template-columns: repeat(3, 1fr);
