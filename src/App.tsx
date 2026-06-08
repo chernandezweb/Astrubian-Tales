@@ -1888,7 +1888,12 @@ export const App: React.FC = () => {
   const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
   const [combatLogs, setCombatLogs] = useState<string[]>([]);
   const [hideCombatLogs, setHideCombatLogs] = useState(false);
-  const [combatProgress, setCombatProgress] = useState(0); // 0 to 100
+  const combatProgressRef = useRef(0);
+  const resetCombatProgress = () => {
+    combatProgressRef.current = 0;
+    const el = document.getElementById('combat-progress-bar');
+    if (el) el.style.width = '0%';
+  };
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
   const startBreadCooldown = useCallback(() => {
@@ -1899,7 +1904,12 @@ export const App: React.FC = () => {
 
   // Recovery mode (when player dies)
   const [isRecovering, setIsRecovering] = useState(false);
-  const [recoveryProgress, setRecoveryProgress] = useState(0);
+  const recoveryProgressRef = useRef(0);
+  const resetRecoveryProgress = () => {
+    recoveryProgressRef.current = 0;
+    const el = document.getElementById('recovery-progress-bar');
+    if (el) el.style.width = '0%';
+  };
 
   // Gathering
   const [activeGatherId, setActiveGatherId] = useState<string | null>(null);
@@ -1909,7 +1919,7 @@ export const App: React.FC = () => {
   const [craftingSubTab, setCraftingSubTab] = useState<'equipment' | 'consumables' | 'forgemagic'>('equipment');
   const [mageHistory, setMageHistory] = useState<{ text: string; color: string; timestamp: string }[]>([]);
 
-  const [gatherProgress, setGatherProgress] = useState<Record<string, number>>({
+  const gatherProgressRef = useRef<Record<string, number>>({
     wheat: 0,
     fish: 0,
     wood: 0,
@@ -3767,7 +3777,7 @@ export const App: React.FC = () => {
     setSelectedZone(index);
     setActiveMonster(null);
     activeMonsterRef.current = null;
-    setCombatProgress(0);
+    resetCombatProgress();
   };
 
   // Level Up
@@ -5242,91 +5252,91 @@ export const App: React.FC = () => {
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
-      setGatherProgress(prev => {
-        const nextProg = (prev[activeGatherId] || 0) + increment;
-        if (nextProg >= 100) {
-          const yieldLvl = toolsUpgrade[activeGatherId] || 1;
-          const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
-          const multiplier = Math.floor((yieldLvl - 1) / 5) + 1;
+      const nextProg = (gatherProgressRef.current[activeGatherId] || 0) + increment;
+      gatherProgressRef.current[activeGatherId] = nextProg;
 
-          const gatherZoneId = getZoneIdForGather(activeGatherId);
-          const isFactionZoneControlled = (alignment === 'bonta' && (zoneControl[gatherZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[gatherZoneId] || 50) < 50);
-          const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0);
-          const isDoubleYield = Math.random() < doubleYieldChance;
-          let finalQty = baseQty * multiplier;
-          if (isDoubleYield) {
-            finalQty *= 2;
-          }
+      const el = document.getElementById(`gather-progress-${activeGatherId}`);
+      if (el) {
+        el.style.width = `${Math.min(100, nextProg)}%`;
+      }
 
-          gainMasteryXp(activeGatherId, 5);
-          setAchievementStats(prev => ({
-            ...prev,
-            resourcesGathered: {
-              ...prev.resourcesGathered,
-              [activeGatherId]: (prev.resourcesGathered[activeGatherId] || 0) + finalQty
-            }
-          }));
-
-          if (alignmentDailyOrder && alignmentDailyOrder.targetType === 'gather' && alignmentDailyOrder.targetId === activeGatherId) {
-            setAlignmentDailyOrder(prevOrder => {
-              if (!prevOrder) return null;
-              const nextDone = Math.min(prevOrder.quantityDone + finalQty, prevOrder.quantityNeeded);
-              return { ...prevOrder, quantityDone: nextDone };
-            });
-          }
-
-          let extraLootMsg = isDoubleYield ? ' (Double Yield! ✨)' : '';
-          if (alignment !== 'neutral') {
-            setZoneControl(prev => {
-              const currentVal = prev[gatherZoneId] || 50;
-              const shift = alignment === 'bonta' ? 0.2 : -0.2;
-              const newVal = Math.max(0, Math.min(100, currentVal + shift));
-              return { ...prev, [gatherZoneId]: newVal };
-            });
-          }
-          setInventory(inv => {
-            const nextInv = { ...inv };
-            nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
-
-            // Nerfed further to avoid flooding keys (0.01% baseline + 0.001% per level)
-            const keyDropChance = 0.0001 + (yieldLvl * 0.00001);
-            if (Math.random() < keyDropChance) {
-              let keyDropped = '';
-              if (activeGatherId === 'wheat' || activeGatherId === 'fish') {
-                keyDropped = 'tofu_dungeon_key';
-              } else if (activeGatherId === 'wood') {
-                keyDropped = 'gobball_dungeon_key';
-              } else if (activeGatherId === 'iron') {
-                keyDropped = 'bouftou_dungeon_key';
-              } else if (activeGatherId === 'sunflower_seed') {
-                keyDropped = 'crackler_dungeon_key';
-              }
-              if (keyDropped) {
-                nextInv[keyDropped] = (nextInv[keyDropped] || 0) + 1;
-                extraLootMsg += ` Also found 1x ${keyDropped.replace(/_/g, ' ')}! 🔑`;
-              }
-            }
-            return nextInv;
-          });
-
-          // Only log if a key was dropped to avoid spamming harvest logs
-          if (extraLootMsg.includes('Also found')) {
-            setTimeout(() => {
-              const keyName = extraLootMsg.split('Also found 1x ')[1]?.replace('! 🔑', '') || 'Dungeon Key';
-              addLog(`🔑 Found rare drop: 1x ${keyName}!`, 'heal');
-            }, 0);
-          }
-
-          return {
-            ...prev,
-            [activeGatherId]: 0
-          };
+      if (nextProg >= 100) {
+        gatherProgressRef.current[activeGatherId] = 0;
+        if (el) {
+          el.style.width = '0%';
         }
-        return {
+        const yieldLvl = toolsUpgrade[activeGatherId] || 1;
+        const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
+        const multiplier = Math.floor((yieldLvl - 1) / 5) + 1;
+
+        const gatherZoneId = getZoneIdForGather(activeGatherId);
+        const isFactionZoneControlled = (alignment === 'bonta' && (zoneControl[gatherZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[gatherZoneId] || 50) < 50);
+        const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0);
+        const isDoubleYield = Math.random() < doubleYieldChance;
+        let finalQty = baseQty * multiplier;
+        if (isDoubleYield) {
+          finalQty *= 2;
+        }
+
+        gainMasteryXp(activeGatherId, 5);
+        setAchievementStats(prev => ({
           ...prev,
-          [activeGatherId]: nextProg
-        };
-      });
+          resourcesGathered: {
+            ...prev.resourcesGathered,
+            [activeGatherId]: (prev.resourcesGathered[activeGatherId] || 0) + finalQty
+          }
+        }));
+
+        if (alignmentDailyOrder && alignmentDailyOrder.targetType === 'gather' && alignmentDailyOrder.targetId === activeGatherId) {
+          setAlignmentDailyOrder(prevOrder => {
+            if (!prevOrder) return null;
+            const nextDone = Math.min(prevOrder.quantityDone + finalQty, prevOrder.quantityNeeded);
+            return { ...prevOrder, quantityDone: nextDone };
+          });
+        }
+
+        let extraLootMsg = isDoubleYield ? ' (Double Yield! ✨)' : '';
+        if (alignment !== 'neutral') {
+          setZoneControl(prev => {
+            const currentVal = prev[gatherZoneId] || 50;
+            const shift = alignment === 'bonta' ? 0.2 : -0.2;
+            const newVal = Math.max(0, Math.min(100, currentVal + shift));
+            return { ...prev, [gatherZoneId]: newVal };
+          });
+        }
+        setInventory(inv => {
+          const nextInv = { ...inv };
+          nextInv[activeGatherId] = (nextInv[activeGatherId] || 0) + finalQty;
+
+          // Nerfed further to avoid flooding keys (0.01% baseline + 0.001% per level)
+          const keyDropChance = 0.0001 + (yieldLvl * 0.00001);
+          if (Math.random() < keyDropChance) {
+            let keyDropped = '';
+            if (activeGatherId === 'wheat' || activeGatherId === 'fish') {
+              keyDropped = 'tofu_dungeon_key';
+            } else if (activeGatherId === 'wood') {
+              keyDropped = 'gobball_dungeon_key';
+            } else if (activeGatherId === 'iron') {
+              keyDropped = 'bouftou_dungeon_key';
+            } else if (activeGatherId === 'sunflower_seed') {
+              keyDropped = 'crackler_dungeon_key';
+            }
+            if (keyDropped) {
+              nextInv[keyDropped] = (nextInv[keyDropped] || 0) + 1;
+              extraLootMsg += ` Also found 1x ${keyDropped.replace(/_/g, ' ')}! 🔑`;
+            }
+          }
+          return nextInv;
+        });
+
+        // Only log if a key was dropped to avoid spamming harvest logs
+        if (extraLootMsg.includes('Also found')) {
+          setTimeout(() => {
+            const keyName = extraLootMsg.split('Also found 1x ')[1]?.replace('! 🔑', '') || 'Dungeon Key';
+            addLog(`🔑 Found rare drop: 1x ${keyName}!`, 'heal');
+          }, 0);
+        }
+      }
 
     }, intervalTime);
 
@@ -5341,16 +5351,19 @@ export const App: React.FC = () => {
     const timer = setInterval(() => {
       if (!activeMonsterRef.current) return;
 
-      setCombatProgress(prev => {
-        const nextProgress = prev + 5; // 2.0 seconds full turn cycle (20 ticks of 100ms)
-        if (nextProgress >= 100) {
-          // Action tick! Both deal damage
-          performCombatActionRef.current();
-          return 0;
+      combatProgressRef.current += 5; // 2.0 seconds full turn cycle (20 ticks of 100ms)
+      const el = document.getElementById('combat-progress-bar');
+      if (el) {
+        el.style.width = `${combatProgressRef.current}%`;
+      }
+      if (combatProgressRef.current >= 100) {
+        // Action tick! Both deal damage
+        performCombatActionRef.current();
+        combatProgressRef.current = 0;
+        if (el) {
+          el.style.width = '0%';
         }
-        return nextProgress;
-      });
-
+      }
     }, intervalTime);
 
     return () => clearInterval(timer);
@@ -5380,18 +5393,22 @@ export const App: React.FC = () => {
 
     const intervalTime = 100;
     const timer = setInterval(() => {
-      setRecoveryProgress(prev => {
-        const nextProg = prev + 2.5; // 4 seconds total recovery time
-        if (nextProg >= 100) {
-          setIsRecovering(false);
-          const targetHp = recoveryMaxHpRef.current > 0 ? recoveryMaxHpRef.current : 100;
-          setCurrentHp(targetHp);
-          spawnMonsterRef.current();
-          addLog('💖 Fully recovered! Returning to combat.', 'success');
-          return 0;
+      recoveryProgressRef.current += 2.5; // 4 seconds total recovery time
+      const el = document.getElementById('recovery-progress-bar');
+      if (el) {
+        el.style.width = `${recoveryProgressRef.current}%`;
+      }
+      if (recoveryProgressRef.current >= 100) {
+        setIsRecovering(false);
+        const targetHp = recoveryMaxHpRef.current > 0 ? recoveryMaxHpRef.current : 100;
+        setCurrentHp(targetHp);
+        spawnMonsterRef.current();
+        addLog('💖 Fully recovered! Returning to combat.', 'success');
+        recoveryProgressRef.current = 0;
+        if (el) {
+          el.style.width = '0%';
         }
-        return nextProg;
-      });
+      }
     }, intervalTime);
 
     return () => clearInterval(timer);
@@ -5694,7 +5711,7 @@ export const App: React.FC = () => {
   const handleMonsterDefeated = (monster: any) => {
     setActiveMonster(null);
     activeMonsterRef.current = null;
-    setCombatProgress(0);
+    resetCombatProgress();
 
     if (!monster || !monster.drops) {
       log.warn('Idle Game', 'monster or drops is undefined in handleMonsterDefeated', monster);
@@ -6087,7 +6104,7 @@ export const App: React.FC = () => {
     setDungeonStage(0);
     setActiveMonster(null);
     activeMonsterRef.current = null;
-    setCombatProgress(0);
+    resetCombatProgress();
 
     // Talent XP/Kamas mults apply to dungeon chest rewards too, so capstone investments scale endgame.
     const dungeonTalentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
@@ -6126,7 +6143,7 @@ export const App: React.FC = () => {
           setDungeonStage(0);
           setActiveMonster(null);
           activeMonsterRef.current = null;
-          setCombatProgress(0);
+          resetCombatProgress();
           addLog(`🏰 Auto-Repeat: Re-entered ${dungeon.name}! Deducted 1 key (Remaining: ${currentKeys - 1}).`, 'success');
         }, 1500);
       } else {
@@ -6147,13 +6164,11 @@ export const App: React.FC = () => {
   };
 
   const handlePlayerDefeated = (monster: any) => {
-    setActiveMonster(null);
-    activeMonsterRef.current = null;
-    setCombatProgress(0);
+    resetCombatProgress();
     setActiveChallenge(null);
     setCombatKillStreak(0);
     setIsRecovering(true);
-    setRecoveryProgress(0);
+    resetRecoveryProgress();
     // Start recovery at 10% HP so the player isn't visually stuck at 0/max and
     // so any external code checking `currentHp > 0` doesn't misbehave.
     setCurrentHp(Math.max(1, Math.round(computedStats.maxHp * 0.1)));
@@ -8217,7 +8232,7 @@ export const App: React.FC = () => {
                           <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
                           <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
                           <div className="arena-progress-container" style={{ marginTop: '8px' }}>
-                            <div className="arena-progress-fill-hp" style={{ width: `${recoveryProgress}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
+                            <div id="recovery-progress-bar" className="arena-progress-fill-hp" style={{ width: `${recoveryProgressRef.current}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
                           </div>
                         </div>
                       ) : (
@@ -8248,7 +8263,7 @@ export const App: React.FC = () => {
                           </div>
 
                           <div className="arena-progress-container">
-                            <div className="arena-progress-fill-combat" style={{ width: `${combatProgress}%` }} />
+                            <div id="combat-progress-bar" className="arena-progress-fill-combat" style={{ width: `${combatProgressRef.current}%` }} />
                           </div>
                         </div>
                       )}
@@ -8707,7 +8722,7 @@ export const App: React.FC = () => {
                                     setDungeonStage(0);
                                     setActiveMonster(null);
                                     activeMonsterRef.current = null;
-                                    setCombatProgress(0);
+                                    resetCombatProgress();
                                     setAutoRepeatDungeonId(null);
                                     addLog('🏃 You ran away from the dungeon and abandoned the run!', 'info');
                                   }}
@@ -8733,7 +8748,7 @@ export const App: React.FC = () => {
                                     setDungeonStage(0);
                                     setActiveMonster(null);
                                     activeMonsterRef.current = null;
-                                    setCombatProgress(0);
+                                    resetCombatProgress();
                                     addLog(`🏰 Entered ${dungeon.name}! Stage 1/${dungeon.stages.length} beginning.`, 'success');
                                   }}
                                   style={{
@@ -8811,9 +8826,10 @@ export const App: React.FC = () => {
                             ) : (
                               <div className="scroll-progress-container">
                                 <div 
+                                  id={`gather-progress-${res.id}`}
                                   className={`scroll-progress-fill ${isActive ? 'active-glow' : ''}`} 
                                   style={{ 
-                                    width: `${gatherProgress[res.id] || 0}%`, 
+                                    width: `${gatherProgressRef.current[res.id] || 0}%`, 
                                     background: isActive ? undefined : res.color || 'var(--c-gold)' 
                                   }} 
                                 />
