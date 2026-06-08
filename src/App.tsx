@@ -1737,7 +1737,27 @@ export const App: React.FC = () => {
 
   // PWA Download/Install prompt state & listener
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [showInstallBanner, setShowInstallBanner] = useState(true);
+  const [showInstallBanner, setShowInstallBannerState] = useState<boolean>(() => {
+    try {
+      const dismissedTime = localStorage.getItem('pwa_banner_dismissed_time');
+      if (dismissedTime) {
+        const timeDiff = Date.now() - parseInt(dismissedTime, 10);
+        if (timeDiff < 5 * 24 * 60 * 60 * 1000) {
+          return false; // Less than 5 days ago, do not show
+        }
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  });
+
+  const handleDismissInstallBanner = () => {
+    setShowInstallBannerState(false);
+    try {
+      localStorage.setItem('pwa_banner_dismissed_time', Date.now().toString());
+    } catch {}
+  };
   const [isKicked, setIsKicked] = useState(false);
   const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
   const [prestigeTokens, setPrestigeTokens] = useState<number>(0);
@@ -7522,7 +7542,7 @@ export const App: React.FC = () => {
                   Download App
                 </button>
                 <button
-                  onClick={() => setShowInstallBanner(false)}
+                  onClick={handleDismissInstallBanner}
                   style={{
                     padding: '6px 10px',
                     background: 'transparent',
