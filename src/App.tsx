@@ -1894,6 +1894,26 @@ export const App: React.FC = () => {
     const el = document.getElementById('combat-progress-bar');
     if (el) el.style.width = '0%';
   };
+  const isScrollingRef = useRef(false);
+  const scrollTimeoutRef = useRef<any>(null);
+  useEffect(() => {
+    const handleScroll = () => {
+      isScrollingRef.current = true;
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+      scrollTimeoutRef.current = setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 150);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, []);
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
   const startBreadCooldown = useCallback(() => {
@@ -3659,6 +3679,7 @@ export const App: React.FC = () => {
 
   // Helper: Trigger floating combat text
   const addFloatingText = (text: string, color: string, side: 'player' | 'monster', isCrit = false) => {
+    if (isScrollingRef.current) return;
     const id = Math.random().toString(36).substring(2, 9);
     const offsetX = Math.floor(Math.random() * 40) - 20; // Random offset
     const offsetY = Math.floor(Math.random() * 30) - 15;
