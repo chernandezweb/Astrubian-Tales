@@ -267,6 +267,168 @@ export const RECIPES: EquipmentItem[] = [
     cost: { coconut: 15, wood: 20 }
   },
   {
+    id: 'bouftou_dungeon_key',
+    name: 'Gobball Pastures Key',
+    slot: 'key',
+    rarity: 'common',
+    stats: {},
+    consumableEffect: 'Opens the Gobball Pastures Dungeon',
+    cost: { gobball_leather: 15, wheat: 5 }
+  },
+  {
+    id: 'bwork_dungeon_key',
+    name: 'Bwork Stronghold Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Bwork Stronghold',
+    cost: { bwork_tooth: 15, iron: 10 }
+  },
+  {
+    id: 'kimbo_dungeon_key',
+    name: 'Kimbo Pagoda Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Kimbo Pagoda',
+    cost: { kimbo_fur: 5, wood: 20 }
+  },
+  {
+    id: 'kitsou_dungeon_key',
+    name: 'Kitsou Shrine Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Kitsou Nakatomi Shrine',
+    cost: { tanuki_pelt: 12, pandala_silk: 8 }
+  },
+  {
+    id: 'dragon_pig_dungeon_key',
+    name: 'Dragon Pig Sanctuary Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Dragon Pig Sanctuary',
+    cost: { tanuki_pelt: 15, pandala_silk: 10, iron: 10 }
+  },
+  {
+    id: 'srambad_portal_key',
+    name: 'Srambad Portal Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Srambad shadow dimension',
+    cost: { dimensional_shard: 50, iron: 25 }
+  },
+  {
+    id: 'enutrosor_portal_key',
+    name: 'Enutrosor Portal Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Enutrosor greed dimension',
+    cost: { dimensional_shard: 50, wheat: 50 }
+  },
+  {
+    id: 'xelorium_portal_key',
+    name: 'Xelorium Portal Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Xelorium time dimension',
+    cost: { dimensional_shard: 50, wood: 30 }
+  },
+  {
+    id: 'ecaflipus_portal_key',
+    name: 'Ecaflipus Portal Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Ecaflipus fortune dimension',
+    cost: { dimensional_shard: 50, fish: 30 }
+  },
+  {
+    id: 'inglorium_portal_key',
+    name: 'Inglorium Portal Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Inglorium light dimension',
+    cost: { dimensional_shard: 50, sunflower_seed: 30 }
+  },
+  {
+    id: 'brutas_portal_key',
+    name: 'Brutas Portal Key',
+    slot: 'key',
+    rarity: 'legendary',
+    stats: {},
+    consumableEffect: 'Opens the Brutas wrath dimension',
+    cost: { dimensional_shard: 50, iron: 40 }
+  },
+  {
+    id: 'frigost_dungeon_key',
+    name: 'Frigost Castle Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: "Opens Count Harebourg's Castle",
+    cost: { glacial_shard: 15, iron: 30 }
+  },
+  {
+    id: 'kralamoure_dungeon_key',
+    name: 'Kralamoure Abyssal Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Kralamoure Abyssal Pit',
+    cost: { kralove_scale: 8, iron: 20 }
+  },
+  {
+    id: 'minotoror_dungeon_key',
+    name: 'Minotoror Labyrinth Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Minotoror Labyrinth',
+    cost: { coconut: 20, wood: 30 }
+  },
+  {
+    id: 'wa_wabbit_dungeon_key',
+    name: 'Wa Wabbit Castle Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Wa Wabbit Castle',
+    cost: { sunflower_seed: 50, wheat: 50 }
+  },
+  {
+    id: 'brakmar_dungeon_key',
+    name: 'Brakmar Shadow Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Brakmar Shadow Palace',
+    cost: { brakmar_silver: 15, iron: 30 }
+  },
+  {
+    id: 'bonta_dungeon_key',
+    name: 'Bonta Sky Temple Key',
+    slot: 'key',
+    rarity: 'epic',
+    stats: {},
+    consumableEffect: 'Opens the Bonta Sky Temple',
+    cost: { bonta_gold: 15, iron: 30 }
+  },
+  {
+    id: 'frigost_pass_key',
+    name: 'Frigost Pass Key',
+    slot: 'key',
+    rarity: 'rare',
+    stats: {},
+    consumableEffect: 'Opens the Frigost Pass gate',
+    cost: { iron: 20, wood: 20 }
+  },
+  {
     id: 'blop_ring',
     name: 'Blop Ring',
     slot: 'ring',

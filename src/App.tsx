@@ -1201,6 +1201,29 @@ const generateDailyAlignmentOrder = (faction: 'bonta' | 'brakmar', level: number
 };
 
 export const getInventoryItemDetails = (itemId: string) => {
+  if (['sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(itemId)) {
+    const cleanName = itemId
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+    const prices: Record<string, number> = {
+      sand_chest: 250,
+      gilded_chest: 800,
+      legendary_dragon_chest: 3000
+    };
+    const emojis: Record<string, string> = {
+      sand_chest: '📦',
+      gilded_chest: '📦⭐',
+      legendary_dragon_chest: '💎📦'
+    };
+    return {
+      id: itemId,
+      name: cleanName,
+      emoji: emojis[itemId] || '📦',
+      price: prices[itemId] || 500
+    };
+  }
+
   // First check if it is in the ITEMS_DATABASE
   const dbItem = ITEMS_DATABASE[itemId];
   if (dbItem) {
@@ -1265,7 +1288,7 @@ export const getInventoryItemDetails = (itemId: string) => {
 };
 
 export const getItemCategoryValue = (itemId: string) => {
-  if (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(itemId)) {
+  if (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew', 'sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(itemId)) {
     return 1; // Consumables
   }
   if (itemId.startsWith('scroll_')) {
@@ -10339,7 +10362,7 @@ export const App: React.FC = () => {
                             return a.name.localeCompare(b.name);
                           })
                           .map(mat => {
-                            const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
+                            const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew', 'sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
                           const isSelected = selectedInventoryItem === mat.id;
                           const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
                           const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
@@ -10357,7 +10380,7 @@ export const App: React.FC = () => {
                                 transition: 'all 0.2s',
                                 position: 'relative'
                               }}
-                              title={isConsumable ? 'Click to Eat / Sell' : 'Click to Sell'}
+                              title={isConsumable ? (mat.id.endsWith('_chest') ? 'Click to Open / Sell' : 'Click to Eat / Sell') : 'Click to Sell'}
                             >
                               <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
                               <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
@@ -10473,6 +10496,24 @@ export const App: React.FC = () => {
                                   }}
                                 >
                                   Use Scroll (+1 Stat Base)
+                                </button>
+                              )}
+                              {['sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(mat.id) && count > 0 && (
+                                <button
+                                  onClick={() => handleOpenChest(mat.id)}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px',
+                                    background: 'var(--c-green)',
+                                    color: '#000',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Open Chest 📦
                                 </button>
                               )}
                               <button
