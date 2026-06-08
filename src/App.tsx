@@ -1584,6 +1584,7 @@ export const App: React.FC = () => {
   const [hideMonsterOfDay, setHideMonsterOfDay] = useState<boolean>(false);
   const [hideWeeklyTournament, setHideWeeklyTournament] = useState<boolean>(false);
   const [hideFeaturedHunt, setHideFeaturedHunt] = useState<boolean>(false);
+  const [hideMoodEvent, setHideMoodEvent] = useState<boolean>(false);
 
   const [rosesOfSands, setRosesOfSands] = useState<number>(0);
   const [activeTreasureHunt, setActiveTreasureHunt] = useState<any | null>(null);
@@ -7840,10 +7841,42 @@ export const App: React.FC = () => {
                             {activeChallenge.status.toUpperCase()} (+{Math.round(activeChallenge.bonus * 100)}%)
                           </span>
                         </div>
-                      ) }
+                      ) },
+                      { id: 'mood', active: !hideMoodEvent, node: (() => {
+                        const moodVal = getActiveWorldEvent();
+                        const mods = moodVal.modifiers || {};
+                        const bonuses = [
+                          mods.combatXpBonus ? `+${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
+                          mods.combatDropBonus ? `+${Math.round(mods.combatDropBonus * 100)}% Drops` : null,
+                          mods.gatheringXpBonus ? `+${Math.round(mods.gatheringXpBonus * 100)}% Gather XP` : null,
+                          mods.gatheringSpeedBonus ? `+${Math.round(mods.gatheringSpeedBonus * 100)}% Gather Speed` : null,
+                          mods.kamasBonus ? `+${Math.round(mods.kamasBonus * 100)}% Gold` : null,
+                          mods.dailyOrderBonus ? `+${Math.round(mods.dailyOrderBonus * 100)}% Orders` : null,
+                          mods.breadHealBonus ? `+${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
+                        ].filter(Boolean).join(' · ');
+                        return (
+                          <div key="mood" className="event-card-premium orange-glow">
+                            <button
+                              className="event-card-close-btn"
+                              onClick={() => setHideMoodEvent(true)}
+                              title="Minimize banner"
+                            >
+                              ✕
+                            </button>
+                            <div className="event-card-icon-container">
+                              {moodVal.emoji || '🎭'}
+                            </div>
+                            <span className="event-card-label">World Mood Event</span>
+                            <h4 className="event-card-title">{moodVal.name}</h4>
+                            <span className="event-card-subtitle" style={{ color: '#f97316' }}>
+                              {bonuses || 'Standard Conditions'}
+                            </span>
+                          </div>
+                        );
+                      })() }
                     ].filter(e => e.active && e.node);
 
-                    const hasMinimized = hideMonsterOfDay || hideWeeklyTournament || (weeklyBase && hideFeaturedHunt);
+                    const hasMinimized = hideMonsterOfDay || hideWeeklyTournament || (weeklyBase && hideFeaturedHunt) || hideMoodEvent;
 
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -7873,6 +7906,14 @@ export const App: React.FC = () => {
                                 style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(168,85,247,0.08)', border: '1px solid rgba(168,85,247,0.25)', color: '#c084fc', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
                               >
                                 ➕ Featured Hunt
+                              </button>
+                            )}
+                            {hideMoodEvent && (
+                              <button
+                                onClick={() => setHideMoodEvent(false)}
+                                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(249,115,22,0.08)', border: '1px solid rgba(249,115,22,0.25)', color: '#f97316', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
+                              >
+                                ➕ World Mood Event
                               </button>
                             )}
                           </div>
