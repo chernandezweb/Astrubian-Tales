@@ -122,3 +122,8 @@ export function refreshAudioVolumes(
 export function playSfx(_id: SoundId): void {
   // SFX not implemented yet — will add per-effect .mp3 files later.
 }
+
+/** Returns true when the background music is actively playing (not paused/blocked). */
+export function isMusicPlaying(): boolean {
+  return !!bgAudio && !bgAudio.paused;
+}

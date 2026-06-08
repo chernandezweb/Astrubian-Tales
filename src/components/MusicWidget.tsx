@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { isMusicPlaying } from '../game/Audio';
 
 interface MusicWidgetProps {
   musicVolume: number;
@@ -11,6 +12,9 @@ interface MusicWidgetProps {
  * Tiny floating music control — always visible in the bottom-right corner.
  * Click the icon to mute/unmute. Hover or click the chevron to expand a
  * volume slider.
+ *
+ * Until the browser allows audio (first user gesture), the widget shows a
+ * gentle pulse + "▶ Click to play" label to invite the initial interaction.
  */
 const MusicWidget: React.FC<MusicWidgetProps> = ({
   musicVolume,
@@ -19,6 +23,20 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
   onToggleMute,
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const [audioStarted, setAudioStarted] = useState(() => isMusicPlaying());
+  const pollRef = useRef<ReturnType<typeof setInterval>>();
+
+  // Poll briefly until the audio actually starts (browser gesture requirement).
+  useEffect(() => {
+    if (audioStarted) return;
+    pollRef.current = setInterval(() => {
+      if (isMusicPlaying()) {
+        setAudioStarted(true);
+        clearInterval(pollRef.current);
+      }
+    }, 300);
+    return () => clearInterval(pollRef.current);
+  }, [audioStarted]);
 
   const icon = !soundEnabled || musicVolume === 0
     ? '🔇'
@@ -31,6 +49,8 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
   const handleToggle = useCallback(() => {
     onToggleMute(soundEnabled);
   }, [soundEnabled, onToggleMute]);
+
+  const needsGesture = soundEnabled && !audioStarted;
 
   return (
     <div
@@ -46,17 +66,30 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
         background: 'rgba(15, 23, 42, 0.82)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
-        border: '1px solid rgba(100, 116, 139, 0.35)',
+        border: `1px solid ${needsGesture ? 'rgba(245,158,11,0.55)' : 'rgba(100,116,139,0.35)'}`,
         borderRadius: 40,
         padding: expanded ? '6px 14px 6px 10px' : '6px 10px',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.45)',
+        boxShadow: needsGesture
+          ? '0 4px 24px rgba(0,0,0,0.45), 0 0 12px rgba(245,158,11,0.25)'
+          : '0 4px 24px rgba(0,0,0,0.45)',
         transition: 'all 0.25s ease',
-        cursor: 'default',
+        cursor: needsGesture ? 'pointer' : 'default',
         userSelect: 'none',
+        animation: needsGesture ? 'music-widget-pulse 2s ease-in-out infinite' : 'none',
       }}
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
     >
+      {/* Inject keyframes once */}
+      {needsGesture && (
+        <style>{`
+          @keyframes music-widget-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 24px rgba(0,0,0,0.45), 0 0 12px rgba(245,158,11,0.25); }
+            50% { transform: scale(1.07); box-shadow: 0 4px 28px rgba(0,0,0,0.5), 0 0 20px rgba(245,158,11,0.4); }
+          }
+        `}</style>
+      )}
+
       {/* Mute / unmute button */}
       <button
         onClick={handleToggle}
@@ -73,8 +106,24 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
           transition: 'filter 0.2s',
         }}
       >
-        {icon}
+        {needsGesture ? '▶' : icon}
       </button>
+
+      {/* "Click to play" hint before first gesture */}
+      {needsGesture && !expanded && (
+        <span
+          style={{
+            fontSize: 11,
+            color: '#f59e0b',
+            whiteSpace: 'nowrap',
+            marginLeft: 2,
+            fontWeight: 600,
+            letterSpacing: 0.3,
+          }}
+        >
+          Click to play
+        </span>
+      )}
 
       {/* Expandable slider */}
       <div
