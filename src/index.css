@@ -3032,6 +3032,7 @@ body, html, #root {
   height: 100vh;
   pointer-events: none;
   z-index: 1;
+  overflow: hidden;
 }
 
 .pillar-column {
@@ -3043,10 +3044,10 @@ body, html, #root {
   width: 130px;
 }
 
-.pillar-column.left-1 { left: calc(50% - 480px); }
-.pillar-column.left-2 { left: calc(50% - 350px); bottom: -30px; }
-.pillar-column.right-1 { right: calc(50% - 350px); bottom: -30px; }
-.pillar-column.right-2 { right: calc(50% - 480px); }
+.pillar-column.left-1 { left: 2%; }
+.pillar-column.left-2 { left: 12%; bottom: -30px; }
+.pillar-column.right-1 { right: 12%; bottom: -30px; }
+.pillar-column.right-2 { right: 2%; }
 
 .pillar-character {
   height: 160px;
@@ -3062,7 +3063,7 @@ body, html, #root {
 
 .pillar-stone {
   width: 110px;
-  height: 160px;
+  height: 140px;
   background: linear-gradient(180deg, #1b2230 0%, #0f131a 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: none;
@@ -3088,12 +3089,24 @@ body, html, #root {
   100% { transform: translateY(-8px); }
 }
 
-/* Hide pillars on medium/small viewports */
-@media (max-width: 1024px) {
+/* Tablet: pull pillars closer */
+@media (max-width: 1100px) {
+  .pillar-column.left-1 { left: 0%; }
+  .pillar-column.left-2 { left: 8%; }
+  .pillar-column.right-1 { right: 8%; }
+  .pillar-column.right-2 { right: 0%; }
+  .pillar-character { height: 130px; }
+  .pillar-stone { width: 90px; height: 110px; }
+}
+
+/* Mobile: hide pillars entirely */
+@media (max-width: 768px) {
   .pillars-flanking-wrapper {
     display: none;
   }
 }
+
+
 
 /* Form Styles */
 .premium-form-label {
