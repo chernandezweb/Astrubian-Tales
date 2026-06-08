@@ -14,7 +14,7 @@ export type MusicId = string;
 // ── internal state ──────────────────────────────────────────────────────────
 
 let bgAudio: HTMLAudioElement | null = null;
-let musicVolume = 0.4;
+let musicVolume = 0.3;
 let muted = false;
 let started = false;          // true once the user has interacted & music began
 let pendingStart = false;     // true if we want music but haven't had a gesture yet

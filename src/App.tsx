@@ -87,6 +87,7 @@ import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 // Round 4 deferred-panel wiring
 import ToastContainer from './components/ToastContainer';
 import SettingsPanel from './components/SettingsPanel';
+import MusicWidget from './components/MusicWidget';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useDialog } from './components/useDialog';
 import ResetCountdown from './components/ResetCountdown';
@@ -3331,15 +3332,15 @@ export const App: React.FC = () => {
     setDevLogsEnabled(!!gameSettings.devLogsEnabled);
   }, [gameSettings]);
 
-  // Background music: start on game screen, react to volume/mute changes.
+  // Background music: plays on ALL screens (including login), reacts to volume/mute changes.
   useEffect(() => {
     refreshAudioVolumes(gameSettings.musicVolume, gameSettings.soundEnabled);
-    if (characterCreated && gameSettings.soundEnabled) {
+    if (gameSettings.soundEnabled) {
       playMusic('bg');
     } else {
       stopMusic();
     }
-  }, [gameSettings.soundEnabled, gameSettings.musicVolume, characterCreated]);
+  }, [gameSettings.soundEnabled, gameSettings.musicVolume]);
 
 
   // Accessibility: apply CSS body classes from settings so the theme + font
@@ -14081,6 +14082,13 @@ export const App: React.FC = () => {
           }}
         />
       </ErrorBoundary>
+      {/* Floating music control — always visible on all screens */}
+      <MusicWidget
+        musicVolume={gameSettings.musicVolume}
+        soundEnabled={gameSettings.soundEnabled}
+        onVolumeChange={v => setGameSettings(s => ({ ...s, musicVolume: v }))}
+        onToggleMute={() => setGameSettings(s => ({ ...s, soundEnabled: !s.soundEnabled }))}
+      />
     </div>
 
   );

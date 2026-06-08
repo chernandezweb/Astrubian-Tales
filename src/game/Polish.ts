@@ -65,7 +65,7 @@ export interface GameSettings {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   soundEnabled: true,
-  musicVolume: 0.4,
+  musicVolume: 0.3,
   sfxVolume: 0.7,
   showAnimations: true,
   showCombatNumbers: true,
