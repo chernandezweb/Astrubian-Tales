@@ -8,14 +8,21 @@ interface MusicWidgetProps {
   onToggleMute: (muted: boolean) => void;
 }
 
-/**
- * Tiny floating music control — always visible in the bottom-right corner.
- * Click the icon to mute/unmute. Hover or click the chevron to expand a
- * volume slider.
- *
- * Until the browser allows audio (first user gesture), the widget shows a
- * gentle pulse + "▶ Click to play" label to invite the initial interaction.
- */
+/** Lightweight mobile breakpoint hook. */
+function useIsMobile(breakpoint = 768) {
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= breakpoint : false,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    const handler = (e: MediaQueryListEvent) => setMobile(e.matches);
+    mql.addEventListener('change', handler);
+    setMobile(mql.matches);
+    return () => mql.removeEventListener('change', handler);
+  }, [breakpoint]);
+  return mobile;
+}
+
 const MusicWidget: React.FC<MusicWidgetProps> = ({
   musicVolume,
   soundEnabled,
@@ -25,6 +32,7 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [audioStarted, setAudioStarted] = useState(() => isMusicPlaying());
   const pollRef = useRef<ReturnType<typeof setInterval>>();
+  const isMobile = useIsMobile();
 
   // Poll briefly until the audio actually starts (browser gesture requirement).
   useEffect(() => {
@@ -52,35 +60,43 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
 
   const needsGesture = soundEnabled && !audioStarted;
 
+  // On mobile: toggle expanded on tap (no hover). On desktop: hover.
+  const handleClick = useCallback(() => {
+    if (isMobile) setExpanded(v => !v);
+  }, [isMobile]);
+
+  // ── Position styles ──────────────────────────────────────────────
+  // Desktop: fixed bottom-right floating pill.
+  // Mobile:  fixed top-right, small & compact so it doesn't eat space.
+  const positionStyle: React.CSSProperties = isMobile
+    ? { position: 'fixed', top: 6, right: 6, zIndex: 10000 }
+    : { position: 'fixed', bottom: 16, right: 16, zIndex: 10000 };
+
   return (
     <div
       style={{
-        position: 'fixed',
-        bottom: 16,
-        right: 16,
-        zIndex: 10000,
+        ...positionStyle,
         display: 'flex',
         alignItems: 'center',
         gap: 0,
-        // Glassmorphism pill
         background: 'rgba(15, 23, 42, 0.82)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         border: `1px solid ${needsGesture ? 'rgba(245,158,11,0.55)' : 'rgba(100,116,139,0.35)'}`,
         borderRadius: 40,
-        padding: expanded ? '6px 14px 6px 10px' : '6px 10px',
+        padding: expanded ? '4px 12px 4px 8px' : '4px 8px',
         boxShadow: needsGesture
           ? '0 4px 24px rgba(0,0,0,0.45), 0 0 12px rgba(245,158,11,0.25)'
-          : '0 4px 24px rgba(0,0,0,0.45)',
+          : '0 2px 12px rgba(0,0,0,0.4)',
         transition: 'all 0.25s ease',
         cursor: needsGesture ? 'pointer' : 'default',
         userSelect: 'none',
         animation: needsGesture ? 'music-widget-pulse 2s ease-in-out infinite' : 'none',
       }}
-      onMouseEnter={() => setExpanded(true)}
-      onMouseLeave={() => setExpanded(false)}
+      onClick={handleClick}
+      onMouseEnter={isMobile ? undefined : () => setExpanded(true)}
+      onMouseLeave={isMobile ? undefined : () => setExpanded(false)}
     >
-      {/* Inject keyframes once */}
       {needsGesture && (
         <style>{`
           @keyframes music-widget-pulse {
@@ -92,13 +108,13 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
 
       {/* Mute / unmute button */}
       <button
-        onClick={handleToggle}
+        onClick={e => { e.stopPropagation(); handleToggle(); }}
         aria-label={soundEnabled ? 'Mute music' : 'Unmute music'}
         title={soundEnabled ? 'Mute' : 'Unmute'}
         style={{
           background: 'none',
           border: 'none',
-          fontSize: 20,
+          fontSize: isMobile ? 16 : 20,
           cursor: 'pointer',
           padding: '2px 4px',
           lineHeight: 1,
@@ -109,8 +125,8 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
         {needsGesture ? '▶' : icon}
       </button>
 
-      {/* "Click to play" hint before first gesture */}
-      {needsGesture && !expanded && (
+      {/* "Click to play" hint before first gesture — desktop only */}
+      {needsGesture && !expanded && !isMobile && (
         <span
           style={{
             fontSize: 11,
@@ -144,6 +160,7 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
           step={0.05}
           value={musicVolume}
           onChange={e => onVolumeChange(parseFloat(e.target.value))}
+          onClick={e => e.stopPropagation()}
           aria-label="Music volume"
           style={{
             width: 90,
