@@ -28,8 +28,10 @@ body, html, #root {
 
 body {
   background: var(--c-dark-bg);
-  background-image: radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 400px),
-                    radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.08), transparent 400px);
+  background-image: linear-gradient(180deg, rgba(9, 13, 22, 0.88) 0%, rgba(9, 13, 22, 0.95) 100%), url('./assets/game_background.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   color: #f8fafc;
   font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   margin: 0;
