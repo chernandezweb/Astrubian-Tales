@@ -21,8 +21,8 @@ body, #root {
 :root {
   --c-dark-bg: #0f121b;
   --c-panel-bg: #1e2336;
-  --c-gold: #d4af37;
-  --c-gold-hover: #facc15;
+  --c-gold: #facc15;
+  --c-gold-hover: #fef08a;
   --c-border: rgba(255, 255, 255, 0.08);
   --c-text-muted: #cbd5e1;
   --c-green: #2ebd59; /* Vibrant emerald green for readability */
