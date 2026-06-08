@@ -662,7 +662,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'ring',
     rarity: 'rare',
     stats: { hp: 30, intelligence: 15 },
-    cost: { iron: 25, blop_petal: 15 },
+    cost: { iron: 25, sunflower_seed: 15 },
     setName: 'red_scara_set'
   },
   {
@@ -671,7 +671,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'cloak',
     rarity: 'rare',
     stats: { hp: 50, intelligence: 20, wisdom: 8 },
-    cost: { gobball_leather: 35, blop_petal: 20 },
+    cost: { gobball_leather: 35, sunflower_seed: 20 },
     setName: 'red_scara_set'
   },
   {
@@ -680,7 +680,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'hat',
     rarity: 'rare',
     stats: { hp: 45, intelligence: 22 },
-    cost: { tofu_feather: 45, blop_petal: 25 },
+    cost: { tofu_feather: 45, sunflower_seed: 25 },
     setName: 'red_scara_set'
   },
   {
@@ -689,7 +689,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'hat',
     rarity: 'epic',
     stats: { hp: 120, intelligence: 45, wisdom: 15 },
-    cost: { kaniger_fur: 30, soft_oak_bark: 10 },
+    cost: { kaniger_fur: 30, sunflower_seed: 40 },
     setName: 'feudala_set'
   },
   {
@@ -707,7 +707,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'boots',
     rarity: 'epic',
     stats: { hp: 90, intelligence: 35, mp: 1 },
-    cost: { kaniger_fur: 25, soft_oak_bark: 15 },
+    cost: { kaniger_fur: 25, sunflower_seed: 35 },
     setName: 'feudala_set'
   },
   {
@@ -818,7 +818,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'ring',
     rarity: 'rare',
     stats: { hp: 30, strength: 15 },
-    cost: { iron: 25, blop_petal: 15 },
+    cost: { iron: 25, prespic_bristle: 15 },
     setName: 'green_scara_set'
   },
   {
@@ -827,7 +827,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'cloak',
     rarity: 'rare',
     stats: { hp: 50, strength: 20, wisdom: 8 },
-    cost: { gobball_leather: 35, blop_petal: 20 },
+    cost: { gobball_leather: 35, prespic_bristle: 20 },
     setName: 'green_scara_set'
   },
   {
@@ -836,7 +836,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'hat',
     rarity: 'rare',
     stats: { hp: 45, strength: 22 },
-    cost: { tofu_feather: 45, blop_petal: 25 },
+    cost: { tofu_feather: 45, prespic_bristle: 25 },
     setName: 'green_scara_set'
   },
 
@@ -905,7 +905,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'hat',
     rarity: 'epic',
     stats: { hp: 120, strength: 45, wisdom: 15 },
-    cost: { kaniger_fur: 30, soft_oak_bark: 10 },
+    cost: { kaniger_fur: 30, bwork_tooth: 20 },
     setName: 'terradala_set'
   },
   {
@@ -923,7 +923,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'boots',
     rarity: 'epic',
     stats: { hp: 90, strength: 35, mp: 1 },
-    cost: { kaniger_fur: 25, soft_oak_bark: 15 },
+    cost: { kaniger_fur: 25, bwork_tooth: 25 },
     setName: 'terradala_set'
   },
 

@@ -38,6 +38,9 @@ import { isSupabaseConfigured } from './supabaseConfig';
 import logoImg from './assets/logo.png';
 import iopImg from './assets/iop.png';
 import sacrierImg from './assets/sacrier.png';
+import craImg from './assets/cra.png';
+import eniripsaImg from './assets/eniripsa.png';
+import enutrofImg from './assets/enutrof.png';
 import { ITEMS_DATABASE } from './game/Items';
 import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio';
 import type { MusicId } from './game/Audio';
@@ -1326,6 +1329,7 @@ export const App: React.FC = () => {
     defaultValue: string;
     onConfirm: (val: string) => void;
     onCancel?: () => void;
+    inputType?: string;
   }
 
   const [confirmConfig, setConfirmConfig] = useState<CustomConfirmConfig>({
@@ -1338,6 +1342,7 @@ export const App: React.FC = () => {
     isOpen: false,
     message: '',
     defaultValue: '',
+    inputType: 'text',
     onConfirm: () => { },
   });
 
@@ -1356,11 +1361,12 @@ export const App: React.FC = () => {
     });
   };
 
-  const showPrompt = (message: string, defaultValue: string, onConfirm: (val: string) => void, onCancel?: () => void) => {
+  const showPrompt = (message: string, defaultValue: string, onConfirm: (val: string) => void, onCancel?: () => void, inputType = 'text') => {
     setPromptConfig({
       isOpen: true,
       message,
       defaultValue,
+      inputType,
       onConfirm: (val) => {
         setPromptConfig(prev => ({ ...prev, isOpen: false }));
         onConfirm(val);
@@ -2170,7 +2176,25 @@ export const App: React.FC = () => {
         }
       });
 
-      const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          setTimeout(() => {
+            showPrompt('Enter your new password:', '', async (newPassword) => {
+              if (!newPassword || newPassword.length < 6) {
+                alert('Password must be at least 6 characters.');
+                return;
+              }
+              const client = getSupabase();
+              if (!client) return;
+              const { error } = await client.auth.updateUser({ password: newPassword });
+              if (error) {
+                alert('Error updating password: ' + error.message);
+              } else {
+                alert('Password updated successfully! You are now logged in.');
+              }
+            }, () => {}, 'password');
+          }, 500);
+        }
         if (session?.user) {
           setSessionUser(session.user);
           setScreen(prev => prev === 'auth' ? 'creation' : prev);
@@ -2234,6 +2258,39 @@ export const App: React.FC = () => {
       }
     } catch (err: any) {
       setAuthError(err.message || 'An error occurred during sign-in.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setAuthError('');
+    setAuthMessage('');
+    if (!authEmail) {
+      setAuthError('Please enter your email address to reset your password.');
+      return;
+    }
+    setAuthLoading(true);
+
+    try {
+      const client = getSupabase();
+      if (!client) {
+        setAuthError('Supabase is not configured yet. Play as guest instead!');
+        setAuthLoading(false);
+        return;
+      }
+
+      const { error } = await client.auth.resetPasswordForEmail(authEmail, {
+        redirectTo: window.location.origin,
+      });
+
+      if (error) {
+        setAuthError(error.message);
+      } else {
+        setAuthMessage('Password reset email sent! Check your inbox.');
+      }
+    } catch (err: any) {
+      setAuthError(err.message || 'An error occurred during password reset request.');
     } finally {
       setAuthLoading(false);
     }
@@ -6947,287 +7004,289 @@ export const App: React.FC = () => {
           </button>
         </div>
       ) : screen === 'auth' ? (
-        <div className="glass-panel" style={{ maxWidth: '440px', margin: '80px auto', padding: '32px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
-            <h2 style={{ fontSize: '1.25rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-              Account Login / Creation
-            </h2>
-            <p style={{ color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>Sign in to save your character progress in the cloud, or play as guest!</p>
+      ) : (screen === 'auth' || screen === 'creation') ? (
+        <div className="auth-screen-wrapper">
+          {/* Stone pillars flanking the center card */}
+          <div className="pillars-flanking-wrapper">
+            <div className="pillar-column left-1">
+              <img src={iopImg} className="pillar-character" alt="Iop" style={{ height: '150px' }} />
+              <div className="pillar-stone"></div>
+            </div>
+            <div className="pillar-column left-2">
+              <img src={craImg} className="pillar-character" alt="Cra" style={{ height: '140px' }} />
+              <div className="pillar-stone"></div>
+            </div>
+            <div className="pillar-column right-1">
+              <img src={sacrierImg} className="pillar-character" alt="Sacrier" style={{ height: '150px' }} />
+              <div className="pillar-stone"></div>
+            </div>
+            <div className="pillar-column right-2">
+              <img src={enutrofImg} className="pillar-character" alt="Enutrof" style={{ height: '155px' }} />
+              <div className="pillar-stone"></div>
+            </div>
           </div>
 
-          <form onSubmit={handleSignIn}>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Email Address</label>
-              <input
-                type="email"
-                placeholder="name@domain.com"
-                value={authEmail}
-                onChange={e => setAuthEmail(e.target.value)}
-                required
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--c-border)',
-                  background: 'rgba(0,0,0,0.3)',
-                  color: '#fff',
-                  fontSize: '0.95rem',
-                  outline: 'none',
-                  boxSizing: 'border-box'
-                }}
-              />
-            </div>
+          <div className="auth-screen-content">
+            {screen === 'auth' ? (
+              <div className="creation-main-card" style={{ maxWidth: '460px' }}>
+                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                  <h2 style={{ fontSize: '1.2rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 'bold' }}>
+                    Account Login / Creation
+                  </h2>
+                  <p style={{ color: 'var(--c-text-muted)', fontSize: '0.82rem', marginTop: '6px' }}>Sign in to save your character progress in the cloud, or play as guest!</p>
+                </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Password</label>
-              <input
-                type="password"
-                placeholder="Min. 6 characters..."
-                value={authPassword}
-                onChange={e => setAuthPassword(e.target.value)}
-                required
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--c-border)',
-                  background: 'rgba(0,0,0,0.3)',
-                  color: '#fff',
-                  fontSize: '0.95rem',
-                  outline: 'none',
-                  boxSizing: 'border-box'
-                }}
-              />
-            </div>
+                <form onSubmit={handleSignIn}>
+                  <div style={{ marginBottom: '16px', textAlign: 'left' }}>
+                    <label className="premium-form-label">Email Address</label>
+                    <input
+                      type="email"
+                      placeholder="name@domain.com"
+                      value={authEmail}
+                      onChange={e => setAuthEmail(e.target.value)}
+                      required
+                      className="premium-input-field"
+                    />
+                  </div>
 
-            {authError && (
-              <div style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}>
-                ❌ {authError}
-              </div>
-            )}
-
-            {authMessage && (
-              <div style={{ color: '#10b981', fontSize: '0.85rem', marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}>
-                ✉️ {authMessage}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="btn-gold"
-                style={{ flex: 1, padding: '12px', fontSize: '0.9rem', cursor: 'pointer', background: 'var(--c-gold)', color: '#020617', border: 'none', borderRadius: '6px', fontWeight: 'bold' }}
-              >
-                {authLoading ? 'Signing in...' : 'Sign In'}
-              </button>
-              <button
-                type="button"
-                onClick={handleSignUp}
-                disabled={authLoading}
-                style={{ flex: 1, padding: '12px', fontSize: '0.9rem', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                Create Account
-              </button>
-            </div>
-          </form>
-
-          <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0' }}>
-            <div style={{ flex: 1, height: '1px', background: 'var(--c-border)' }}></div>
-            <span style={{ padding: '0 10px', fontSize: '0.75rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>OR</span>
-            <div style={{ flex: 1, height: '1px', background: 'var(--c-border)' }}></div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handlePlayAsGuest}
-            style={{
-              padding: '12px',
-              fontSize: '0.9rem',
-              background: '#10b981',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '6px',
-              width: '100%',
-              fontWeight: 'bold',
-              cursor: 'pointer'
-            }}
-          >
-            Play as Guest (Local Save)
-          </button>
-        </div>
-      ) : screen === 'creation' ? (
-        <div className="glass-panel" style={{ maxWidth: '640px', margin: '60px auto', padding: '32px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
-            <h2 style={{ fontSize: '1.4rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-              Select or Create Character
-            </h2>
-            {sessionUser ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.85rem', color: 'var(--c-text-muted)', marginTop: '8px' }}>
-                <span>Logged in as: <strong style={{ color: 'var(--c-gold)' }}>{sessionUser.email}</strong></span>
-                <span>•</span>
-                <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: '#f43f5e', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontStyle: 'italic' }}>
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.85rem', color: 'var(--c-text-muted)', marginTop: '8px' }}>
-                <span>Playing in <strong style={{ color: '#10b981' }}>Guest Mode</strong></span>
-                <span>•</span>
-                <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: '#3b82f6', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontStyle: 'italic' }}>
-                  Back to Sign In
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Saved Characters List */}
-          {savedCharacters.length > 0 && (
-            <div style={{ marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '0.95rem', color: 'var(--c-gold)', marginBottom: '12px', textTransform: 'uppercase', fontWeight: 'bold' }}>Your Saved Characters</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {savedCharacters.map(char => {
-                  const cls = CLASSES[char.class_name];
-                  return (
-                    <div
-                      key={char.id || char.name}
-                      onClick={() => handleLoadCharacter(char)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '16px',
-                        padding: '12px 16px',
-                        background: 'rgba(0, 0, 0, 0.4)',
-                        border: '1px solid var(--c-border)',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        transition: 'border-color 0.2s, transform 0.2s',
-                        textAlign: 'left'
-                      }}
-                      className="character-card-hover"
-                    >
-                      <div style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', background: 'rgba(0,0,0,0.3)', border: `1px solid ${cls?.color || '#555'}`, flexShrink: 0 }}>
-                        <img src={cls?.img} alt={char.class_name} style={{ maxHeight: '36px', maxWidth: '36px', objectFit: 'contain' }} />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#fff' }}>{char.name}</div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
-                          <span style={{ color: cls?.color }}>{cls?.name || char.class_name}</span> • Lvl {char.level} • {char.gold} Gold
-                        </div>
-                      </div>
+                  <div style={{ marginBottom: '20px', textAlign: 'left' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <label className="premium-form-label" style={{ margin: 0 }}>Password</label>
                       <button
-                        onClick={(e) => handleDeleteCharacter(char.id || '', e)}
+                        type="button"
+                        onClick={handleForgotPassword}
+                        disabled={authLoading}
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: '#ef4444',
+                          color: '#3b82f6',
+                          fontSize: '0.75rem',
                           cursor: 'pointer',
-                          padding: '4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderRadius: '4px'
+                          padding: '0',
+                          textDecoration: 'underline'
                         }}
                       >
-                        <Trash2 size={16} />
+                        Forgot Password?
                       </button>
                     </div>
-                  );
-                })}
+                    <input
+                      type="password"
+                      placeholder="••••••••"
+                      value={authPassword}
+                      onChange={e => setAuthPassword(e.target.value)}
+                      required
+                      className="premium-input-field"
+                    />
+                  </div>
+
+                  {authError && (
+                    <div style={{ color: '#ef4444', fontSize: '0.8rem', marginBottom: '16px', textAlign: 'center', fontWeight: 'bold' }}>
+                      ❌ {authError}
+                    </div>
+                  )}
+
+                  {authMessage && (
+                    <div style={{ color: '#10b981', fontSize: '0.8rem', marginBottom: '16px', textAlign: 'center', fontWeight: 'bold' }}>
+                      ✉️ {authMessage}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <button
+                      type="submit"
+                      disabled={authLoading}
+                      className="premium-action-btn-gold"
+                    >
+                      <Key size={16} />
+                      {authLoading ? 'Connecting...' : 'Sign In'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSignUp}
+                      disabled={authLoading}
+                      style={{
+                        padding: '12px',
+                        background: '#3b82f6',
+                        border: 'none',
+                        color: '#fff',
+                        borderRadius: '8px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s'
+                      }}
+                      onMouseOver={e => e.currentTarget.style.background = '#2563eb'}
+                      onMouseOut={e => e.currentTarget.style.background = '#3b82f6'}
+                    >
+                      Create Account
+                    </button>
+
+                    <div style={{ display: 'flex', alignItems: 'center', margin: '10px 0' }}>
+                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                      <span style={{ padding: '0 10px', fontSize: '0.65rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>OR</span>
+                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handlePlayAsGuest}
+                      style={{
+                        padding: '12px',
+                        background: 'rgba(255,255,255,0.04)',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        borderRadius: '8px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s'
+                      }}
+                      onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                      onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+                    >
+                      Play as Guest (Local Save)
+                    </button>
+                  </div>
+                </form>
               </div>
-            </div>
-          )}
-
-          {loadingChars && (
-            <div style={{ textAlign: 'center', padding: '20px', color: 'var(--c-text-muted)' }}>
-              Loading characters...
-            </div>
-          )}
-
-          <form onSubmit={handleCreateCharacter}>
-            <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0' }}>
-              <div style={{ flex: 1, height: '1px', background: 'var(--c-border)' }}></div>
-              <span style={{ padding: '0 10px', fontSize: '0.75rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>Create New Character</span>
-              <div style={{ flex: 1, height: '1px', background: 'var(--c-border)' }}></div>
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Character Name</label>
-              <input
-                type="text"
-                placeholder="Enter character name..."
-                value={charName}
-                onChange={e => setCharName(e.target.value)}
-                maxLength={14}
-                required
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--c-border)',
-                  background: 'rgba(0,0,0,0.3)',
-                  color: '#fff',
-                  fontSize: '0.95rem',
-                  outline: 'none',
-                  boxSizing: 'border-box'
-                }}
-              />
-            </div>
-
-            <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>Select Class</label>
-            <div className="class-select-grid">
-              {Object.values(CLASSES).map(cls => (
-                <div
-                  key={cls.id}
-                  onClick={() => setSelectedClassId(cls.id)}
-                  style={{
-                    padding: '12px 6px',
-                    borderRadius: '8px',
-                    border: `2px solid ${selectedClassId === cls.id ? cls.color : 'transparent'}`,
-                    background: selectedClassId === cls.id ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.2)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <img src={cls.img} alt={cls.name} style={{ width: '48px', height: '48px', objectFit: 'contain', marginBottom: '6px' }} />
-                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{cls.name}</div>
-                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>{cls.avatar} {cls.id.toUpperCase()}</div>
+            ) : (
+              <div className="creation-main-card">
+                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                  
+                  {sessionUser ? (
+                    <div className="account-pill-bar">
+                      <div className="account-pill-icon">👤</div>
+                      <span>Logged in as: <strong style={{ color: 'var(--c-gold)' }}>{sessionUser.email}</strong></span>
+                      <span>|</span>
+                      <button onClick={handleLogout} className="account-pill-btn">
+                        Sign Out
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="account-pill-bar">
+                      <span>Playing in <strong style={{ color: '#10b981' }}>Guest Mode</strong></span>
+                      <span>|</span>
+                      <button onClick={handleLogout} className="account-pill-btn" style={{ color: '#3b82f6' }}>
+                        Back to Sign In
+                      </button>
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
 
-            <div style={{ background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '8px', marginBottom: '24px', fontSize: '0.8rem', lineHeight: '1.4', color: 'var(--c-text-muted)', borderLeft: `3px solid ${CLASSES[selectedClassId].color}` }}>
-              <strong style={{ color: '#fff', fontSize: '0.85rem' }}>{CLASSES[selectedClassId].name} Description:</strong>
-              <p style={{ margin: '4px 0 8px 0' }}>{CLASSES[selectedClassId].description}</p>
-              <div style={{ color: 'var(--c-gold)', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                ⭐ Main Scaling Attribute: {CLASSES[selectedClassId].scalingAttribute}
+                {/* Saved Characters List */}
+                {savedCharacters.length > 0 && (
+                  <div style={{ marginBottom: '24px', textAlign: 'left' }}>
+                    <h3 className="premium-form-label">Your Saved Characters</h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {savedCharacters.map(char => {
+                        const cls = CLASSES[char.class_name];
+                        return (
+                          <div
+                            key={char.id || char.name}
+                            onClick={() => handleLoadCharacter(char)}
+                            className="premium-char-card"
+                          >
+                            <div className="premium-char-avatar-box" style={{ borderColor: cls?.color || '#555' }}>
+                              <img src={cls?.img} alt={char.class_name} />
+                            </div>
+                            <div style={{ flex: 1, textAlign: 'left' }}>
+                              <div style={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#fff' }}>{char.name}</div>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                <span style={{ color: cls?.color, fontWeight: 'bold' }}>{cls?.name || char.class_name}</span> • Level {char.level}
+                              </div>
+                            </div>
+                            
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                              <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                                🪙 {char.gold} Gold
+                              </span>
+                              <button
+                                className="premium-play-now-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleLoadCharacter(char);
+                                }}
+                              >
+                                Play Now 🔑
+                              </button>
+                              <button
+                                onClick={(e) => handleDeleteCharacter(char.id || '', e)}
+                                className="premium-char-settings-btn"
+                                title="Delete character"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {loadingChars && (
+                  <div style={{ textAlign: 'center', padding: '20px', color: 'var(--c-text-muted)' }}>
+                    Loading characters...
+                  </div>
+                )}
+
+                <form onSubmit={handleCreateCharacter}>
+                  <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0' }}>
+                    <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                    <span style={{ padding: '0 12px', fontSize: '0.72rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Create New Character</span>
+                    <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                  </div>
+
+                  <div style={{ marginBottom: '20px', textAlign: 'left' }}>
+                    <label className="premium-form-label">Character Name</label>
+                    <input
+                      type="text"
+                      placeholder="Enter character name..."
+                      value={charName}
+                      onChange={e => setCharName(e.target.value)}
+                      maxLength={14}
+                      required
+                      className="premium-input-field"
+                    />
+                  </div>
+
+                  <div style={{ textAlign: 'left', marginBottom: '20px' }}>
+                    <label className="premium-form-label">Select Class</label>
+                    <div className="premium-class-select-grid">
+                      {Object.values(CLASSES).map(cls => (
+                        <div
+                          key={cls.id}
+                          onClick={() => setSelectedClassId(cls.id)}
+                          className={`premium-class-card ${selectedClassId === cls.id ? 'selected' : ''}`}
+                        >
+                          <img src={cls.img} alt={cls.name} />
+                          <div className="premium-class-card-name">{cls.name}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="premium-class-desc-box" style={{ borderLeft: `4px solid ${CLASSES[selectedClassId].color}` }}>
+                    <div className="premium-class-desc-title">{CLASSES[selectedClassId].name} Description:</div>
+                    <p style={{ margin: '4px 0 0 0' }}>{CLASSES[selectedClassId].description}</p>
+                    <div className="premium-class-desc-attr">
+                      ⭐ Main Scaling Attribute: {CLASSES[selectedClassId].scalingAttribute}
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="premium-action-btn-gold"
+                  >
+                    🔑 Begin Adventure
+                  </button>
+                </form>
               </div>
-            </div>
-
-            <button
-              type="submit"
-              style={{
-                width: '100%',
-                padding: '14px',
-                borderRadius: '6px',
-                border: 'none',
-                background: 'var(--c-gold)',
-                color: '#020617',
-                fontWeight: 'bold',
-                fontSize: '0.95rem',
-                cursor: 'pointer',
-                transition: 'background 0.2s'
-              }}
-              onMouseOver={e => e.currentTarget.style.background = 'var(--c-gold-hover)'}
-              onMouseOut={e => e.currentTarget.style.background = 'var(--c-gold)'}
-            >
-              🚀 Begin Adventure
-            </button>
-          </form>
-        </div>
+            )}
+          </div>
       ) : (
         /* SCREEN 2: GAMEPLAY DASHBOARD */
         <>
@@ -13682,7 +13741,7 @@ export const App: React.FC = () => {
               {promptConfig.message}
             </p>
             <input
-              type="number"
+              type={promptConfig.inputType || "text"}
               autoFocus
               defaultValue={promptConfig.defaultValue}
               id="custom-prompt-input"
