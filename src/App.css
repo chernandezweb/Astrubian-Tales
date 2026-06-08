@@ -871,3 +871,72 @@ body.theme-dofus-day [style*="--c-text-muted"],
 body.theme-dofus-day .text-muted {
   color: #5a4527 !important;
 }
+
+/* ========================================================
+   GLOBAL UI HARMONIZATION (FARMING STYLE FOR ALL TABS)
+   ======================================================== */
+
+/* Enhance standard layout panels spacing */
+.glass-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.glass-panel h3 {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+}
+
+/* Grids and rows spacing */
+.upgrades-grid,
+.crafting-grid,
+.recipes-grid,
+.quests-grid,
+.pets-grid,
+.achievements-grid,
+.mastery-grid,
+.zones-grid {
+  gap: 20px !important;
+}
+
+/* Global button enhancements: bigger, clear, well-spaced, styled like Farming page buttons */
+.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn) {
+  min-height: 44px;
+  padding: 12px 18px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+}
+
+.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):active:not(:disabled) {
+  transform: translateY(0.5px);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* Specific button styles matching Farming page buttons */
+.craft-btn, 
+.premium-play-now-btn,
+.premium-action-btn-gold {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%) !important;
+  color: #0b0f19 !important;
+  border: 1px solid rgba(251, 191, 36, 0.3) !important;
+}
+
+.max-btn {
+  background: rgba(245, 158, 11, 0.08) !important;
+  color: #fbbf24 !important;
+  border: 1px solid #f59e0b !important;
+}
