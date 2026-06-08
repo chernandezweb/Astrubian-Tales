@@ -23,6 +23,8 @@ export interface DailyLoginState {
   lastClaimedDayKey: string; // UTC YYYY-MM-DD
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const todayKey = (now: Date = new Date()): string => {
   const y = now.getUTCFullYear();
   const m = String(now.getUTCMonth() + 1).padStart(2, '0');
@@ -30,14 +32,24 @@ const todayKey = (now: Date = new Date()): string => {
   return `${y}-${m}-${d}`;
 };
 
-const yesterdayKey = (now: Date = new Date()): string => {
-  const yest = new Date(now);
-  yest.setUTCDate(yest.getUTCDate() - 1);
-  return todayKey(yest);
+const dayKeyToUtcMs = (key: string): number => {
+  const y = Number(key.slice(0, 4));
+  const m = Number(key.slice(5, 7));
+  const d = Number(key.slice(8, 10));
+  if (!y || !m || !d) return NaN;
+  return Date.UTC(y, m - 1, d);
 };
 
 /** Returns null if the player has already claimed today's reward, else the
- *  reward they should claim now plus the new state. */
+ *  reward they should claim now plus the new state.
+ *
+ *  Streak progression uses a 2-day UTC grace window rather than a strict
+ *  "yesterday in UTC" match. Players in non-UTC timezones can otherwise
+ *  log in on two consecutive local days but land in UTC day keys that are
+ *  2 apart (e.g. a 10 AM EDT claim lands on UTC day N, then a 10 PM EDT
+ *  claim the next local day lands on UTC day N+2 because UTC midnight is
+ *  20:00 EDT). The strict check would reset their streak even though they
+ *  haven't actually missed a day on their own clock. */
 export const tickDailyLogin = (
   state: DailyLoginState | null,
   now: Date = new Date()
@@ -46,7 +58,12 @@ export const tickDailyLogin = (
   if (state && state.lastClaimedDayKey === today) return null;
   let nextStreak = 1;
   if (state) {
-    if (state.lastClaimedDayKey === yesterdayKey(now)) {
+    const lastMs = dayKeyToUtcMs(state.lastClaimedDayKey);
+    const todayMs = dayKeyToUtcMs(today);
+    const dayDiff = Number.isFinite(lastMs) && Number.isFinite(todayMs)
+      ? Math.round((todayMs - lastMs) / MS_PER_DAY)
+      : Infinity;
+    if (dayDiff === 1 || dayDiff === 2) {
       nextStreak = Math.min(7, state.streak + 1);
     } else {
       nextStreak = 1; // streak broken
