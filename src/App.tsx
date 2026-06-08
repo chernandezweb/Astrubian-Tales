@@ -1295,6 +1295,7 @@ export const App: React.FC = () => {
   const [savedCharacters, setSavedCharacters] = useState<IdleCharacterData[]>([]);
   const [loadingChars, setLoadingChars] = useState(false);
   const [activeCharId, setActiveCharId] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   const characterCreated = screen === 'game';
   const [selectedClassId, setSelectedClassId] = useState<'iop' | 'cra' | 'eniripsa' | 'sacrier' | 'enutrof'>('iop');
@@ -7359,57 +7360,91 @@ export const App: React.FC = () => {
                   </div>
                 )}
 
-                <form onSubmit={handleCreateCharacter}>
-                  <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0' }}>
-                    <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
-                    <span style={{ padding: '0 12px', fontSize: '0.72rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Create New Character</span>
-                    <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
-                  </div>
-
-                  <div style={{ marginBottom: '20px', textAlign: 'left' }}>
-                    <label className="premium-form-label">Character Name</label>
-                    <input
-                      type="text"
-                      placeholder="Enter character name..."
-                      value={charName}
-                      onChange={e => setCharName(e.target.value)}
-                      maxLength={14}
-                      required
-                      className="premium-input-field"
-                    />
-                  </div>
-
-                  <div style={{ textAlign: 'left', marginBottom: '20px' }}>
-                    <label className="premium-form-label">Select Class</label>
-                    <div className="premium-class-select-grid">
-                      {Object.values(CLASSES).map(cls => (
-                        <div
-                          key={cls.id}
-                          onClick={() => setSelectedClassId(cls.id)}
-                          className={`premium-class-card ${selectedClassId === cls.id ? 'selected' : ''}`}
-                        >
-                          <img src={cls.img} alt={cls.name} />
-                          <div className="premium-class-card-name">{cls.name}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="premium-class-desc-box" style={{ borderLeft: `4px solid ${CLASSES[selectedClassId].color}` }}>
-                    <div className="premium-class-desc-title">{CLASSES[selectedClassId].name} Description:</div>
-                    <p style={{ margin: '4px 0 0 0' }}>{CLASSES[selectedClassId].description}</p>
-                    <div className="premium-class-desc-attr">
-                      ⭐ Main Scaling Attribute: {CLASSES[selectedClassId].scalingAttribute}
-                    </div>
-                  </div>
-
+                {/* Create New Character — collapsible when characters exist */}
+                {savedCharacters.length > 0 && !showCreateForm ? (
                   <button
-                    type="submit"
-                    className="premium-action-btn-gold"
+                    onClick={() => setShowCreateForm(true)}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      marginTop: '8px',
+                      borderRadius: '8px',
+                      border: '1px dashed rgba(255,255,255,0.15)',
+                      background: 'rgba(255,255,255,0.03)',
+                      color: 'var(--c-gold)',
+                      fontSize: '0.85rem',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      letterSpacing: '0.5px',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.08)'; e.currentTarget.style.borderColor = 'rgba(245,158,11,0.35)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; }}
                   >
-                    🔑 Begin Adventure
+                    ＋ Create New Character
                   </button>
-                </form>
+                ) : (
+                  <form onSubmit={handleCreateCharacter}>
+                    <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0 12px' }}>
+                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                      <span style={{ padding: '0 12px', fontSize: '0.72rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Create New Character</span>
+                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                      {savedCharacters.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateForm(false)}
+                          style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', cursor: 'pointer', fontSize: '1.1rem', marginLeft: '4px', padding: '0 4px', lineHeight: 1 }}
+                          title="Close"
+                        >✕</button>
+                      )}
+                    </div>
+
+                    {/* Name + Class on one compact row on desktop */}
+                    <div style={{ marginBottom: '12px', textAlign: 'left' }}>
+                      <label className="premium-form-label">Character Name</label>
+                      <input
+                        type="text"
+                        placeholder="Enter character name..."
+                        value={charName}
+                        onChange={e => setCharName(e.target.value)}
+                        maxLength={14}
+                        required
+                        className="premium-input-field"
+                      />
+                    </div>
+
+                    <div style={{ textAlign: 'left', marginBottom: '12px' }}>
+                      <label className="premium-form-label">Select Class</label>
+                      <div className="premium-class-select-grid">
+                        {Object.values(CLASSES).map(cls => (
+                          <div
+                            key={cls.id}
+                            onClick={() => setSelectedClassId(cls.id)}
+                            className={`premium-class-card ${selectedClassId === cls.id ? 'selected' : ''}`}
+                          >
+                            <img src={cls.img} alt={cls.name} />
+                            <div className="premium-class-card-name">{cls.name}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="premium-class-desc-box" style={{ borderLeft: `4px solid ${CLASSES[selectedClassId].color}`, padding: '8px 12px', marginBottom: '12px', fontSize: '0.82rem' }}>
+                      <div className="premium-class-desc-title" style={{ fontSize: '0.85rem' }}>{CLASSES[selectedClassId].name}</div>
+                      <p style={{ margin: '2px 0 0 0', lineHeight: 1.4 }}>{CLASSES[selectedClassId].description}</p>
+                      <div className="premium-class-desc-attr" style={{ marginTop: '4px', fontSize: '0.78rem' }}>
+                        ⭐ Scales: {CLASSES[selectedClassId].scalingAttribute}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="premium-action-btn-gold"
+                    >
+                      🔑 Begin Adventure
+                    </button>
+                  </form>
+                )}
               </div>
             )}
           </div>
