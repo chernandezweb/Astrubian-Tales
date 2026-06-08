@@ -882,6 +882,26 @@ export interface MobGroup {
 
 const isInventoryCraftSlot = (slot: string) => slot === 'key' || slot === 'food' || slot === 'scroll';
 
+const getEquipmentItemFromId = (itemId: string): EquipmentItem | null => {
+  const baseId = itemId.split('-')[0];
+  const recipe = RECIPES.find(r => r.id === baseId);
+  if (recipe) {
+    return { ...recipe } as unknown as EquipmentItem;
+  }
+  const dbItem = ITEMS_DATABASE[baseId];
+  if (dbItem && (baseId.endsWith('_dofus') || baseId.includes('dofus') || ['hat', 'cape', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt', 'dofus', 'shield'].includes(dbItem.type))) {
+    return {
+      id: dbItem.id,
+      name: dbItem.name,
+      slot: (baseId.endsWith('_dofus') || baseId.includes('dofus')) ? 'dofus' : (dbItem.type as any),
+      rarity: (dbItem.rarity as any) || 'common',
+      stats: dbItem.stats || {},
+      cost: {},
+    };
+  }
+  return null;
+};
+
 const CRAFT_SLOT_LABELS: Record<string, string> = {
   hat: 'Hat',
   cloak: 'Cloak',
@@ -917,6 +937,8 @@ const normalizeBaseStats = (stats: Partial<Record<CharacterStatKey, number>> = {
 });
 
 const formatItemName = (itemId: string) => {
+  const dbItem = ITEMS_DATABASE[itemId];
+  if (dbItem) return dbItem.name;
   const recipe = RECIPES.find(r => r.id === itemId);
   return recipe?.name || itemId.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
 };
@@ -2558,16 +2580,16 @@ export const App: React.FC = () => {
         if (!item) return;
         if (typeof item === 'string') {
           const recipeId = item.split('-')[0];
-          const recipe = RECIPES.find(r => r.id === recipeId);
-          if (recipe) {
-            resolvedEquipped[slot] = { ...recipe, id: item };
+          const eqItem = getEquipmentItemFromId(recipeId);
+          if (eqItem) {
+            resolvedEquipped[slot] = { ...eqItem, id: item };
           }
         } else if (typeof item === 'object' && !(item as any).stats) {
           const itemId = (item as any).id || '';
           const recipeId = itemId.split('-')[0];
-          const recipe = RECIPES.find(r => r.id === recipeId);
-          if (recipe) {
-            resolvedEquipped[slot] = { ...recipe, id: itemId };
+          const eqItem = getEquipmentItemFromId(recipeId);
+          if (eqItem) {
+            resolvedEquipped[slot] = { ...eqItem, id: itemId };
           }
         } else if (typeof item === 'object' && (item as any).stats) {
           resolvedEquipped[slot] = item as EquipmentItem;
@@ -2588,9 +2610,9 @@ export const App: React.FC = () => {
             migratedBreadCount += 1;
             return;
           }
-          const recipe = RECIPES.find(r => r.id === recipeId);
-          if (recipe) {
-            resolvedBag.push({ ...recipe, id: item });
+          const eqItem = getEquipmentItemFromId(recipeId);
+          if (eqItem) {
+            resolvedBag.push({ ...eqItem, id: item });
           }
         } else if (typeof item === 'object' && !item.stats) {
           const itemId = item.id || '';
@@ -2599,9 +2621,9 @@ export const App: React.FC = () => {
             migratedBreadCount += 1;
             return;
           }
-          const recipe = RECIPES.find(r => r.id === recipeId);
-          if (recipe) {
-            resolvedBag.push({ ...recipe, id: itemId });
+          const eqItem = getEquipmentItemFromId(recipeId);
+          if (eqItem) {
+            resolvedBag.push({ ...eqItem, id: itemId });
           }
         } else if (typeof item === 'object' && item.stats) {
           const itemId = item.id || '';
@@ -2628,12 +2650,12 @@ export const App: React.FC = () => {
         // Auto-migrate any Dofus/Trophy items stuck in material inventory
         Object.entries(loadedInv).forEach(([key, qty]) => {
           if (qty > 0) {
-            const recipe = RECIPES.find(r => r.id === key);
-            if (recipe && !isInventoryCraftSlot(recipe.slot)) {
+            const eqItem = getEquipmentItemFromId(key);
+            if (eqItem && !isInventoryCraftSlot(eqItem.slot)) {
               for (let i = 0; i < qty; i++) {
                 resolvedBag.push({
-                  ...recipe,
-                  id: `${recipe.id}-${Date.now()}-migrated-${i}`
+                  ...eqItem,
+                  id: `${eqItem.id}-${Date.now()}-migrated-${i}`
                 });
               }
               delete loadedInv[key];
@@ -3064,13 +3086,13 @@ export const App: React.FC = () => {
                   // remembered for save below
                 }
                 if (dropQty > 0) {
-                  const recipe = RECIPES.find(r => r.id === drop.item);
-                  const isEquip = recipe && !isInventoryCraftSlot(recipe.slot);
-                  if (isEquip) {
+                  const eqItem = getEquipmentItemFromId(drop.item);
+                  const isEquip = eqItem && !isInventoryCraftSlot(eqItem.slot);
+                  if (isEquip && eqItem) {
                     for (let i = 0; i < dropQty; i++) {
                       equipmentLootedOffline.push({
-                        ...recipe,
-                        id: `${recipe.id}-${Date.now()}-offline-${i}`
+                        ...eqItem,
+                        id: `${eqItem.id}-${Date.now()}-offline-${i}`
                       });
                     }
                   } else {
@@ -5703,12 +5725,12 @@ export const App: React.FC = () => {
         const bonusQty = Math.floor(chanceQtyBonus) + (Math.random() < (chanceQtyBonus % 1) ? 1 : 0);
         qty += bonusQty;
 
-        const recipe = RECIPES.find(r => r.id === drop.item);
-        if (recipe && !isInventoryCraftSlot(recipe.slot)) {
+        const eqItem = getEquipmentItemFromId(drop.item);
+        if (eqItem && !isInventoryCraftSlot(eqItem.slot)) {
           for (let i = 0; i < qty; i++) {
             equipmentLooted.push({
-              ...recipe,
-              id: `${recipe.id}-${Date.now()}-${i}`
+              ...eqItem,
+              id: `${eqItem.id}-${Date.now()}-${i}`
             });
           }
         }
@@ -5735,8 +5757,8 @@ export const App: React.FC = () => {
     setInventory(prev => {
       const nextInv = { ...prev };
       itemsLooted.forEach(l => {
-        const recipe = RECIPES.find(r => r.id === l.item);
-        const isEquip = recipe && !isInventoryCraftSlot(recipe.slot);
+        const eqItem = getEquipmentItemFromId(l.item);
+        const isEquip = eqItem && !isInventoryCraftSlot(eqItem.slot);
         if (!isEquip) {
           nextInv[l.item] = (nextInv[l.item] || 0) + l.qty;
         }
@@ -6082,9 +6104,9 @@ export const App: React.FC = () => {
       const item = dungeon.chestReward.dofusDropRate.item;
       if (Math.random() < chance) {
         dofusLooted = item;
-        const recipe = RECIPES.find(r => r.id === item);
-        if (recipe) {
-          const itemInstance = { ...recipe, id: `${item}-${Date.now()}` };
+        const eqItem = getEquipmentItemFromId(item);
+        if (eqItem) {
+          const itemInstance = { ...eqItem, id: `${item}-${Date.now()}` };
           setCraftedInventory(prev => [...prev, itemInstance]);
         }
       }
@@ -10583,8 +10605,8 @@ export const App: React.FC = () => {
                       craftedInventory.forEach(instance => {
                         const baseId = getBaseRecipeId(instance.id);
                         const sig = statsSignature(instance);
-                        const recipe = RECIPES.find(r => r.id === baseId);
-                        const baseSig = recipe ? statsSignature(recipe as unknown as EquipmentItem) : sig;
+                        const eqItem = getEquipmentItemFromId(baseId);
+                        const baseSig = eqItem ? statsSignature(eqItem) : sig;
                         const isMaged = sig !== baseSig;
                         const existing = stackedBag.find(group =>
                           getBaseRecipeId(group.item.id) === baseId && statsSignature(group.item) === sig
