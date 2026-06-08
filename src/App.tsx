@@ -1581,10 +1581,95 @@ export const App: React.FC = () => {
   const [mounts, setMounts] = useState<Record<string, { id: string; name: string; level: number; xp: number; energy: number; active: boolean }>>({});
   const [equippedMount, setEquippedMount] = useState<string | null>(null);
   const [petsSubTab, setPetsSubTab] = useState<'pets' | 'mounts'>('pets');
-  const [hideMonsterOfDay, setHideMonsterOfDay] = useState<boolean>(false);
-  const [hideWeeklyTournament, setHideWeeklyTournament] = useState<boolean>(false);
-  const [hideFeaturedHunt, setHideFeaturedHunt] = useState<boolean>(false);
-  const [hideMoodEvent, setHideMoodEvent] = useState<boolean>(false);
+  // Local storage persistence helper for adventure banner minimization states
+  const getInitialEventMinimizedState = (storageKey: string, activeVal: string | undefined) => {
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (!activeVal) return false;
+      if (stored === activeVal) {
+        return true; // User explicitly minimized this specific event
+      }
+      if (stored === 'restored_' + activeVal) {
+        return false; // User explicitly restored this specific event
+      }
+      // First load or new event: default to minimized (true) on mobile, not minimized (false) on desktop
+      return window.innerWidth <= 768;
+    } catch {
+      return false;
+    }
+  };
+
+  const [hideMonsterOfDay, setHideMonsterOfDayState] = useState<boolean>(() => {
+    const active = getDailyFeaturedMonster()?.name;
+    return getInitialEventMinimizedState('minimized_MonsterOfDay_val', active);
+  });
+  const setHideMonsterOfDay = (val: boolean) => {
+    setHideMonsterOfDayState(val);
+    try {
+      const active = getDailyFeaturedMonster()?.name;
+      if (active) {
+        if (val) {
+          localStorage.setItem('minimized_MonsterOfDay_val', active);
+        } else {
+          localStorage.setItem('minimized_MonsterOfDay_val', 'restored_' + active);
+        }
+      }
+    } catch {}
+  };
+
+  const [hideWeeklyTournament, setHideWeeklyTournamentState] = useState<boolean>(() => {
+    const active = getCurrentTournamentWeekKey();
+    return getInitialEventMinimizedState('minimized_WeeklyTournament_val', active);
+  });
+  const setHideWeeklyTournament = (val: boolean) => {
+    setHideWeeklyTournamentState(val);
+    try {
+      const active = getCurrentTournamentWeekKey();
+      if (active) {
+        if (val) {
+          localStorage.setItem('minimized_WeeklyTournament_val', active);
+        } else {
+          localStorage.setItem('minimized_WeeklyTournament_val', 'restored_' + active);
+        }
+      }
+    } catch {}
+  };
+
+  const [hideFeaturedHunt, setHideFeaturedHuntState] = useState<boolean>(() => {
+    const active = getCurrentWeekKey();
+    return getInitialEventMinimizedState('minimized_FeaturedHunt_val', active);
+  });
+  const setHideFeaturedHunt = (val: boolean) => {
+    setHideFeaturedHuntState(val);
+    try {
+      const active = getCurrentWeekKey();
+      if (active) {
+        if (val) {
+          localStorage.setItem('minimized_FeaturedHunt_val', active);
+        } else {
+          localStorage.setItem('minimized_FeaturedHunt_val', 'restored_' + active);
+        }
+      }
+    } catch {}
+  };
+
+  const [hideMoodEvent, setHideMoodEventState] = useState<boolean>(() => {
+    const active = getActiveWorldEvent()?.name;
+    return getInitialEventMinimizedState('minimized_MoodEvent_val', active);
+  });
+  const setHideMoodEvent = (val: boolean) => {
+    setHideMoodEventState(val);
+    try {
+      const active = getActiveWorldEvent()?.name;
+      if (active) {
+        if (val) {
+          localStorage.setItem('minimized_MoodEvent_val', active);
+        } else {
+          localStorage.setItem('minimized_MoodEvent_val', 'restored_' + active);
+        }
+      }
+    } catch {}
+  };
 
   const [rosesOfSands, setRosesOfSands] = useState<number>(0);
   const [activeTreasureHunt, setActiveTreasureHunt] = useState<any | null>(null);
