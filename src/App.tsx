@@ -3331,6 +3331,15 @@ export const App: React.FC = () => {
     setDevLogsEnabled(!!gameSettings.devLogsEnabled);
   }, [gameSettings]);
 
+  // Background music: start on game screen, react to volume/mute changes.
+  useEffect(() => {
+    refreshAudioVolumes(gameSettings.musicVolume, gameSettings.soundEnabled);
+    if (characterCreated && gameSettings.soundEnabled) {
+      playMusic('bg');
+    } else {
+      stopMusic();
+    }
+  }, [gameSettings.soundEnabled, gameSettings.musicVolume, characterCreated]);
 
 
   // Accessibility: apply CSS body classes from settings so the theme + font
