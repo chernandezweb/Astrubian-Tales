@@ -548,6 +548,7 @@ body {
     overflow: visible !important;
     overflow-x: visible !important;
     overflow-y: visible !important;
+    z-index: 100 !important;
   }
 
   .sidebar-nav {
