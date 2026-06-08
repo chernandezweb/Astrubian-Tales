@@ -31,7 +31,7 @@ const MusicWidget: React.FC<MusicWidgetProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [audioStarted, setAudioStarted] = useState(() => isMusicPlaying());
-  const pollRef = useRef<ReturnType<typeof setInterval>>();
+  const pollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const isMobile = useIsMobile();
 
   // Poll briefly until the audio actually starts (browser gesture requirement).

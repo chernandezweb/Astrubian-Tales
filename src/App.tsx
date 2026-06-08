@@ -26,7 +26,8 @@ import {
   LogOut,
   Trash2,
   BookOpen,
-  Calendar
+  Calendar,
+  Handshake
 } from 'lucide-react';
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
@@ -2757,6 +2758,16 @@ export const App: React.FC = () => {
       setPurchasedTitles(char.friends.purchasedTitles || []);
       setUnlockedLoreCards(char.friends.unlockedLoreCards || []);
       setUnlockedTalents(new Set((char.friends as any).unlockedTalents || []));
+      if (char.friends.loginStreak) {
+        setLoginStreakState(char.friends.loginStreak);
+      } else {
+        try {
+          const raw = localStorage.getItem(`astrubian_login_streak_${char.id || 'guest'}`);
+          setLoginStreakState(raw ? JSON.parse(raw) : null);
+        } catch {
+          setLoginStreakState(null);
+        }
+      }
     } else {
       setPrestigeLevel(0);
       setLifetimeXp(0);
@@ -3169,7 +3180,8 @@ export const App: React.FC = () => {
         lastChallengeResetDate,
         purchasedTitles,
         unlockedLoreCards,
-        unlockedTalents: Array.from(unlockedTalents)
+        unlockedTalents: Array.from(unlockedTalents),
+        loginStreak: loginStreakState
       }
     };
 
@@ -3177,7 +3189,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -3811,6 +3823,10 @@ export const App: React.FC = () => {
   const buyPetEgg = (eggId: string) => {
     const template = PET_TEMPLATES[eggId];
     if (!template) return;
+    if (pets[eggId] || (petEggs[eggId] || 0) > 0) {
+      addLog(`❌ You already own ${template.name}!`, 'damage');
+      return;
+    }
     if (gold < template.eggCost) {
       addLog(`❌ Not enough gold to buy ${template.name} Egg! Needs ${template.eggCost}g.`, 'damage');
       return;
@@ -6222,6 +6238,10 @@ export const App: React.FC = () => {
 
   const buyShopItem = (itemId: string) => {
     if (itemId === 'egg') {
+      if (pets.cawwot || (petEggs.cawwot || 0) > 0) {
+        addLog('❌ You already own or have hatched a Cawwot Pet!', 'damage');
+        return;
+      }
       if (almatokens >= 5) {
         setAlmatokens(prev => prev - 5);
         setPetEggs(prev => ({
@@ -7681,6 +7701,26 @@ export const App: React.FC = () => {
                   <ResetCountdown />
                 </div>
 
+                <div className="header-info-pill" title="Current Active Gathering Target">
+                  <span>🌾 Gather:</span>
+                  <span style={{ color: activeGatherId ? '#fbbf24' : 'var(--c-text-muted)', fontWeight: 'bold' }}>
+                    {(() => {
+                      const resource = activeGatherId ? GATHER_RESOURCES.find(r => r.id === activeGatherId) : null;
+                      return resource ? `${resource.emoji} ${resource.name.replace('Golden ', '').replace('Ash ', '')}` : 'Paused';
+                    })()}
+                  </span>
+                </div>
+
+                <div className="header-info-pill" title="Current Active Adventure Target">
+                  <span>⚔️ Adventure:</span>
+                  <span style={{
+                    fontWeight: 'bold',
+                    color: isRecovering ? 'var(--c-red)' : adventurePaused ? 'var(--c-text-muted)' : '#10b981'
+                  }}>
+                    {isRecovering ? '💀 Recovery' : adventurePaused ? 'Paused' : (activeMonster ? activeMonster.name.replace('Astrub ', '').replace('Wild ', '') : (MONSTERS[selectedZone]?.name.replace('Astrub ', '').replace('Wild ', '') || 'Monster'))}
+                  </span>
+                </div>
+
                 {(() => {
                   const claimAvailable = isDailyLoginAvailable(loginStreakState);
                   return (
@@ -7739,7 +7779,7 @@ export const App: React.FC = () => {
                     {activeTab === 'gathering' && '🌾 Farming'}
                     {activeTab === 'crafting' && '🔨 Crafting'}
                     {activeTab === 'quests' && '📜 Quests'}
-                    {activeTab === 'shop' && '🪙 Shop & Stats'}
+                    {activeTab === 'shop' && '📊 Stats'}
                     {activeTab === 'inventory' && '🎒 Inventory'}
                     {activeTab === 'spells' && '⚡ Spells'}
                     {activeTab === 'pets' && '🐾 Pets'}
@@ -7758,7 +7798,7 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('gathering'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'gathering' ? 'active' : ''}`}>🌾 Farming</button>
                     <button onClick={() => { handleTabChange('crafting'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'crafting' ? 'active' : ''}`}>🔨 Crafting</button>
                     <button onClick={() => { handleTabChange('quests'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'quests' ? 'active' : ''}`}>📜 Quests</button>
-                    <button onClick={() => { handleTabChange('shop'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'shop' ? 'active' : ''}`}>🪙 Shop & Stats</button>
+                    <button onClick={() => { handleTabChange('shop'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'shop' ? 'active' : ''}`}>📊 Stats</button>
                     <button onClick={() => { handleTabChange('inventory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'inventory' ? 'active' : ''}`}>🎒 Inventory</button>
                     <button onClick={() => { handleTabChange('spells'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'spells' ? 'active' : ''}`}>⚡ Spells</button>
                     <button onClick={() => { handleTabChange('pets'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'pets' ? 'active' : ''}`}>🐾 Pets</button>
@@ -7807,7 +7847,7 @@ export const App: React.FC = () => {
                 <button className={`sidebar-nav-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => handleTabChange('shop')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <ShoppingBag size={16} />
-                    <span>Shop & Stats 🪙</span>
+                    <span>Stats 📊</span>
                   </div>
                 </button>
 
@@ -7872,24 +7912,6 @@ export const App: React.FC = () => {
                 </button>
               </div>
 
-              <div className="sidebar-focus-card">
-                <span className="sidebar-focus-title">Active Focus</span>
-                <div className="sidebar-focus-item">
-                  <span>Gathering:</span>
-                  <span className="sidebar-focus-val">
-                    {(() => {
-                      const resource = activeGatherId ? GATHER_RESOURCES.find(r => r.id === activeGatherId) : null;
-                      return resource ? `${resource.emoji} ${resource.name.replace('Golden ', '').replace('Ash ', '')}` : 'Paused';
-                    })()}
-                  </span>
-                </div>
-                <div className="sidebar-focus-item">
-                  <span>Adventure:</span>
-                  <span className="sidebar-focus-val" style={{ color: isRecovering ? 'var(--c-red)' : adventurePaused ? 'var(--c-text-muted)' : 'var(--c-green)' }}>
-                    {isRecovering ? '💀 Recovery' : adventurePaused ? 'Paused' : `⚔️ ${activeMonster ? activeMonster.name.replace('Astrub ', '').replace('Wild ', '') : (MONSTERS[selectedZone]?.name.replace('Astrub ', '').replace('Wild ', '') || 'Monster')}`}
-                  </span>
-                </div>
-              </div>
             </div>
 
             {/* Main Tab Panel Display */}
@@ -8964,7 +8986,7 @@ export const App: React.FC = () => {
                       </div>
 
                       {/* View Mode Toggle Row */}
-                      <div style={{ display: 'flex', gap: '8px', margin: '12px 0 16px 0', alignItems: 'center' }}>
+                      <div className="crafting-display-mode-row">
                         <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', fontWeight: 600 }}>Display Mode:</span>
                         <button
                           onClick={() => setCraftingViewMode('set')}
@@ -9120,7 +9142,7 @@ export const App: React.FC = () => {
                                   </div>
 
                                   {/* Right section: Item Slots, Owned Progress, Show/Hide Button */}
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }} onClick={e => e.stopPropagation()}>
+                                  <div className="crafting-set-header-right" onClick={e => e.stopPropagation()}>
                                     {/* Set Pieces Item Icons */}
                                     <div style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.15)', padding: '4px 6px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' }}>
                                       {setRecipes.map(recipe => {
@@ -9662,7 +9684,7 @@ export const App: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 4: SHOP & STAT TRAINING */}
+              {/* TAB 4: STATS */}
               {activeTab === 'shop' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
@@ -9671,7 +9693,7 @@ export const App: React.FC = () => {
                       {/* Stats Point Allocator */}
                       <div className="shop-grid">
                         <div className="glass-panel" style={{ padding: '20px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
                             <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
                             <button
                               onClick={handleResetAttributes}
@@ -10954,10 +10976,13 @@ export const App: React.FC = () => {
                           border: 'none',
                           borderRadius: '6px',
                           fontWeight: 'bold',
-                          cursor: (hirelings.length >= HIRELING_MAX_COUNT || gold < HIRELING_HIRE_COST || level < HIRELING_LEVEL_LOCK) ? 'not-allowed' : 'pointer'
+                          cursor: (hirelings.length >= HIRELING_MAX_COUNT || gold < HIRELING_HIRE_COST || level < HIRELING_LEVEL_LOCK) ? 'not-allowed' : 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px'
                         }}
                       >
-                        🤝 Hire Helper ({HIRELING_HIRE_COST}g)
+                        <Handshake size={16} /> Hire Helper ({HIRELING_HIRE_COST}g)
                       </button>
                       {level < HIRELING_LEVEL_LOCK && (
                         <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', alignSelf: 'center' }}>
@@ -11249,15 +11274,26 @@ export const App: React.FC = () => {
                                     Loves: {template.foodName}
                                   </div>
                                 </div>
-                                <button
-                                  onClick={() => buyPetEgg(id)}
-                                  disabled={gold < template.eggCost}
-                                  className="btn btn-secondary"
-                                  style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center' }}
-                                >
-                                  <span>Buy Egg</span>
-                                  <span style={{ color: 'var(--c-gold)', fontSize: '0.65rem' }}>{template.eggCost}g</span>
-                                </button>
+                                {(() => {
+                                  const hasPet = !!pets[id] || (petEggs[id] || 0) > 0;
+                                  return (
+                                    <button
+                                      onClick={() => buyPetEgg(id)}
+                                      disabled={hasPet || gold < template.eggCost}
+                                      className="btn btn-secondary"
+                                      style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 'bold', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center' }}
+                                    >
+                                      {hasPet ? (
+                                        <span>ALREADY OWNED</span>
+                                      ) : (
+                                        <>
+                                          <span>Buy Egg</span>
+                                          <span style={{ color: 'var(--c-gold)', fontSize: '0.65rem' }}>{template.eggCost}g</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  );
+                                })()}
                               </div>
                             ))}
                           </div>
@@ -13428,7 +13464,8 @@ export const App: React.FC = () => {
                           { id: 'title', name: 'Sovereign Title', cost: 15, desc: 'Unlock a prestigious character title.' },
                           { id: 'buff', name: 'Almanax Blessing', cost: 2, desc: '1-hour double speed & XP boost.' }
                         ].map(item => {
-                          const canAffordItem = almatokens >= item.cost;
+                          const isCawwotEggOwned = item.id === 'egg' && (!!pets.cawwot || (petEggs.cawwot || 0) > 0);
+                          const canAffordItem = almatokens >= item.cost && !isCawwotEggOwned;
                           return (
                             <div key={item.id} style={{
                               display: 'flex',
@@ -13449,17 +13486,17 @@ export const App: React.FC = () => {
                                 </span>
                                 <button
                                   onClick={() => buyShopItem(item.id)}
-                                  disabled={!canAffordItem}
+                                  disabled={!canAffordItem || isCawwotEggOwned}
                                   className="btn btn-secondary"
                                   style={{
                                     padding: '4px 10px',
                                     fontSize: '0.7rem',
                                     fontWeight: 'bold',
-                                    cursor: !canAffordItem ? 'not-allowed' : 'pointer',
-                                    opacity: !canAffordItem ? 0.5 : 1
+                                    cursor: (!canAffordItem || isCawwotEggOwned) ? 'not-allowed' : 'pointer',
+                                    opacity: (!canAffordItem || isCawwotEggOwned) ? 0.5 : 1
                                   }}
                                 >
-                                  Buy
+                                  {isCawwotEggOwned ? 'ALREADY OWNED' : 'Buy'}
                                 </button>
                               </div>
                             </div>

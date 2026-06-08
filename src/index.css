@@ -1,7 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Outfit:wght@300;400;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Nunito:wght@300;400;600;700;900&display=swap');
 
 :root {
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -25,6 +25,7 @@
   --c-ap: #0ea5e9;
   --c-mp: #2ebd59;
   --c-hp: #991b1b;
+  --font-display: 'Nunito', sans-serif;
   --font-fantasy: 'Cinzel', 'Georgia', serif;
 }
 
@@ -1110,7 +1111,7 @@ body, html, #root {
 
 .stat-breakdown {
   font-size: 0.7rem;
-  color: #475569;
+  color: #94a3b8;
 }
 
 .allocate-btn {
@@ -1165,7 +1166,7 @@ body, html, #root {
 
 .gear-slot-label {
   font-size: 0.65rem;
-  color: #475569;
+  color: #94a3b8;
   text-transform: uppercase;
 }
 
@@ -2855,7 +2856,7 @@ body, html, #root {
   flex-direction: column;
   gap: 4px;
   font-size: 0.75rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Nunito', sans-serif;
   scrollbar-width: thin;
 }
 
@@ -3579,6 +3580,68 @@ body, html, #root {
     border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
     padding-top: 10px !important;
     margin-top: 4px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .medieval-parchment-scroll, .stone-forge-panel {
+    padding-top: 48px !important;
+  }
+  .scroll-header-badge, .forge-header-badge {
+    top: -12px !important;
+    width: 90% !important;
+    padding: 6px 12px !important;
+  }
+  .scroll-header-title, .forge-header-title {
+    font-size: 0.8rem !important;
+    letter-spacing: 0.8px !important;
+  }
+}
+
+.crafting-display-mode-row {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.crafting-set-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .crafting-set-header-right {
+    width: 100% !important;
+    justify-content: space-between !important;
+    margin-top: 8px !important;
+    gap: 12px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .crafting-display-mode-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .inventory-layout {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+  }
+  .equipment-slots-area, .bag-items-area {
+    overflow: visible !important;
+  }
+  .gear-grid, .bag-grid {
+    overflow-y: visible !important;
+    height: auto !important;
+    max-height: none !important;
   }
 }
 
