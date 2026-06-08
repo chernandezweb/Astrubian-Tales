@@ -7519,30 +7519,7 @@ export const App: React.FC = () => {
                   <span>⏳ Daily Reset:</span>
                   <ResetCountdown />
                 </div>
-                {(() => {
-                  const mood = getActiveWorldEvent();
-                  const mods = mood.modifiers || {};
-                  const tooltip = [
-                    mods.combatXpBonus ? `${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
-                    mods.combatDropBonus ? `${Math.round(mods.combatDropBonus * 100)}% Combat Drops` : null,
-                    mods.gatheringXpBonus ? `${Math.round(mods.gatheringXpBonus * 100)}% Gathering XP` : null,
-                    mods.gatheringSpeedBonus ? `${Math.round(mods.gatheringSpeedBonus * 100)}% Gathering Speed` : null,
-                    mods.kamasBonus ? `${Math.round(mods.kamasBonus * 100)}% Gold` : null,
-                    mods.dailyOrderBonus ? `${Math.round(mods.dailyOrderBonus * 100)}% Daily Orders` : null,
-                    mods.breadHealBonus ? `${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
-                  ].filter(Boolean).join(' · ') || 'Flavor event';
-                  return (
-                    <div
-                      className="header-info-pill"
-                      style={{ cursor: 'help' }}
-                      title={`${mood.name} — ${mood.description}\n${tooltip}`}
-                    >
-                      <span>🎭 Mood:</span>
-                      <span style={{ color: mood.color || '#fbbf24', fontWeight: 'bold' }}>{mood.name}</span>
-                      <span>{mood.emoji}</span>
-                    </div>
-                  );
-                })()}
+
                 {(() => {
                   const claimAvailable = isDailyLoginAvailable(loginStreakState);
                   return (
@@ -7828,20 +7805,7 @@ export const App: React.FC = () => {
                           </span>
                         </div>
                       ) },
-                      { id: 'challenge', active: !!activeChallenge, node: activeChallenge && (
-                        <div key="challenge" className="event-card-premium cyan-glow">
-                          <div className="event-card-icon-container">
-                            {activeChallenge.emoji}
-                          </div>
-                          <span className="event-card-label">Active Challenge</span>
-                          <h4 className="event-card-title">{activeChallenge.name}</h4>
-                          <span className="event-card-subtitle" style={{
-                            color: activeChallenge.status === 'success' ? 'var(--c-green)' : activeChallenge.status === 'failed' ? 'var(--c-red)' : '#22d3ee'
-                          }}>
-                            {activeChallenge.status.toUpperCase()} (+{Math.round(activeChallenge.bonus * 100)}%)
-                          </span>
-                        </div>
-                      ) },
+
                       { id: 'mood', active: !hideMoodEvent, node: (() => {
                         const moodVal = getActiveWorldEvent();
                         const mods = moodVal.modifiers || {};
