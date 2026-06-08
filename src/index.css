@@ -1,13 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Outfit:wght@300;400;600;700;900&display=swap');
 
 :root {
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
   color-scheme: dark;
-  color: #e2e8f0;
-  background-color: #020617;
+  color: #f8fafc;
+  background-color: #0b0f19;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -15,14 +15,22 @@
   -moz-osx-font-smoothing: grayscale;
 
   /* Theme color variables */
-  --c-gold: #f59e0b;
-  --c-gold-hover: #d97706;
-  --c-border: #334155;
-  --c-bg-dark: #0f172a;
-  --c-bg-panel: #1e293b;
+  --c-gold: #fbbf24;
+  --c-gold-hover: #f59e0b;
+  --c-border: rgba(255, 255, 255, 0.06);
+  --c-border-hover: rgba(255, 255, 255, 0.12);
+  --c-border-gold: rgba(251, 191, 36, 0.2);
+  --c-bg-dark: #0b0f19;
+  --c-bg-panel: rgba(22, 28, 45, 0.7);
   --c-ap: #3b82f6;
-  --c-mp: #10b981;
-  --c-hp: #ef4444;
+  --c-mp: #047857; /* Muted forest green */
+  --c-hp: #c2410c; /* Muted terracotta red */
+  --font-fantasy: 'Cinzel', 'Georgia', serif;
+}
+
+h1, h2, h3, h4, h5, h6, .scroll-header-title, .forge-header-title, .header-char-name, .sidebar-category-header, .creation-title {
+  font-family: var(--font-fantasy);
+  letter-spacing: 0.8px;
 }
 
 * {
@@ -1771,8 +1779,8 @@ body, html, #root {
 }
 
 .recipe-card-new {
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: rgba(22, 28, 45, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -1786,18 +1794,18 @@ body, html, #root {
 
 .recipe-card-new:hover {
   transform: translateY(-2px);
-  border-color: rgba(245, 158, 11, 0.4);
+  border-color: rgba(251, 191, 36, 0.35);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
 .recipe-card-new.recommended {
-  border-color: rgba(245, 158, 11, 0.7);
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.15);
+  border-color: rgba(251, 191, 36, 0.6);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.15);
 }
 
 .recipe-card-new.recommended:hover {
-  border-color: #f59e0b;
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+  border-color: var(--c-gold);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
 }
 
 .recipe-card-header {
@@ -1943,8 +1951,8 @@ body, html, #root {
 
 .monster-card-new {
   padding: 14px;
-  background: rgba(15, 23, 42, 0.45);
-  border: 1px solid var(--c-border);
+  background: rgba(22, 28, 45, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   cursor: pointer;
   text-align: left;
@@ -1960,15 +1968,15 @@ body, html, #root {
 
 .monster-card-new:hover {
   transform: translateY(-2px);
-  border-color: rgba(245, 158, 11, 0.35);
-  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(22, 28, 45, 0.75);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
 }
 
 .monster-card-new.selected {
-  border-color: #3b82f6;
-  box-shadow: 0 0 14px rgba(59, 130, 246, 0.3);
-  background: rgba(30, 41, 59, 0.3);
+  border-color: rgba(251, 191, 36, 0.6);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.2);
+  background: rgba(22, 28, 45, 0.85);
 }
 
 .monster-card-header-new {
@@ -2139,9 +2147,9 @@ body, html, #root {
 
 /* Premium Dashboard Header Redesign */
 .premium-header-panel {
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(22, 28, 45, 0.65);
   backdrop-filter: blur(16px);
-  border: 1px solid var(--c-border);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 14px;
   padding: 16px 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
@@ -2271,8 +2279,8 @@ body, html, #root {
 }
 
 .header-stat-box {
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: rgba(22, 28, 45, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 8px;
   padding: 8px 12px;
   display: flex;
@@ -2384,7 +2392,7 @@ body, html, #root {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 10px 14px;
+  padding: 12px 14px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--c-text-muted);
@@ -2397,17 +2405,17 @@ body, html, #root {
 }
 
 .sidebar-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(251, 191, 36, 0.03);
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(251, 191, 36, 0.08);
 }
 
 .sidebar-nav-btn.active {
-  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.02) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.1) 0%, rgba(251, 191, 36, 0.02) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.3);
   color: var(--c-gold);
   font-weight: 700;
-  box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.04);
+  box-shadow: inset 0 0 10px rgba(251, 191, 36, 0.04);
 }
 
 .sidebar-focus-card {
@@ -2729,8 +2737,8 @@ body, html, #root {
 
 /* Console redesigned */
 .combat-console-premium {
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid var(--c-border);
+  background: rgba(10, 15, 26, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   padding: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
@@ -2771,7 +2779,7 @@ body, html, #root {
   flex-direction: column;
   gap: 4px;
   font-size: 0.75rem;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Outfit', sans-serif;
   scrollbar-width: thin;
 }
 
@@ -3207,11 +3215,12 @@ body, html, #root {
 
 .medieval-parchment-scroll {
   position: relative;
-  background: linear-gradient(135deg, #eddcb9 0%, #e5d2aa 50%, #d8c297 100%);
-  border: 10px solid #5c4033; /* Dark Wood Frame */
+  background: rgba(22, 28, 45, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
-  padding: 32px 24px 24px 24px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(78, 54, 30, 0.15);
+  padding: 36px 24px 24px 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
   margin-top: 15px;
 }
 
@@ -3220,8 +3229,8 @@ body, html, #root {
   top: -20px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(180deg, #4b3e34 0%, #2e241c 100%);
-  border: 2px solid var(--c-gold);
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 1px solid rgba(251, 191, 36, 0.3);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
   padding: 8px 24px;
@@ -3241,50 +3250,49 @@ body, html, #root {
 
 /* Scroll resource cards */
 .scroll-resource-card {
-  background: linear-gradient(185deg, #503d2e 0%, #3a2a1d 100%);
-  border: 2px solid #281d14;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 8px;
-  padding: 14px 16px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  box-shadow: inset 0 0 10px rgba(0,0,0,0.4), 0 4px 8px rgba(0,0,0,0.25);
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .scroll-resource-card:hover {
   transform: translateY(-1px);
-  border-color: #f59e0b;
+  border-color: rgba(251, 191, 36, 0.25);
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.08);
 }
 
 .scroll-resource-card.active-gather {
-  border-color: #f59e0b;
-  box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.12), 0 0 15px rgba(245, 158, 11, 0.2), 0 4px 8px rgba(0,0,0,0.3);
+  border-color: rgba(251, 191, 36, 0.4);
+  box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.05), 0 0 15px rgba(251, 191, 36, 0.1), 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .scroll-text-primary {
   color: #fff;
   font-weight: bold;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .scroll-text-muted {
-  color: #c9b097;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  color: #94a3b8;
 }
 
 /* Wood Carved Action Buttons */
 .wood-action-button {
-  padding: 6px 14px;
+  padding: 10px 16px; /* 44px min-touch height */
+  min-height: 44px;
   border-radius: 6px;
-  border: 1px solid #1c130d;
-  background: linear-gradient(180deg, #10b981 0%, #065f46 100%); /* Green Harvest */
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, var(--c-green) 0%, rgba(4, 120, 87, 0.9) 100%); /* Forest Green Harvest */
   color: #fff;
   font-weight: bold;
   font-size: 0.75rem;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   transition: filter 0.2s, transform 0.1s;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .wood-action-button:hover {
@@ -3296,20 +3304,20 @@ body, html, #root {
 }
 
 .wood-action-button.stop-btn {
-  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%); /* Red Stop */
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  background: linear-gradient(180deg, var(--c-red) 0%, rgba(194, 65, 12, 0.9) 100%); /* Terracotta Stop */
+  box-shadow: 0 0 8px rgba(194, 65, 12, 0.3);
 }
 
 /* Custom progress bars inside scroll */
 .scroll-progress-container {
   width: 100%;
   height: 12px;
-  background: #1e150f;
-  border: 1px solid #3c2a1e;
+  background: rgba(10, 15, 26, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 6px;
   overflow: hidden;
   position: relative;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
   margin-top: 14px;
 }
 
@@ -3320,8 +3328,8 @@ body, html, #root {
 }
 
 .scroll-progress-fill.active-glow {
-  background: linear-gradient(90deg, #fbbf24 0%, #ef4444 50%, #f59e0b 100%) !important;
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+  background: linear-gradient(90deg, #fbbf24 0%, #c2410c 50%, #f59e0b 100%) !important;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
   animation: active-pulse 1.5s infinite alternate;
 }
 
@@ -3336,13 +3344,12 @@ body, html, #root {
 
 .stone-forge-panel {
   position: relative;
-  background: linear-gradient(135deg, #1e1e24 0%, #121216 100%);
-  background-image: radial-gradient(circle at bottom, rgba(239, 68, 68, 0.1) 0%, transparent 60%),
-                    linear-gradient(135deg, #1e1e24 0%, #121216 100%);
-  border: 8px solid #3e3e4a; /* Stone Trim */
+  background: rgba(22, 28, 45, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
-  padding: 32px 24px 24px 24px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), inset 0 0 30px rgba(0, 0, 0, 0.6);
+  padding: 36px 24px 24px 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
   margin-top: 30px;
 }
 
@@ -3351,8 +3358,8 @@ body, html, #root {
   top: -20px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(180deg, #32323e 0%, #1f1f26 100%);
-  border: 2px solid #5c5c6d;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 1px solid rgba(251, 191, 36, 0.3);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
   padding: 8px 24px;
@@ -3371,18 +3378,18 @@ body, html, #root {
 }
 
 .forge-tool-card {
-  background: rgba(0, 0, 0, 0.45);
-  border: 2px solid #2e2e38;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 8px;
-  padding: 14px;
+  padding: 16px;
   text-align: center;
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.2);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .forge-tool-card:hover:not(.locked) {
-  border-color: var(--c-gold);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.15), inset 0 0 12px rgba(0, 0, 0, 0.5);
+  border-color: rgba(251, 191, 36, 0.25);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.1), inset 0 0 12px rgba(0, 0, 0, 0.2);
 }
 
 .forge-tool-card.locked {
@@ -3392,16 +3399,17 @@ body, html, #root {
 /* Forge Button */
 .forge-action-button {
   width: 100%;
-  padding: 8px;
+  padding: 12px 14px; /* 44px min-touch height */
+  min-height: 44px;
   border-radius: 6px;
-  border: 1px solid #d97706;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-  color: #1e1b15;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #0b0f19;
   font-weight: 900;
   font-size: 0.72rem;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.2);
   transition: filter 0.2s, transform 0.1s;
 }
 
