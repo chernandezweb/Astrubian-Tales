@@ -7380,7 +7380,7 @@ export const App: React.FC = () => {
                                   handleLoadCharacter(char);
                                 }}
                               >
-                                Play Now 🔑
+                                Play Now <Key size={14} />
                               </button>
                               <button
                                 onClick={(e) => handleDeleteCharacter(char.id || '', e)}
@@ -9725,7 +9725,7 @@ export const App: React.FC = () => {
                                 background: 'rgba(239, 68, 68, 0.15)',
                                 border: '1px solid rgba(239, 68, 68, 0.3)',
                                 borderRadius: '4px',
-                                color: 'var(--c-red)',
+                                color: '#f87171',
                                 fontSize: '0.7rem',
                                 fontWeight: 'bold',
                                 cursor: 'pointer',
