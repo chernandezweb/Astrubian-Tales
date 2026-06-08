@@ -26,7 +26,7 @@ body, #root {
   --c-border: rgba(255, 255, 255, 0.08);
   --c-text-muted: #cbd5e1;
   --c-green: #2ebd59; /* Vibrant emerald green for readability */
-  --c-red: #991b1b; /* Deep crimson/burgundy */
+  --c-red: #f87171; /* Bright readable red for dark backgrounds */
   --c-blue: #0ea5e9; /* Vibrant electric blue */
   --font-display: 'Nunito', sans-serif;
   --font-fantasy: 'Cinzel', 'Georgia', serif;

@@ -9747,7 +9747,7 @@ export const App: React.FC = () => {
                                 background: 'rgba(239, 68, 68, 0.15)',
                                 border: '1px solid rgba(239, 68, 68, 0.3)',
                                 borderRadius: '4px',
-                                color: '#f87171',
+                                color: 'var(--c-red)',
                                 fontSize: '0.7rem',
                                 fontWeight: 'bold',
                                 cursor: 'pointer',
