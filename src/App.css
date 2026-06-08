@@ -542,6 +542,11 @@ body {
   .mobile-nav-container {
     display: block !important;
     margin-bottom: 12px;
+    overflow: visible !important;
+  }
+
+  .sidebar-premium-container {
+    overflow: visible !important;
   }
 
   .sidebar-nav {
