@@ -10713,18 +10713,25 @@ export const App: React.FC = () => {
                           <button
                             onClick={loadLeaderboardData}
                             disabled={loadingLeaderboard}
+                            title="Refresh Leaderboard"
                             style={{
-                              padding: '6px 12px',
+                              padding: '6px 10px',
                               borderRadius: '4px',
                               border: 'none',
                               background: 'rgba(255,255,255,0.05)',
                               color: 'var(--c-gold)',
                               fontSize: '0.75rem',
                               fontWeight: 'bold',
-                              cursor: 'pointer'
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              minHeight: 'auto',
+                              textTransform: 'none',
+                              boxShadow: 'none'
                             }}
                           >
-                            {loadingLeaderboard ? 'Loading...' : '🔄 Refresh'}
+                            {loadingLeaderboard ? '⏳' : '🔄'}
                           </button>
                         </div>
 
