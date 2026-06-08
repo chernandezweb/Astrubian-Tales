@@ -7489,23 +7489,23 @@ export const App: React.FC = () => {
 
               {/* Stats Grid on Header */}
               <div className="header-stats-grid">
-                <div className="header-stat-box" style={{ borderLeft: '3px solid var(--c-red)' }}>
+                <div className="header-stat-box stat-hp">
                   <span className="header-stat-icon">❤️</span>
                   <div className="header-stat-info">
-                    <span className="header-stat-label">Health Points</span>
+                    <span className="header-stat-label">HP</span>
                     <span className="header-stat-value">{currentHp} / {computedStats.maxHp}</span>
                   </div>
                 </div>
 
-                <div className="header-stat-box" style={{ borderLeft: '3px solid var(--c-gold)' }}>
+                <div className="header-stat-box stat-gold">
                   <span className="header-stat-icon">🪙</span>
                   <div className="header-stat-info">
-                    <span className="header-stat-label">Gold Pieces</span>
-                    <span className="header-stat-value" style={{ color: '#fbbf24' }}>{gold}</span>
+                    <span className="header-stat-label">Gold</span>
+                    <span className="header-stat-value">{gold}</span>
                   </div>
                 </div>
 
-                <div className="header-stat-box" style={{ borderLeft: '3px solid #f59e0b' }}>
+                <div className="header-stat-box stat-apmp">
                   <span className="header-stat-icon">⚡</span>
                   <div className="header-stat-info">
                     <span className="header-stat-label">AP / MP</span>
@@ -7513,11 +7513,11 @@ export const App: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="header-stat-box" style={{ borderLeft: '3px solid var(--c-blue)' }}>
+                <div className="header-stat-box stat-points">
                   <span className="header-stat-icon">🎖️</span>
                   <div className="header-stat-info">
-                    <span className="header-stat-label">Stats Points</span>
-                    <span className="header-stat-value" style={{ color: '#60a5fa' }}>{statPoints} Points</span>
+                    <span className="header-stat-label">Stats</span>
+                    <span className="header-stat-value">{statPoints} Pts</span>
                   </div>
                 </div>
               </div>
