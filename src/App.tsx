@@ -3789,7 +3789,17 @@ export const App: React.FC = () => {
   // Initialize monster on zone change or startup
   useEffect(() => {
     if (characterCreated && !activeMonster && !isRecovering) {
-      spawnMonster();
+      let active = true;
+      const trySpawn = () => {
+        if (!active) return;
+        if (isScrollingRef.current) {
+          setTimeout(trySpawn, 150);
+        } else {
+          spawnMonster();
+        }
+      };
+      trySpawn();
+      return () => { active = false; };
     }
   }, [characterCreated, activeMonster, spawnMonster, isRecovering]);
 
