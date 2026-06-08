@@ -3431,7 +3431,16 @@ body, html, #root {
 
 @media (max-width: 600px) {
   .premium-class-select-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .premium-class-card {
+    padding: 8px 4px;
+  }
+  .premium-class-card img {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
   }
 }
 

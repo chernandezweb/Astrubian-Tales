@@ -546,6 +546,8 @@ body {
 
   .sidebar-premium-container {
     overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
   }
 
   .sidebar-nav {
