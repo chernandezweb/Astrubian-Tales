@@ -1606,6 +1606,7 @@ export const App: React.FC = () => {
   });
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest' | 'daily'>('campaign');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [completedHarvestSouls, setCompletedHarvestSouls] = useState<string[]>([]);
   const [runeSockets, setRuneSockets] = useState<Record<string, string[]>>({
     hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: []
@@ -7575,7 +7576,51 @@ export const App: React.FC = () => {
           <div className="game-layout-grid">
 
             {/* Sidebar Navigation */}
-            <div className="glass-panel sidebar-premium-container" style={{ padding: '14px', height: 'fit-content' }}>
+            <div className="glass-panel sidebar-premium-container" style={{ padding: '14px', height: 'fit-content', position: 'relative' }}>
+              
+              {/* Mobile Navigation Dropdown */}
+              <div className="mobile-nav-container">
+                <button 
+                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
+                  className="mobile-nav-trigger"
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {activeTab === 'adventure' && '⚔️ Adventure'}
+                    {activeTab === 'gathering' && '🌾 Farming'}
+                    {activeTab === 'crafting' && '🔨 Crafting'}
+                    {activeTab === 'quests' && '📜 Quests'}
+                    {activeTab === 'shop' && '🪙 Shop & Stats'}
+                    {activeTab === 'inventory' && '🎒 Inventory'}
+                    {activeTab === 'spells' && '⚡ Spells'}
+                    {activeTab === 'pets' && '🐾 Pets'}
+                    {activeTab === 'mastery' && '👑 Mastery'}
+                    {activeTab === 'achievements' && '⭐ Succès'}
+                    {activeTab === 'anomaly' && '🌌 Zaap Anomaly'}
+                    {activeTab === 'social' && '🏆 Social & Rank'}
+                    {activeTab === 'colosseum' && '🏟️ Colosseum'}
+                  </span>
+                  <span>{isMobileMenuOpen ? '▴' : '▾'}</span>
+                </button>
+
+                {isMobileMenuOpen && (
+                  <div className="mobile-nav-dropdown">
+                    <button onClick={() => { handleTabChange('adventure'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'adventure' ? 'active' : ''}`}>⚔️ Adventure</button>
+                    <button onClick={() => { handleTabChange('gathering'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'gathering' ? 'active' : ''}`}>🌾 Farming</button>
+                    <button onClick={() => { handleTabChange('crafting'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'crafting' ? 'active' : ''}`}>🔨 Crafting</button>
+                    <button onClick={() => { handleTabChange('quests'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'quests' ? 'active' : ''}`}>📜 Quests</button>
+                    <button onClick={() => { handleTabChange('shop'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'shop' ? 'active' : ''}`}>🪙 Shop & Stats</button>
+                    <button onClick={() => { handleTabChange('inventory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'inventory' ? 'active' : ''}`}>🎒 Inventory</button>
+                    <button onClick={() => { handleTabChange('spells'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'spells' ? 'active' : ''}`}>⚡ Spells</button>
+                    <button onClick={() => { handleTabChange('pets'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'pets' ? 'active' : ''}`}>🐾 Pets</button>
+                    <button onClick={() => { handleTabChange('mastery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'mastery' ? 'active' : ''}`}>👑 Mastery</button>
+                    <button onClick={() => { handleTabChange('achievements'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'achievements' ? 'active' : ''}`}>⭐ Succès</button>
+                    <button onClick={() => { handleTabChange('anomaly'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'anomaly' ? 'active' : ''}`}>🌌 Zaap Anomaly</button>
+                    <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
+                    <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
+                  </div>
+                )}
+              </div>
+
               <div className="sidebar-nav">
                 <div className="sidebar-category-header">Activities</div>
                 
@@ -9797,7 +9842,7 @@ export const App: React.FC = () => {
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Equipped Gear</h3>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
+                      <div className="equipped-gear-layout" style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
                         {/* Hat and Cloak slots */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                           {/* HAT SLOT */}
@@ -9931,7 +9976,7 @@ export const App: React.FC = () => {
                         <h4 style={{ margin: '0 0 10px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>
                           🥚 Equipped Dofus & Trophies (Up to 6)
                         </h4>
-                        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'nowrap', gap: '10px' }}>
+                        <div className="dofus-slots-container" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'nowrap', gap: '10px' }}>
                           {['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].map((slotKey, idx) => {
                             const item = equipped[slotKey];
                             const isSelected = selectedEquipSlot === slotKey;

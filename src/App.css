@@ -4,11 +4,17 @@
   box-sizing: border-box;
 }
 
-body, html, #root {
+html {
   overflow-x: hidden !important;
   overflow-y: auto !important;
+  height: 100% !important;
+}
+
+body, #root {
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
   height: auto !important;
-  min-height: 100vh !important;
+  min-height: 100% !important;
   width: 100% !important;
   max-width: 100vw !important;
 }
@@ -333,6 +339,88 @@ body {
   gap: 20px;
 }
 
+/* Mobile Navigation Dropdown styling */
+.mobile-nav-container {
+  display: none;
+  position: relative;
+  width: 100%;
+}
+
+.mobile-nav-trigger {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(22, 28, 45, 0.95);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  border-radius: 8px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  min-height: 48px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.mobile-nav-trigger:hover, .mobile-nav-trigger:focus {
+  border-color: var(--c-gold);
+  background: rgba(30, 41, 59, 0.95);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.2);
+}
+
+.mobile-nav-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 8px;
+  margin-top: 6px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.mobile-nav-opt {
+  width: 100%;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: #fff;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  transition: all 0.2s ease;
+}
+
+.mobile-nav-opt:last-child {
+  border-bottom: none;
+}
+
+.mobile-nav-opt:hover, .mobile-nav-opt:focus {
+  background: rgba(251, 191, 36, 0.1);
+  color: var(--c-gold);
+}
+
+.mobile-nav-opt.active {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--c-gold);
+  font-weight: bold;
+}
+
 .sidebar-nav {
   display: flex;
   flex-direction: column;
@@ -453,21 +541,35 @@ body {
     gap: 16px;
   }
 
+  .mobile-nav-container {
+    display: block !important;
+    margin-bottom: 12px;
+  }
+
   .sidebar-nav {
-    flex-direction: row !important;
-    overflow-x: auto !important;
-    white-space: nowrap !important;
-    gap: 8px;
-    padding-bottom: 8px;
-    scrollbar-width: none; /* Hide scrollbar for Firefox */
+    display: none !important;
   }
 
   .sidebar-category-header {
     display: none !important;
   }
 
-  .sidebar-nav::-webkit-scrollbar {
-    display: none; /* Hide scrollbar for Chrome/Safari */
+  .equipped-gear-layout {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    padding: 16px 8px !important;
+  }
+
+  .equip-slot {
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  .dofus-slots-container {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 8px !important;
   }
 
   .tab-btn {
