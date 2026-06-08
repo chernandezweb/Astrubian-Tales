@@ -7714,18 +7714,6 @@ export const App: React.FC = () => {
                     <Swords size={16} />
                     <span>Adventure ⚔️</span>
                   </div>
-                  {!adventurePaused && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setAdventurePaused(true);
-                      }}
-                      style={{ fontSize: '0.75rem', opacity: 0.5, padding: '2px 6px', cursor: 'pointer' }}
-                      title="Pause Adventure"
-                    >
-                      ✕
-                    </span>
-                  )}
                 </button>
 
                 <button className={`sidebar-nav-btn ${activeTab === 'gathering' ? 'active' : ''}`} onClick={() => handleTabChange('gathering')}>
