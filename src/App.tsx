@@ -9444,7 +9444,7 @@ export const App: React.FC = () => {
                                 );
                               }
                               return (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
+                              <div className="smithmagic-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
                                 {mageableItems.map(inst => {
                                   const isSelected = selectedMageItemInstanceId === inst.id;
                                   return (
@@ -10542,7 +10542,7 @@ export const App: React.FC = () => {
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         👥 Players ({allCharactersList.length})
                       </h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
+                      <div className="social-players-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
                         {allCharactersList.length > 0 ? (
                           allCharactersList.map((player, idx) => {
                             const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };
@@ -10922,7 +10922,7 @@ export const App: React.FC = () => {
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
                         ⚔️ Combat Mastery
                       </h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
+                      <div className="mastery-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
                         {Array.from(new Set(MONSTERS.map(m => m.type))).map(mType => {
                           const mState = mastery[mType] || { level: 1, xp: 0 };
                           const nextXp = Math.round(40 * Math.pow(mState.level, 1.8));
@@ -10956,7 +10956,7 @@ export const App: React.FC = () => {
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
                         🔨 Crafting Mastery
                       </h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
+                      <div className="mastery-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
                         {RECIPES.filter(r => r.slot !== 'dofus').map(recipe => {
                           const mState = mastery[recipe.id] || { level: 1, xp: 0 };
                           const nextXp = Math.round(40 * Math.pow(mState.level, 1.8));
@@ -12653,7 +12653,7 @@ export const App: React.FC = () => {
                           <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#c084fc', margin: '0' }}>
                             🌹 Rose Shop
                           </h3>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', maxHeight: '420px', paddingRight: '4px' }}>
+                          <div className="rose-shop-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', maxHeight: '420px', paddingRight: '4px' }}>
                             {[
                               { id: 'golden_tofu_egg', name: 'Golden Tofu Egg', cost: 1000, desc: 'Hatch it in the Pets panel to receive a Golden Tofu companion!', icon: '🥚' },
                               { id: 'cawwot_dofus', name: 'Cawwot Dofus', cost: 5000, desc: 'Grants +45 Wisdom.', icon: '🥚' },
@@ -13670,7 +13670,7 @@ export const App: React.FC = () => {
                       <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: '#c084fc', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
                         Anomaly Prestige Store
                       </h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '350px' }}>
+                      <div className="prestige-shop-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '350px' }}>
                         {[
                           { id: 'xp', name: 'Wisdom of the Anomaly', desc: 'Increases combat & gathering XP by +10% per level.', multiplier: '10% XP' },
                           { id: 'prospecting', name: 'Luck of the Anomaly', desc: 'Increases prospecting rate by +15 flat per level.', multiplier: '+15 Prospecting' },

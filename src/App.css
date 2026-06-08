@@ -570,6 +570,16 @@ body {
     gap: 8px !important;
   }
 
+  .smithmagic-item-list,
+  .social-players-list,
+  .mastery-item-list,
+  .rose-shop-list,
+  .prestige-shop-list {
+    max-height: none !important;
+    overflow-y: visible !important;
+    padding-right: 0 !important;
+  }
+
   .tab-btn {
     width: auto !important;
     flex-shrink: 0;
