@@ -9784,7 +9784,7 @@ export const App: React.FC = () => {
 
                   {/* Recently looted strip (transient, last 8 drops). */}
                   {recentlyLooted.length > 0 && (
-                    <div className="glass-panel" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div className="glass-panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                         🆕 Recently looted
                       </span>
@@ -9809,6 +9809,9 @@ export const App: React.FC = () => {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
+                              minHeight: 'auto',
+                              textTransform: 'none',
+                              boxShadow: 'none',
                             }}
                           >
                             {isLocked && '🔒 '}{displayName} <span style={{ opacity: 0.6 }}>×{loot.qty}</span>
@@ -9828,6 +9831,9 @@ export const App: React.FC = () => {
                           border: '1px solid rgba(148,163,184,0.3)',
                           cursor: 'pointer',
                           fontSize: '0.7rem',
+                          minHeight: 'auto',
+                          textTransform: 'none',
+                          boxShadow: 'none',
                         }}
                       >
                         ✕
@@ -12711,7 +12717,7 @@ export const App: React.FC = () => {
 
                   {questsSubTab === 'daily' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      <div className="glass-panel" style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div className="glass-panel" style={{ padding: 16, display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
                           <h3 style={{ margin: 0, color: '#fbbf24', fontSize: '1rem' }}>📋 Daily Contracts</h3>
                           <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '0.8rem' }}>
