@@ -7003,7 +7003,6 @@ export const App: React.FC = () => {
             Reconnect Here 🔄
           </button>
         </div>
-      ) : screen === 'auth' ? (
       ) : (screen === 'auth' || screen === 'creation') ? (
         <div className="auth-screen-wrapper">
           {/* Stone pillars flanking the center card */}
