@@ -7286,6 +7286,7 @@ export const App: React.FC = () => {
               </div>
             )}
           </div>
+        </div>
       ) : (
         /* SCREEN 2: GAMEPLAY DASHBOARD */
         <>
