@@ -9,6 +9,9 @@ export interface ItemStats {
   mp?: number;
   oxygenCapacity?: number; // Sufokia diving suits
   critChance?: number;
+  frostResist?: number;
+  damage?: number;
+  greedStacks?: number;
 }
 
 export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource' | 'mount';
@@ -2718,6 +2721,114 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🥾',
     levelRequired: 85,
     setName: 'moowolf_set'
+  },
+  tofu_belt: {
+    id: 'tofu_belt',
+    name: 'Tofu Belt',
+    type: 'belt',
+    rarity: 'rare',
+    stats: { hp: 25, agility: 8 },
+    description: 'A light feather sash to keep your trousers on during heavy winds.',
+    price: 600,
+    icon: '🎗️',
+    levelRequired: 15,
+    setName: 'tofu_set'
+  },
+  green_scara_belt: {
+    id: 'green_scara_belt',
+    name: 'Green Scara Belt',
+    type: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, strength: 12 },
+    description: 'A sturdy belt made of green Scarab carapace.',
+    price: 1800,
+    icon: '🎗️',
+    levelRequired: 30,
+    setName: 'green_scara_set'
+  },
+  blue_scara_belt: {
+    id: 'blue_scara_belt',
+    name: 'Blue Scara Belt',
+    type: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, chance: 12 },
+    description: 'A shiny belt made of blue Scarab carapace.',
+    price: 1800,
+    icon: '🎗️',
+    levelRequired: 30,
+    setName: 'blue_scara_set'
+  },
+  red_scara_belt: {
+    id: 'red_scara_belt',
+    name: 'Red Scara Belt',
+    type: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, intelligence: 12 },
+    description: 'A warm belt made of red Scarab carapace.',
+    price: 1800,
+    icon: '🎗️',
+    levelRequired: 30,
+    setName: 'red_scara_set'
+  },
+  white_scara_belt: {
+    id: 'white_scara_belt',
+    name: 'White Scara Belt',
+    type: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, agility: 12 },
+    description: 'A light belt made of white Scarab carapace.',
+    price: 1800,
+    icon: '🎗️',
+    levelRequired: 30,
+    setName: 'white_scara_set'
+  },
+  moowolf_belt: {
+    id: 'moowolf_belt',
+    name: 'Moowolf Belt',
+    type: 'belt',
+    rarity: 'epic',
+    stats: { hp: 160, strength: 32 },
+    description: 'Made from premium Moowolf hide. Fiercely keeps pants secure.',
+    price: 8500,
+    icon: '🎗️',
+    levelRequired: 80,
+    setName: 'moowolf_set'
+  },
+  soft_oak_belt: {
+    id: 'soft_oak_belt',
+    name: 'Soft Oak Belt',
+    type: 'belt',
+    rarity: 'legendary',
+    stats: { hp: 200, intelligence: 30, strength: 25, wisdom: 15 },
+    description: 'Woven with active Soft Oak roots, pulsing with ancient magic.',
+    price: 14000,
+    icon: '🎗️',
+    levelRequired: 80,
+    setName: 'soft_oak_set'
+  },
+  ancestral_belt: {
+    id: 'ancestral_belt',
+    name: 'Ancestral Bark Belt',
+    type: 'belt',
+    rarity: 'epic',
+    stats: { hp: 130, chance: 20, strength: 20, wisdom: 10 },
+    description: 'Made from petrified ancestral wood bark.',
+    price: 9000,
+    icon: '🎗️',
+    levelRequired: 75,
+    setName: 'ancestral_set'
+  },
+  glacial_belt: {
+    id: 'glacial_belt',
+    name: 'Glacial Belt',
+    type: 'belt',
+    rarity: 'epic',
+    stats: { hp: 210, intelligence: 20, frostResist: 12 },
+    description: 'Woven with frost-rimed wool. Surprisingly ice-resistant.',
+    price: 9500,
+    icon: '🎗️',
+    levelRequired: 70,
+    setName: 'glacial_set'
   },
 };
 

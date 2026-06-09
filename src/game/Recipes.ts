@@ -1145,5 +1145,129 @@ export const RECIPES: EquipmentItem[] = [
     stats: { hp: 90, agility: 35, mp: 1 },
     cost: { kaniger_fur: 25, tofu_feather: 30 },
     setName: 'aerdala_set'
+  },
+  {
+    id: 'gobball_belt',
+    name: 'Gobball Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 15, strength: 10 },
+    cost: { gobball_leather: 15, wood: 10 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'tofu_belt',
+    name: 'Tofu Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 25, agility: 8 },
+    cost: { tofu_feather: 20, wheat: 10 },
+    setName: 'tofu_set'
+  },
+  {
+    id: 'royal_bouftou_belt',
+    name: 'Royal Gobball Belt',
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 70, strength: 18 },
+    cost: { royal_horn: 2, gobball_leather: 25, iron: 15 },
+    setName: 'royal_gobball_set'
+  },
+  {
+    id: 'crackler_belt',
+    name: 'Crackler Belt',
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 90, strength: 16, intelligence: 16 },
+    cost: { iron: 30, wood: 20 },
+    setName: 'crackler_set'
+  },
+  {
+    id: 'pandala_belt',
+    name: 'Pandala Sash',
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 175, wisdom: 20, intelligence: 18 },
+    cost: { pandala_silk: 20, wood: 25 }
+  },
+  {
+    id: 'drunken_belt',
+    name: "Drunken Master's Belt",
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 220, strength: 35, agility: 25, wisdom: 20 },
+    cost: { tanuki_pelt: 30, iron: 40 }
+  },
+  {
+    id: 'green_scara_belt',
+    name: 'Green Scara Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, strength: 12 },
+    cost: { scara_gland: 15, iron: 10 },
+    setName: 'green_scara_set'
+  },
+  {
+    id: 'blue_scara_belt',
+    name: 'Blue Scara Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, chance: 12 },
+    cost: { scara_gland: 15, fish: 10 },
+    setName: 'blue_scara_set'
+  },
+  {
+    id: 'red_scara_belt',
+    name: 'Red Scara Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, intelligence: 12 },
+    cost: { scara_gland: 15, sunflower_seed: 10 },
+    setName: 'red_scara_set'
+  },
+  {
+    id: 'white_scara_belt',
+    name: 'White Scara Belt',
+    slot: 'belt',
+    rarity: 'rare',
+    stats: { hp: 40, agility: 12 },
+    cost: { scara_gland: 15, wheat: 10 },
+    setName: 'white_scara_set'
+  },
+  {
+    id: 'moowolf_belt',
+    name: 'Moowolf Belt',
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 160, strength: 32 },
+    cost: { kaniger_fur: 35, soft_oak_bark: 10, iron: 30 },
+    setName: 'moowolf_set'
+  },
+  {
+    id: 'soft_oak_belt',
+    name: 'Soft Oak Belt',
+    slot: 'belt',
+    rarity: 'legendary',
+    stats: { hp: 200, intelligence: 30, strength: 25, wisdom: 15 },
+    cost: { soft_oak_bark: 25, royal_horn: 8, iron: 25 },
+    setName: 'soft_oak_set'
+  },
+  {
+    id: 'ancestral_belt',
+    name: 'Ancestral Bark Belt',
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 130, chance: 20, strength: 20, wisdom: 10 },
+    cost: { soft_oak_bark: 15, kaniger_fur: 15, iron: 20 },
+    setName: 'ancestral_set'
+  },
+  {
+    id: 'glacial_belt',
+    name: 'Glacial Belt',
+    slot: 'belt',
+    rarity: 'epic',
+    stats: { hp: 210, intelligence: 20, frostResist: 12 },
+    cost: { rimed_wool: 20, glacial_shard: 5, wood: 20 },
+    setName: 'glacial_set'
   }
 ];
