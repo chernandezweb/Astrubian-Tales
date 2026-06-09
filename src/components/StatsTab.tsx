@@ -290,8 +290,8 @@ export const StatsTab: React.FC<StatsTabProps> = React.memo(({
               {/* Auto-bread healing */}
               <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
                 <div>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Bread Heal</h4>
-                  <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%. Bread has a 30s cooldown.</p>
+                  <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Heal Upgrade</h4>
+                  <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 food item to heal when your health falls below 30% (automatically uses bread, fish, omelette, or soup from your inventory).</p>
                   <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px', color: shopUpgrades.autoHealBread ? 'var(--c-green)' : 'var(--c-red)' }}>
                     {shopUpgrades.autoHealBread ? '✓ Unlocked' : '✕ Locked'}
                   </div>

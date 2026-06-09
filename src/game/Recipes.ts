@@ -142,7 +142,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'food',
     rarity: 'common',
     stats: {},
-    consumableEffect: 'Heals 35% Max HP (30s cooldown)',
+    consumableEffect: 'Heals 35% Max HP',
     cost: { wheat: 10 }
   },
   {

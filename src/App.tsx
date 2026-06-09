@@ -9442,10 +9442,15 @@ export const App: React.FC = () => {
                           const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
                           return matchesSearch && matchesSlot;
                         }).sort((a, b) => {
-                          const isKeyA = a.slot === 'key';
-                          const isKeyB = b.slot === 'key';
-                          if (isKeyA && !isKeyB) return 1;
-                          if (!isKeyA && isKeyB) return -1;
+                          const getPriority = (slot: string) => {
+                            if (slot === 'food') return 1;
+                            if (slot === 'scroll') return 2;
+                            if (slot === 'key') return 3;
+                            return 4;
+                          };
+                          const prioA = getPriority(a.slot);
+                          const prioB = getPriority(b.slot);
+                          if (prioA !== prioB) return prioA - prioB;
                           return getOptimalLevel(a) - getOptimalLevel(b);
                         });
                         const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
