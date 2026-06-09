@@ -200,26 +200,28 @@ export const StatsTab: React.FC<StatsTabProps> = React.memo(({
             </div>
 
             {/* Spend gold to buy stat points */}
-            <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
-              <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>Buy Attribute Points</h3>
-              <div style={{ textAlign: 'center', margin: '20px 0' }}>
-                <Coins size={48} color="var(--c-gold)" style={{ margin: '0 auto 12px auto' }} />
-                <h4 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Tavern Attribute Training</h4>
-                <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>Hire an academy trainer to earn an extra stat point permanently.</p>
+            <div className="glass-panel" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', alignSelf: 'flex-start', gap: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>Buy Attribute Points</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                <Coins size={28} color="var(--c-gold)" style={{ flexShrink: 0 }} />
+                <div style={{ textAlign: 'left' }}>
+                  <h4 style={{ fontSize: '0.85rem', margin: 0, fontWeight: 'bold' }}>Tavern Attribute Training</h4>
+                  <p style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>Hire an academy trainer to earn an extra stat point permanently.</p>
+                </div>
               </div>
               <button
                 disabled={gold < statPointCost}
                 onClick={handleBuyStatPoint}
                 style={{
                   width: '100%',
-                  padding: '12px',
+                  padding: '10px',
                   borderRadius: '6px',
                   border: 'none',
                   background: gold >= statPointCost ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
                   color: gold >= statPointCost ? '#020617' : 'var(--c-text-muted)',
                   fontWeight: 'bold',
                   cursor: gold >= statPointCost ? 'pointer' : 'not-allowed',
-                  fontSize: '0.85rem'
+                  fontSize: '0.8rem'
                 }}
               >
                 Buy Stat Point ({statPointCost} Gold)
