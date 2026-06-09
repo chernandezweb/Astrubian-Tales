@@ -32,6 +32,7 @@ import {
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
 import { MasteryTab } from './components/MasteryTab';
+import { StatsTab } from './components/StatsTab';
 
 // Import Supabase configuration and database persistence
 import { isSupabaseConfigured } from './supabaseConfig';
@@ -881,9 +882,9 @@ export interface MobGroup {
 
 
 
-const isInventoryCraftSlot = (slot: string) => slot === 'key' || slot === 'food' || slot === 'scroll';
+export const isInventoryCraftSlot = (slot: string) => slot === 'key' || slot === 'food' || slot === 'scroll';
 
-const getEquipmentItemFromId = (itemId: string): EquipmentItem | null => {
+export const getEquipmentItemFromId = (itemId: string): EquipmentItem | null => {
   const baseId = itemId.split('-')[0];
   const recipe = RECIPES.find(r => r.id === baseId);
   if (recipe) {
@@ -903,7 +904,7 @@ const getEquipmentItemFromId = (itemId: string): EquipmentItem | null => {
   return null;
 };
 
-const CRAFT_SLOT_LABELS: Record<string, string> = {
+export const CRAFT_SLOT_LABELS: Record<string, string> = {
   hat: 'Hat',
   cloak: 'Cloak',
   weapon: 'Weapon',
@@ -952,7 +953,7 @@ const formatDropQty = (qty: [number, number]) => {
   return qty[0] === qty[1] ? `x${qty[0]}` : `x${qty[0]}-${qty[1]}`;
 };
 
-const BREAD_COOLDOWN_MS = 30_000;
+export const BREAD_COOLDOWN_MS = 30_000;
 
 // Combat Challenges (module-scope so the array reference is stable across renders;
 // otherwise `spawnMonster` would be recreated every render and break any effect
@@ -1026,7 +1027,7 @@ const getGatherSpeedBonusPercent = (toolLevel: number) => {
   return Math.round((1 / getGatherSpeedMultiplier(toolLevel) - 1) * 100);
 };
 
-const getCharacteristicPointCost = (currentValue: number) => {
+export const getCharacteristicPointCost = (currentValue: number) => {
   if (currentValue < 100) return 1;
   if (currentValue < 200) return 2;
   if (currentValue < 300) return 3;
@@ -1042,7 +1043,7 @@ const getCharacteristicInvestmentCost = (value: number) => {
   return total;
 };
 
-const getAffordableCharacteristicGain = (currentValue: number, availablePoints: number, requestedGain: number) => {
+export const getAffordableCharacteristicGain = (currentValue: number, availablePoints: number, requestedGain: number) => {
   let gain = 0;
   let spent = 0;
 
@@ -1057,7 +1058,7 @@ const getAffordableCharacteristicGain = (currentValue: number, availablePoints: 
 };
 
 // Data Templates
-function getMagingCap(itemInstance: EquipmentItem, statKey: string): MagingCapResult {
+export function getMagingCap(itemInstance: EquipmentItem, statKey: string): MagingCapResult {
   const baseRecipeId = getBaseRecipeId(itemInstance.id);
   const recipe = RECIPES.find(r => r.id === baseRecipeId);
   const dbItem = ITEMS_DATABASE[baseRecipeId];
@@ -1325,6 +1326,95 @@ export const getItemCategoryValue = (itemId: string) => {
   }
   return 5; // Standard materials
 };
+
+// --- Crafting recipe metadata (hoisted to module scope so memoized tab components
+// can use them without taking unstable closures from App as props) ---
+export const SET_LEVELS: Record<string, number> = {
+  adventurer_set: 1,
+  gobball_set: 10,
+  tofu_set: 10,
+  prespic_set: 20,
+  red_scara_set: 30,
+  green_scara_set: 30,
+  blue_scara_set: 30,
+  white_scara_set: 30,
+  bwork_set: 50,
+  feudala_set: 50,
+  terradala_set: 50,
+  akwadala_set: 50,
+  aerdala_set: 50,
+  kitsou_set: 60,
+  ancestral_set: 70,
+  glacial_set: 85,
+  soft_oak_set: 100,
+  moowolf_set: 110,
+};
+
+export const getOptimalLevel = (recipe: EquipmentItem): number => {
+  if (recipe.setName && SET_LEVELS[recipe.setName] !== undefined) {
+    return SET_LEVELS[recipe.setName];
+  }
+  const nonSetLevels: Record<string, number> = {
+    iop_wooden_sword: 1,
+    cra_wooden_bow: 1,
+    eniripsa_wand: 1,
+    royal_gobball_sword: 30,
+    crackler_blade: 50,
+    icebreaker_sword: 85,
+    gladiator_greatsword: 80,
+    god_rod: 50,
+    toy_hammer: 70,
+    ring_brave: 20,
+    amulet_luck: 15,
+    crackler_amulet: 50,
+    dark_vlad_cape: 70,
+    boots_speed: 40,
+    ring_of_ap: 60,
+    solomonk: 80,
+    overlord_cloak: 100,
+    blop_ring: 50,
+    kaniger_boots: 60,
+    moon_amulet: 90,
+    tofu_dungeon_key: 10,
+    gobball_dungeon_key: 15,
+    prespic_dungeon_key: 25,
+    crackler_dungeon_key: 50,
+    moon_dungeon_key: 70,
+    fried_gudgeon: 1,
+    bread: 5,
+    gudgeon_soup: 10,
+    tofu_omelette: 15,
+    prespic_bristle_stew: 25,
+    cawwot_dofus: 40,
+    turquoise_dofus: 60,
+    crimson_dofus: 80,
+    emerald_dofus: 80,
+    moon_dofus: 90,
+    vulbis_dofus: 100,
+    ochre_dofus: 120,
+    scroll_vitality: 1,
+    scroll_strength: 1,
+    scroll_intelligence: 1,
+    scroll_agility: 1,
+    scroll_chance: 1,
+    scroll_wisdom: 1,
+  };
+  return nonSetLevels[recipe.id] || 1;
+};
+
+// Cost helper for the academy permanent upgrades shown in the Stats tab.
+export const upgradeCost = (levelReq: number, multiplier = 1.6) => {
+  return Math.round(100 * Math.pow(multiplier, levelReq));
+};
+
+// Stable callback factory: keeps the public callback reference stable across
+// renders while always calling the latest closure value. Lets us pass handlers
+// from App into React.memo'd tab components without breaking memoization.
+export function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
+  const ref = useRef(fn);
+  ref.current = fn;
+  return useCallback(((...args: any[]) => ref.current(...args)) as T, []);
+}
 
 export const App: React.FC = () => {
   // --- AUTHENTICATION STATE ---
@@ -6228,9 +6318,6 @@ export const App: React.FC = () => {
   });
 
   // --- SHOP UPGRADES HANDLERS ---
-  const upgradeCost = (levelReq: number, multiplier = 1.6) => {
-    return Math.round(100 * Math.pow(multiplier, levelReq));
-  };
 
   const handleBuyUpgrade = (type: 'wisdom' | 'prospecting' | 'autoHeal') => {
     if (type === 'wisdom') {
@@ -6371,90 +6458,6 @@ export const App: React.FC = () => {
         addLog('❌ Not enough Almatokens to buy Almanax Blessing!', 'damage');
       }
     }
-  };
-
-  const SET_LEVELS: Record<string, number> = {
-    adventurer_set: 1,
-    gobball_set: 10,
-    tofu_set: 10,
-    prespic_set: 20,
-    red_scara_set: 30,
-    green_scara_set: 30,
-    blue_scara_set: 30,
-    white_scara_set: 30,
-    bwork_set: 50,
-    feudala_set: 50,
-    terradala_set: 50,
-    akwadala_set: 50,
-    aerdala_set: 50,
-    kitsou_set: 60,
-    ancestral_set: 70,
-    glacial_set: 85,
-    soft_oak_set: 100,
-    moowolf_set: 110,
-  };
-
-  const getOptimalLevel = (recipe: EquipmentItem): number => {
-    if (recipe.setName && SET_LEVELS[recipe.setName] !== undefined) {
-      return SET_LEVELS[recipe.setName];
-    }
-    const nonSetLevels: Record<string, number> = {
-      // Weapons
-      iop_wooden_sword: 1,
-      cra_wooden_bow: 1,
-      eniripsa_wand: 1,
-      royal_gobball_sword: 30,
-      crackler_blade: 50,
-      icebreaker_sword: 85,
-      gladiator_greatsword: 80,
-      god_rod: 50,
-      toy_hammer: 70,
-      
-      // Rings/Amulets/Capes
-      ring_brave: 20,
-      amulet_luck: 15,
-      crackler_amulet: 50,
-      dark_vlad_cape: 70,
-      boots_speed: 40,
-      ring_of_ap: 60,
-      solomonk: 80,
-      overlord_cloak: 100,
-      blop_ring: 50,
-      kaniger_boots: 60,
-      moon_amulet: 90,
-
-      // Keys
-      tofu_dungeon_key: 10,
-      gobball_dungeon_key: 15,
-      prespic_dungeon_key: 25,
-      crackler_dungeon_key: 50,
-      moon_dungeon_key: 70,
-
-      // Foods
-      fried_gudgeon: 1,
-      bread: 5,
-      gudgeon_soup: 10,
-      tofu_omelette: 15,
-      prespic_bristle_stew: 25,
-
-      // Dofus
-      cawwot_dofus: 40,
-      turquoise_dofus: 60,
-      crimson_dofus: 80,
-      emerald_dofus: 80,
-      moon_dofus: 90,
-      vulbis_dofus: 100,
-      ochre_dofus: 120,
-
-      // Scrolls
-      scroll_vitality: 1,
-      scroll_strength: 1,
-      scroll_intelligence: 1,
-      scroll_agility: 1,
-      scroll_chance: 1,
-      scroll_wisdom: 1,
-    };
-    return nonSetLevels[recipe.id] || 1;
   };
 
   const getRecipeRecommendation = (recipe: EquipmentItem) => {
@@ -9779,256 +9782,18 @@ export const App: React.FC = () => {
 
               {/* TAB 4: STATS */}
               {activeTab === 'shop' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-                      {/* Stats Point Allocator */}
-                      <div className="shop-grid">
-                        <div className="glass-panel" style={{ padding: '20px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-                            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Allocate Attribute Points</h3>
-                            <button
-                              onClick={handleResetAttributes}
-                              style={{
-                                padding: '4px 10px',
-                                background: 'rgba(239, 68, 68, 0.15)',
-                                border: '1px solid rgba(239, 68, 68, 0.3)',
-                                borderRadius: '4px',
-                                color: 'var(--c-red)',
-                                fontSize: '0.7rem',
-                                fontWeight: 'bold',
-                                cursor: 'pointer',
-                                transition: 'background 0.2s'
-                              }}
-                              onMouseOver={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)'}
-                              onMouseOut={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)'}
-                            >
-                              Reset Stats 🔄
-                            </button>
-                          </div>
-
-                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '6px', textAlign: 'center', marginBottom: '16px' }}>
-                            <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>Unallocated Points:</span>
-                            <h4 style={{ fontSize: '1.5rem', margin: '4px 0 0 0', fontWeight: 'bold', color: '#60a5fa' }}>{statPoints}</h4>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>
-                              Soft caps: 1:1 to 100, 2:1 to 200, 3:1 to 300, 4:1 to 400, then 5:1.
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            {[
-                              { key: 'vitality', name: 'Vitality (+5 HP)', color: 'var(--c-green)' },
-                              { key: 'strength', name: 'Strength (Earth Dmg)', color: '#a16207' },
-                              { key: 'intelligence', name: 'Intelligence (Fire Dmg)', color: 'var(--c-red)' },
-                              { key: 'agility', name: 'Agility (Air Dmg & Crit)', color: 'var(--c-blue)' },
-                              { key: 'chance', name: 'Chance (Water Dmg)', color: '#38bdf8' },
-                              { key: 'wisdom', name: 'Wisdom (+2% XP)', color: '#c084fc' }
-                            ].map(stat => {
-                              const statKey = stat.key as CharacterStatKey;
-                              const currentStat = baseStats[statKey];
-                              const nextCost = getCharacteristicPointCost(currentStat);
-                              const canAddOne = statPoints >= nextCost;
-                              const canAddTen = getAffordableCharacteristicGain(currentStat, statPoints, 10).gain >= 10;
-                              const canAddAny = getAffordableCharacteristicGain(currentStat, statPoints, Number.MAX_SAFE_INTEGER).gain > 0;
-
-                              return (
-                                <div key={stat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(0,0,0,0.1)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
-                                  <div>
-                                    <span style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{stat.name}</span>
-                                    <div style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                      Next +1 costs {nextCost} point{nextCost > 1 ? 's' : ''}
-                                    </div>
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                      <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
-                                      {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
-                                        <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
-                                      )}
-                                      {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
-                                        <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
-                                      )}
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '4px' }}>
-                                      <button
-                                        disabled={!canAddOne}
-                                        onClick={() => handleAssignStat(statKey, 1)}
-                                        title={`Add 1 stat for ${nextCost} point${nextCost > 1 ? 's' : ''}`}
-                                        style={{
-                                          background: canAddOne ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                          border: 'none',
-                                          borderRadius: '4px',
-                                          padding: '4px 8px',
-                                          cursor: canAddOne ? 'pointer' : 'not-allowed',
-                                          color: canAddOne ? '#000' : 'var(--c-text-muted)',
-                                          fontWeight: 'bold',
-                                          fontSize: '0.7rem'
-                                        }}
-                                      >
-                                        +1
-                                      </button>
-                                      <button
-                                        disabled={!canAddTen}
-                                        onClick={() => handleAssignStat(statKey, 10)}
-                                        title="Add 10 stat points at the current soft-cap costs"
-                                        style={{
-                                          background: canAddTen ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                          border: 'none',
-                                          borderRadius: '4px',
-                                          padding: '4px 8px',
-                                          cursor: canAddTen ? 'pointer' : 'not-allowed',
-                                          color: canAddTen ? '#000' : 'var(--c-text-muted)',
-                                          fontWeight: 'bold',
-                                          fontSize: '0.7rem'
-                                        }}
-                                      >
-                                        +10
-                                      </button>
-                                      <button
-                                        disabled={!canAddAny}
-                                        onClick={() => handleAssignStat(statKey, Number.MAX_SAFE_INTEGER)}
-                                        title="Allocate all remaining points"
-                                        style={{
-                                          background: canAddAny ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                          border: 'none',
-                                          borderRadius: '4px',
-                                          padding: '4px 8px',
-                                          cursor: canAddAny ? 'pointer' : 'not-allowed',
-                                          color: canAddAny ? '#000' : 'var(--c-text-muted)',
-                                          fontWeight: 'bold',
-                                          fontSize: '0.7rem'
-                                        }}
-                                      >
-                                        +MAX
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Spend gold to buy stat points */}
-                        <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyItems: 'center', justifyContent: 'center' }}>
-                          <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', textAlign: 'center' }}>Buy Attribute Points</h3>
-                          <div style={{ textAlign: 'center', margin: '20px 0' }}>
-                            <Coins size={48} color="var(--c-gold)" style={{ margin: '0 auto 12px auto' }} />
-                            <h4 style={{ fontSize: '1.25rem', margin: '0 0 4px 0', fontWeight: 'bold' }}>Tavern Attribute Training</h4>
-                            <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>Hire an academy trainer to earn an extra stat point permanently.</p>
-                          </div>
-                          <button
-                            disabled={gold < statPointCost}
-                            onClick={handleBuyStatPoint}
-                            style={{
-                              width: '100%',
-                              padding: '12px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              background: gold >= statPointCost ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                              color: gold >= statPointCost ? '#020617' : 'var(--c-text-muted)',
-                              fontWeight: 'bold',
-                              cursor: gold >= statPointCost ? 'pointer' : 'not-allowed',
-                              fontSize: '0.85rem'
-                            }}
-                          >
-                            Buy Stat Point ({statPointCost} Gold)
-                          </button>
-                        </div>
-
-
-                      </div>
-
-
-                      
-
-                      {/* Tavern Shop Items */}
-                      <div className="glass-panel" style={{ padding: '20px' }}>
-                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🪙 Academy Permanent Upgrades</h3>
-
-                        <div className="upgrades-grid">
-                          {/* Wisdom scroll */}
-                          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
-                            <div>
-                              <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#c084fc' }}>Wisdom Scroll</h4>
-                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Permanently increases all combat XP rewards by +20%.</p>
-                              <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px' }}>Current Level: {shopUpgrades.wisdomMultiplier}</div>
-                            </div>
-                            <button
-                              disabled={gold < upgradeCost(shopUpgrades.wisdomMultiplier, 1.7)}
-                              onClick={() => handleBuyUpgrade('wisdom')}
-                              style={{
-                                padding: '8px',
-                                borderRadius: '4px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.05)',
-                                color: gold >= upgradeCost(shopUpgrades.wisdomMultiplier, 1.7) ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                fontWeight: 'bold',
-                                fontSize: '0.75rem',
-                                cursor: gold >= upgradeCost(shopUpgrades.wisdomMultiplier, 1.7) ? 'pointer' : 'not-allowed'
-                              }}
-                            >
-                              Buy ({upgradeCost(shopUpgrades.wisdomMultiplier, 1.7)}g)
-                            </button>
-                          </div>
-
-                          {/* Prospecting charm */}
-                          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
-                            <div>
-                              <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: '#60a5fa' }}>Prospecting Charm</h4>
-                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Permanently increases the drop rate of monster loot by +15%.</p>
-                              <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px' }}>Current Level: {shopUpgrades.prospectingMultiplier}</div>
-                            </div>
-                            <button
-                              disabled={gold < upgradeCost(shopUpgrades.prospectingMultiplier, 1.8)}
-                              onClick={() => handleBuyUpgrade('prospecting')}
-                              style={{
-                                padding: '8px',
-                                borderRadius: '4px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.05)',
-                                color: gold >= upgradeCost(shopUpgrades.prospectingMultiplier, 1.8) ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                fontWeight: 'bold',
-                                fontSize: '0.75rem',
-                                cursor: gold >= upgradeCost(shopUpgrades.prospectingMultiplier, 1.8) ? 'pointer' : 'not-allowed'
-                              }}
-                            >
-                              Buy ({upgradeCost(shopUpgrades.prospectingMultiplier, 1.8)}g)
-                            </button>
-                          </div>
-
-                          {/* Auto-bread healing */}
-                          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid var(--c-border)', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
-                            <div>
-                              <h4 style={{ margin: '0 0 4px 0', fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--c-green)' }}>Auto-Bread Heal</h4>
-                              <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Consumes 1 Bread to heal +35% HP whenever your health falls below 30%. Bread has a 30s cooldown.</p>
-                              <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '8px', color: shopUpgrades.autoHealBread ? 'var(--c-green)' : 'var(--c-red)' }}>
-                                {shopUpgrades.autoHealBread ? '✓ Unlocked' : '✕ Locked'}
-                              </div>
-                            </div>
-                            <button
-                              disabled={shopUpgrades.autoHealBread || gold < 400}
-                              onClick={() => handleBuyUpgrade('autoHeal')}
-                              style={{
-                                padding: '8px',
-                                borderRadius: '4px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.05)',
-                                color: !shopUpgrades.autoHealBread && gold >= 400 ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                fontWeight: 'bold',
-                                fontSize: '0.75rem',
-                                cursor: shopUpgrades.autoHealBread || gold < 400 ? 'not-allowed' : 'pointer'
-                              }}
-                            >
-                              {shopUpgrades.autoHealBread ? 'Unlocked' : 'Unlock (400g)'}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                </div>
+                <StatsTab
+                  gold={gold}
+                  statPoints={statPoints}
+                  baseStats={baseStats}
+                  totalEquipStats={totalEquipStats}
+                  statPointCost={statPointCost}
+                  shopUpgrades={shopUpgrades}
+                  handleResetAttributes={handleResetAttributes}
+                  handleAssignStat={handleAssignStat}
+                  handleBuyStatPoint={handleBuyStatPoint}
+                  handleBuyUpgrade={handleBuyUpgrade}
+                />
               )}
 
               {/* TAB 5: INVENTORY & BAG */}
