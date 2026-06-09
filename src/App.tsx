@@ -8521,7 +8521,7 @@ export const App: React.FC = () => {
                                   <span className="monster-card-level-new">Lvl {mob.level}+</span>
                                 </div>
 
-                                <div className="monster-drops-list-new">
+                                <div className="monster-drops-list-new" style={{ maxHeight: '110px', overflowY: 'auto', paddingRight: '4px' }}>
                                   {mob.drops.map((d: any) => {
                                     const activeChance = d.chance * dropChanceMultiplier;
                                     const isDofus = d.item.endsWith('_dofus');
@@ -8632,8 +8632,10 @@ export const App: React.FC = () => {
                                   setActiveMonster(null);
                                   activeMonsterRef.current = null;
                                   resetCombatProgress();
+                                  setAdventurePaused(false);
+                                } else {
+                                  setAdventurePaused(!adventurePaused);
                                 }
-                                setAdventurePaused(!adventurePaused || activeMonster?.type !== activeSelectedMob.type ? false : true);
                               }}
                               className="start-fight-btn"
                               style={{
