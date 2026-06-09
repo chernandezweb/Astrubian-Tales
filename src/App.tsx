@@ -34,6 +34,8 @@ import { ItemIcon } from './components/ItemIcon';
 import { MasteryTab } from './components/MasteryTab';
 import { StatsTab } from './components/StatsTab';
 import { RecipeCard } from './components/RecipeCard';
+import { Pagination } from './components/Pagination';
+import { QuestCard } from './components/QuestCard';
 
 // Import Supabase configuration and database persistence
 import { isSupabaseConfigured } from './supabaseConfig';
@@ -884,6 +886,11 @@ export interface MobGroup {
 
 
 export const isInventoryCraftSlot = (slot: string) => slot === 'key' || slot === 'food' || slot === 'scroll';
+
+// Shared empty progress array for quests that haven't been started. Using one
+// frozen module-level reference keeps React.memo equality stable across renders
+// of <QuestCard> for inactive quests.
+const EMPTY_QUEST_PROGRESS: number[] = Object.freeze([]) as unknown as number[];
 
 export const getEquipmentItemFromId = (itemId: string): EquipmentItem | null => {
   const baseId = itemId.split('-')[0];
@@ -1854,6 +1861,14 @@ export const App: React.FC = () => {
   const [craftingStatFilter, setCraftingStatFilter] = useState('all');
   const [craftingViewMode, setCraftingViewMode] = useState<'set' | 'individual'>('set');
   const [collapsedSets, setCollapsedSets] = useState<Record<string, boolean>>({});
+  // Pagination for the flat crafting grids ("Other Equipment", individual view, consumables).
+  // Keeps DOM size small so hover/click stays smooth even with 100+ recipes.
+  const CRAFTING_PAGE_SIZE = 24;
+  const [craftingEquipPage, setCraftingEquipPage] = useState(0);
+  const [craftingConsumablesPage, setCraftingConsumablesPage] = useState(0);
+  // Quest list pagination + memoized cards keep ticks from re-rendering 40+ quest cards.
+  const QUESTS_PAGE_SIZE = 10;
+  const [questsPage, setQuestsPage] = useState(0);
   // Dofus bad-luck protection: counts failed roll attempts per *_dofus item id.
   // Each miss adds +1% multiplicative bonus (capped at +400%). Resets on drop.
   const [dofusPity, setDofusPity] = useState<Record<string, number>>({});
@@ -2030,6 +2045,11 @@ export const App: React.FC = () => {
   const [selectedRuneKey, setSelectedRuneKey] = useState<string | null>(null);
   const [craftingSubTab, setCraftingSubTab] = useState<'equipment' | 'consumables' | 'forgemagic'>('equipment');
   const [mageHistory, setMageHistory] = useState<{ text: string; color: string; timestamp: string }[]>([]);
+
+  // Reset paginated grids when filters/view change so users always land on page 1.
+  useEffect(() => { setCraftingEquipPage(0); }, [craftingSearch, craftingFilter, craftingStatFilter, craftingViewMode, craftingSubTab]);
+  useEffect(() => { setCraftingConsumablesPage(0); }, [craftingSearch, craftingFilter, craftingSubTab]);
+  useEffect(() => { setQuestsPage(0); }, [questsSubTab]);
 
   const gatherProgressRef = useRef<Record<string, number>>({
     wheat: 0,
@@ -4759,6 +4779,15 @@ export const App: React.FC = () => {
 
     addLog(`📜 Quest Completed: ${quest.title}! Thank you for your help!`, 'success');
   };
+
+  // Stable callback refs so memoized <QuestCard> children don't see new
+  // `onAccept` / `onClaim` props on every game tick.
+  const acceptQuestRef = useRef(acceptQuest);
+  acceptQuestRef.current = acceptQuest;
+  const stableAcceptQuest = useCallback((id: string) => acceptQuestRef.current(id), []);
+  const claimQuestRewardRef = useRef(claimQuestReward);
+  claimQuestRewardRef.current = claimQuestReward;
+  const stableClaimQuestReward = useCallback((id: string) => claimQuestRewardRef.current(id), []);
 
   const claimBounty = (bountyId: string) => {
     const bounty = BOUNTIES_DATABASE.find(b => b.id === bountyId);
@@ -9211,8 +9240,8 @@ export const App: React.FC = () => {
                             <h3 style={{ margin: '0 0 12px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
                               ⚔️ Other Equipment & Items
                             </h3>
-                            <div className="crafting-grid">
-                              {RECIPES.filter(recipe => {
+                            {(() => {
+                              const sorted = RECIPES.filter(recipe => {
                                 if (recipe.setName) return false;
                                 if (recipe.slot === 'dofus') return false;
                                 const isEquip = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
@@ -9221,26 +9250,54 @@ export const App: React.FC = () => {
                                 const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
                                 const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
                                 return matchesSearch && matchesSlot && matchesStat;
-                              }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => renderRecipeCard(recipe))}
-                            </div>
+                              }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
+                              const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
+                              const safePage = Math.min(craftingEquipPage, pageCount - 1);
+                              const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
+                              return (
+                                <>
+                                  <div className="crafting-grid">
+                                    {visible.map(recipe => renderRecipeCard(recipe))}
+                                  </div>
+                                  <Pagination
+                                    page={safePage}
+                                    pageCount={pageCount}
+                                    onChange={setCraftingEquipPage}
+                                    totalLabel={`${sorted.length} item${sorted.length === 1 ? '' : 's'}`}
+                                  />
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                       ) : (
-                        <div className="crafting-grid">
-                          {(() => {
-                            const filtered = RECIPES.filter(recipe => {
-                              if (recipe.slot === 'dofus') return false;
-                              const isEquip = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
-                              if (!isEquip) return false;
-                              const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                              const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                              const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
-                              return matchesSearch && matchesSlot && matchesStat;
-                            });
-
-                            return filtered.sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => renderRecipeCard(recipe));
-                          })()}
-                        </div>
+                        (() => {
+                          const sorted = RECIPES.filter(recipe => {
+                            if (recipe.slot === 'dofus') return false;
+                            const isEquip = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
+                            if (!isEquip) return false;
+                            const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
+                            const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+                            const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
+                            return matchesSearch && matchesSlot && matchesStat;
+                          }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
+                          const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
+                          const safePage = Math.min(craftingEquipPage, pageCount - 1);
+                          const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
+                          return (
+                            <>
+                              <div className="crafting-grid">
+                                {visible.map(recipe => renderRecipeCard(recipe))}
+                              </div>
+                              <Pagination
+                                page={safePage}
+                                pageCount={pageCount}
+                                onChange={setCraftingEquipPage}
+                                totalLabel={`${sorted.length} item${sorted.length === 1 ? '' : 's'}`}
+                              />
+                            </>
+                          );
+                        })()
                       )}
                     </>
                   )}
@@ -9293,19 +9350,31 @@ export const App: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="crafting-grid" style={{ marginTop: '16px' }}>
-                        {(() => {
-                          const filtered = RECIPES.filter(recipe => {
-                            const isConsumable = ['food', 'key', 'scroll'].includes(recipe.slot);
-                            if (!isConsumable) return false;
-                            const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                            const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                            return matchesSearch && matchesSlot;
-                          });
-
-                          return filtered.sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b)).map(recipe => renderRecipeCard(recipe));
-                        })()}
-                      </div>
+                      {(() => {
+                        const sorted = RECIPES.filter(recipe => {
+                          const isConsumable = ['food', 'key', 'scroll'].includes(recipe.slot);
+                          if (!isConsumable) return false;
+                          const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
+                          const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+                          return matchesSearch && matchesSlot;
+                        }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
+                        const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
+                        const safePage = Math.min(craftingConsumablesPage, pageCount - 1);
+                        const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
+                        return (
+                          <div style={{ marginTop: '16px' }}>
+                            <div className="crafting-grid">
+                              {visible.map(recipe => renderRecipeCard(recipe))}
+                            </div>
+                            <Pagination
+                              page={safePage}
+                              pageCount={pageCount}
+                              onChange={setCraftingConsumablesPage}
+                              totalLabel={`${sorted.length} item${sorted.length === 1 ? '' : 's'}`}
+                            />
+                          </div>
+                        );
+                      })()}
                     </>
                   )}
 
@@ -11462,165 +11531,38 @@ export const App: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Quests Grid */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-                        {QUESTS_DATABASE.map(quest => {
-                          const isActive = !!activeQuests[quest.id];
-                          const isCompleted = completedQuests.includes(quest.id);
-
-                          // Calculate progress
-                          let objectivesMetCount = 0;
-                          const activeProg = activeQuests[quest.id] || [];
-
-                          const renderedObjectives = quest.objectives.map((obj, idx) => {
-                            let current = 0;
-                            if (obj.type === 'defeat') {
-                              current = activeProg[idx] || 0;
-                            } else if (obj.type === 'gather') {
-                              current = inventory[obj.target] || 0;
-                            } else if (obj.type === 'level') {
-                              current = level;
-                            }
-
-                            const met = current >= obj.qtyRequired;
-                            if (met) objectivesMetCount++;
-
-                            const displayTarget = obj.target.replace('_', ' ');
-
-                            return (
-                              <div key={idx} style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                fontSize: '0.8rem',
-                                padding: '6px 8px',
-                                background: met ? 'rgba(34, 197, 94, 0.05)' : 'rgba(0, 0, 0, 0.2)',
-                                borderRadius: '4px',
-                                borderLeft: met ? '3px solid var(--c-green)' : '3px solid rgba(255,255,255,0.1)',
-                                color: met ? '#fff' : 'var(--c-text-muted)'
-                              }}>
-                                <span style={{ textTransform: 'capitalize' }}>
-                                  {obj.type === 'defeat' ? `Defeat ${displayTarget}` : obj.type === 'gather' ? `Gather ${displayTarget}` : `Reach level ${obj.qtyRequired}`}
-                                </span>
-                                <span>{Math.min(current, obj.qtyRequired)} / {obj.qtyRequired}</span>
-                              </div>
-                            );
-                          });
-
-                          const allObjectivesMet = objectivesMetCount === quest.objectives.length;
-
-                          return (
-                            <div key={quest.id} className="glass-panel" style={{
-                              padding: '20px',
-                              background: isCompleted ? 'rgba(34,197,94,0.02)' : 'rgba(0,0,0,0.3)',
-                              border: isCompleted ? '1px solid rgba(34,197,94,0.2)' : '1px solid var(--c-border)',
-                              borderRadius: '8px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '12px'
-                            }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: isCompleted ? 'var(--c-green)' : 'var(--c-gold)' }}>
-                                  {quest.title}
-                                </h3>
-                                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Min Lvl {quest.minLevel}</span>
-                              </div>
-
-                              <p style={{ margin: '0', fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.4' }}>
-                                {quest.description}
-                              </p>
-
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                {renderedObjectives}
-                              </div>
-
-                              <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px', marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <div>
-                                  <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', display: 'block' }}>Quest Rewards:</span>
-                                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '2px' }}>
-                                    {(quest.rewards.gold || 0) > 0 && <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>+{(quest.rewards.gold || 0)}g</span>}
-                                    {(quest.rewards.xp || 0) > 0 && <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#c084fc' }}>+{(quest.rewards.xp || 0)} XP</span>}
-                                    {Object.entries(quest.rewards.items || {}).map(([iKey, qty]) => (
-                                      <span key={iKey} style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'cyan' }}>
-                                        +{Number(qty)} {ITEMS_DATABASE[iKey]?.name || iKey.replace('_', ' ')}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-
-                                <div>
-                                  {isCompleted ? (
-                                    <span style={{ fontSize: '0.75rem', color: 'var(--c-green)', fontWeight: 'bold' }}>✓ Completed</span>
-                                  ) : isActive ? (
-                                    allObjectivesMet ? (
-                                      <button
-                                        onClick={() => claimQuestReward(quest.id)}
-                                        className="btn"
-                                        style={{
-                                          padding: '8px 16px',
-                                          fontSize: '0.75rem',
-                                          fontWeight: 'bold',
-                                          background: 'var(--c-green)',
-                                          color: '#000',
-                                          border: 'none',
-                                          borderRadius: '4px',
-                                          cursor: 'pointer',
-                                          boxShadow: '0 0 10px rgba(34, 197, 94, 0.4)'
-                                        }}
-                                      >
-                                        Claim Reward 🎁
-                                      </button>
-                                    ) : (
-                                      <button
-                                        disabled
-                                        style={{
-                                          padding: '8px 16px',
-                                          fontSize: '0.75rem',
-                                          fontWeight: 'bold',
-                                          background: 'rgba(255,255,255,0.05)',
-                                          color: 'var(--c-text-muted)',
-                                          border: 'none',
-                                          borderRadius: '4px'
-                                        }}
-                                      >
-                                        In Progress
-                                      </button>
-                                    )
-                                  ) : level >= quest.minLevel ? (
-                                    <button
-                                      onClick={() => acceptQuest(quest.id)}
-                                      className="btn btn-primary"
-                                      style={{
-                                        padding: '8px 16px',
-                                        fontSize: '0.75rem',
-                                        fontWeight: 'bold'
-                                      }}
-                                    >
-                                      Accept Quest 📜
-                                    </button>
-                                  ) : (
-                                    <button
-                                      disabled
-                                      style={{
-                                        padding: '8px 16px',
-                                        fontSize: '0.75rem',
-                                        fontWeight: 'bold',
-                                        background: 'rgba(255,255,255,0.05)',
-                                        color: 'var(--c-text-muted)',
-                                        border: 'none',
-                                        borderRadius: '4px'
-                                      }}
-                                    >
-                                      Lvl {quest.minLevel} Required
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
+                      {/* Quests Grid (paginated + memoized cards) */}
+                      {(() => {
+                        const total = QUESTS_DATABASE.length;
+                        const pageCount = Math.max(1, Math.ceil(total / QUESTS_PAGE_SIZE));
+                        const safePage = Math.min(questsPage, pageCount - 1);
+                        const visible = QUESTS_DATABASE.slice(safePage * QUESTS_PAGE_SIZE, (safePage + 1) * QUESTS_PAGE_SIZE);
+                        return (
+                          <>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                              {visible.map(quest => (
+                                <QuestCard
+                                  key={quest.id}
+                                  quest={quest}
+                                  isActive={!!activeQuests[quest.id]}
+                                  isCompleted={completedQuests.includes(quest.id)}
+                                  level={level}
+                                  inventory={inventory}
+                                  progress={activeQuests[quest.id] || EMPTY_QUEST_PROGRESS}
+                                  onAccept={stableAcceptQuest}
+                                  onClaim={stableClaimQuestReward}
+                                />
+                              ))}
                             </div>
-                          );
-                        })}
-                      </div>
+                            <Pagination
+                              page={safePage}
+                              pageCount={pageCount}
+                              onChange={setQuestsPage}
+                              totalLabel={`${total} quest${total === 1 ? '' : 's'}`}
+                            />
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
 
