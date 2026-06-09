@@ -667,6 +667,14 @@ body::before {
     gap: 16px;
   }
 
+  .inventory-grid > .glass-panel {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+  }
+
   .social-grid {
     flex-direction: column !important;
     display: flex !important;
