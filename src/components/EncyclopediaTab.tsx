@@ -67,7 +67,7 @@ export const EncyclopediaTab: React.FC<EncyclopediaTabProps> = React.memo(({ onN
         icon: existing?.icon || (recipe.slot === 'key' ? '🔑' : recipe.slot === 'food' ? '🍞' : '🎒'),
         levelRequired: existing?.levelRequired || getOptimalLevel(recipe) || 1,
         setName: recipe.setName || existing?.setName,
-        isCraftable: true,
+        isCraftable: recipe.slot !== 'dofus',
         recipeCost: recipe.cost,
       });
     });
@@ -92,7 +92,7 @@ export const EncyclopediaTab: React.FC<EncyclopediaTabProps> = React.memo(({ onN
 
       // 1. Crafting
       const recipe = RECIPES.find((r) => r.id === item.id);
-      if (recipe && recipe.cost) {
+      if (recipe && recipe.cost && recipe.slot !== 'dofus') {
         const ingredients = Object.entries(recipe.cost)
           .map(([ingId, qty]) => {
             const ingName = ITEMS_DATABASE[ingId]?.name || ingId.replace(/_/g, ' ');
