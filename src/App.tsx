@@ -9249,7 +9249,7 @@ export const App: React.FC = () => {
                                         const isOwned = isEquipped || bagCount > 0;
                                         return (
                                           <div key={recipe.id} style={{ opacity: isOwned ? 1 : 0.25, filter: isOwned ? 'none' : 'grayscale(100%)', transition: 'all 0.2s', border: isOwned ? '1px solid var(--c-gold)' : '1px solid transparent', borderRadius: '4px', overflow: 'hidden' }}>
-                                            <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={24} />
+                                            <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={24} itemId={recipe.id} itemName={recipe.name} />
                                           </div>
                                         );
                                       })}
@@ -9441,7 +9441,13 @@ export const App: React.FC = () => {
                           const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
                           const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
                           return matchesSearch && matchesSlot;
-                        }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
+                        }).sort((a, b) => {
+                          const isKeyA = a.slot === 'key';
+                          const isKeyB = b.slot === 'key';
+                          if (isKeyA && !isKeyB) return 1;
+                          if (!isKeyA && isKeyB) return -1;
+                          return getOptimalLevel(a) - getOptimalLevel(b);
+                        });
                         const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
                         const safePage = Math.min(craftingConsumablesPage, pageCount - 1);
                         const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
@@ -9582,7 +9588,7 @@ export const App: React.FC = () => {
                                       boxShadow: activeItem ? '0 0 10px rgba(251,191,36,0.15)' : 'none'
                                     }} title={activeItem ? activeItem.name : 'Select Item'}>
                                       {activeItem ? (
-                                        <ItemIcon slot={activeItem.slot} rarity={activeItem.rarity} size={38} />
+                                        <ItemIcon slot={activeItem.slot} rarity={activeItem.rarity} size={38} itemId={activeItem.id} itemName={activeItem.name} />
                                       ) : (
                                         <span style={{ fontSize: '1.5rem', opacity: 0.2 }}>👕</span>
                                       )}
@@ -9762,7 +9768,7 @@ export const App: React.FC = () => {
                                       }}
                                     >
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} />
+                                        <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} itemId={inst.id} itemName={inst.name} />
                                         <div>
                                           <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
                                             {inst.name}
@@ -10499,7 +10505,7 @@ export const App: React.FC = () => {
                                 }}
                               >
                                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
-                                  <ItemIcon slot={item.slot} rarity={item.rarity} size={40} />
+                                  <ItemIcon slot={item.slot} rarity={item.rarity} size={40} itemId={item.id} itemName={item.name} />
                                   <div style={{ flex: 1, position: 'relative' }}>
                                     <h4 style={{ margin: '0 0 2px 0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                       {item.name}

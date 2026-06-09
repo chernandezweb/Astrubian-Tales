@@ -7,6 +7,8 @@ interface ItemIconProps {
   slot: ItemSlot;
   rarity?: ItemRarity;
   size?: number;
+  itemId?: string;
+  itemName?: string;
 }
 
 const getRarityColor = (rarity?: ItemRarity) => {
@@ -31,11 +33,27 @@ const getBackgroundColor = (rarity?: ItemRarity) => {
   }
 };
 
-export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', size = 48 }) => {
+export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', size = 48, itemId, itemName }) => {
   const color = getRarityColor(rarity);
   const bgColor = getBackgroundColor(rarity);
 
   const getEmoji = () => {
+    const nameLower = (itemName || '').toLowerCase();
+    const idLower = (itemId || '').toLowerCase();
+
+    if (idLower.includes('bread') || nameLower.includes('bread')) {
+      return '🍞';
+    }
+    if (idLower.includes('soup') || nameLower.includes('soup') || idLower.includes('stew') || nameLower.includes('stew')) {
+      return '🥣';
+    }
+    if (idLower.includes('fish') || idLower.includes('gudgeon') || nameLower.includes('gudgeon') || nameLower.includes('fish') || idLower.includes('fried') || nameLower.includes('fried')) {
+      return '🐟';
+    }
+    if (idLower.includes('omelette') || nameLower.includes('omelette')) {
+      return '🍳';
+    }
+
     switch (slot.toLowerCase()) {
       case 'hat':
       case 'headgear':

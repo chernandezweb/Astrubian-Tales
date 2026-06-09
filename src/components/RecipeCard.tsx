@@ -138,7 +138,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = React.memo(({
     >
       <div className="recipe-card-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={44} />
+          <ItemIcon slot={recipe.slot} rarity={recipe.rarity} size={44} itemId={recipe.id} itemName={recipe.name} />
           <div>
             <h4 style={{ margin: '0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColor }}>
               {recipe.name}
