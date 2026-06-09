@@ -6,7 +6,7 @@ export const DUNGEONS = [
     name: 'Tofu Dungeon',
     keyRequired: 'tofu_dungeon_key',
     levelReq: 5,
-    stages: ['tofu', 'tofu', 'sunflower'],
+    stages: ['tofu', 'gobball', 'sunflower'],
     description: 'A feathery gauntlet through Astrub fields, ending with an angry Wild Sunflower.',
     chestReward: {
       xp: 400,
@@ -19,7 +19,7 @@ export const DUNGEONS = [
     name: 'Gobball Dungeon',
     keyRequired: 'gobball_dungeon_key',
     levelReq: 15,
-    stages: ['gobball', 'gobball', 'royal_gobball'],
+    stages: ['bouftou', 'gobball', 'royal_gobball'],
     description: 'Face the herds of Astrub, culminating in a duel with the Royal Gobball.',
     chestReward: {
       xp: 800,
@@ -32,7 +32,7 @@ export const DUNGEONS = [
     name: 'Prespic Thicket Dungeon',
     keyRequired: 'prespic_dungeon_key',
     levelReq: 12,
-    stages: ['prespic', 'prespic', 'alpha_prespic'],
+    stages: ['tofu', 'prespic', 'alpha_prespic'],
     description: 'Venture into the bristly thicket and confront the Alpha Prespic.',
     chestReward: {
       xp: 900,
@@ -45,7 +45,7 @@ export const DUNGEONS = [
     name: 'Crackler Dungeon',
     keyRequired: 'crackler_dungeon_key',
     levelReq: 35,
-    stages: ['crackler', 'crackler', 'royal_crackler'],
+    stages: ['gobball', 'crackler', 'royal_crackler'],
     description: 'Descend into the rocky caves to challenge the giant Royal Crackler.',
     chestReward: {
       xp: 4000,

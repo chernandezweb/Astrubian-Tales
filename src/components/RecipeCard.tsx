@@ -79,7 +79,7 @@ interface RecipeCardProps {
   recipe: EquipmentItem;
   inventory: Record<string, number>;
   craftedInventory: EquipmentItem[];
-  equipped: Record<string, EquipmentItem | undefined>;
+  equipped: Record<string, EquipmentItem | null | undefined>;
   level: number;
   selectedClassId: string;
   onCraft: (recipe: EquipmentItem, qty: number) => void;

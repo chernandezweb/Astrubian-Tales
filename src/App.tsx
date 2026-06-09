@@ -140,6 +140,9 @@ import { EXPEDITIONS, resolveExpedition, type ExpeditionInstance, type Expeditio
 import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATOKENS, type AlmanaxMission } from './game/AlmanaxPass';
 import { depositToGuildBank, withdrawFromGuildBank } from './game/Social';
 import { Settings as SettingsIcon } from 'lucide-react';
+import { EncyclopediaTab } from './components/EncyclopediaTab';
+
+
 
 // Interfaces
 interface MasteryData {
@@ -961,7 +964,7 @@ const formatDropQty = (qty: [number, number]) => {
   return qty[0] === qty[1] ? `x${qty[0]}` : `x${qty[0]}-${qty[1]}`;
 };
 
-export const BREAD_COOLDOWN_MS = 30_000;
+export const BREAD_COOLDOWN_MS = 0;
 
 // Combat Challenges (module-scope so the array reference is stable across renders;
 // otherwise `spawnMonster` would be recreated every render and break any effect
@@ -1424,6 +1427,61 @@ export function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
   return useCallback(((...args: any[]) => ref.current(...args)) as T, []);
 }
 
+// Enrich MONSTERS drops dynamically with craftable items based on their recipe ingredients
+(() => {
+  const RECIPE_RARITY_DROP_CHANCES: Record<string, number> = {
+    common: 0.005,      // 0.5%
+    rare: 0.0025,       // 0.25%
+    epic: 0.001,        // 0.1%
+    legendary: 0.0003,  // 0.03%
+    mythic: 0.0001,     // 0.01%
+  };
+
+  RECIPES.forEach(recipe => {
+    // Exclude keys, food, scrolls, and dofus
+    const isExcluded = 
+      recipe.slot === 'key' || recipe.id.endsWith('_key') ||
+      recipe.slot === 'food' || recipe.id.endsWith('_soup') || recipe.id.endsWith('_bread') || recipe.id === 'bread' ||
+      recipe.slot === 'scroll' || recipe.id.startsWith('scroll_') ||
+      recipe.slot === 'dofus' || recipe.id.endsWith('_dofus');
+    
+    if (isExcluded) return;
+
+    // Get drop chance based on recipe rarity
+    const initialChance = RECIPE_RARITY_DROP_CHANCES[recipe.rarity] || 0.005;
+
+    // Find all ingredients of this recipe
+    const ingredientIds = Object.keys(recipe.cost || {});
+    if (ingredientIds.length === 0) return;
+
+    // Append this recipe item as a drop to monsters that drop any of its ingredients
+    MONSTERS.forEach(monster => {
+      const dropsIngredient = monster.drops?.some(drop => ingredientIds.includes(drop.item));
+      if (dropsIngredient) {
+        // Check if the item is already in the monster's drops to avoid duplicates
+        const alreadyDrops = monster.drops.some(drop => drop.item === recipe.id);
+        if (!alreadyDrops) {
+          let baseChance = initialChance;
+          // Adjust chance slightly based on the monster level (higher lvl bosses/mobs drop high lvl gear better)
+          // If the recipe level required is higher than the monster level, reduce the chance
+          const reqLvl = getOptimalLevel(recipe);
+          if (monster.level < reqLvl) {
+            baseChance *= 0.1; // 10 times rarer if monster is underleveled
+          }
+
+          if (baseChance > 0) {
+            monster.drops.push({
+              item: recipe.id,
+              chance: baseChance,
+              qty: [1, 1]
+            });
+          }
+        }
+      }
+    });
+  });
+})();
+
 export const App: React.FC = () => {
   // --- AUTHENTICATION STATE ---
   const [sessionUser, setSessionUser] = useState<any>(null);
@@ -1583,7 +1641,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia'>('adventure');
 
 
 
@@ -3442,7 +3500,7 @@ export const App: React.FC = () => {
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia') => {
     if (screen === 'game') {
       await saveGameRef.current();
     }
@@ -3917,10 +3975,13 @@ export const App: React.FC = () => {
 
   // Zone selection handler
   const handleZoneSelect = (index: number) => {
-    setSelectedZone(index);
-    setActiveMonster(null);
-    activeMonsterRef.current = null;
-    resetCombatProgress();
+    if (selectedZone !== index) {
+      setSelectedZone(index);
+      setActiveMonster(null);
+      activeMonsterRef.current = null;
+      resetCombatProgress();
+      setAdventurePaused(true);
+    }
   };
 
   // Level Up
@@ -5801,17 +5862,26 @@ export const App: React.FC = () => {
     // Auto-heal bread check
     let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
 
-    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && inventory.bread >= 1 && Date.now() >= nextBreadUseAtRef.current) {
-      const breadHealMult = 1 + ((computedStats as any).talentHealPct || 0);
-      const healQty = Math.round(computedStats.maxHp * 0.35 * breadHealMult);
-      startBreadCooldown();
-      nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
-      setInventory(prev => ({ ...prev, bread: Math.max(0, (prev.bread || 0) - 1) }));
-      addLog(`🍞 Auto-consumed 1 Bread to heal ${healQty} HP! Bread cooldown: ${BREAD_COOLDOWN_MS / 1000}s.`, 'success');
-      addFloatingText(`+${healQty} HP 🍞`, '#10b981', 'player', true);
+    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3) {
+      const foodsList = [
+        { id: 'fried_gudgeon' as const, percent: 0.25, name: 'Fried Gudgeon', emoji: '🍤' },
+        { id: 'bread' as const, percent: 0.35, name: 'Astrubian Bread', emoji: '🍞' },
+        { id: 'gudgeon_soup' as const, percent: 0.45, name: 'Astrubian Gudgeon Soup', emoji: '🥣' },
+        { id: 'tofu_omelette' as const, percent: 0.55, name: 'Tofu Omelette', emoji: '🍳' },
+        { id: 'prespic_bristle_stew' as const, percent: 0.65, name: 'Prespic Bristle Stew', emoji: '🍲' }
+      ];
+      const foodToUse = foodsList.find(f => (inventory[f.id] || 0) >= 1);
+      if (foodToUse) {
+        const healMult = 1 + ((computedStats as any).talentHealPct || 0);
+        const healQty = Math.round(computedStats.maxHp * foodToUse.percent * healMult);
+        nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
+        setInventory(prev => ({ ...prev, [foodToUse.id]: Math.max(0, (prev[foodToUse.id] || 0) - 1) }));
+        addLog(`${foodToUse.emoji} Auto-consumed 1 ${foodToUse.name} to heal ${healQty} HP!`, 'success');
+        addFloatingText(`+${healQty} HP ${foodToUse.emoji}`, '#10b981', 'player', true);
 
-      if (activeChallenge?.name === 'Barbarian') {
-        setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+        if (activeChallenge?.name === 'Barbarian') {
+          setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
+        }
       }
     }
 
@@ -6028,9 +6098,12 @@ export const App: React.FC = () => {
       finalGold = baseFinalGold;
     }
 
+    const featuredMonster = getDailyFeaturedMonster();
+    const isFeatured = monster.type === featuredMonster?.type;
+
     const streakBonusMult = Math.min(0.50, combatKillStreak * 0.02);
     let streakBonusText = '';
-    if (streakBonusMult > 0) {
+    if (streakBonusMult > 0 && isFeatured) {
       const streakXpBonus = Math.round(finalXp * streakBonusMult);
       const streakGoldBonus = Math.round(finalGold * streakBonusMult);
       finalXp += streakXpBonus;
@@ -6038,9 +6111,8 @@ export const App: React.FC = () => {
       streakBonusText = ` 🔥 Streak x${combatKillStreak + 1} (+${Math.round(streakBonusMult * 100)}%)`;
     }
 
-    const featuredMonster = getDailyFeaturedMonster();
     let dailyBonusText = '';
-    if (monster.type === featuredMonster.type) {
+    if (isFeatured) {
       finalXp += Math.round(finalXp * 0.30);
       finalGold += Math.round(finalGold * 0.15);
       dailyBonusText = ' ⭐ Monster of the Day (+30% XP, +15% Gold)';
@@ -6149,16 +6221,20 @@ export const App: React.FC = () => {
         ...prev.monstersKilled,
         [monster.type]: (prev.monstersKilled[monster.type] || 0) + 1
       },
-      bestKillStreak: Math.max(prev.bestKillStreak || 0, combatKillStreak + 1)
+      bestKillStreak: Math.max(prev.bestKillStreak || 0, isFeatured ? combatKillStreak + 1 : 0)
     }));
     trackQuestKill(monster.type, 1);
 
-    const newStreak = combatKillStreak + 1;
-    setCombatKillStreak(newStreak);
-    if ([5, 10, 25, 50].includes(newStreak)) {
-      setTimeout(() => {
-        addLog(`🔥 Kill streak: ${newStreak}! (+${Math.min(50, newStreak * 2)}% combat rewards)`, 'info');
-      }, 80);
+    if (isFeatured) {
+      const newStreak = combatKillStreak + 1;
+      setCombatKillStreak(newStreak);
+      if ([5, 10, 25, 50].includes(newStreak)) {
+        setTimeout(() => {
+          addLog(`🔥 Kill streak: ${newStreak}! (+${Math.min(50, newStreak * 2)}% combat rewards)`, 'info');
+        }, 80);
+      }
+    } else {
+      setCombatKillStreak(0);
     }
 
     if (alignment !== 'neutral') {
@@ -6664,14 +6740,7 @@ export const App: React.FC = () => {
       addLog("💖 You are already at full health!", 'info');
       return;
     }
-    if (foodId === 'bread') {
-      const remainingMs = nextBreadUseAtRef.current - Date.now();
-      if (remainingMs > 0) {
-        addLog(`🍞 Bread is on cooldown for ${Math.ceil(remainingMs / 1000)}s.`, 'info');
-        return;
-      }
-      startBreadCooldown();
-    }
+
     if (activeChallenge?.name === 'Barbarian') {
       setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
     }
@@ -7799,6 +7868,7 @@ export const App: React.FC = () => {
                     {activeTab === 'anomaly' && '🌌 Zaap Anomaly'}
                     {activeTab === 'social' && '🏆 Social & Rank'}
                     {activeTab === 'colosseum' && '🏟️ Colosseum'}
+                    {activeTab === 'encyclopedia' && '📖 Encyclopedia'}
                   </span>
                   <span>{isMobileMenuOpen ? '▴' : '▾'}</span>
                 </button>
@@ -7818,6 +7888,7 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('anomaly'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'anomaly' ? 'active' : ''}`}>🌌 Zaap Anomaly</button>
                     <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
                     <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
+                    <button onClick={() => { handleTabChange('encyclopedia'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'encyclopedia' ? 'active' : ''}`}>📖 Encyclopedia</button>
                   </div>
                 )}
               </div>
@@ -7850,6 +7921,13 @@ export const App: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <BookOpen size={16} />
                     <span>Quests 📜</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'encyclopedia' ? 'active' : ''}`} onClick={() => handleTabChange('encyclopedia')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <BookOpen size={16} />
+                    <span>Encyclopedia 📖</span>
                   </div>
                 </button>
 
@@ -7975,62 +8053,6 @@ export const App: React.FC = () => {
                           )}
                         </div>
                       ) },
-                      { id: 'tournament', active: !hideWeeklyTournament, node: (
-                        <div key="tournament" className="event-card-premium blue-glow">
-                          <button
-                            className="event-card-close-btn"
-                            onClick={() => setHideWeeklyTournament(true)}
-                            title="Minimize banner"
-                          >
-                            ✕
-                          </button>
-                          <div className="event-card-icon-container">
-                            {tournamentChallenge.emoji}
-                          </div>
-                          <span className="event-card-label">Weekly Tournament</span>
-                          <h4 className="event-card-title">{tournamentChallenge.title}</h4>
-                          <span className="event-card-subtitle">
-                            Score: {tournamentScore}
-                          </span>
-                          {tournamentReward && !tournamentClaimed && (
-                            <button
-                              onClick={() => {
-                                setKolossokens((k: number) => k + tournamentReward.kolossokens);
-                                if (tournamentReward.titleId && !completedAchievements.includes(tournamentReward.titleId)) {
-                                  setCompletedAchievements(prev => [...prev, tournamentReward.titleId!]);
-                                }
-                                markRewardClaimed(tournamentCharId, tournamentWeek, tournamentReward.label);
-                                addLog(`🏟️ Claimed tournament reward (${tournamentReward.label}): +${tournamentReward.kolossokens} Kolossokens${tournamentReward.titleId ? ` and title "${TITLES_DATABASE[tournamentReward.titleId!]?.name || tournamentReward.titleId}"` : ''}!`, 'success');
-                              }}
-                              style={{ marginTop: '8px', padding: '4px 8px', background: 'rgba(34, 197, 94, 0.18)', border: '1px solid #22c55e', color: '#22c55e', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
-                            >
-                              Claim {tournamentReward.kolossokens} 🏟️
-                            </button>
-                          )}
-                          {tournamentReward && tournamentClaimed && (
-                            <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>✅ Claimed</span>
-                          )}
-                        </div>
-                      ) },
-                      { id: 'hunt', active: !!weeklyBase && !hideFeaturedHunt, node: weeklyBase && (
-                        <div key="hunt" className="event-card-premium purple-glow">
-                          <button
-                            className="event-card-close-btn"
-                            onClick={() => setHideFeaturedHunt(true)}
-                            title="Minimize banner"
-                          >
-                            ✕
-                          </button>
-                          <div className="event-card-icon-container">
-                            {weeklyMini.avatarOverride}
-                          </div>
-                          <span className="event-card-label">Featured Hunt</span>
-                          <h4 className="event-card-title">{weeklyBase.name.replace(' (Boss)', '')}</h4>
-                          <span className="event-card-subtitle" style={{ color: '#c084fc' }}>
-                            Progress: {Math.min(weeklyKills, WEEKLY_MINIBOSS_TITLE_THRESHOLD)}/{WEEKLY_MINIBOSS_TITLE_THRESHOLD}
-                          </span>
-                        </div>
-                      ) },
 
                       { id: 'mood', active: !hideMoodEvent, node: (() => {
                         const moodVal = getActiveWorldEvent();
@@ -8066,7 +8088,7 @@ export const App: React.FC = () => {
                       })() }
                     ].filter(e => e.active && e.node);
 
-                    const hasMinimized = hideMonsterOfDay || hideWeeklyTournament || (weeklyBase && hideFeaturedHunt) || hideMoodEvent;
+                    const hasMinimized = hideMonsterOfDay || hideMoodEvent;
 
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -8080,22 +8102,6 @@ export const App: React.FC = () => {
                                 style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--c-gold)', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
                               >
                                 ➕ Monster of the Day
-                              </button>
-                            )}
-                            {hideWeeklyTournament && (
-                              <button
-                                onClick={() => setHideWeeklyTournament(false)}
-                                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.25)', color: '#38bdf8', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
-                              >
-                                ➕ Weekly Tournament
-                              </button>
-                            )}
-                            {weeklyBase && hideFeaturedHunt && (
-                              <button
-                                onClick={() => setHideFeaturedHunt(false)}
-                                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '4px', background: 'rgba(168,85,247,0.08)', border: '1px solid rgba(168,85,247,0.25)', color: '#c084fc', fontSize: '0.65rem', fontWeight: 'bold', cursor: 'pointer' }}
-                              >
-                                ➕ Featured Hunt
                               </button>
                             )}
                             {hideMoodEvent && (
@@ -8266,7 +8272,38 @@ export const App: React.FC = () => {
                       { id: 'prespic_bristle_stew', name: 'Stew', emoji: '🍲', heal: '65%', desc: 'Stew' }
                     ].filter(f => (inventory[f.id] || 0) > 0);
 
-                    if (foods.length === 0) return null;
+                    if (foods.length === 0) {
+                      return (
+                        <div className="quick-heal-container-new">
+                          <span className="quick-heal-label">
+                            ⚡ Quick Heal:
+                          </span>
+                          <button
+                            onClick={() => {
+                              handleTabChange('crafting');
+                              setCraftingSubTab('consumables');
+                            }}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '6px 12px',
+                              background: 'rgba(245, 158, 11, 0.1)',
+                              border: '1px solid rgba(245, 158, 11, 0.3)',
+                              color: 'var(--c-gold)',
+                              borderRadius: '6px',
+                              fontSize: '0.72rem',
+                              fontWeight: 'bold',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s'
+                            }}
+                          >
+                            <span>🔨</span>
+                            <span>No Food! Craft Consumables</span>
+                          </button>
+                        </div>
+                      );
+                    }
 
                     return (
                       <div className="quick-heal-container-new">
@@ -8276,8 +8313,7 @@ export const App: React.FC = () => {
                         <div className="quick-heal-pills">
                           {foods.map(food => {
                             const count = inventory[food.id] || 0;
-                            const isBreadCooldown = food.id === 'bread' && breadCooldownRemainingMs > 0;
-                            const isCooling = isBreadCooldown;
+                            const isCooling = false;
                             const isStew = food.id === 'prespic_bristle_stew';
                             const fullHpBlock = !isStew && currentHp >= computedStats.maxHp;
                             const isDisabled = isCooling || fullHpBlock;
@@ -8588,6 +8624,52 @@ export const App: React.FC = () => {
                               </tr>
                             </tbody>
                           </table>
+
+                          <div style={{ marginTop: '16px' }}>
+                            <button
+                              onClick={() => {
+                                if (!activeMonster || activeMonster.type !== activeSelectedMob.type) {
+                                  setActiveMonster(null);
+                                  activeMonsterRef.current = null;
+                                  resetCombatProgress();
+                                }
+                                setAdventurePaused(!adventurePaused || activeMonster?.type !== activeSelectedMob.type ? false : true);
+                              }}
+                              className="start-fight-btn"
+                              style={{
+                                width: '100%',
+                                padding: '10px',
+                                background: (!adventurePaused && activeMonster?.type === activeSelectedMob.type)
+                                  ? 'rgba(239, 68, 68, 0.15)'
+                                  : 'rgba(34, 197, 94, 0.15)',
+                                border: (!adventurePaused && activeMonster?.type === activeSelectedMob.type)
+                                  ? '1px solid #ef4444'
+                                  : '1px solid #22c55e',
+                                color: (!adventurePaused && activeMonster?.type === activeSelectedMob.type)
+                                  ? '#ef4444'
+                                  : '#4ade80',
+                                borderRadius: '8px',
+                                fontSize: '0.85rem',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px',
+                                transition: 'all 0.2s'
+                              }}
+                            >
+                              {(!adventurePaused && activeMonster?.type === activeSelectedMob.type) ? (
+                                <>
+                                  <Pause size={16} /> Pause Fight
+                                </>
+                              ) : (
+                                <>
+                                  <Play size={16} /> Start Fight
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       );
                     })()}
@@ -12342,16 +12424,16 @@ export const App: React.FC = () => {
                           <div className="rose-shop-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', maxHeight: '420px', paddingRight: '4px' }}>
                             {[
                               { id: 'golden_tofu_egg', name: 'Golden Tofu Egg', cost: 1000, desc: 'Hatch it in the Pets panel to receive a Golden Tofu companion!', icon: '🥚' },
-                              { id: 'cawwot_dofus', name: 'Cawwot Dofus', cost: 5000, desc: 'Grants +45 Wisdom.', icon: '🥚' },
+                              { id: 'cawwot_dofus', name: 'Cawwot Dofus', cost: 5000, desc: 'Grants +100 HP and +60 Wisdom.', icon: '🥚' },
                               { id: 'golden_dragoturkey', name: 'Golden Dragoturkey', cost: 3000, desc: 'Grants HP and Wisdom.', icon: '🐴' },
                               { id: 'crimson_dragoturkey', name: 'Crimson Dragoturkey', cost: 3000, desc: 'Grants HP and Strength.', icon: '🐴' },
                               { id: 'ebony_dragoturkey', name: 'Ebony Dragoturkey', cost: 3000, desc: 'Grants HP and Agility.', icon: '🐴' },
                               { id: 'plum_dragoturkey', name: 'Plum Dragoturkey', cost: 6000, desc: 'Grants HP, Power, and Range.', icon: '🐴' },
-                              { id: 'emerald_dofus', name: 'Emerald Dofus', cost: 15000, desc: 'Grants +200 HP.', icon: '🟢' },
-                              { id: 'turquoise_dofus', name: 'Turquoise Dofus', cost: 25000, desc: 'Grants +40 Agility and Chance.', icon: '🔷' },
-                              { id: 'crimson_dofus', name: 'Crimson Dofus', cost: 40000, desc: 'Grants +50 Strength and Intelligence.', icon: '🔴' },
-                              { id: 'ochre_dofus', name: 'Ochre Dofus', cost: 80000, desc: 'Grants +1 AP.', icon: '🟡' },
-                              { id: 'vulbis_dofus', name: 'Vulbis Dofus', cost: 100000, desc: 'Grants +1 MP.', icon: '🐉' }
+                              { id: 'emerald_dofus', name: 'Emerald Dofus', cost: 15000, desc: 'Grants +350 HP and +20 Wisdom.', icon: '🟢' },
+                              { id: 'turquoise_dofus', name: 'Turquoise Dofus', cost: 25000, desc: 'Grants +40 Agility, +40 Chance, and +10% Crit Chance.', icon: '🔷' },
+                              { id: 'crimson_dofus', name: 'Crimson Dofus', cost: 40000, desc: 'Grants +150 HP, +80 Strength, and +80 Intelligence.', icon: '🔴' },
+                              { id: 'ochre_dofus', name: 'Ochre Dofus', cost: 80000, desc: 'Grants +1 AP, +200 HP, and +30 Wisdom.', icon: '🟡' },
+                              { id: 'vulbis_dofus', name: 'Vulbis Dofus', cost: 100000, desc: 'Grants +1 MP, +200 HP, and +30 Wisdom.', icon: '🐉' }
                             ].map(item => {
                               const canAfford = rosesOfSands >= item.cost;
                               return (
@@ -13409,6 +13491,19 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {activeTab === 'encyclopedia' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                  <EncyclopediaTab
+                    onNavigateToCraft={(recipeId) => {
+                      handleTabChange('crafting');
+                      setCraftingSubTab('equipment');
+                      const recipe = RECIPES.find(r => r.id === recipeId);
+                      setCraftingSearch(recipe?.name || '');
+                    }}
+                  />
                 </div>
               )}
             </div>

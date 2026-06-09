@@ -115,12 +115,29 @@ export const StatsTab: React.FC<StatsTabProps> = React.memo(({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <strong style={{ fontSize: '0.9rem', color: stat.color }}>{currentStat}</strong>
-                          {stat.key === 'vitality' && totalEquipStats.hp > 0 && (
-                            <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
-                          )}
-                          {stat.key !== 'vitality' && (totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0) > 0 && (
-                            <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats[stat.key as keyof typeof totalEquipStats]}</span>
-                          )}
+                          {stat.key === 'vitality' ? (
+                            <>
+                              {totalEquipStats.hp > 0 && (
+                                <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{totalEquipStats.hp} HP</span>
+                              )}
+                              <span style={{ fontSize: '0.75rem', color: '#fff', opacity: 0.8, marginLeft: '4px', fontWeight: 'bold' }}>
+                                (= {currentStat * 5 + totalEquipStats.hp} HP)
+                              </span>
+                            </>
+                          ) : (() => {
+                            const equipBonus = totalEquipStats[stat.key as keyof typeof totalEquipStats] || 0;
+                            const total = currentStat + equipBonus;
+                            return (
+                              <>
+                                {equipBonus > 0 && (
+                                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>+{equipBonus}</span>
+                                )}
+                                <span style={{ fontSize: '0.75rem', color: '#fff', opacity: 0.8, marginLeft: '4px', fontWeight: 'bold' }}>
+                                  (= {total})
+                                </span>
+                              </>
+                            );
+                          })()}
                         </div>
                         <div style={{ display: 'flex', gap: '4px' }}>
                           <button
