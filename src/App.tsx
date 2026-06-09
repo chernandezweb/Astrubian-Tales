@@ -9004,7 +9004,7 @@ export const App: React.FC = () => {
 
                   {craftingSubTab === 'equipment' && (
                     <>
-                      <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🛡️ Workshop Equipment Recipes</h3>
+                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🛡️ Workshop Equipment Recipes</h3>
 
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
@@ -9388,7 +9388,7 @@ export const App: React.FC = () => {
 
                   {craftingSubTab === 'consumables' && (
                     <>
-                      <h3 style={{ margin: '0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🧪 Consumables & Keys Crafting</h3>
+                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🧪 Consumables & Keys Crafting</h3>
 
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
@@ -9475,7 +9475,7 @@ export const App: React.FC = () => {
 
                   {craftingSubTab === 'forgemagic' && (
                     <div className="glass-panel" style={{ padding: '24px', border: '1px solid var(--c-border)' }}>
-                      <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>✨ Forgemagic Workshop</h3>
+                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', color: 'var(--c-gold)', textTransform: 'uppercase' }}>✨ Forgemagic Workshop</h3>
                       <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: 'var(--c-text-muted)' }}>
                         Apply magic runes to improve equipment stats. Runes are obtained by breaking down crafted items in your bag. Maging can fail, which may degrade other stats (sink)!
                       </p>

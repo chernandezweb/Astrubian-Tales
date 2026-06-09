@@ -1001,3 +1001,37 @@ body.theme-dofus-day .text-muted {
   opacity: 0.45 !important;
   box-shadow: none !important;
 }
+
+/* Premium Dropdown Select/Option Styling */
+select {
+  background-color: #1e293b !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(251, 191, 36, 0.3) !important;
+  border-radius: 6px !important;
+  outline: none !important;
+  font-family: var(--font-display), sans-serif !important;
+  cursor: pointer !important;
+}
+
+select:focus {
+  border-color: var(--c-gold) !important;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.2) !important;
+}
+
+select option {
+  background-color: #0f172a !important;
+  color: #f3f4f6 !important;
+  padding: 10px !important;
+}
+
+/* Crafting view mode row padding & layout separation */
+.crafting-display-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
