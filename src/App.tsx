@@ -9755,7 +9755,7 @@ export const App: React.FC = () => {
                                 );
                               }
                               return (
-                                <div className="smithmagic-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
+                                <div className="smithmagic-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '500px', overflowY: 'auto', paddingRight: '4px' }}>
                                   {mageableItems.map(inst => {
                                     const isSelected = selectedMageItemInstanceId === inst.id;
                                     return (
