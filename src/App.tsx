@@ -7913,7 +7913,15 @@ export const App: React.FC = () => {
                   })()}
                 </div>
 
-                <div className="header-stat-box stat-points">
+                <div
+                  className="header-stat-box stat-points"
+                  onClick={() => setActiveTab('shop')}
+                  style={{ cursor: 'pointer' }}
+                  title="Open Stats page"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('shop'); } }}
+                >
                   <span className="header-stat-icon">🎖️</span>
                   <div className="header-stat-info">
                     <span className="header-stat-label">Stats</span>
