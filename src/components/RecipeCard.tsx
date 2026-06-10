@@ -94,6 +94,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = React.memo(({
   selectedClassId,
   onCraft,
 }) => {
+  const [craftQty, setCraftQty] = React.useState<number | ''>(1);
+
   const recommendation = computeRecommendation(recipe, level, selectedClassId);
   const craftable = Object.entries(recipe.cost).every(
     ([mat, qty]) => (inventory[mat] || 0) >= qty,
@@ -124,6 +126,8 @@ export const RecipeCard: React.FC<RecipeCardProps> = React.memo(({
     if (possible < maxQty) maxQty = possible;
   });
   if (maxQty === Infinity) maxQty = 0;
+
+  const currentCraftQty = Math.max(1, Math.min(maxQty || 1, typeof craftQty === 'number' ? craftQty : 1));
 
   const statEntries = Object.entries(recipe.stats || {}).filter(
     ([, val]) => val !== undefined && val !== 0,
@@ -228,23 +232,47 @@ export const RecipeCard: React.FC<RecipeCardProps> = React.memo(({
       </div>
 
       <div className="recipe-card-footer">
-        <div className="recipe-card-buttons-row">
+        <div className="recipe-card-buttons-row" style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <input
+            type="number"
+            min={1}
+            max={maxQty || 1}
+            value={craftQty}
+            onChange={e => {
+              const val = e.target.value === '' ? '' : Math.max(1, Math.min(maxQty, parseInt(e.target.value) || 1));
+              setCraftQty(val);
+            }}
+            disabled={!craftable}
+            style={{
+              width: '60px',
+              padding: '8px 4px',
+              background: 'rgba(0,0,0,0.3)',
+              border: '1px solid rgba(251, 191, 36, 0.3)',
+              borderRadius: '6px',
+              color: '#fff',
+              fontSize: '0.8rem',
+              textAlign: 'center',
+              outline: 'none',
+            }}
+          />
           <button
             disabled={!craftable}
-            onClick={() => onCraft(recipe, 1)}
+            onClick={() => onCraft(recipe, currentCraftQty)}
             className="craft-btn"
+            style={{ flex: 1 }}
           >
-            🔨 Craft
+            🔨 Craft {currentCraftQty > 1 ? `(${currentCraftQty})` : ''}
           </button>
           <button
             disabled={maxQty <= 1}
             onClick={() => onCraft(recipe, maxQty)}
             className="max-btn"
+            style={{ flex: 1 }}
           >
             ⚡ Max ({maxQty})
           </button>
         </div>
-        <div style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)', textAlign: 'center', marginTop: '2px', fontWeight: 600 }}>
+        <div style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)', textAlign: 'center', marginTop: '4px', fontWeight: 600 }}>
           Inventory: {bagCount}
         </div>
       </div>
