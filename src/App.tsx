@@ -4520,47 +4520,53 @@ export const App: React.FC = () => {
     addLog(`🐴 Fed your mount 1x ${foodType}. (+20 Energy)`, 'success');
   };
 
-  const breakItemIntoRunes = (instance: EquipmentItem) => {
-    // Find the instance in craftedInventory and remove it
-    const index = craftedInventory.findIndex(i => i.id === instance.id);
-    if (index === -1) return;
+  const breakItemsIntoRunes = (instancesToBreak: EquipmentItem[]) => {
+    if (!instancesToBreak || instancesToBreak.length === 0) return;
 
-    // Remove from bag
-    const newBag = [...craftedInventory];
-    newBag.splice(index, 1);
-    setCraftedInventory(newBag);
-
-    // Generate runes based on stats
+    let newBag = [...craftedInventory];
     const runesGained: Record<string, number> = {};
-    Object.entries(instance.stats).forEach(([stat, val]) => {
-      if (val <= 0) return;
-      let runeKey = '';
-      if (stat === 'hp') runeKey = 'rune_hp';
-      else if (stat === 'strength') runeKey = 'rune_strength';
-      else if (stat === 'intelligence') runeKey = 'rune_intelligence';
-      else if (stat === 'agility') runeKey = 'rune_agility';
-      else if (stat === 'wisdom') runeKey = 'rune_wisdom';
-      else if (stat === 'critChance') runeKey = 'rune_crit';
-      else if (stat === 'damage') runeKey = 'rune_damage';
-      else if (stat === 'ap') runeKey = 'rune_ap';
-      else if (stat === 'mp') runeKey = 'rune_mp';
+    const brokenNames: string[] = [];
 
-      if (runeKey) {
-        let count = 1;
-        if (stat === 'hp') {
-          count = Math.max(1, Math.floor(val / 10) + (Math.random() < 0.5 ? 1 : 0));
-        } else {
-          count = Math.max(1, Math.floor(val / 3) + (Math.random() < 0.5 ? 1 : 0));
+    instancesToBreak.forEach(instance => {
+      const index = newBag.findIndex(i => i.id === instance.id);
+      if (index === -1) return;
+
+      newBag.splice(index, 1);
+      brokenNames.push(instance.name);
+
+      Object.entries(instance.stats).forEach(([stat, val]) => {
+        if (val <= 0) return;
+        let runeKey = '';
+        if (stat === 'hp') runeKey = 'rune_hp';
+        else if (stat === 'strength') runeKey = 'rune_strength';
+        else if (stat === 'intelligence') runeKey = 'rune_intelligence';
+        else if (stat === 'agility') runeKey = 'rune_agility';
+        else if (stat === 'wisdom') runeKey = 'rune_wisdom';
+        else if (stat === 'critChance') runeKey = 'rune_crit';
+        else if (stat === 'damage') runeKey = 'rune_damage';
+        else if (stat === 'ap') runeKey = 'rune_ap';
+        else if (stat === 'mp') runeKey = 'rune_mp';
+
+        if (runeKey) {
+          let count = 1;
+          if (stat === 'hp') {
+            count = Math.max(1, Math.floor(val / 10) + (Math.random() < 0.5 ? 1 : 0));
+          } else {
+            count = Math.max(1, Math.floor(val / 3) + (Math.random() < 0.5 ? 1 : 0));
+          }
+          runesGained[runeKey] = (runesGained[runeKey] || 0) + count;
         }
-        runesGained[runeKey] = (runesGained[runeKey] || 0) + count;
+      });
+
+      if (Math.random() < 0.05) {
+        runesGained['rune_wisdom'] = (runesGained['rune_wisdom'] || 0) + 1;
       }
     });
 
-    if (Math.random() < 0.05) {
-      runesGained['rune_wisdom'] = (runesGained['rune_wisdom'] || 0) + 1;
-    }
+    if (brokenNames.length === 0) return;
 
-    // Apply to inventory
+    setCraftedInventory(newBag);
+
     setInventory(prev => {
       const updated = { ...prev };
       Object.entries(runesGained).forEach(([rKey, qty]) => {
@@ -4576,7 +4582,8 @@ export const App: React.FC = () => {
       })
       .join(', ');
 
-    addLog(`🔨 Broke ${instance.name} and extracted: ${runeListText || 'nothing (poor stats)'}!`, 'success');
+    const nameText = brokenNames.length > 1 ? `${brokenNames.length}x ${brokenNames[0]}` : brokenNames[0];
+    addLog(`🔨 Broke ${nameText} and extracted: ${runeListText || 'nothing (poor stats)'}!`, 'success');
   };
 
   const applyRuneToItem = () => {
@@ -10600,7 +10607,18 @@ export const App: React.FC = () => {
                                     Sell ({sellValue(item)}g)
                                   </button>
                                   <button
-                                    onClick={() => breakItemIntoRunes(instances[0])}
+                                    onClick={async () => {
+                                      if (count === 1) {
+                                        breakItemsIntoRunes([instances[0]]);
+                                      } else {
+                                        const qtyStr = await dialog.prompt(`How many ${item.name} to break? (Max: ${count})`, String(count));
+                                        if (!qtyStr) return;
+                                        const qty = parseInt(qtyStr, 10);
+                                        if (isNaN(qty) || qty <= 0) return;
+                                        const actualQty = Math.min(qty, count);
+                                        breakItemsIntoRunes(instances.slice(0, actualQty));
+                                      }
+                                    }}
                                     style={{
                                       padding: '6px 12px',
                                       borderRadius: '4px',
@@ -10614,7 +10632,7 @@ export const App: React.FC = () => {
                                     }}
                                     title="Break item into Runes for Forgemagic"
                                   >
-                                    Break 🔨
+                                    Break {count > 1 ? `(${count}) ` : ''}🔨
                                   </button>
                                 </div>
                               </div>
