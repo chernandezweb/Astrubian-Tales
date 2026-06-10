@@ -80,6 +80,30 @@ export const MEGA_PETS: Record<string, MegaPetForm> = {
     ],
     evolveAtLevel: 50,
   },
+  red_bow_meow: {
+    basePetId: 'red_bow_meow',
+    megaName: 'Mega Red Bow Meow',
+    megaEmoji: '🦁🔥',
+    megaDescription: 'A burning lion of pure fire. +50% Intelligence scaling.',
+    bonusMultiplier: 1.5,
+    evolveCost: [
+      { itemId: 'fish', qty: 100 },
+      { itemId: 'sparkling_pebble', qty: 5 },
+    ],
+    evolveAtLevel: 50,
+  },
+  red_dragoone: {
+    basePetId: 'red_dragoone',
+    megaName: 'Mega Red Dragoone',
+    megaEmoji: '🐲🔥',
+    megaDescription: 'A fully-grown Red Dragon that breathes magma. +50% Intelligence & Wisdom scaling.',
+    bonusMultiplier: 1.5,
+    evolveCost: [
+      { itemId: 'pandala_silk', qty: 100 },
+      { itemId: 'sparkling_pebble', qty: 5 },
+    ],
+    evolveAtLevel: 50,
+  },
 };
 
 /** Can the player evolve this pet right now? */

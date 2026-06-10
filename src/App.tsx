@@ -322,6 +322,33 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
       stats.wisdom = (stats.wisdom || 0) + level;
       stats.maxHp = (stats.maxHp || 0) + Math.round(level * 1.5);
     }
+  },
+  red_bow_meow: {
+    id: 'red_bow_meow',
+    name: 'Red Bow Meow',
+    emoji: '🐱🔥',
+    foodId: 'fish',
+    foodName: 'Astrub Gudgeon',
+    eggCost: 6000,
+    description: 'A fiery red feline. Loves fish and grants Intelligence.',
+    getBonusText: (level) => `+${level} Intelligence`,
+    applyBonus: (level, stats) => {
+      stats.intelligence = (stats.intelligence || 0) + level;
+    }
+  },
+  red_dragoone: {
+    id: 'red_dragoone',
+    name: 'Red Dragoone',
+    emoji: '🐉🔥',
+    foodId: 'pandala_silk',
+    foodName: 'Pandala Silk',
+    eggCost: 15000,
+    description: 'A legendary baby dragon. Loves Pandala Silk and grants Intelligence & Wisdom.',
+    getBonusText: (level) => `+${level} Intelligence, +${Math.round(level * 0.5)} Wisdom`,
+    applyBonus: (level, stats) => {
+      stats.intelligence = (stats.intelligence || 0) + level;
+      stats.wisdom = (stats.wisdom || 0) + Math.round(level * 0.5);
+    }
   }
 };
 
@@ -2087,7 +2114,7 @@ export const App: React.FC = () => {
   const performCombatActionRef = useRef<() => void>(() => { });
   const nextBreadUseAtRef = useRef(0);
   const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
-  const [combatLogs, setCombatLogs] = useState<string[]>([]);
+  const [combatLogs, setCombatLogs] = useState<(string | { text: string; color?: string })[]>([]);
   const [hideCombatLogs, setHideCombatLogs] = useState(false);
   const combatProgressRef = useRef(0);
   const resetCombatProgress = () => {
@@ -3898,16 +3925,17 @@ export const App: React.FC = () => {
   }, [charName, selectedClassId]);
 
   // Add message helper
-  const addLog = (message: string, type: 'info' | 'success' | 'damage' | 'heal' | 'defeat' = 'info') => {
+  const addLog = (message: string, type: 'info' | 'success' | 'damage' | 'heal' | 'defeat' | string = 'info', customColor?: string) => {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     let color = '#94a3b8';
-    if (type === 'success') color = '#22c55e';
+    if (customColor) color = customColor;
+    else if (type === 'success') color = '#22c55e';
     else if (type === 'damage') color = '#ef4444';
     else if (type === 'heal') color = '#10b981';
     else if (type === 'defeat') color = '#ec4899';
 
     const formatted = `[${time}] ${message}`;
-    setCombatLogs(prev => [formatted, ...prev].slice(0, 50));
+    setCombatLogs(prev => [{ text: formatted, color }, ...prev].slice(0, 50));
   };
 
   // Helper: Trigger floating combat text
@@ -5883,8 +5911,35 @@ export const App: React.FC = () => {
       const empoweredText = isEmpoweredPunishment ? ' (🩸 EMPOWERED PUNISHMENT!)' : isEmpoweredFury ? ' (🔥 EMPOWERED FURY!)' : '';
       const luckyText = isLuckyStrike ? ' (💧 LUCKY STRIKE! x2)' : '';
 
-      addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText}${luckyText} on ${currentMonster.name} for ${finalDamage} damage${healText}!`, 'heal');
-      addFloatingText(`-${finalDamage} HP`, isCrit ? '#f59e0b' : '#ef4444', 'monster', isCrit);
+      // Get element colors/details based on scalingStat (or fallback primaryStat)
+      const spellStat = spell.scalingStat || primaryStat;
+      let elementColor = '#ef4444';
+      let elementSymbol = '';
+      let elementText = 'Neutral';
+      if (spellStat === 'strength') {
+        elementColor = '#ca8a04'; // Earth (Yellow-brown)
+        elementSymbol = '🪨';
+        elementText = 'Earth';
+      } else if (spellStat === 'intelligence') {
+        elementColor = '#ef4444'; // Fire (Red)
+        elementSymbol = '🔥';
+        elementText = 'Fire';
+      } else if (spellStat === 'agility') {
+        elementColor = '#16a34a'; // Air (Green)
+        elementSymbol = '💨';
+        elementText = 'Air';
+      } else if (spellStat === 'chance') {
+        elementColor = '#3b82f6'; // Water (Blue)
+        elementSymbol = '💧';
+        elementText = 'Water';
+      } else {
+        elementColor = '#9ca3af'; // Neutral (Grey)
+        elementSymbol = '⚔️';
+        elementText = 'Neutral';
+      }
+
+      addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText}${luckyText} on ${currentMonster.name} for ${finalDamage} [${elementText}] damage${healText}!`, 'damage', elementColor);
+      addFloatingText(`-${finalDamage} HP ${elementSymbol}`, elementColor, 'monster', isCrit);
 
       return finalDamage;
     };
@@ -8559,18 +8614,21 @@ export const App: React.FC = () => {
                     {!hideCombatLogs && (
                       <div className="console-logs-container">
                         {combatLogs.length > 0 ? (
-                          combatLogs.map((log, idx) => {
-                            let logColor = '#94a3b8';
-                            if (log.includes('Defeated') || log.includes('Looted:')) {
-                              logColor = 'var(--c-green)';
-                            } else if (log.includes('hits') || log.includes('damage') || log.includes('critically hit')) {
-                              logColor = 'var(--c-red)';
-                            } else if (log.includes('LEVEL UP')) {
-                              logColor = '#a855f7';
+                          combatLogs.map((logObj, idx) => {
+                            const logText = typeof logObj === 'string' ? logObj : logObj.text;
+                            let logColor = typeof logObj === 'object' && logObj.color ? logObj.color : '#94a3b8';
+                            if (typeof logObj === 'string') {
+                              if (logObj.includes('Defeated') || logObj.includes('Looted:')) {
+                                logColor = 'var(--c-green)';
+                              } else if (logObj.includes('hits') || logObj.includes('damage') || logObj.includes('critically hit')) {
+                                logColor = 'var(--c-red)';
+                              } else if (logObj.includes('LEVEL UP')) {
+                                logColor = '#a855f7';
+                              }
                             }
                             return (
                               <div key={idx} style={{ color: logColor }}>
-                                {log}
+                                {logText}
                               </div>
                             );
                           })
