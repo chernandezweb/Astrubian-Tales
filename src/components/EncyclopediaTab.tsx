@@ -237,7 +237,7 @@ export const EncyclopediaTab: React.FC<EncyclopediaTabProps> = React.memo(({ onN
           </div>
 
           {/* Rarity Filter */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginLeft: 'auto' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)', fontWeight: 'bold', alignSelf: 'center', marginRight: '4px' }}>Rarity:</span>
             {[
               { id: 'all', label: 'All' },
