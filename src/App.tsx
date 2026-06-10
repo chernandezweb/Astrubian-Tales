@@ -1949,6 +1949,11 @@ export const App: React.FC = () => {
   const [craftedSlotFilter, setCraftedSlotFilter] = useState<CraftedSlotFilter>('all');
   const [craftedRarityFilter, setCraftedRarityFilter] = useState<CraftedRarityFilter>('all');
   const [craftedFmOnly, setCraftedFmOnly] = useState<boolean>(false);
+  // Achievements filters: by category and by completion status. Kept UI-only (not persisted).
+  type AchievementCategoryFilter = 'all' | 'level' | 'combat' | 'gathering' | 'crafting' | 'pet' | 'quest';
+  type AchievementStatusFilter = 'all' | 'in_progress' | 'ready' | 'claimed' | 'locked';
+  const [achievementCategoryFilter, setAchievementCategoryFilter] = useState<AchievementCategoryFilter>('all');
+  const [achievementStatusFilter, setAchievementStatusFilter] = useState<AchievementStatusFilter>('all');
   // Idle auto-pause: if currentHp drops below this fraction of maxHp, pause adventure (0 disables)
   const [autoPauseHpThreshold, setAutoPauseHpThreshold] = useState<number>(0);
   // Hireling state (A3) - persistent NPC heroes that gather/craft passively
@@ -10629,129 +10634,98 @@ export const App: React.FC = () => {
                         if (g.isMaged) fmCount += 1;
                       }
 
-                      const slotChips: { key: CraftedSlotFilter; label: string; icon: string }[] = [
-                        { key: 'all',    label: 'All',    icon: '🎒' },
-                        { key: 'hat',    label: 'Hat',    icon: '🤠' },
-                        { key: 'cloak',  label: 'Cloak',  icon: '🧣' },
-                        { key: 'weapon', label: 'Weapon', icon: '⚔️' },
-                        { key: 'ring',   label: 'Ring',   icon: '💍' },
-                        { key: 'amulet', label: 'Amulet', icon: '📿' },
-                        { key: 'boots',  label: 'Boots',  icon: '🥾' },
-                        { key: 'belt',   label: 'Belt',   icon: '🎗️' },
-                        { key: 'dofus',  label: 'Dofus',  icon: '🥚' },
+                      const slotOptions: { key: CraftedSlotFilter; label: string }[] = [
+                        { key: 'all',    label: 'All slots' },
+                        { key: 'hat',    label: 'Hat' },
+                        { key: 'cloak',  label: 'Cloak' },
+                        { key: 'weapon', label: 'Weapon' },
+                        { key: 'ring',   label: 'Ring' },
+                        { key: 'amulet', label: 'Amulet' },
+                        { key: 'boots',  label: 'Boots' },
+                        { key: 'belt',   label: 'Belt' },
+                        { key: 'dofus',  label: 'Dofus' },
                       ];
-                      const rarityChips: { key: CraftedRarityFilter; label: string; color: string }[] = [
-                        { key: 'all',       label: 'All',       color: 'var(--c-gold)' },
-                        { key: 'common',    label: 'Common',    color: '#94a3b8' },
-                        { key: 'rare',      label: 'Rare',      color: '#3b82f6' },
-                        { key: 'epic',      label: 'Epic',      color: '#a855f7' },
-                        { key: 'legendary', label: 'Legendary', color: '#f59e0b' },
-                        { key: 'mythic',    label: 'Mythic',    color: '#ec4899' },
+                      const rarityOptions: { key: CraftedRarityFilter; label: string }[] = [
+                        { key: 'all',       label: 'All rarities' },
+                        { key: 'common',    label: 'Common' },
+                        { key: 'rare',      label: 'Rare' },
+                        { key: 'epic',      label: 'Epic' },
+                        { key: 'legendary', label: 'Legendary' },
+                        { key: 'mythic',    label: 'Mythic' },
                       ];
+                      const filtersActive = craftedSlotFilter !== 'all' || craftedRarityFilter !== 'all' || craftedFmOnly;
+                      const selectStyle: React.CSSProperties = {
+                        background: 'rgba(0,0,0,0.3)',
+                        border: '1px solid var(--c-border)',
+                        borderRadius: '6px',
+                        color: 'var(--c-text)',
+                        padding: '6px 10px',
+                        fontSize: '0.75rem',
+                        outline: 'none',
+                        cursor: 'pointer',
+                      };
 
                       return (
                         <>
-                          {/* Filter row: slot + rarity + forgemaged toggle */}
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                              {slotChips.map(chip => {
-                                const active = craftedSlotFilter === chip.key;
-                                const count = slotCounts[chip.key];
-                                return (
-                                  <button
-                                    key={chip.key}
-                                    onClick={() => setCraftedSlotFilter(chip.key)}
-                                    style={{
-                                      padding: '5px 10px',
-                                      fontSize: '0.72rem',
-                                      fontWeight: 'bold',
-                                      background: active ? 'rgba(251, 191, 36, 0.15)' : 'rgba(0,0,0,0.25)',
-                                      color: active ? 'var(--c-gold)' : 'var(--c-text-muted)',
-                                      border: active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)',
-                                      borderRadius: '999px',
-                                      cursor: 'pointer',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: '5px',
-                                      transition: 'all 0.15s'
-                                    }}
-                                  >
-                                    <span>{chip.icon}</span>
-                                    <span>{chip.label}</span>
-                                    <span style={{ opacity: 0.7, fontSize: '0.65rem' }}>({count})</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                              {rarityChips.map(chip => {
-                                const active = craftedRarityFilter === chip.key;
-                                const count = rarityCounts[chip.key];
-                                return (
-                                  <button
-                                    key={chip.key}
-                                    onClick={() => setCraftedRarityFilter(chip.key)}
-                                    style={{
-                                      padding: '5px 10px',
-                                      fontSize: '0.72rem',
-                                      fontWeight: 'bold',
-                                      background: active ? `${chip.color}22` : 'rgba(0,0,0,0.25)',
-                                      color: active ? chip.color : 'var(--c-text-muted)',
-                                      border: active ? `1px solid ${chip.color}` : '1px solid var(--c-border)',
-                                      borderRadius: '999px',
-                                      cursor: 'pointer',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: '5px',
-                                      transition: 'all 0.15s'
-                                    }}
-                                  >
-                                    <span>{chip.label}</span>
-                                    <span style={{ opacity: 0.7, fontSize: '0.65rem' }}>({count})</span>
-                                  </button>
-                                );
-                              })}
+                          {/* Compact filter bar — dropdowns + FM toggle on a single line */}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px' }}>
+                            <select
+                              value={craftedSlotFilter}
+                              onChange={e => setCraftedSlotFilter(e.target.value as CraftedSlotFilter)}
+                              style={selectStyle}
+                            >
+                              {slotOptions.map(o => (
+                                <option key={o.key} value={o.key}>{o.label} ({slotCounts[o.key]})</option>
+                              ))}
+                            </select>
+                            <select
+                              value={craftedRarityFilter}
+                              onChange={e => setCraftedRarityFilter(e.target.value as CraftedRarityFilter)}
+                              style={selectStyle}
+                            >
+                              {rarityOptions.map(o => (
+                                <option key={o.key} value={o.key}>{o.label} ({rarityCounts[o.key]})</option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={() => setCraftedFmOnly(v => !v)}
+                              title="Show only forgemaged items"
+                              style={{
+                                padding: '6px 12px',
+                                fontSize: '0.72rem',
+                                fontWeight: 'bold',
+                                background: craftedFmOnly ? 'rgba(168, 85, 247, 0.18)' : 'rgba(0,0,0,0.25)',
+                                color: craftedFmOnly ? '#c084fc' : 'var(--c-text-muted)',
+                                border: craftedFmOnly ? '1px solid #a855f7' : '1px solid var(--c-border)',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                              }}
+                            >
+                              ✨ Forgemaged ({fmCount})
+                            </button>
+                            <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>
+                              {filteredBag.length} of {stackedBag.length} stack{stackedBag.length === 1 ? '' : 's'}
+                            </span>
+                            {filtersActive && (
                               <button
-                                onClick={() => setCraftedFmOnly(v => !v)}
-                                title="Show only forgemaged items"
+                                onClick={() => { setCraftedSlotFilter('all'); setCraftedRarityFilter('all'); setCraftedFmOnly(false); }}
                                 style={{
-                                  marginLeft: 'auto',
-                                  padding: '5px 12px',
-                                  fontSize: '0.72rem',
+                                  padding: '6px 10px',
+                                  fontSize: '0.7rem',
                                   fontWeight: 'bold',
-                                  background: craftedFmOnly ? 'rgba(168, 85, 247, 0.18)' : 'rgba(0,0,0,0.25)',
-                                  color: craftedFmOnly ? '#c084fc' : 'var(--c-text-muted)',
-                                  border: craftedFmOnly ? '1px solid #a855f7' : '1px solid var(--c-border)',
-                                  borderRadius: '999px',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  transition: 'all 0.15s'
+                                  background: 'transparent',
+                                  color: 'var(--c-text-muted)',
+                                  border: '1px dashed var(--c-border)',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer'
                                 }}
                               >
-                                <span>✨</span>
-                                <span>Forgemaged only</span>
-                                <span style={{ opacity: 0.7, fontSize: '0.65rem' }}>({fmCount})</span>
+                                ✕ Clear
                               </button>
-                              {(craftedSlotFilter !== 'all' || craftedRarityFilter !== 'all' || craftedFmOnly) && (
-                                <button
-                                  onClick={() => { setCraftedSlotFilter('all'); setCraftedRarityFilter('all'); setCraftedFmOnly(false); }}
-                                  style={{
-                                    padding: '5px 10px',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 'bold',
-                                    background: 'transparent',
-                                    color: 'var(--c-text-muted)',
-                                    border: '1px dashed var(--c-border)',
-                                    borderRadius: '999px',
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  ✕ Clear
-                                </button>
-                              )}
-                            </div>
+                            )}
                           </div>
 
                           {filteredBag.length > 0 ? (
@@ -11700,11 +11674,114 @@ export const App: React.FC = () => {
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', borderBottom: '1px solid var(--c-border)', paddingBottom: '8px' }}>
                       ⭐ Achievements List
                     </h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                      {ACHIEVEMENTS_DATABASE.map(ach => {
+
+                    {(() => {
+                      // Pre-compute status for every achievement so filter counts and the grid stay in sync.
+                      const computed = ACHIEVEMENTS_DATABASE.map(ach => {
                         const progress = ach.checkProgress(achievementStats, level, mastery, pets, completedQuests);
-                        const isCompleted = progress >= ach.targetCount;
                         const isClaimed = completedAchievements.includes(ach.id);
+                        const isReady = !isClaimed && progress >= ach.targetCount;
+                        const isInProgress = !isClaimed && !isReady && progress > 0;
+                        const isLocked = !isClaimed && !isReady && progress === 0;
+                        let status: AchievementStatusFilter = 'locked';
+                        if (isClaimed) status = 'claimed';
+                        else if (isReady) status = 'ready';
+                        else if (isInProgress) status = 'in_progress';
+                        else if (isLocked) status = 'locked';
+                        return { ach, progress, isClaimed, isReady, isInProgress, isLocked, status };
+                      });
+
+                      const catCounts: Record<AchievementCategoryFilter, number> = { all: computed.length, level: 0, combat: 0, gathering: 0, crafting: 0, pet: 0, quest: 0 };
+                      const statusCounts: Record<AchievementStatusFilter, number> = { all: computed.length, in_progress: 0, ready: 0, claimed: 0, locked: 0 };
+                      for (const c of computed) {
+                        if ((catCounts as any)[c.ach.category] !== undefined) (catCounts as any)[c.ach.category] += 1;
+                        statusCounts[c.status] += 1;
+                      }
+
+                      const catOptions: { key: AchievementCategoryFilter; label: string }[] = [
+                        { key: 'all',       label: 'All categories' },
+                        { key: 'level',     label: 'Level' },
+                        { key: 'combat',    label: 'Combat' },
+                        { key: 'gathering', label: 'Gathering' },
+                        { key: 'crafting',  label: 'Crafting' },
+                        { key: 'pet',       label: 'Pet' },
+                        { key: 'quest',     label: 'Quest' },
+                      ];
+                      const statusOptions: { key: AchievementStatusFilter; label: string }[] = [
+                        { key: 'all',         label: 'All statuses' },
+                        { key: 'ready',       label: 'Ready to claim' },
+                        { key: 'in_progress', label: 'In progress' },
+                        { key: 'locked',      label: 'Locked' },
+                        { key: 'claimed',     label: 'Claimed' },
+                      ];
+                      const achFiltersActive = achievementCategoryFilter !== 'all' || achievementStatusFilter !== 'all';
+                      const achSelectStyle: React.CSSProperties = {
+                        background: 'rgba(0,0,0,0.3)',
+                        border: '1px solid var(--c-border)',
+                        borderRadius: '6px',
+                        color: 'var(--c-text)',
+                        padding: '6px 10px',
+                        fontSize: '0.75rem',
+                        outline: 'none',
+                        cursor: 'pointer',
+                      };
+                      const filtered = computed.filter(c => {
+                        if (achievementCategoryFilter !== 'all' && c.ach.category !== achievementCategoryFilter) return false;
+                        if (achievementStatusFilter !== 'all' && c.status !== achievementStatusFilter) return false;
+                        return true;
+                      });
+
+                      return (
+                        <>
+                          {/* Compact filter bar */}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px' }}>
+                            <select
+                              value={achievementCategoryFilter}
+                              onChange={e => setAchievementCategoryFilter(e.target.value as AchievementCategoryFilter)}
+                              style={achSelectStyle}
+                            >
+                              {catOptions.map(o => (
+                                <option key={o.key} value={o.key}>{o.label} ({catCounts[o.key]})</option>
+                              ))}
+                            </select>
+                            <select
+                              value={achievementStatusFilter}
+                              onChange={e => setAchievementStatusFilter(e.target.value as AchievementStatusFilter)}
+                              style={achSelectStyle}
+                            >
+                              {statusOptions.map(o => (
+                                <option key={o.key} value={o.key}>{o.label} ({statusCounts[o.key]})</option>
+                              ))}
+                            </select>
+                            <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>
+                              {filtered.length} of {computed.length} achievement{computed.length === 1 ? '' : 's'}
+                            </span>
+                            {achFiltersActive && (
+                              <button
+                                onClick={() => { setAchievementCategoryFilter('all'); setAchievementStatusFilter('all'); }}
+                                style={{
+                                  padding: '6px 10px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 'bold',
+                                  background: 'transparent',
+                                  color: 'var(--c-text-muted)',
+                                  border: '1px dashed var(--c-border)',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                ✕ Clear
+                              </button>
+                            )}
+                          </div>
+
+                          {filtered.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '24px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                              No achievements match the selected filters.
+                            </div>
+                          ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                      {filtered.map(({ ach, progress, isClaimed, isReady: isCompleted }) => {
                         const percent = Math.min(100, (progress / ach.targetCount) * 100);
 
                         return (
@@ -11783,6 +11860,10 @@ export const App: React.FC = () => {
                         );
                       })}
                     </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
