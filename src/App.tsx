@@ -3482,10 +3482,29 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      saveGame();
+      if (saveGameRef.current) {
+        void saveGameRef.current();
+      }
     }, 10000); // Auto-save every 10 seconds
     return () => clearInterval(timer);
-  }, [saveGame]);
+  }, []);
+
+  // Prompt before navigating away to prevent accidental loss of progress (e.g. gestures)
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (screen === 'game') {
+        // Trigger a save game if possible
+        if (saveGameRef.current) {
+          void saveGameRef.current();
+        }
+        e.preventDefault();
+        e.returnValue = 'Are you sure you want to leave? Your progress might not be fully saved.';
+        return e.returnValue;
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [screen]);
 
   // ===== HIRELING ACCRUAL TICK =====
   // Each hireling produces 1 unit per HIRELING_SECONDS_PER_UNIT seconds, both online
