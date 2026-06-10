@@ -221,7 +221,7 @@ export interface IdleCharacterData {
     activeGatherId?: string | null;
     adventurePaused?: boolean;
     mastery?: Record<string, { level: number; xp: number }>;
-    pets?: Record<string, { id: string; name: string; level: number; xp: number; active: boolean }>;
+    pets?: Record<string, { id: string; name: string; level: number; xp: number; active: boolean; isMega?: boolean }>;
     petEggs?: Record<string, number>;
     completedAchievements?: string[];
     activeQuests?: Record<string, number[]>;

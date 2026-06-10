@@ -141,7 +141,9 @@ import { EXPEDITIONS, resolveExpedition, type ExpeditionInstance, type Expeditio
 import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATOKENS, type AlmanaxMission } from './game/AlmanaxPass';
 import { depositToGuildBank, withdrawFromGuildBank } from './game/Social';
 import { Settings as SettingsIcon } from 'lucide-react';
-import { EncyclopediaTab } from './components/EncyclopediaTab';
+import { MEGA_PETS, canEvolveMega, applyMegaPetBonus } from './game/MegaPets';
+
+
 
 
 
@@ -159,6 +161,7 @@ export interface PetInstance {
   level: number;
   xp: number;
   active: boolean;
+  isMega?: boolean;
 }
 
 export interface PetTemplate {
@@ -2304,18 +2307,18 @@ export const App: React.FC = () => {
     if (activePet) {
       const template = PET_TEMPLATES[activePet.id];
       if (template) {
-        if (activePet.id === 'bow_meow') {
-          hpBonus += Math.round(activePet.level * 1.5);
-        } else if (activePet.id === 'baby_tofu') {
-          agiBonus += activePet.level;
-          critChanceBonus += activePet.level * 0.005;
-        } else if (activePet.id === 'croum') {
-          strBonus += activePet.level;
-          rawDmg += Math.round(activePet.level * 0.5);
-        } else if (activePet.id === 'nomoon') {
-          chanceBonus += activePet.level;
-          petDropRateBonus = activePet.level * 0.015;
-        }
+        const tempStats: any = {};
+        applyMegaPetBonus(activePet.id, template.applyBonus, activePet.level, tempStats, !!activePet.isMega);
+
+        hpBonus += tempStats.maxHp || 0;
+        strBonus += tempStats.strength || 0;
+        intBonus += tempStats.intelligence || 0;
+        agiBonus += tempStats.agility || 0;
+        chanceBonus += tempStats.chance || 0;
+        wisBonus += tempStats.wisdom || 0;
+        rawDmg += tempStats.damage || 0;
+        critChanceBonus += tempStats.critChance || 0;
+        petDropRateBonus = tempStats.luckDropRate || 0;
       }
     }
 
@@ -4314,6 +4317,64 @@ export const App: React.FC = () => {
       });
       return nextPets;
     });
+  };
+
+  const evolvePetMega = (eggId: string) => {
+    const pet = pets[eggId];
+    if (!pet) return;
+    const mega = MEGA_PETS[eggId];
+    if (!mega) {
+      addLog(`❌ Evolved form not found for this pet.`, 'damage');
+      return;
+    }
+    if (pet.isMega) {
+      addLog(`❌ Your ${pet.name} is already evolved!`, 'info');
+      return;
+    }
+    if (pet.level < mega.evolveAtLevel) {
+      addLog(`❌ Pet must be Level ${mega.evolveAtLevel} to evolve!`, 'damage');
+      return;
+    }
+
+    const { eligible, missing } = canEvolveMega(eggId, pet.level, inventory);
+    if (!eligible) {
+      if (missing && missing.length > 0) {
+        const missingText = missing.map(m => {
+          const itemDef = ITEMS_DATABASE[m.itemId];
+          return `${m.needed - m.have}x ${itemDef ? itemDef.name : m.itemId}`;
+        }).join(', ');
+        addLog(`❌ Missing materials to evolve: ${missingText}`, 'damage');
+      } else {
+        addLog(`❌ Cannot evolve right now.`, 'damage');
+      }
+      return;
+    }
+
+    // Deduct cost
+    setInventory(prev => {
+      const next = { ...prev };
+      mega.evolveCost.forEach(cost => {
+        next[cost.itemId] = Math.max(0, (next[cost.itemId] || 0) - cost.qty);
+      });
+      return next;
+    });
+
+    // Update pet status
+    setPets(prev => {
+      const current = prev[eggId];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [eggId]: {
+          ...current,
+          name: mega.megaName,
+          isMega: true
+        }
+      };
+    });
+
+    addLog(`🧬 Congratulations! Your pet has evolved into ${mega.megaName}! ${mega.megaEmoji}`, 'success');
+    addFloatingText(`EVOLVED! 🧬`, '#eab308', 'player', true);
   };
 
   const buyDragoturkey = (templateId: string) => {
@@ -11468,15 +11529,19 @@ export const App: React.FC = () => {
                               const nextXp = Math.round(30 * Math.pow(pet.level, 1.5));
                               const xpPercent = pet.level >= 50 ? 100 : (pet.xp / nextXp) * 100;
                               const foodQty = inventory[template.foodId] || 0;
+                              const mega = MEGA_PETS[pet.id];
+                              const petEmoji = pet.isMega && mega ? mega.megaEmoji : template.emoji;
 
                               return (
                                 <div key={pet.id} style={{ padding: '12px', background: pet.active ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: pet.active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                      <span style={{ fontSize: '2rem' }}>{template.emoji}</span>
+                                      <span style={{ fontSize: '2rem' }}>{petEmoji}</span>
                                       <div>
-                                        <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: pet.active ? 'var(--c-gold)' : '#fff' }}>
-                                          {pet.name} {pet.active && '🌟 (Active)'}
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: pet.active ? 'var(--c-gold)' : '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                          <span>{pet.name}</span>
+                                          {pet.active && <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)' }}>🌟</span>}
+                                          {pet.isMega && <span style={{ fontSize: '0.65rem', background: 'var(--c-gold)', color: '#000', padding: '1px 4px', borderRadius: '3px', fontWeight: 'bold' }}>🧬 MEGA</span>}
                                         </div>
                                         <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Level {pet.level} / 50</div>
                                       </div>
@@ -11507,7 +11572,7 @@ export const App: React.FC = () => {
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
                                       <span>{pet.level >= 50 ? 'MAX LEVEL' : `${pet.xp} / ${nextXp} XP`}</span>
                                       <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                                        Bonus: {template.getBonusText(pet.level)}
+                                        Bonus: {pet.isMega && mega ? template.getBonusText(Math.round(pet.level * 1.5)) : template.getBonusText(pet.level)}
                                       </span>
                                     </div>
                                   </div>
@@ -11571,6 +11636,49 @@ export const App: React.FC = () => {
                                       </button>
                                     </div>
                                   </div>
+
+                                  {/* Mega Evolution Action Section */}
+                                  {pet.level >= 50 && !pet.isMega && mega && (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(251, 191, 36, 0.08)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-gold)', marginTop: '8px' }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.8rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                          <span>🧬 Evolve to Mega</span>
+                                        </div>
+                                        <button
+                                          onClick={() => evolvePetMega(pet.id)}
+                                          className="btn"
+                                          style={{
+                                            padding: '4px 10px',
+                                            fontSize: '0.75rem',
+                                            fontWeight: 'bold',
+                                            background: 'var(--c-gold)',
+                                            color: '#000',
+                                            border: 'none',
+                                            borderRadius: '4px',
+                                            cursor: 'pointer'
+                                          }}
+                                        >
+                                          🧬 Evolve
+                                        </button>
+                                      </div>
+                                      <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                        {mega.megaDescription}
+                                      </p>
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.65rem' }}>
+                                        <span style={{ color: 'var(--c-text-muted)' }}>Cost:</span>
+                                        {mega.evolveCost.map(cost => {
+                                          const itemDef = ITEMS_DATABASE[cost.itemId];
+                                          const have = inventory[cost.itemId] || 0;
+                                          const meets = have >= cost.qty;
+                                          return (
+                                            <span key={cost.itemId} style={{ color: meets ? 'var(--c-green)' : 'var(--c-red)', fontWeight: 'bold' }}>
+                                              {itemDef ? itemDef.name : cost.itemId} ({have}/{cost.qty})
+                                            </span>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })
