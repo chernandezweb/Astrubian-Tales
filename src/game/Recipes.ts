@@ -1269,5 +1269,67 @@ export const RECIPES: EquipmentItem[] = [
     stats: { hp: 210, intelligence: 20, frostResist: 12 },
     cost: { rimed_wool: 20, glacial_shard: 5, wood: 20 },
     setName: 'glacial_set'
+  },
+  {
+    id: 'ancestral_ring',
+    name: 'Ancestral Bark Ring',
+    slot: 'ring',
+    rarity: 'epic',
+    stats: { hp: 80, chance: 15, strength: 15 },
+    cost: { soft_oak_bark: 10, kaniger_fur: 10, iron: 15 },
+    setName: 'ancestral_set'
+  },
+  {
+    id: 'soft_oak_ring',
+    name: 'Soft Oak Ring',
+    slot: 'ring',
+    rarity: 'legendary',
+    stats: { hp: 120, strength: 20, intelligence: 20, wisdom: 10 },
+    cost: { soft_oak_bark: 20, royal_horn: 6, iron: 25 },
+    setName: 'soft_oak_set'
+  },
+  {
+    id: 'bwork_ring',
+    name: 'Bwork Ring',
+    slot: 'ring',
+    rarity: 'rare',
+    stats: { hp: 35, strength: 8 },
+    cost: { bwork_tooth: 15, iron: 15 },
+    setName: 'bwork_set'
+  },
+  {
+    id: 'glacial_ring',
+    name: 'Glacial Ring',
+    slot: 'ring',
+    rarity: 'epic',
+    stats: { hp: 120, intelligence: 15, frostResist: 8 },
+    cost: { rimed_wool: 15, glacial_shard: 6, iron: 15 },
+    setName: 'glacial_set'
+  },
+  {
+    id: 'otomai_blade',
+    name: "Otomai's Apprentice Blade",
+    slot: 'weapon',
+    rarity: 'legendary',
+    stats: { hp: 250, strength: 50, intelligence: 50, damage: 15 },
+    cost: { soft_oak_bark: 20, kaniger_fur: 20, iron: 40 }
+  },
+  {
+    id: 'kralove_hat',
+    name: 'Kralamoure Cap',
+    slot: 'hat',
+    rarity: 'epic',
+    stats: { hp: 220, chance: 30, agility: 30 },
+    cost: { kralove_scale: 10, pandala_silk: 20, iron: 20 },
+    setName: 'kralove_set'
+  },
+  {
+    id: 'kralove_cloak',
+    name: 'Kralamoure Shell Cloak',
+    slot: 'cloak',
+    rarity: 'epic',
+    stats: { hp: 240, chance: 35, agility: 35 },
+    cost: { kralove_scale: 12, pandala_silk: 25, wood: 20 },
+    setName: 'kralove_set'
   }
 ];

@@ -191,24 +191,44 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'ancestral_set',
     name: 'Ancestral Set 🌳',
-    itemIds: ['ancestral_hat', 'ancestral_boots'],
+    itemIds: ['ancestral_hat', 'ancestral_boots', 'ancestral_belt', 'ancestral_ring'],
     bonuses: [
       {
         count: 2,
         stats: { hp: 60, chance: 15, strength: 15 },
         bonusText: '+60 HP, +15 Chance, +15 Strength'
+      },
+      {
+        count: 3,
+        stats: { hp: 120, chance: 25, strength: 25, wisdom: 10 },
+        bonusText: '+120 HP, +25 Chance, +25 Strength, +10 Wisdom'
+      },
+      {
+        count: 4,
+        stats: { hp: 200, chance: 40, strength: 40, wisdom: 20, mp: 1 },
+        bonusText: '+200 HP, +40 Chance, +40 Strength, +20 Wisdom, +1 MP'
       }
     ]
   },
   {
     id: 'soft_oak_set',
     name: 'Soft Oak Set 🍂',
-    itemIds: ['soft_oak_hat', 'soft_oak_boots'],
+    itemIds: ['soft_oak_hat', 'soft_oak_boots', 'soft_oak_belt', 'soft_oak_ring'],
     bonuses: [
       {
         count: 2,
         stats: { hp: 100, intelligence: 25, strength: 25, ap: 1 },
         bonusText: '+100 HP, +25 Intelligence, +25 Strength, +1 AP'
+      },
+      {
+        count: 3,
+        stats: { hp: 180, intelligence: 40, strength: 40, wisdom: 15, ap: 1 },
+        bonusText: '+180 HP, +40 Intelligence, +40 Strength, +15 Wisdom, +1 AP'
+      },
+      {
+        count: 4,
+        stats: { hp: 300, intelligence: 60, strength: 60, wisdom: 30, ap: 1, mp: 1 },
+        bonusText: '+300 HP, +60 Intelligence, +60 Strength, +30 Wisdom, +1 AP, +1 MP'
       }
     ]
   },
@@ -288,7 +308,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'bwork_set',
     name: 'Bwork Set 🪓',
-    itemIds: ['bwork_axe_recipe', 'bwork_helm', 'bwork_belt', 'bwork_boots', 'bwork_cloak'],
+    itemIds: ['bwork_axe_recipe', 'bwork_helm', 'bwork_belt', 'bwork_boots', 'bwork_cloak', 'bwork_ring'],
     bonuses: [
       {
         count: 2,
@@ -304,6 +324,11 @@ export const SETS_DATABASE: EquipmentSet[] = [
         count: 5,
         stats: { hp: 450, strength: 100, damage: 10, ap: 1, mp: 1 },
         bonusText: '+450 HP, +100 Strength, +10 Damage, +1 AP, +1 MP - Bwork Warlord!'
+      },
+      {
+        count: 6,
+        stats: { hp: 600, strength: 120, damage: 15, ap: 1, mp: 1, wisdom: 20 },
+        bonusText: '+600 HP, +120 Strength, +15 Damage, +1 AP, +1 MP, +20 Wisdom'
       }
     ]
   },
@@ -429,7 +454,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'glacial_set',
     name: 'Glacial Set 🧊',
-    itemIds: ['glacial_helm', 'glacial_cloak', 'glacial_boots', 'glacial_amulet', 'icebreaker_sword'],
+    itemIds: ['glacial_helm', 'glacial_cloak', 'glacial_boots', 'glacial_amulet', 'icebreaker_sword', 'glacial_belt', 'glacial_ring'],
     bonuses: [
       {
         count: 2,
@@ -445,6 +470,16 @@ export const SETS_DATABASE: EquipmentSet[] = [
         count: 5,
         stats: { hp: 900, frostResist: 60, wisdom: 50, ap: 1, mp: 1 },
         bonusText: '+900 HP, +60 Frost Resist, +1 AP, +1 MP - immune to Frigost'
+      },
+      {
+        count: 6,
+        stats: { hp: 1200, frostResist: 80, wisdom: 60, ap: 1, mp: 1 },
+        bonusText: '+1200 HP, +80 Frost Resist, +60 Wisdom, +1 AP, +1 MP'
+      },
+      {
+        count: 7,
+        stats: { hp: 1600, frostResist: 100, wisdom: 80, ap: 1, mp: 2 },
+        bonusText: '+1600 HP, +100 Frost Resist, +80 Wisdom, +1 AP, +2 MP'
       }
     ]
   },

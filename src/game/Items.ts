@@ -2829,6 +2829,65 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     levelRequired: 70,
     setName: 'glacial_set'
   },
+  ancestral_ring: {
+    id: 'ancestral_ring',
+    name: 'Ancestral Bark Ring',
+    type: 'ring',
+    rarity: 'epic',
+    stats: { hp: 80, chance: 15, strength: 15 },
+    description: 'A heavy wooden band infused with Ancestral tree power.',
+    price: 8000,
+    icon: '💍',
+    levelRequired: 75,
+    setName: 'ancestral_set'
+  },
+  soft_oak_ring: {
+    id: 'soft_oak_ring',
+    name: 'Soft Oak Ring',
+    type: 'ring',
+    rarity: 'legendary',
+    stats: { hp: 120, strength: 20, intelligence: 20, wisdom: 10 },
+    description: 'Carved from a living branch of the Soft Oak.',
+    price: 12000,
+    icon: '💍',
+    levelRequired: 80,
+    setName: 'soft_oak_set'
+  },
+  bwork_ring: {
+    id: 'bwork_ring',
+    name: 'Bwork Ring',
+    type: 'ring',
+    rarity: 'rare',
+    stats: { hp: 35, strength: 8 },
+    description: 'A heavy iron ring studded with spikes.',
+    price: 2500,
+    icon: '💍',
+    levelRequired: 28,
+    setName: 'bwork_set'
+  },
+  glacial_ring: {
+    id: 'glacial_ring',
+    name: 'Glacial Ring',
+    type: 'ring',
+    rarity: 'epic',
+    stats: { hp: 120, intelligence: 15, frostResist: 8 },
+    description: 'A freezing ring that makes you feel numb to external frost.',
+    price: 8500,
+    icon: '💍',
+    levelRequired: 70,
+    setName: 'glacial_set'
+  },
+  otomai_blade: {
+    id: 'otomai_blade',
+    name: "Otomai's Apprentice Blade",
+    type: 'weapon',
+    rarity: 'legendary',
+    stats: { hp: 250, strength: 50, intelligence: 50, damage: 15 },
+    description: "A powerful sword crafted with Otomai's alchemical elements.",
+    price: 28000,
+    icon: '🗡️',
+    levelRequired: 130
+  },
 };
 
 // Loot table definition
