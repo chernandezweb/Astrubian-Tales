@@ -228,6 +228,7 @@ export interface IdleCharacterData {
     completedQuests?: string[];
     completedBounties?: string[];
     spellLevels?: Record<string, number>;
+    spellPriorities?: Record<string, number>;
     activeTitle?: string | null;
     alignment?: 'neutral' | 'bonta' | 'brakmar';
     alignmentLevel?: number;
@@ -361,7 +362,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [], unlockedTalents: [], hirelings: [], hirelingLastTickAt: Date.now(), loginStreak: null };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, spellPriorities: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [], unlockedTalents: [], hirelings: [], hirelingLastTickAt: Date.now(), loginStreak: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -382,6 +383,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           completedQuests: row.friends.completedQuests || [],
           completedBounties: row.friends.completedBounties || [],
           spellLevels: row.friends.spellLevels || {},
+          spellPriorities: row.friends.spellPriorities || {},
           activeTitle: row.friends.activeTitle || null,
           achievementStats: row.friends.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 },
           combatKillStreak: row.friends.combatKillStreak || 0,
@@ -436,6 +438,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             completedQuests: parsed.completedQuests || [],
             completedBounties: parsed.completedBounties || [],
             spellLevels: parsed.spellLevels || {},
+            spellPriorities: parsed.spellPriorities || {},
             activeTitle: parsed.activeTitle || null,
             achievementStats: parsed.achievementStats || { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 },
             combatKillStreak: parsed.combatKillStreak || 0,

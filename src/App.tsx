@@ -2952,8 +2952,8 @@ export const App: React.FC = () => {
       } else {
         setSpellLevels({});
       }
-      if ((char.friends as any).spellPriorities) {
-        setSpellPriorities((char.friends as any).spellPriorities);
+      if (char.friends.spellPriorities) {
+        setSpellPriorities(char.friends.spellPriorities);
       } else {
         setSpellPriorities({});
       }
