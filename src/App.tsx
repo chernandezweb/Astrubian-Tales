@@ -1439,12 +1439,12 @@ export function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
 
   RECIPES.forEach(recipe => {
     // Exclude keys, food, scrolls, and dofus
-    const isExcluded = 
+    const isExcluded =
       recipe.slot === 'key' || recipe.id.endsWith('_key') ||
       recipe.slot === 'food' || recipe.id.endsWith('_soup') || recipe.id.endsWith('_bread') || recipe.id === 'bread' ||
       recipe.slot === 'scroll' || recipe.id.startsWith('scroll_') ||
       recipe.slot === 'dofus' || recipe.id.endsWith('_dofus');
-    
+
     if (isExcluded) return;
 
     // Get drop chance based on recipe rarity
@@ -1819,7 +1819,7 @@ export const App: React.FC = () => {
           localStorage.setItem('minimized_MonsterOfDay_val', 'restored_' + active);
         }
       }
-    } catch {}
+    } catch { }
   };
 
   const [hideWeeklyTournament, setHideWeeklyTournamentState] = useState<boolean>(() => {
@@ -1837,7 +1837,7 @@ export const App: React.FC = () => {
           localStorage.setItem('minimized_WeeklyTournament_val', 'restored_' + active);
         }
       }
-    } catch {}
+    } catch { }
   };
 
   const [hideFeaturedHunt, setHideFeaturedHuntState] = useState<boolean>(() => {
@@ -1855,7 +1855,7 @@ export const App: React.FC = () => {
           localStorage.setItem('minimized_FeaturedHunt_val', 'restored_' + active);
         }
       }
-    } catch {}
+    } catch { }
   };
 
   const [hideMoodEvent, setHideMoodEventState] = useState<boolean>(() => {
@@ -1873,7 +1873,7 @@ export const App: React.FC = () => {
           localStorage.setItem('minimized_MoodEvent_val', 'restored_' + active);
         }
       }
-    } catch {}
+    } catch { }
   };
 
   const [rosesOfSands, setRosesOfSands] = useState<number>(0);
@@ -1969,7 +1969,7 @@ export const App: React.FC = () => {
     setShowInstallBannerState(false);
     try {
       localStorage.setItem('pwa_banner_dismissed_time', Date.now().toString());
-    } catch {}
+    } catch { }
   };
   const [isKicked, setIsKicked] = useState(false);
   const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
@@ -2547,7 +2547,7 @@ export const App: React.FC = () => {
               } else {
                 alert('Password updated successfully! You are now logged in.');
               }
-            }, () => {}, 'password');
+            }, () => { }, 'password');
           }, 500);
         }
         if (session?.user) {
@@ -5029,7 +5029,7 @@ export const App: React.FC = () => {
     setChallengeTurns(0);
     setLastSpellCast('');
     addLog(`🛡️ Territory War Prism Battle! Attacking the ${enemyFaction} Prism in ${getZoneName(zoneId)} (Lvl ${stats.level})!`, 'info');
-    
+
     // Automatically switch to the adventure tab and start the combat
     setAdventurePaused(false);
     setScreen('game');
@@ -7031,7 +7031,7 @@ export const App: React.FC = () => {
       setCraftedInventory(prev => [...prev, ...offlineReport.equipment]);
     }
 
-     addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
+    addLog(`🎒 Welcome back! You claimed offline rewards: +${offlineReport.xp} XP, +${offlineReport.gold} Gold.`, 'success');
     setOfflineReport(null);
     setTimeout(() => {
       saveGameRef.current();
@@ -7382,7 +7382,7 @@ export const App: React.FC = () => {
               <div className="creation-main-card">
                 <div style={{ textAlign: 'center', marginBottom: '24px' }}>
                   <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
-                  
+
                   {sessionUser ? (
                     <div className="account-pill-bar">
                       <div className="account-pill-icon">👤</div>
@@ -7425,7 +7425,7 @@ export const App: React.FC = () => {
                                 <span style={{ color: cls?.color, fontWeight: 'bold' }}>{cls?.name || char.class_name}</span> • Level {char.level}
                               </div>
                             </div>
-                            
+
                             <div className="premium-char-controls" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                               <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
                                 🪙 {char.gold} Gold
@@ -7847,11 +7847,11 @@ export const App: React.FC = () => {
 
             {/* Sidebar Navigation */}
             <div className="glass-panel sidebar-premium-container" style={{ padding: '14px', height: 'fit-content', position: 'relative' }}>
-              
+
               {/* Mobile Navigation Dropdown */}
               <div className="mobile-nav-container">
-                <button 
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
+                <button
+                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                   className="mobile-nav-trigger"
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -7895,7 +7895,7 @@ export const App: React.FC = () => {
 
               <div className="sidebar-nav">
                 <div className="sidebar-category-header">Activities</div>
-                
+
                 <button className={`sidebar-nav-btn ${activeTab === 'adventure' ? 'active' : ''}`} onClick={() => handleTabChange('adventure')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Swords size={16} />
@@ -7932,7 +7932,7 @@ export const App: React.FC = () => {
                 </button>
 
                 <div className="sidebar-category-header">Hero</div>
-                
+
                 <button className={`sidebar-nav-btn ${activeTab === 'shop' ? 'active' : ''}`} onClick={() => handleTabChange('shop')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <ShoppingBag size={16} />
@@ -7969,7 +7969,7 @@ export const App: React.FC = () => {
                 </button>
 
                 <div className="sidebar-category-header">Progression</div>
-                
+
                 <button className={`sidebar-nav-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Award size={16} />
@@ -7985,7 +7985,7 @@ export const App: React.FC = () => {
                 </button>
 
                 <div className="sidebar-category-header">Multiplayer</div>
-                
+
                 <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Award size={16} />
@@ -8029,63 +8029,67 @@ export const App: React.FC = () => {
                     const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
 
                     const visibleEvents = [
-                      { id: 'monster', active: !hideMonsterOfDay, node: (
-                        <div key="monster" className="event-card-premium yellow-glow">
-                          <button
-                            className="event-card-close-btn"
-                            onClick={() => setHideMonsterOfDay(true)}
-                            title="Minimize banner"
-                          >
-                            ✕
-                          </button>
-                          <div className="event-card-icon-container">
-                            {featured.avatar}
-                          </div>
-                          <span className="event-card-label">Monster of the Day</span>
-                          <h4 className="event-card-title">{featured.name.replace(' (Boss)', '')}</h4>
-                          <span className="event-card-subtitle" style={{ color: 'var(--c-gold)' }}>
-                            +30% XP, +15% Gold
-                          </span>
-                          {combatKillStreak > 0 && (
-                            <div style={{ fontSize: '0.62rem', color: '#f87171', marginTop: '6px', fontWeight: 'bold' }}>
-                              🔥 Streak: x{combatKillStreak} (+{streakBonusPct}%)
-                            </div>
-                          )}
-                        </div>
-                      ) },
-
-                      { id: 'mood', active: !hideMoodEvent, node: (() => {
-                        const moodVal = getActiveWorldEvent();
-                        const mods = moodVal.modifiers || {};
-                        const bonuses = [
-                          mods.combatXpBonus ? `+${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
-                          mods.combatDropBonus ? `+${Math.round(mods.combatDropBonus * 100)}% Drops` : null,
-                          mods.gatheringXpBonus ? `+${Math.round(mods.gatheringXpBonus * 100)}% Gather XP` : null,
-                          mods.gatheringSpeedBonus ? `+${Math.round(mods.gatheringSpeedBonus * 100)}% Gather Speed` : null,
-                          mods.kamasBonus ? `+${Math.round(mods.kamasBonus * 100)}% Gold` : null,
-                          mods.dailyOrderBonus ? `+${Math.round(mods.dailyOrderBonus * 100)}% Orders` : null,
-                          mods.breadHealBonus ? `+${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
-                        ].filter(Boolean).join(' · ');
-                        return (
-                          <div key="mood" className="event-card-premium orange-glow">
+                      {
+                        id: 'monster', active: !hideMonsterOfDay, node: (
+                          <div key="monster" className="event-card-premium yellow-glow">
                             <button
                               className="event-card-close-btn"
-                              onClick={() => setHideMoodEvent(true)}
+                              onClick={() => setHideMonsterOfDay(true)}
                               title="Minimize banner"
                             >
                               ✕
                             </button>
                             <div className="event-card-icon-container">
-                              {moodVal.emoji || '🎭'}
+                              {featured.avatar}
                             </div>
-                            <span className="event-card-label">World Mood Event</span>
-                            <h4 className="event-card-title">{moodVal.name}</h4>
-                            <span className="event-card-subtitle" style={{ color: '#f97316' }}>
-                              {bonuses || 'Standard Conditions'}
+                            <span className="event-card-label">Monster of the Day</span>
+                            <h4 className="event-card-title">{featured.name.replace(' (Boss)', '')}</h4>
+                            <span className="event-card-subtitle" style={{ color: 'var(--c-gold)' }}>
+                              +30% XP, +15% Gold
                             </span>
+                            {combatKillStreak > 0 && (
+                              <div style={{ fontSize: '0.62rem', color: '#f87171', marginTop: '6px', fontWeight: 'bold' }}>
+                                🔥 Streak: x{combatKillStreak} (+{streakBonusPct}%)
+                              </div>
+                            )}
                           </div>
-                        );
-                      })() }
+                        )
+                      },
+
+                      {
+                        id: 'mood', active: !hideMoodEvent, node: (() => {
+                          const moodVal = getActiveWorldEvent();
+                          const mods = moodVal.modifiers || {};
+                          const bonuses = [
+                            mods.combatXpBonus ? `+${Math.round(mods.combatXpBonus * 100)}% Combat XP` : null,
+                            mods.combatDropBonus ? `+${Math.round(mods.combatDropBonus * 100)}% Drops` : null,
+                            mods.gatheringXpBonus ? `+${Math.round(mods.gatheringXpBonus * 100)}% Gather XP` : null,
+                            mods.gatheringSpeedBonus ? `+${Math.round(mods.gatheringSpeedBonus * 100)}% Gather Speed` : null,
+                            mods.kamasBonus ? `+${Math.round(mods.kamasBonus * 100)}% Gold` : null,
+                            mods.dailyOrderBonus ? `+${Math.round(mods.dailyOrderBonus * 100)}% Orders` : null,
+                            mods.breadHealBonus ? `+${Math.round(mods.breadHealBonus * 100)}% Bread Heal` : null,
+                          ].filter(Boolean).join(' · ');
+                          return (
+                            <div key="mood" className="event-card-premium orange-glow">
+                              <button
+                                className="event-card-close-btn"
+                                onClick={() => setHideMoodEvent(true)}
+                                title="Minimize banner"
+                              >
+                                ✕
+                              </button>
+                              <div className="event-card-icon-container">
+                                {moodVal.emoji || '🎭'}
+                              </div>
+                              <span className="event-card-label">World Mood Event</span>
+                              <h4 className="event-card-title">{moodVal.name}</h4>
+                              <span className="event-card-subtitle" style={{ color: '#f97316' }}>
+                                {bonuses || 'Standard Conditions'}
+                              </span>
+                            </div>
+                          );
+                        })()
+                      }
                     ].filter(e => e.active && e.node);
 
                     const hasMinimized = hideMonsterOfDay || hideMoodEvent;
@@ -8693,7 +8697,7 @@ export const App: React.FC = () => {
                       </label>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-                       {DUNGEONS.filter(dungeon => !filterDungeonsByLevel || level >= dungeon.levelReq).map(dungeon => {
+                      {DUNGEONS.filter(dungeon => !filterDungeonsByLevel || level >= dungeon.levelReq).map(dungeon => {
                         const isRunActive = activeDungeonId === dungeon.id;
                         const keyCount = inventory[dungeon.keyRequired] || 0;
                         const isLevelLocked = level < dungeon.levelReq;
@@ -8814,7 +8818,7 @@ export const App: React.FC = () => {
               {/* TAB 2: GATHERING (RESOURCES) */}
               {activeTab === 'gathering' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
-                  
+
                   {/* ACTIVE HARVESTING ACTIVITIES (Parchment Scroll) */}
                   <div className="medieval-parchment-scroll">
                     <div className="scroll-header-badge">
@@ -8860,13 +8864,13 @@ export const App: React.FC = () => {
                               </div>
                             ) : (
                               <div className="scroll-progress-container">
-                                <div 
+                                <div
                                   id={`gather-progress-${res.id}`}
-                                  className={`scroll-progress-fill ${isActive ? 'active-glow' : ''}`} 
-                                  style={{ 
-                                    width: `${gatherProgressRef.current[res.id] || 0}%`, 
-                                    background: isActive ? undefined : res.color || 'var(--c-gold)' 
-                                  }} 
+                                  className={`scroll-progress-fill ${isActive ? 'active-glow' : ''}`}
+                                  style={{
+                                    width: `${gatherProgressRef.current[res.id] || 0}%`,
+                                    background: isActive ? undefined : res.color || 'var(--c-gold)'
+                                  }}
                                 />
                               </div>
                             )}
@@ -9004,7 +9008,7 @@ export const App: React.FC = () => {
 
                   {craftingSubTab === 'equipment' && (
                     <>
-                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🛡️ Workshop Equipment Recipes</h3>
+                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', paddingLeft: '10px' }}>🛡️ Workshop Equipment Recipes</h3>
 
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
@@ -9083,7 +9087,7 @@ export const App: React.FC = () => {
 
                       {/* View Mode Toggle Row */}
                       <div className="crafting-display-mode-row">
-                        <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', fontWeight: 600 }}>Display Mode:</span>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', fontWeight: 600, paddingLeft: '10px' }}>Display Mode:</span>
                         <button
                           onClick={() => setCraftingViewMode('set')}
                           style={{
@@ -9142,7 +9146,7 @@ export const App: React.FC = () => {
                                 ? (inventory[recipe.id] || 0)
                                 : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
                               if (isEquipped || bagCount > 0) {
-                                  ownedCount++;
+                                ownedCount++;
                               }
                             });
 
@@ -9188,7 +9192,7 @@ export const App: React.FC = () => {
                                     }}>
                                       {setEmoji}
                                     </div>
-                                    
+
                                     {/* Set Name & Level */}
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                       <h3 style={{ margin: '0', fontSize: '1.1rem', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -9197,7 +9201,7 @@ export const App: React.FC = () => {
                                           Lv. {SET_LEVELS[setDef.id] || 1}
                                         </span>
                                       </h3>
-                                      
+
                                       {/* Bonuses Row */}
                                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '2px' }} onClick={e => e.stopPropagation()}>
                                         {setDef.bonuses.map((bonus, bIdx) => (
@@ -9388,7 +9392,7 @@ export const App: React.FC = () => {
 
                   {craftingSubTab === 'consumables' && (
                     <>
-                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🧪 Consumables & Keys Crafting</h3>
+                      <h3 style={{ margin: '0 0 20px 0', padding: '12px 0 4px 0', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', paddingLeft: '10px' }}>🧪 Consumables & Keys Crafting</h3>
 
                       {/* Search and Filters */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '16px', borderRadius: '10px', border: '1px solid var(--c-border)' }}>
@@ -9751,43 +9755,43 @@ export const App: React.FC = () => {
                                 );
                               }
                               return (
-                              <div className="smithmagic-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
-                                {mageableItems.map(inst => {
-                                  const isSelected = selectedMageItemInstanceId === inst.id;
-                                  return (
-                                    <div
-                                      key={inst.id}
-                                      onClick={() => {
-                                        setSelectedMageItemInstanceId(inst.id);
-                                      }}
-                                      style={{
-                                        padding: '10px',
-                                        borderRadius: '6px',
-                                        background: isSelected ? 'rgba(251, 191, 36, 0.1)' : 'rgba(255,255,255,0.02)',
-                                        border: `1px solid ${isSelected ? 'var(--c-gold)' : 'var(--c-border)'}`,
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        transition: 'all 0.2s'
-                                      }}
-                                    >
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} itemId={inst.id} itemName={inst.name} />
-                                        <div>
-                                          <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
-                                            {inst.name}
-                                          </div>
-                                          <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', marginTop: '2px' }}>
-                                            {Object.entries(inst.stats).map(([s, v]) => `+${v} ${s.toUpperCase()}`).join(', ') || 'No Stats'}
+                                <div className="smithmagic-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto', paddingRight: '4px' }}>
+                                  {mageableItems.map(inst => {
+                                    const isSelected = selectedMageItemInstanceId === inst.id;
+                                    return (
+                                      <div
+                                        key={inst.id}
+                                        onClick={() => {
+                                          setSelectedMageItemInstanceId(inst.id);
+                                        }}
+                                        style={{
+                                          padding: '10px',
+                                          borderRadius: '6px',
+                                          background: isSelected ? 'rgba(251, 191, 36, 0.1)' : 'rgba(255,255,255,0.02)',
+                                          border: `1px solid ${isSelected ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                                          cursor: 'pointer',
+                                          display: 'flex',
+                                          justifyContent: 'space-between',
+                                          alignItems: 'center',
+                                          transition: 'all 0.2s'
+                                        }}
+                                      >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                          <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} itemId={inst.id} itemName={inst.name} />
+                                          <div>
+                                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
+                                              {inst.name}
+                                            </div>
+                                            <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', marginTop: '2px' }}>
+                                              {Object.entries(inst.stats).map(([s, v]) => `+${v} ${s.toUpperCase()}`).join(', ') || 'No Stats'}
+                                            </div>
                                           </div>
                                         </div>
+                                        <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'capitalize' }}>{inst.slot}</span>
                                       </div>
-                                      <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'capitalize' }}>{inst.slot}</span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
+                                    );
+                                  })}
+                                </div>
                               );
                             })()}
                           </div>
@@ -10249,55 +10253,55 @@ export const App: React.FC = () => {
                           })
                           .map(mat => {
                             const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew', 'sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
-                          const isSelected = selectedInventoryItem === mat.id;
-                          const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
-                          const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
-                          return (
-                            <div
-                              key={mat.id}
-                              className="inv-cell"
-                              onClick={() => {
-                                setSelectedInventoryItem(isSelected ? null : mat.id);
-                              }}
-                              style={{
-                                cursor: 'pointer',
-                                border: isSelected ? '1px solid var(--c-gold)' : isConsumable ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--c-border)',
-                                background: isSelected ? 'rgba(251, 191, 36, 0.05)' : isConsumable ? 'rgba(16, 185, 129, 0.05)' : 'rgba(0,0,0,0.15)',
-                                transition: 'all 0.2s',
-                                position: 'relative'
-                              }}
-                              title={isConsumable ? (mat.id.endsWith('_chest') ? 'Click to Open / Sell' : 'Click to Eat / Sell') : 'Click to Sell'}
-                            >
-                              <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
-                              <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
-                              <div className="inv-badge">{inventory[mat.id] || 0}</div>
-                              {isBreadCoolingDown && (
-                                <div style={{
-                                  position: 'absolute',
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 0,
-                                  background: 'rgba(7, 10, 18, 0.85)',
-                                  borderRadius: '6px',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  justifyContent: 'center',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  zIndex: 10
-                                }}>
-                                  <span style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                                    {Math.ceil(breadCooldownRemainingMs / 1000)}s
-                                  </span>
-                                  <div style={{ width: '70%', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-                                    <div style={{ width: `${breadCooldownPct}%`, height: '100%', background: 'var(--c-gold)', transition: 'width 0.25s linear' }} />
+                            const isSelected = selectedInventoryItem === mat.id;
+                            const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
+                            const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
+                            return (
+                              <div
+                                key={mat.id}
+                                className="inv-cell"
+                                onClick={() => {
+                                  setSelectedInventoryItem(isSelected ? null : mat.id);
+                                }}
+                                style={{
+                                  cursor: 'pointer',
+                                  border: isSelected ? '1px solid var(--c-gold)' : isConsumable ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--c-border)',
+                                  background: isSelected ? 'rgba(251, 191, 36, 0.05)' : isConsumable ? 'rgba(16, 185, 129, 0.05)' : 'rgba(0,0,0,0.15)',
+                                  transition: 'all 0.2s',
+                                  position: 'relative'
+                                }}
+                                title={isConsumable ? (mat.id.endsWith('_chest') ? 'Click to Open / Sell' : 'Click to Eat / Sell') : 'Click to Sell'}
+                              >
+                                <span style={{ fontSize: '1.5rem' }}>{mat.emoji}</span>
+                                <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textAlign: 'center' }}>{mat.name.replace('Golden ', '').replace('Ash ', '')}</div>
+                                <div className="inv-badge">{inventory[mat.id] || 0}</div>
+                                {isBreadCoolingDown && (
+                                  <div style={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    background: 'rgba(7, 10, 18, 0.85)',
+                                    borderRadius: '6px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    zIndex: 10
+                                  }}>
+                                    <span style={{ fontSize: '0.9rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
+                                      {Math.ceil(breadCooldownRemainingMs / 1000)}s
+                                    </span>
+                                    <div style={{ width: '70%', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
+                                      <div style={{ width: `${breadCooldownPct}%`, height: '100%', background: 'var(--c-gold)', transition: 'width 0.25s linear' }} />
+                                    </div>
                                   </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                                )}
+                              </div>
+                            );
+                          })}
                       </div>
 
                       {/* Interactive Material Action Panel */}
@@ -10337,10 +10341,10 @@ export const App: React.FC = () => {
                                 const disabled = isFoodCoolingDown || disabledNoEffect;
                                 const healLabel =
                                   mat.id === 'gudgeon_soup' ? '+45% HP'
-                                  : mat.id === 'fried_gudgeon' ? '+25% HP'
-                                  : mat.id === 'tofu_omelette' ? '+55% HP'
-                                  : isStew ? '+65% HP, +5% dmg next fight'
-                                  : '+35% HP';
+                                    : mat.id === 'fried_gudgeon' ? '+25% HP'
+                                      : mat.id === 'tofu_omelette' ? '+55% HP'
+                                        : isStew ? '+65% HP, +5% dmg next fight'
+                                          : '+35% HP';
                                 const label = isFoodCoolingDown
                                   ? `Cooldown ${Math.ceil(breadCooldownRemainingMs / 1000)}s`
                                   : disabledNoEffect
@@ -13657,7 +13661,7 @@ export const App: React.FC = () => {
         <div className="level-up-modal">
           <div className="level-up-box">
             <div className="level-up-glow" />
-            
+
             {/* Golden wings / Level Up badge icon */}
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
               <span style={{ fontSize: '3.5rem', filter: 'drop-shadow(0 0 12px rgba(251, 191, 36, 0.8))', animation: 'scaleIn 0.5s ease-out' }}>
