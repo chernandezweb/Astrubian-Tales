@@ -1994,6 +1994,9 @@ export const App: React.FC = () => {
     } catch { }
   };
   const [isKicked, setIsKicked] = useState(false);
+  // Info popup for the header AP/MP stat box. Hovered or clicked to reveal what each stat does in combat.
+  const [apMpInfoOpen, setApMpInfoOpen] = useState(false);
+  const [apMpInfoPinned, setApMpInfoPinned] = useState(false);
   const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
   const [prestigeTokens, setPrestigeTokens] = useState<number>(0);
   const [prestigeUpgrades, setPrestigeUpgrades] = useState<Record<string, number>>({
@@ -7812,12 +7815,88 @@ export const App: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="header-stat-box stat-apmp">
+                <div
+                  className="header-stat-box stat-apmp"
+                  onMouseEnter={() => setApMpInfoOpen(true)}
+                  onMouseLeave={() => { if (!apMpInfoPinned) setApMpInfoOpen(false); }}
+                  onClick={() => {
+                    setApMpInfoPinned(prev => {
+                      const next = !prev;
+                      setApMpInfoOpen(next);
+                      return next;
+                    });
+                  }}
+                  style={{ position: 'relative', cursor: 'help' }}
+                >
                   <span className="header-stat-icon">⚡</span>
                   <div className="header-stat-info">
-                    <span className="header-stat-label">AP / MP</span>
+                    <span className="header-stat-label">AP / MP <span style={{ opacity: 0.6, fontSize: '0.7em' }}>ⓘ</span></span>
                     <span className="header-stat-value">{computedStats.ap} / {computedStats.mp}</span>
                   </div>
+                  {apMpInfoOpen && (() => {
+                    const extraAp = Math.max(0, computedStats.ap - 6);
+                    const doubleCastPct = Math.min(100, Math.round(extraAp * 15));
+                    const dodgePct = Math.min(100, Math.round(computedStats.mp * 5));
+                    return (
+                      <div
+                        onClick={e => e.stopPropagation()}
+                        style={{
+                          position: 'absolute',
+                          top: 'calc(100% + 8px)',
+                          right: 0,
+                          zIndex: 50,
+                          width: '320px',
+                          background: 'rgba(7, 10, 18, 0.98)',
+                          border: '1px solid var(--c-gold)',
+                          borderRadius: '8px',
+                          padding: '14px 16px',
+                          boxShadow: '0 10px 30px rgba(0,0,0,0.6)',
+                          fontSize: '0.78rem',
+                          color: 'var(--c-text)',
+                          textAlign: 'left',
+                          cursor: 'default',
+                          animation: 'fadeIn 0.15s ease-out',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                          <strong style={{ color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.75rem' }}>
+                            ⚡ AP / MP — How They Work
+                          </strong>
+                          {apMpInfoPinned && (
+                            <button
+                              onClick={() => { setApMpInfoPinned(false); setApMpInfoOpen(false); }}
+                              style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', cursor: 'pointer', fontSize: '0.85rem', padding: 0 }}
+                              title="Close"
+                            >✕</button>
+                          )}
+                        </div>
+
+                        <div style={{ marginBottom: '10px' }}>
+                          <div style={{ color: '#fbbf24', fontWeight: 'bold', marginBottom: '2px' }}>⚡ Action Points (AP) — {computedStats.ap}</div>
+                          <div style={{ color: 'var(--c-text-muted)', lineHeight: '1.4' }}>
+                            Every point of AP above the base of <strong style={{ color: '#fff' }}>6</strong> gives a <strong style={{ color: 'var(--c-green)' }}>+15%</strong> chance to cast a <strong style={{ color: '#fff' }}>free second spell</strong> on the same turn (a "double-cast").
+                          </div>
+                          <div style={{ marginTop: '4px', color: extraAp > 0 ? 'var(--c-green)' : 'var(--c-text-muted)' }}>
+                            You have <strong>+{extraAp} AP</strong> over base → <strong>{doubleCastPct}% double-cast chance</strong>.
+                          </div>
+                        </div>
+
+                        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '10px' }}>
+                          <div style={{ color: '#60a5fa', fontWeight: 'bold', marginBottom: '2px' }}>👟 Movement Points (MP) — {computedStats.mp}</div>
+                          <div style={{ color: 'var(--c-text-muted)', lineHeight: '1.4' }}>
+                            Each point of MP gives a <strong style={{ color: 'var(--c-green)' }}>+5%</strong> chance to <strong style={{ color: '#fff' }}>fully dodge</strong> an incoming attack (no damage taken), and a <strong style={{ color: 'var(--c-green)' }}>+10%</strong> bonus to <strong style={{ color: '#fff' }}>prospecting</strong> (better loot rolls).
+                          </div>
+                          <div style={{ marginTop: '4px', color: computedStats.mp > 0 ? 'var(--c-green)' : 'var(--c-text-muted)' }}>
+                            With {computedStats.mp} MP → <strong>{dodgePct}% dodge</strong> and <strong>+{computedStats.mp * 10}%</strong> prospecting.
+                          </div>
+                        </div>
+
+                        <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed rgba(255,255,255,0.05)', fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                          Stack AP rings/belts for raw DPS, stack MP boots for survival + drop rate.
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="header-stat-box stat-points">
@@ -10243,16 +10322,16 @@ export const App: React.FC = () => {
                         <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Equipment Stat Bonuses</h4>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', background: 'rgba(0,0,0,0.15)', padding: '12px', borderRadius: '8px' }}>
                           {[
-                            { name: 'Health Points', value: totalEquipStats.hp, label: 'HP', emoji: '❤️' },
-                            { name: 'Strength', value: totalEquipStats.strength, label: 'Strength', emoji: '🪨' },
-                            { name: 'Intelligence', value: totalEquipStats.intelligence, label: 'Intelligence', emoji: '🔥' },
-                            { name: 'Agility', value: totalEquipStats.agility, label: 'Agility', emoji: '💨' },
-                            { name: 'Chance', value: totalEquipStats.chance, label: 'Chance', emoji: '💧' },
-                            { name: 'Wisdom', value: totalEquipStats.wisdom, label: 'Wisdom', emoji: '🎓' },
-                            { name: 'AP', value: totalEquipStats.ap, label: 'AP', emoji: '⚡' },
-                            { name: 'MP', value: totalEquipStats.mp, label: 'MP', emoji: '👟' },
+                            { name: 'Health Points', value: totalEquipStats.hp, label: 'HP', emoji: '❤️', tip: 'Total HP added by your equipment.' },
+                            { name: 'Strength', value: totalEquipStats.strength, label: 'Strength', emoji: '🪨', tip: 'Boosts damage for strength-scaling (Earth) spells.' },
+                            { name: 'Intelligence', value: totalEquipStats.intelligence, label: 'Intelligence', emoji: '🔥', tip: 'Boosts damage and healing for intelligence-scaling (Fire) spells.' },
+                            { name: 'Agility', value: totalEquipStats.agility, label: 'Agility', emoji: '💨', tip: 'Boosts damage for agility-scaling (Air) spells.' },
+                            { name: 'Chance', value: totalEquipStats.chance, label: 'Chance', emoji: '💧', tip: 'Boosts damage for chance-scaling (Water) spells and Lucky Strike chance.' },
+                            { name: 'Wisdom', value: totalEquipStats.wisdom, label: 'Wisdom', emoji: '🎓', tip: 'Increases XP gain.' },
+                            { name: 'AP', value: totalEquipStats.ap, label: 'AP', emoji: '⚡', tip: 'Each AP above the base of 6 gives +15% chance to cast a free second spell on the same turn.' },
+                            { name: 'MP', value: totalEquipStats.mp, label: 'MP', emoji: '👟', tip: 'Each MP gives +5% chance to fully dodge an incoming attack, and +10% prospecting (drop rolls).' },
                           ].filter(stat => stat.value !== 0).map(stat => (
-                            <div key={stat.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                            <div key={stat.name} title={stat.tip} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', cursor: 'help' }}>
                               <span style={{ color: 'var(--c-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                 <span>{stat.emoji}</span>
                                 <span>{stat.label}:</span>
