@@ -275,13 +275,13 @@ export const SETS_DATABASE: EquipmentSet[] = [
     bonuses: [
       {
         count: 2,
-        stats: { hp: 150, wisdom: 20, oxygenCapacity: 20 },
-        bonusText: '+150 HP, +20 Wisdom, +20 oxygen capacity'
+        stats: { hp: 150, wisdom: 20, chance: 20 },
+        bonusText: '+150 HP, +20 Wisdom, +20 Chance'
       },
       {
         count: 3,
-        stats: { hp: 350, agility: 40, wisdom: 35, oxygenCapacity: 50 },
-        bonusText: '+350 HP, +50 oxygen capacity, +40 Agility, breathe underwater forever in Sufokia zones'
+        stats: { hp: 350, agility: 40, wisdom: 35, chance: 50 },
+        bonusText: '+350 HP, +40 Agility, +35 Wisdom, +50 Chance - complete sea master harmony'
       }
     ]
   },

@@ -7,7 +7,6 @@ export interface ItemStats {
   wisdom?: number;
   ap?: number;
   mp?: number;
-  oxygenCapacity?: number; // Sufokia diving suits
   critChance?: number;
   frostResist?: number;
   damage?: number;
@@ -1206,8 +1205,8 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     name: 'Sufokia Diving Helm',
     type: 'hat',
     rarity: 'epic',
-    stats: { hp: 240, wisdom: 25, oxygenCapacity: 30 },
-    description: 'A brass diving helm with reinforced glass. Grants +30 oxygen capacity.',
+    stats: { hp: 240, wisdom: 25, chance: 30 },
+    description: 'A brass diving helm with reinforced glass. Grants +30 Chance.',
     price: 16000,
     icon: '🪖',
     levelRequired: 110,
@@ -1217,8 +1216,8 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     name: 'Sufokia Diving Suit',
     type: 'cape',
     rarity: 'epic',
-    stats: { hp: 220, agility: 25, oxygenCapacity: 25 },
-    description: 'A rubberized diving suit. +25 oxygen capacity.',
+    stats: { hp: 220, agility: 25, chance: 25 },
+    description: 'A rubberized diving suit. +25 Chance.',
     price: 15000,
     icon: '🤿',
     levelRequired: 110,

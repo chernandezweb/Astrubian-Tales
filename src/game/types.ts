@@ -106,7 +106,6 @@ export interface EquipmentItem {
     ap?: number;
     mp?: number;
     chance?: number;
-    oxygenCapacity?: number; // Sufokia diving stat - extends submerged duration
     frostResist?: number;    // Frigost stat - reduces frostbite stack damage
     greedStacks?: number;    // Enutrof class scaling - max greed stacks before decay
   };
