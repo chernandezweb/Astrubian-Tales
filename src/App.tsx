@@ -1995,8 +1995,18 @@ export const App: React.FC = () => {
   };
   const [isKicked, setIsKicked] = useState(false);
   // Info popup for the header AP/MP stat box. Hovered or clicked to reveal what each stat does in combat.
+  // The popup uses position: fixed (with a ref on the box) so it escapes the stacking context created
+  // by the header's hover transform — otherwise other panels render above it.
   const [apMpInfoOpen, setApMpInfoOpen] = useState(false);
   const [apMpInfoPinned, setApMpInfoPinned] = useState(false);
+  const [apMpInfoCoords, setApMpInfoCoords] = useState<{ top: number; right: number } | null>(null);
+  const apMpBoxRef = useRef<HTMLDivElement | null>(null);
+  const updateApMpInfoCoords = () => {
+    const el = apMpBoxRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setApMpInfoCoords({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
+  };
   const [prestigeLevel, setPrestigeLevel] = useState<number>(0);
   const [prestigeTokens, setPrestigeTokens] = useState<number>(0);
   const [prestigeUpgrades, setPrestigeUpgrades] = useState<Record<string, number>>({
@@ -7816,35 +7826,39 @@ export const App: React.FC = () => {
                 </div>
 
                 <div
+                  ref={apMpBoxRef}
                   className="header-stat-box stat-apmp"
-                  onMouseEnter={() => setApMpInfoOpen(true)}
+                  onMouseEnter={() => { updateApMpInfoCoords(); setApMpInfoOpen(true); }}
                   onMouseLeave={() => { if (!apMpInfoPinned) setApMpInfoOpen(false); }}
                   onClick={() => {
+                    updateApMpInfoCoords();
                     setApMpInfoPinned(prev => {
                       const next = !prev;
                       setApMpInfoOpen(next);
                       return next;
                     });
                   }}
-                  style={{ position: 'relative', cursor: 'help' }}
+                  style={{ cursor: 'help' }}
                 >
                   <span className="header-stat-icon">⚡</span>
                   <div className="header-stat-info">
                     <span className="header-stat-label">AP / MP <span style={{ opacity: 0.6, fontSize: '0.7em' }}>ⓘ</span></span>
                     <span className="header-stat-value">{computedStats.ap} / {computedStats.mp}</span>
                   </div>
-                  {apMpInfoOpen && (() => {
+                  {apMpInfoOpen && apMpInfoCoords && (() => {
                     const extraAp = Math.max(0, computedStats.ap - 6);
                     const doubleCastPct = Math.min(100, Math.round(extraAp * 15));
                     const dodgePct = Math.min(100, Math.round(computedStats.mp * 5));
                     return (
                       <div
                         onClick={e => e.stopPropagation()}
+                        onMouseEnter={() => setApMpInfoOpen(true)}
+                        onMouseLeave={() => { if (!apMpInfoPinned) setApMpInfoOpen(false); }}
                         style={{
-                          position: 'absolute',
-                          top: 'calc(100% + 8px)',
-                          right: 0,
-                          zIndex: 50,
+                          position: 'fixed',
+                          top: apMpInfoCoords.top,
+                          right: apMpInfoCoords.right,
+                          zIndex: 10000,
                           width: '320px',
                           background: 'rgba(7, 10, 18, 0.98)',
                           border: '1px solid var(--c-gold)',
