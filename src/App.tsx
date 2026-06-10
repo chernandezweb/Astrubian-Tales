@@ -10657,7 +10657,7 @@ export const App: React.FC = () => {
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         👥 Players ({allCharactersList.length})
                       </h3>
-                      <div className="social-players-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '400px', overflowY: 'auto' }}>
+                      <div className="social-players-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, overflowY: 'auto' }}>
                         {allCharactersList.length > 0 ? (
                           allCharactersList.map((player, idx) => {
                             const classInfo = CLASSES[player.class_name.toLowerCase()] || { avatar: '👤', color: '#fff' };

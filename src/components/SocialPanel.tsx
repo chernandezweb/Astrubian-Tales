@@ -111,7 +111,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
         </button>
       </div>
 
-      <div className="panel-body" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '420px', overflowY: 'auto' }}>
+      <div className="panel-body" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, overflowY: 'auto' }}>
         
         {/* Tab 1: Friends List */}
         {activeTab === 'friends' && (
