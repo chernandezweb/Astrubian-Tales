@@ -1761,6 +1761,10 @@ export const App: React.FC = () => {
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [completedBounties, setCompletedBounties] = useState<string[]>([]);
   const [spellLevels, setSpellLevels] = useState<Record<string, number>>({});
+  // Per-spell combat priority: 0 = disabled, 1 = low, 2 = normal (default), 3 = high.
+  // Used to weight the random spell selection in performCombatAction so the player
+  // can favour or exclude specific abilities from the auto-combat rotation.
+  const [spellPriorities, setSpellPriorities] = useState<Record<string, number>>({});
   const [almanaxOffering, setAlmanaxOffering] = useState<AlmanaxOffering | null>(null);
   const [almanaxBuff, setAlmanaxBuff] = useState<{ type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number } | null>(null);
   const [lastAlmanaxClaimedDate, setLastAlmanaxClaimedDate] = useState<string | null>(null);
@@ -1927,11 +1931,17 @@ export const App: React.FC = () => {
   // Quest list pagination + memoized cards keep ticks from re-rendering 40+ quest cards.
   const QUESTS_PAGE_SIZE = 10;
   const [questsPage, setQuestsPage] = useState(0);
+  // Quest tab filter: 'all' | 'active' | 'available' | 'completed'.
+  // Lets the player focus on quests in progress vs. quests already cleared.
+  const [questsFilter, setQuestsFilter] = useState<'all' | 'active' | 'available' | 'completed'>('all');
   // Dofus bad-luck protection: counts failed roll attempts per *_dofus item id.
   // Each miss adds +1% multiplicative bonus (capped at +400%). Resets on drop.
   const [dofusPity, setDofusPity] = useState<Record<string, number>>({});
   // Inventory materials filter (D1)
   const [inventorySearch, setInventorySearch] = useState('');
+  // Inventory materials category filter: 'all' | 'consumables' | 'scrolls' | 'keys' | 'runes' | 'materials'
+  // Mirrors the buckets returned by getItemCategoryValue() so filtering stays in lockstep with sorting.
+  const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState<'all' | 'consumables' | 'scrolls' | 'keys' | 'runes' | 'materials'>('all');
   // Idle auto-pause: if currentHp drops below this fraction of maxHp, pause adventure (0 disables)
   const [autoPauseHpThreshold, setAutoPauseHpThreshold] = useState<number>(0);
   // Hireling state (A3) - persistent NPC heroes that gather/craft passively
@@ -2714,6 +2724,7 @@ export const App: React.FC = () => {
     setCombatLogs([]);
     setIsRecovering(false);
     setSpellLevels({});
+    setSpellPriorities({});
     setCombatKillStreak(0);
     setAlmanaxOffering(null);
     setAlmanaxBuff(null);
@@ -2941,6 +2952,11 @@ export const App: React.FC = () => {
       } else {
         setSpellLevels({});
       }
+      if ((char.friends as any).spellPriorities) {
+        setSpellPriorities((char.friends as any).spellPriorities);
+      } else {
+        setSpellPriorities({});
+      }
       if (char.friends.activeTitle !== undefined) {
         setActiveTitle(char.friends.activeTitle);
       } else {
@@ -3025,6 +3041,7 @@ export const App: React.FC = () => {
       setCompletedBounties([]);
       setCompletedHarvestSouls([]);
       setSpellLevels({});
+      setSpellPriorities({});
       setActiveTitle(null);
       setAchievementStats({ monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 });
       setAlmanaxOffering(null);
@@ -3394,6 +3411,7 @@ export const App: React.FC = () => {
         completedQuests,
         completedBounties,
         spellLevels,
+        spellPriorities,
         zoneControl,
         activeTitle,
         achievementStats,
@@ -3434,7 +3452,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -5641,11 +5659,31 @@ export const App: React.FC = () => {
 
     // A. Player attacks Monster
     const castSpell = (isDouble: boolean) => {
-      // Select class spell with weighted random — higher-tier spells are cast much more often
-      const availableSpells = classTemplate.spells.filter(s => !s.levelRequired || level >= s.levelRequired);
+      // Select class spell with weighted random — higher-tier spells are cast much more often.
+      // Priorities (set by the player in the Spells panel) further bias the random pick:
+      //   0 = disabled (excluded), 1 = low (×0.3), 2 = normal (default, ×1), 3 = high (×3).
+      // If the player disabled every spell we fall back to all level-unlocked spells so the
+      // combat loop never deadlocks.
+      const levelUnlocked = classTemplate.spells.filter(s => !s.levelRequired || level >= s.levelRequired);
+      const priorityMult = (name: string) => {
+        const p = spellPriorities[name];
+        if (p === undefined) return 1;
+        if (p === 0) return 0;
+        if (p === 1) return 0.3;
+        if (p === 3) return 3;
+        return 1;
+      };
+      let availableSpells = levelUnlocked.filter(s => (spellPriorities[s.name] ?? 2) !== 0);
+      if (availableSpells.length === 0) availableSpells = levelUnlocked;
       let spell = classTemplate.spells[0];
       if (availableSpells.length > 0) {
-        const weights = availableSpells.map((_, i) => (i + 1) * (i + 1));
+        // Use each spell's original index in the class template for the base tier weight
+        // so disabling/raising priority on one spell doesn't reshuffle the others' bias.
+        const weights = availableSpells.map((s) => {
+          const origIdx = classTemplate.spells.indexOf(s);
+          const tier = (origIdx + 1) * (origIdx + 1);
+          return tier * priorityMult(s.name);
+        });
         const totalWeight = weights.reduce((a, b) => a + b, 0);
         let roll = Math.random() * totalWeight;
         for (let i = 0; i < weights.length; i++) {
@@ -10223,7 +10261,7 @@ export const App: React.FC = () => {
 
                     {/* Materials Inventory */}
                     <div className="glass-panel" style={{ padding: '20px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                         <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Gathered Materials</h3>
                         <input
                           type="text"
@@ -10243,10 +10281,76 @@ export const App: React.FC = () => {
                         />
                       </div>
 
+                      {/* Category filter chips — keep buckets in sync with getItemCategoryValue() */}
+                      {(() => {
+                        const categoryCounts: Record<string, number> = { all: 0, consumables: 0, scrolls: 0, keys: 0, runes: 0, materials: 0 };
+                        for (const id of Object.keys(inventory)) {
+                          const qty = inventory[id] || 0;
+                          if (qty <= 0) continue;
+                          categoryCounts.all += 1;
+                          const cat = getItemCategoryValue(id);
+                          if (cat === 1) categoryCounts.consumables += 1;
+                          else if (cat === 2) categoryCounts.scrolls += 1;
+                          else if (cat === 3) categoryCounts.keys += 1;
+                          else if (cat === 4) categoryCounts.runes += 1;
+                          else categoryCounts.materials += 1;
+                        }
+                        const chips: { key: typeof inventoryCategoryFilter; label: string; icon: string }[] = [
+                          { key: 'all',         label: 'All',         icon: '📦' },
+                          { key: 'consumables', label: 'Consumables', icon: '🍞' },
+                          { key: 'scrolls',     label: 'Scrolls',     icon: '📜' },
+                          { key: 'keys',        label: 'Keys',        icon: '🔑' },
+                          { key: 'runes',       label: 'Runes',       icon: '✨' },
+                          { key: 'materials',   label: 'Materials',   icon: '🌿' },
+                        ];
+                        return (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                            {chips.map(chip => {
+                              const active = inventoryCategoryFilter === chip.key;
+                              const count = categoryCounts[chip.key];
+                              return (
+                                <button
+                                  key={chip.key}
+                                  onClick={() => setInventoryCategoryFilter(chip.key)}
+                                  style={{
+                                    padding: '5px 10px',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 'bold',
+                                    background: active ? 'rgba(251, 191, 36, 0.15)' : 'rgba(0,0,0,0.25)',
+                                    color: active ? 'var(--c-gold)' : 'var(--c-text-muted)',
+                                    border: active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)',
+                                    borderRadius: '999px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    transition: 'all 0.15s'
+                                  }}
+                                >
+                                  <span>{chip.icon}</span>
+                                  <span>{chip.label}</span>
+                                  <span style={{ opacity: 0.7, fontSize: '0.65rem' }}>({count})</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                         {Object.keys(inventory)
                           .filter(id => (inventory[id] || 0) > 0)
                           .map(id => getInventoryItemDetails(id))
+                          .filter(mat => {
+                            if (inventoryCategoryFilter === 'all') return true;
+                            const cat = getItemCategoryValue(mat.id);
+                            if (inventoryCategoryFilter === 'consumables') return cat === 1;
+                            if (inventoryCategoryFilter === 'scrolls') return cat === 2;
+                            if (inventoryCategoryFilter === 'keys') return cat === 3;
+                            if (inventoryCategoryFilter === 'runes') return cat === 4;
+                            if (inventoryCategoryFilter === 'materials') return cat === 5;
+                            return true;
+                          })
                           .filter(mat => {
                             const q = inventorySearch.trim().toLowerCase();
                             if (!q) return true;
@@ -11648,12 +11752,76 @@ export const App: React.FC = () => {
                         </div>
                       </div>
 
+                      {/* Quest filter tabs (active / available / completed) */}
+                      {(() => {
+                        const counts = {
+                          all: QUESTS_DATABASE.length,
+                          active: Object.keys(activeQuests).length,
+                          completed: completedQuests.length,
+                          available: QUESTS_DATABASE.filter(q => !activeQuests[q.id] && !completedQuests.includes(q.id)).length,
+                        };
+                        const tabs: { key: typeof questsFilter; label: string; icon: string; color: string }[] = [
+                          { key: 'all',       label: 'All',         icon: '📚', color: 'var(--c-gold)' },
+                          { key: 'active',    label: 'In Progress', icon: '⏳', color: '#fbbf24' },
+                          { key: 'available', label: 'Available',   icon: '🆕', color: '#60a5fa' },
+                          { key: 'completed', label: 'Completed',   icon: '✓',  color: 'var(--c-green)' },
+                        ];
+                        return (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                            {tabs.map(tab => {
+                              const active = questsFilter === tab.key;
+                              return (
+                                <button
+                                  key={tab.key}
+                                  onClick={() => { setQuestsFilter(tab.key); setQuestsPage(0); }}
+                                  style={{
+                                    padding: '8px 14px',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 'bold',
+                                    background: active ? `${tab.color}22` : 'rgba(0,0,0,0.25)',
+                                    color: active ? tab.color : 'var(--c-text-muted)',
+                                    border: active ? `1px solid ${tab.color}` : '1px solid var(--c-border)',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    transition: 'all 0.15s'
+                                  }}
+                                >
+                                  <span>{tab.icon}</span>
+                                  <span>{tab.label}</span>
+                                  <span style={{ opacity: 0.7, fontSize: '0.7rem' }}>({counts[tab.key]})</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+
                       {/* Quests Grid (paginated + memoized cards) */}
                       {(() => {
-                        const total = QUESTS_DATABASE.length;
+                        const filtered = QUESTS_DATABASE.filter(q => {
+                          if (questsFilter === 'all') return true;
+                          if (questsFilter === 'active') return !!activeQuests[q.id];
+                          if (questsFilter === 'completed') return completedQuests.includes(q.id);
+                          if (questsFilter === 'available') return !activeQuests[q.id] && !completedQuests.includes(q.id);
+                          return true;
+                        });
+                        const total = filtered.length;
+                        if (total === 0) {
+                          return (
+                            <div className="glass-panel" style={{ padding: '32px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                              {questsFilter === 'active' && 'No quests in progress. Pick one up from the Available tab!'}
+                              {questsFilter === 'completed' && 'You haven\'t completed any quests yet. Get out there!'}
+                              {questsFilter === 'available' && 'No more quests available — you\'ve started or finished them all.'}
+                              {questsFilter === 'all' && 'No quests in the database.'}
+                            </div>
+                          );
+                        }
                         const pageCount = Math.max(1, Math.ceil(total / QUESTS_PAGE_SIZE));
                         const safePage = Math.min(questsPage, pageCount - 1);
-                        const visible = QUESTS_DATABASE.slice(safePage * QUESTS_PAGE_SIZE, (safePage + 1) * QUESTS_PAGE_SIZE);
+                        const visible = filtered.slice(safePage * QUESTS_PAGE_SIZE, (safePage + 1) * QUESTS_PAGE_SIZE);
                         return (
                           <>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
@@ -12574,6 +12742,9 @@ export const App: React.FC = () => {
                     <p style={{ margin: '0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
                       Improve your class abilities. Upgrading spells increases their base damage and healing values by <strong style={{ color: 'var(--c-green)' }}>+15% per level</strong> (max level 5).
                     </p>
+                    <p style={{ margin: '8px 0 0 0', color: 'var(--c-text-muted)', fontSize: '0.78rem' }}>
+                      Use the <strong style={{ color: 'var(--c-gold)' }}>combat priority</strong> selector on each spell to favour or exclude it from your auto-cast rotation.
+                    </p>
                   </div>
 
                   {/* Spells Grid */}
@@ -12669,6 +12840,63 @@ export const App: React.FC = () => {
                               </strong>
                             </div>
                           </div>
+
+                          {/* Combat priority selector */}
+                          {isUnlocked && (() => {
+                            const priority = spellPriorities[spell.name] ?? 2;
+                            const options: { value: number; label: string; icon: string; color: string; desc: string }[] = [
+                              { value: 0, label: 'Off',    icon: '🚫', color: '#ef4444', desc: 'Excluded from combat' },
+                              { value: 1, label: 'Low',    icon: '↓',  color: '#94a3b8', desc: 'Rarely cast (×0.3 weight)' },
+                              { value: 2, label: 'Normal', icon: '=',  color: '#fbbf24', desc: 'Default weight' },
+                              { value: 3, label: 'High',   icon: '↑',  color: '#10b981', desc: 'Favoured (×3 weight)' },
+                            ];
+                            return (
+                              <div style={{
+                                background: 'rgba(0,0,0,0.2)',
+                                border: '1px solid rgba(251, 191, 36, 0.12)',
+                                borderRadius: '6px',
+                                padding: '8px 10px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '6px'
+                              }}>
+                                <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  Combat Priority
+                                </span>
+                                <div style={{ display: 'flex', gap: '4px' }}>
+                                  {options.map(opt => {
+                                    const active = priority === opt.value;
+                                    return (
+                                      <button
+                                        key={opt.value}
+                                        onClick={() => setSpellPriorities(prev => ({ ...prev, [spell.name]: opt.value }))}
+                                        title={opt.desc}
+                                        style={{
+                                          flex: 1,
+                                          padding: '5px 4px',
+                                          fontSize: '0.7rem',
+                                          fontWeight: 'bold',
+                                          background: active ? `${opt.color}22` : 'rgba(0,0,0,0.25)',
+                                          color: active ? opt.color : 'var(--c-text-muted)',
+                                          border: active ? `1px solid ${opt.color}` : '1px solid rgba(255,255,255,0.06)',
+                                          borderRadius: '4px',
+                                          cursor: 'pointer',
+                                          transition: 'all 0.15s',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '3px'
+                                        }}
+                                      >
+                                        <span>{opt.icon}</span>
+                                        <span>{opt.label}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })()}
 
                           {/* Upgrade controls */}
                           {isUnlocked && (
