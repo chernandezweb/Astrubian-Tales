@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Swords,
   Coins,
@@ -7845,7 +7846,7 @@ export const App: React.FC = () => {
                     <span className="header-stat-label">AP / MP <span style={{ opacity: 0.6, fontSize: '0.7em' }}>ⓘ</span></span>
                     <span className="header-stat-value">{computedStats.ap} / {computedStats.mp}</span>
                   </div>
-                  {apMpInfoOpen && apMpInfoCoords && (() => {
+                  {apMpInfoOpen && apMpInfoCoords && createPortal((() => {
                     const extraAp = Math.max(0, computedStats.ap - 6);
                     const doubleCastPct = Math.min(100, Math.round(extraAp * 15));
                     const dodgePct = Math.min(100, Math.round(computedStats.mp * 5));
@@ -7910,7 +7911,7 @@ export const App: React.FC = () => {
                         </div>
                       </div>
                     );
-                  })()}
+                  })(), document.body)}
                 </div>
 
                 <div
