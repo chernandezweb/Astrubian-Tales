@@ -3590,14 +3590,235 @@ export const App: React.FC = () => {
     return () => clearInterval(id);
   }, [screen, hirelings]);
 
+  const estimateOfflineProgress = (player: any) => {
+    if (!player.updated_at) return player;
+    
+    const lastSaved = new Date(player.updated_at).getTime();
+    const elapsedSeconds = (Date.now() - lastSaved) / 1000;
+    
+    // Only estimate if they've been offline/inactive for more than 60 seconds
+    if (elapsedSeconds <= 60) return player;
+    
+    // Cap elapsed seconds at 12 hours (43200 seconds) just like the actual offline progress system does
+    const cappedSeconds = Math.min(elapsedSeconds, 43200);
+    
+    const charPrestige = player.friends?.prestige || 0;
+    const prestigeUpgrades = player.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 };
+    const prestigeXpMult = 1 + (charPrestige * 0.05) + ((prestigeUpgrades.xp || 0) * 0.10);
+    const prestigeProspectingMult = 1 + (charPrestige * 0.05) + ((prestigeUpgrades.prospecting || 0) * 0.15);
+    
+    // Base stats
+    const baseClass = CLASSES[player.class_name.toLowerCase()] || CLASSES.iop;
+    let playerMaxHp = baseClass.baseHp + (player.base_stats?.vitality || 0) * 5;
+    const powerLvl = prestigeUpgrades.power || 0;
+    let playerStrength = (player.base_stats?.strength || 0) + (baseClass.statBonuses.strength || 0) + powerLvl * 5;
+    let playerIntelligence = (player.base_stats?.intelligence || 0) + (baseClass.statBonuses.intelligence || 0) + powerLvl * 5;
+    let playerAgility = (player.base_stats?.agility || 0) + (baseClass.statBonuses.agility || 0) + powerLvl * 5;
+    let playerChance = (player.base_stats?.chance || 0) + (baseClass.statBonuses.chance || 0) + powerLvl * 5;
+    let playerWisdom = (player.base_stats?.wisdom || 0) + (baseClass.statBonuses.wisdom || 0);
+    let playerDamage = 0;
+    let playerAp = baseClass.baseAp;
+    let playerMp = baseClass.baseMp;
+    
+    // Resolve equipment
+    const resolvedEquipped: Record<string, any> = {};
+    if (player.equipment) {
+      Object.entries(player.equipment).forEach(([slot, itemId]) => {
+        if (itemId) {
+          resolvedEquipped[slot] = ITEMS_DATABASE[itemId as string] || null;
+        }
+      });
+    }
+    
+    Object.values(resolvedEquipped).forEach(item => {
+      if (item && item.stats) {
+        playerMaxHp += item.stats.hp || 0;
+        playerStrength += item.stats.strength || 0;
+        playerIntelligence += item.stats.intelligence || 0;
+        playerAgility += item.stats.agility || 0;
+        playerChance += item.stats.chance || 0;
+        playerWisdom += item.stats.wisdom || 0;
+        playerDamage += item.stats.damage || 0;
+        playerAp += item.stats.ap || 0;
+        playerMp += item.stats.mp || 0;
+      }
+    });
+    
+    // Set counts
+    const setCounts: Record<string, number> = {};
+    Object.values(resolvedEquipped).forEach(item => {
+      if (item && item.id) {
+        const baseId = item.id.split('-')[0];
+        const matchingSet = SETS_DATABASE.find(set => set.itemIds.includes(baseId));
+        if (matchingSet) {
+          setCounts[matchingSet.id] = (setCounts[matchingSet.id] || 0) + 1;
+        }
+      }
+    });
+    Object.entries(setCounts).forEach(([setId, count]) => {
+      const setDef = SETS_DATABASE.find(s => s.id === setId);
+      if (setDef) {
+        const sortedBonuses = [...setDef.bonuses].sort((a, b) => b.count - a.count);
+        const activeBonus = sortedBonuses.find(b => count >= b.count);
+        if (activeBonus) {
+          playerMaxHp += activeBonus.stats.hp || 0;
+          playerStrength += activeBonus.stats.strength || 0;
+          playerIntelligence += activeBonus.stats.intelligence || 0;
+          playerAgility += activeBonus.stats.agility || 0;
+          playerChance += activeBonus.stats.chance || 0;
+          playerWisdom += activeBonus.stats.wisdom || 0;
+          playerDamage += activeBonus.stats.damage || 0;
+          playerAp += activeBonus.stats.ap || 0;
+          playerMp += activeBonus.stats.mp || 0;
+        }
+      }
+    });
+    
+    const primaryStatKey = player.class_name === 'iop' ? 'strength' :
+      player.class_name === 'cra' ? 'agility' :
+        player.class_name === 'eniripsa' ? 'intelligence' :
+          player.class_name === 'enutrof' ? 'chance' :
+            'strength'; // sacrier
+    const primaryStatVal = primaryStatKey === 'strength' ? playerStrength :
+      primaryStatKey === 'agility' ? playerAgility :
+        primaryStatKey === 'intelligence' ? playerIntelligence :
+          primaryStatKey === 'chance' ? playerChance : playerStrength;
+    
+    const availableSpells = baseClass.spells.filter(s => !s.levelRequired || (player.level || 1) >= s.levelRequired);
+    const averageBaseDmg = availableSpells.reduce((acc, s) => acc + (s.damageMin + s.damageMax) / 2, 0) / (availableSpells.length || 1);
+    const playerAvgDmg = Math.round((averageBaseDmg + playerDamage) * (1 + primaryStatVal / 100));
+    
+    const extraAp = Math.max(0, playerAp - 6);
+    const doubleCastChance = extraAp * 0.15;
+    const playerDmgPerTurn = playerAvgDmg * (1 + doubleCastChance);
+    
+    const getOfflineWinRate = (monster: any) => {
+      const monsterAvgDmg = (monster.damageMin + monster.damageMax) / 2;
+      const strengthReduction = Math.min(0.35, (playerStrength / (playerStrength + 1000)) * 0.35);
+      const mitigatedMonsterDmg = Math.max(1, Math.round(monsterAvgDmg * (1 - strengthReduction)));
+      
+      const dodgeChance = playerMp * 0.05;
+      const monsterDmgPerTurn = mitigatedMonsterDmg * (1 - dodgeChance);
+      
+      const playerTurnsToKill = monster.maxHp / playerDmgPerTurn;
+      const monsterTurnsToKill = playerMaxHp / monsterDmgPerTurn;
+      
+      if (playerTurnsToKill >= monsterTurnsToKill) {
+        return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
+      } else {
+        return Math.min(0.95, 1 - (playerTurnsToKill / monsterTurnsToKill) * 0.2);
+      }
+    };
+    
+    const activeGatherIdVal = player.friends?.activeGatherId || null;
+    const adventurePausedVal = player.friends?.adventurePaused !== undefined ? player.friends.adventurePaused : false;
+    
+    let xpGained = 0;
+    let goldGained = 0;
+    
+    if (activeGatherIdVal) {
+      if (!adventurePausedVal) {
+        const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
+        const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+        const combatCycles = Math.floor(cappedSeconds / 12);
+        const winRate = getOfflineWinRate(monster);
+        const wins = Math.floor(combatCycles * winRate * 0.5); // 50% efficiency
+        
+        if (wins > 0) {
+          const wisdomVal = player.base_stats?.wisdom || 0;
+          const wisdomMultiplier = player.friends?.shopUpgrades?.wisdomMultiplier || 0;
+          const wisdomXpScale = 1 + wisdomMultiplier * 0.20 + (wisdomVal * 0.02);
+          xpGained = Math.round(wins * monster.xpReward * wisdomXpScale * prestigeXpMult);
+          
+          const prospectingMultiplier = player.friends?.shopUpgrades?.prospectingMultiplier || 0;
+          const prospectingScale = 1 + prospectingMultiplier * 0.15;
+          goldGained = Math.round(wins * monster.goldReward * prospectingScale * prestigeProspectingMult);
+        }
+      }
+    } else if (!adventurePausedVal) {
+      const zoneIdx = player.map_x !== undefined ? player.map_x : 0;
+      const monster = MONSTERS[zoneIdx] || MONSTERS[0];
+      
+      const combatCycles = Math.floor(cappedSeconds / 12);
+      const winRate = getOfflineWinRate(monster);
+      const wins = Math.floor(combatCycles * winRate);
+      
+      if (wins > 0) {
+        const wisdomVal = player.base_stats?.wisdom || 0;
+        const wisdomMultiplier = player.friends?.shopUpgrades?.wisdomMultiplier || 0;
+        const wisdomXpScale = 1 + wisdomMultiplier * 0.20 + (wisdomVal * 0.02);
+        xpGained = Math.round(wins * monster.xpReward * wisdomXpScale * prestigeXpMult);
+        
+        const prospectingMultiplier = player.friends?.shopUpgrades?.prospectingMultiplier || 0;
+        const prospectingScale = 1 + prospectingMultiplier * 0.15;
+        goldGained = Math.round(wins * monster.goldReward * prospectingScale * prestigeProspectingMult);
+      }
+    }
+    
+    // Level up calculation
+    let currentLvl = player.level;
+    let tempXp = player.xp + xpGained;
+    let lifetimeXpGained = xpGained;
+    
+    if (currentLvl < 200) {
+      let nextXp = Math.round(150 * Math.pow(currentLvl, 2.2));
+      while (tempXp >= nextXp && currentLvl < 200) {
+        tempXp -= nextXp;
+        currentLvl += 1;
+        if (currentLvl >= 200) {
+          tempXp = 0;
+          break;
+        }
+        nextXp = Math.round(150 * Math.pow(currentLvl, 2.2));
+      }
+    }
+    
+    const updatedFriends = {
+      ...player.friends,
+      lifetimeXp: (player.friends?.lifetimeXp || 0) + lifetimeXpGained
+    };
+    
+    return {
+      ...player,
+      level: currentLvl,
+      xp: tempXp,
+      gold: player.gold + goldGained,
+      friends: updatedFriends
+    };
+  };
+
   // Load global leaderboard data
   const loadLeaderboardData = useCallback(async () => {
     setLoadingLeaderboard(true);
     const data = await fetchLeaderboard();
-    setAllCharactersList(data);
-    setLeaderboardData(data.slice(0, 10));
+    
+    const estimatedData = data.map((player: any) => {
+      if (player.name === charName) return player;
+      return estimateOfflineProgress(player);
+    });
+
+    const xpPerPrestigeCycle = (() => {
+      let t = 0;
+      for (let i = 1; i < 100; i++) t += Math.round(150 * Math.pow(i, 2.2));
+      return t;
+    })();
+    const computeTotalXp = (lvl: number, xp: number, lifetimeXp: number = 0, prestige: number = 0) => {
+      const prestigeFloor = prestige * xpPerPrestigeCycle;
+      let total = Math.max(lifetimeXp, prestigeFloor);
+      for (let i = 1; i < lvl; i++) total += Math.round(150 * Math.pow(i, 2.2));
+      return total + xp;
+    };
+
+    estimatedData.sort((a: any, b: any) => {
+      const totalXpA = computeTotalXp(a.level, a.xp, a.friends?.lifetimeXp || 0, a.friends?.prestige || 0);
+      const totalXpB = computeTotalXp(b.level, b.xp, b.friends?.lifetimeXp || 0, b.friends?.prestige || 0);
+      return totalXpB - totalXpA;
+    });
+
+    setAllCharactersList(estimatedData);
+    setLeaderboardData(estimatedData.slice(0, 10));
     setLoadingLeaderboard(false);
-  }, []);
+  }, [charName]);
 
   // Save game reference for async sidebar usage
   const saveGameRef = useRef(saveGame);

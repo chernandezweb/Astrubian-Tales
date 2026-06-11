@@ -534,6 +534,7 @@ export interface LeaderboardEntry {
   friends?: any;
   base_stats?: any;
   equipment?: any;
+  updated_at?: string;
 }
 
 export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
@@ -545,7 +546,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     if (!client) return [];
     const { data, error } = await client
       .from('characters')
-      .select('name, class_name, level, xp, gold, map_x, friends, base_stats, equipment')
+      .select('name, class_name, level, xp, gold, map_x, friends, base_stats, equipment, updated_at')
       .not('user_id', 'like', 'guest_%')
       .limit(100);
     if (error) {
