@@ -9,6 +9,7 @@ interface ItemIconProps {
   size?: number;
   itemId?: string;
   itemName?: string;
+  cosmeticIcon?: string;
 }
 
 const getRarityColor = (rarity?: ItemRarity) => {
@@ -33,7 +34,7 @@ const getBackgroundColor = (rarity?: ItemRarity) => {
   }
 };
 
-export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', size = 48, itemId, itemName }) => {
+export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', size = 48, itemId, itemName, cosmeticIcon }) => {
   const color = getRarityColor(rarity);
   const bgColor = getBackgroundColor(rarity);
 
@@ -108,7 +109,7 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ slot, rarity = 'common', siz
         userSelect: 'none'
       }}
     >
-      {getEmoji()}
+      {cosmeticIcon || getEmoji()}
     </div>
   );
 };

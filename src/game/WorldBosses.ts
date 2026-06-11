@@ -170,3 +170,78 @@ export const msUntilNextWorldBossEvent = (now: Date = new Date()): number => {
   const nextSpawn = (slot + 1) * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000;
   return nextSpawn - now.getTime();
 };
+
+export async function fetchWorldBossServer(bossId: string): Promise<WorldBoss | null> {
+  const c = client();
+  if (!c) return null;
+  
+  // Try fetching the boss row
+  const { data, error } = await c.from('world_bosses').select('*').eq('id', bossId).maybeSingle();
+  if (error) return null;
+  
+  if (!data) {
+    // Deterministically initialize this boss in the database since it's the first query
+    const slot = parseInt(bossId.replace('world_', ''), 10);
+    if (isNaN(slot)) return null;
+    
+    const wb = currentWorldBoss(new Date(slot * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
+    
+    // Billion-scale HP
+    const scaledHp = wb.totalHp * 200; // e.g. 5M base * 200 = 1 Billion HP
+    const initBoss = {
+      id: bossId,
+      boss_name: wb.bossName,
+      max_hp: scaledHp,
+      current_hp: scaledHp,
+      contributions: {},
+      status: 'alive',
+      updated_at: new Date().toISOString()
+    };
+    
+    const { error: insertError } = await c.from('world_bosses').insert(initBoss);
+    if (insertError) return null;
+    
+    return {
+      ...wb,
+      totalHp: scaledHp,
+      remainingHp: scaledHp,
+      contributions: {}
+    } as any;
+  }
+  
+  return {
+    id: data.id,
+    spawnAt: new Date(data.updated_at).toISOString(), // fallback
+    despawnAt: new Date(new Date(data.updated_at).getTime() + WORLD_BOSS_DURATION_HOURS * 3600 * 1000).toISOString(),
+    bossType: data.boss_name.toLowerCase().replace(/ /g, '_'),
+    bossName: data.boss_name,
+    emoji: '👿',
+    totalHp: Number(data.max_hp),
+    remainingHp: Number(data.current_hp),
+    contributions: data.contributions || {},
+    status: data.status
+  } as any;
+}
+
+export async function submitWorldBossDamage(
+  bossId: string,
+  player: { id: string; name: string },
+  damage: number
+): Promise<any> {
+  const c = client();
+  if (!c) return null;
+  
+  const { data, error } = await c.rpc('apply_world_boss_damage', {
+    p_boss_id: bossId,
+    p_player_id: player.id,
+    p_player_name: player.name,
+    p_damage: damage
+  });
+  
+  if (error) {
+    console.error('Submit world boss damage error:', error);
+    return null;
+  }
+  
+  return data;
+}

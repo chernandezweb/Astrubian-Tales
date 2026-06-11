@@ -78,6 +78,9 @@ import { RECIPES } from './game/Recipes';
 import { SETS_DATABASE } from './game/Sets';
 import { WORLD_EVENTS, getActiveWorldEvent, getWorldEventTimeRemaining, LORE_CARDS } from './game/WorldEvents';
 import type { Spell, ClassTemplate, MonsterTemplate, EquipmentItem } from './game/types';
+import { getSeasonInfo, getSeasonalObjectives, getSeasonalRewards, getWeekKey } from './game/SeasonalLadder';
+import { fetchWorldBossServer, submitWorldBossDamage } from './game/WorldBosses';
+import type { WorldBossServer } from './game/WorldBosses';
 
 // Round 3 online wiring
 import ChatWindow from './components/ChatWindow';
@@ -147,11 +150,9 @@ import { MYTHIC_PETS, canEvolveMythic } from './game/MythicPets';
 import { SPELL_VARIANTS, type SpellVariantKey } from './game/SpellVariants';
 import { ZONE_BESTIARY, computeZoneMastery, getAllZoneMastery, getZoneDisplayName, MASTERY_DAMAGE_BONUS, KILLS_PER_MONSTER_FOR_MASTERY, type ZoneId } from './game/Bestiary';
 import { getWeeklyQuest, getWeekKey, getWeeklyResetIn, type WeeklyQuest } from './game/WeeklyQuests';
-
-
-
-
-
+import { getSeasonInfo, getSeasonalObjectives, getSeasonRewards, type SeasonalObjective, type SeasonReward } from './game/SeasonalLadder';
+import { currentWorldBoss, isWorldBossActive, fetchWorldBossServer, submitWorldBossDamage, type WorldBoss } from './game/WorldBosses';
+import { COSMETIC_SKINS, type CosmeticSkin } from './game/Cosmetics';
 // Interfaces
 interface MasteryData {
   level: number;
@@ -1952,7 +1953,28 @@ export const App: React.FC = () => {
     'frozen_peaks': 50,
   });
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
-  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest' | 'daily'>('campaign');
+  const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest' | 'daily' | 'seasonal'>('campaign');
+  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'worldBoss'>('leaderboard');
+  const [worldBossServer, setWorldBossServer] = useState<WorldBossServer | null>(null);
+  const [worldBossLoading, setWorldBossLoading] = useState<boolean>(false);
+  const [seasonXp, setSeasonXp] = useState<number>(0);
+  const [seasonClaimedLevels, setSeasonClaimedLevels] = useState<number[]>([]);
+  const [seasonObjectivesProgress, setSeasonObjectivesProgress] = useState<Record<string, number>>({});
+  const [unlockedCosmeticSkins, setUnlockedCosmeticSkins] = useState<string[]>([]);
+  const [equippedCosmeticSkins, setEquippedCosmeticSkins] = useState<Record<string, string>>({});
+  const [claimedWorldBosses, setClaimedWorldBosses] = useState<string[]>([]);
+  const [lastWorldBossChallenge, setLastWorldBossChallenge] = useState<number>(0);
+  const [worldBossCombat, setWorldBossCombat] = useState<{
+    playerHp: number;
+    playerMaxHp: number;
+    bossHp: number;
+    bossMaxHp: number;
+    damageDealt: number;
+    isActive: boolean;
+    logs: string[];
+  } | null>(null);
+  const [localWorldBossState, setLocalWorldBossState] = useState<any | null>(null);
+  const worldBossFightDamageRef = useRef<number>(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [completedHarvestSouls, setCompletedHarvestSouls] = useState<string[]>([]);
   const [runeSockets, setRuneSockets] = useState<Record<string, string[]>>({
@@ -2415,6 +2437,8 @@ export const App: React.FC = () => {
           agiBonus += Math.floor(activeMount.level * 0.8);
         } else if (activeMount.id === 'plum_dragoturkey') {
           rawDmg += Math.floor(activeMount.level * 0.3);
+        } else if (activeMount.id.startsWith('drago_season_')) {
+          wisBonus += 15 + Math.floor(activeMount.level * 1.0);
         }
       }
     }
@@ -2422,20 +2446,75 @@ export const App: React.FC = () => {
     // Add equipped Title bonus
     let titleDropRateBonus = 0;
     if (activeTitle) {
+      if (!TITLES_DATABASE[activeTitle]) {
+        const seasonMatch = activeTitle.match(/^title_season_(\d+)_recruit$/);
+        const conquerorMatch = activeTitle.match(/^title_season_(\d+)_conqueror$/);
+        const wbMatch = activeTitle.match(/^wb_champion_(.+)$/);
+        
+        if (seasonMatch) {
+          const s = parseInt(seasonMatch[1], 10);
+          TITLES_DATABASE[activeTitle] = {
+            id: activeTitle,
+            name: `Season ${s} Initiate`,
+            bonusText: '+5 to All Stats',
+            applyBonus: (stats) => {
+              stats.strength = (stats.strength || 0) + 5;
+              stats.intelligence = (stats.intelligence || 0) + 5;
+              stats.agility = (stats.agility || 0) + 5;
+              stats.chance = (stats.chance || 0) + 5;
+              stats.wisdom = (stats.wisdom || 0) + 5;
+            }
+          };
+        } else if (conquerorMatch) {
+          const s = parseInt(conquerorMatch[1], 10);
+          TITLES_DATABASE[activeTitle] = {
+            id: activeTitle,
+            name: `Season ${s} Conqueror 👑`,
+            bonusText: '+20 to All Stats and +5% global Damage',
+            applyBonus: (stats) => {
+              stats.strength = (stats.strength || 0) + 20;
+              stats.intelligence = (stats.intelligence || 0) + 20;
+              stats.agility = (stats.agility || 0) + 20;
+              stats.chance = (stats.chance || 0) + 20;
+              stats.wisdom = (stats.wisdom || 0) + 20;
+              stats.damagePct = (stats.damagePct || 0) + 0.05;
+            }
+          };
+        } else if (wbMatch) {
+          TITLES_DATABASE[activeTitle] = {
+            id: activeTitle,
+            name: `World Boss Champion (Week ${wbMatch[1]}) 👿`,
+            bonusText: '+25 to All Stats and +10% Drop Chance',
+            applyBonus: (stats) => {
+              stats.strength = (stats.strength || 0) + 25;
+              stats.intelligence = (stats.intelligence || 0) + 25;
+              stats.agility = (stats.agility || 0) + 25;
+              stats.chance = (stats.chance || 0) + 25;
+              stats.wisdom = (stats.wisdom || 0) + 25;
+              stats.luckDropRate = (stats.luckDropRate || 0) + 0.10;
+            }
+          };
+        }
+      }
+
       const titleTemplate = TITLES_DATABASE[activeTitle];
       if (titleTemplate) {
-        if (activeTitle === 'astrub_apprentice') {
-          hpBonus += 15;
-        } else if (activeTitle === 'gobball_executioner') {
-          strBonus += 3;
-        } else if (activeTitle === 'master_harvester') {
-          wisBonus += 3;
-        } else if (activeTitle === 'grand_artificer') {
-          agiBonus += 3;
-        } else if (activeTitle === 'pet_whisperer') {
-          titleDropRateBonus += 0.10;
-        } else if (activeTitle === 'chosen_one') {
-          extraAp += 1;
+        const tempStats: any = {};
+        if (titleTemplate.applyBonus) {
+          titleTemplate.applyBonus(tempStats);
+          hpBonus += tempStats.maxHp || 0;
+          strBonus += tempStats.strength || 0;
+          intBonus += tempStats.intelligence || 0;
+          agiBonus += tempStats.agility || 0;
+          chanceBonus += tempStats.chance || 0;
+          wisBonus += tempStats.wisdom || 0;
+          rawDmg += tempStats.damage || 0;
+          extraAp += tempStats.ap || 0;
+          extraMp += tempStats.mp || 0;
+          titleDropRateBonus += tempStats.luckDropRate || 0;
+          if (tempStats.damagePct) {
+            talentDmgPct += tempStats.damagePct;
+          }
         }
       }
     }
@@ -3197,6 +3276,21 @@ export const App: React.FC = () => {
       setDailyChallenges(char.friends.dailyChallenges || []);
       setLastChallengeResetDate(char.friends.lastChallengeResetDate || null);
       setPurchasedTitles(char.friends.purchasedTitles || []);
+      const nowSeasonInfo = getSeasonInfo();
+      const loadedSeasonNumber = char.friends.lastSavedSeasonNumber || nowSeasonInfo.seasonNumber;
+      if (loadedSeasonNumber !== nowSeasonInfo.seasonNumber) {
+        setSeasonXp(0);
+        setSeasonClaimedLevels([]);
+        setSeasonObjectivesProgress({});
+      } else {
+        setSeasonXp(char.friends.seasonXp || 0);
+        setSeasonClaimedLevels(char.friends.seasonClaimedLevels || []);
+        setSeasonObjectivesProgress(char.friends.seasonObjectivesProgress || {});
+      }
+      setUnlockedCosmeticSkins(char.friends.unlockedCosmeticSkins || []);
+      setEquippedCosmeticSkins(char.friends.equippedCosmeticSkins || {});
+      setClaimedWorldBosses(char.friends.claimedWorldBosses || []);
+      setLastWorldBossChallenge(char.friends.lastWorldBossChallenge || 0);
       setUnlockedLoreCards(char.friends.unlockedLoreCards || []);
       setUnlockedTalents(new Set((char.friends as any).unlockedTalents || []));
       if (char.friends.loginStreak) {
@@ -3264,6 +3358,12 @@ export const App: React.FC = () => {
       setDailyChallenges([]);
       setLastChallengeResetDate(null);
       setPurchasedTitles([]);
+      setSeasonXp(0);
+      setSeasonClaimedLevels([]);
+      setSeasonObjectivesProgress({});
+      setUnlockedCosmeticSkins([]);
+      setEquippedCosmeticSkins({});
+      setClaimedWorldBosses([]);
       setUnlockedLoreCards([]);
       setUnlockedTalents(new Set());
     }
@@ -3650,6 +3750,14 @@ export const App: React.FC = () => {
         dailyChallenges,
         lastChallengeResetDate,
         purchasedTitles,
+        seasonXp,
+        seasonClaimedLevels,
+        seasonObjectivesProgress,
+        unlockedCosmeticSkins,
+        equippedCosmeticSkins,
+        claimedWorldBosses,
+        lastWorldBossChallenge,
+        lastSavedSeasonNumber: getSeasonInfo().seasonNumber,
         unlockedLoreCards,
         unlockedTalents: Array.from(unlockedTalents),
         loginStreak: loginStreakState
@@ -3660,7 +3768,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4545,6 +4653,322 @@ export const App: React.FC = () => {
     } else {
       setXp(currentXp);
     }
+  };
+
+  // --- SEASONAL SYSTEM HELPERS ---
+  const getSeasonLevel = (xpVal: number): number => {
+    return Math.min(20, Math.floor(xpVal / 1000) + 1);
+  };
+
+  const gainSeasonXp = useCallback((amount: number) => {
+    setSeasonXp(prev => {
+      const currentLevel = getSeasonLevel(prev);
+      const nextXp = prev + amount;
+      const nextLevel = getSeasonLevel(nextXp);
+      if (nextLevel > currentLevel) {
+        setTimeout(() => {
+          addLog(`🏆 SEASON UP! You reached Season Level ${nextLevel}! Claim your rewards in the Season tab! 🎖️`, 'success');
+        }, 50);
+      }
+      return nextXp;
+    });
+  }, []);
+
+  const trackSeasonalObjective = useCallback((
+    type: 'combat' | 'gather' | 'kolossium' | 'dungeon' | 'hunt',
+    targetKey?: string,
+    amount: number = 1
+  ) => {
+    const weekKey = getWeekKey(new Date());
+    const objectives = getSeasonalObjectives(weekKey);
+    
+    setSeasonObjectivesProgress(prev => {
+      let changed = false;
+      const nextProgress = { ...prev };
+      
+      for (const obj of objectives) {
+        let match = false;
+        if (obj.type === type) {
+          if (type === 'combat') {
+            const mKey = (targetKey || '').toLowerCase();
+            const oKey = (obj.targetKey || '').toLowerCase();
+            // Match gobball to gobball, tofu to tofu, etc.
+            if (mKey.includes(oKey) || (oKey === 'gobball' && mKey.includes('bouftou'))) {
+              match = true;
+            }
+          } else if (type === 'gather') {
+            if (obj.targetKey === targetKey) {
+              match = true;
+            }
+          } else {
+            match = true;
+          }
+        }
+        
+        if (match) {
+          const currentCount = prev[obj.id] || 0;
+          if (currentCount < obj.qtyNeeded) {
+            const nextCount = Math.min(obj.qtyNeeded, currentCount + amount);
+            nextProgress[obj.id] = nextCount;
+            changed = true;
+            
+            if (nextCount >= obj.qtyNeeded) {
+              setTimeout(() => {
+                gainSeasonXp(obj.xpReward);
+                addLog(`🏆 Seasonal Objective Completed: ${obj.description}! (+${obj.xpReward} Season XP)`, 'success');
+              }, 50);
+            }
+          }
+        }
+      }
+      
+      return changed ? nextProgress : prev;
+    });
+  }, [gainSeasonXp]);
+
+  // Check rating objective when colosseumRating changes
+  useEffect(() => {
+    const weekKey = getWeekKey(new Date());
+    const objectives = getSeasonalObjectives(weekKey);
+    const ratingObj = objectives.find(obj => obj.description.includes('Rating'));
+    if (ratingObj && colosseumRating >= ratingObj.qtyNeeded) {
+      setSeasonObjectivesProgress(prev => {
+        if ((prev[ratingObj.id] || 0) < ratingObj.qtyNeeded) {
+          setTimeout(() => {
+            gainSeasonXp(ratingObj.xpReward);
+            addLog(`🏆 Seasonal Objective Completed: ${ratingObj.description}! (+${ratingObj.xpReward} Season XP)`, 'success');
+          }, 50);
+          return {
+            ...prev,
+            [ratingObj.id]: ratingObj.qtyNeeded
+          };
+        }
+        return prev;
+      });
+    }
+  }, [colosseumRating, gainSeasonXp]);
+
+  const [seasonTimeLeft, setSeasonTimeLeft] = useState('');
+  useEffect(() => {
+    const updateTime = () => {
+      const info = getSeasonInfo(new Date());
+      const diff = info.endsAt.getTime() - Date.now();
+      if (diff <= 0) {
+        setSeasonTimeLeft('Resets shortly');
+        return;
+      }
+      const days = Math.floor(diff / (86400 * 1000));
+      const hours = Math.floor((diff % (86400 * 1000)) / (3600 * 1000));
+      const mins = Math.floor((diff % (3600 * 1000)) / (60 * 1000));
+      setSeasonTimeLeft(`${days}d ${hours}h ${mins}m`);
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleClaimSeasonReward = (rewardLevel: number, reward: any) => {
+    const sLevel = getSeasonLevel(seasonXp);
+    if (sLevel < rewardLevel) return;
+    if (seasonClaimedLevels.includes(rewardLevel)) return;
+
+    setSeasonClaimedLevels(prev => [...prev, rewardLevel]);
+
+    if (reward.type === 'title') {
+      setPurchasedTitles(prev => prev.includes(reward.id) ? prev : [...prev, reward.id]);
+      addLog(`🏆 Claimed Reward: Title "${reward.name}" unlocked!`, 'success');
+    } else if (reward.type === 'cosmetic') {
+      setUnlockedCosmeticSkins(prev => {
+        const next = new Set(prev);
+        next.add(reward.id);
+        return next;
+      });
+      addLog(`🏆 Claimed Reward: Cosmetic skin "${reward.name}" unlocked! Apply it in your cosmetics tab.`, 'success');
+    } else if (reward.type === 'mount') {
+      setMounts(prev => {
+        if (prev[reward.id]) return prev;
+        return {
+          ...prev,
+          [reward.id]: {
+            id: reward.id,
+            name: reward.name,
+            level: 1,
+            xp: 0,
+            energy: 10000,
+            generation: 1
+          }
+        };
+      });
+      addLog(`🏆 Claimed Reward: Mount "${reward.name}" unlocked! Check your mounts!`, 'success');
+    } else if (reward.type === 'kamas') {
+      setGold(prev => prev + reward.amount);
+      addLog(`🏆 Claimed Reward: +${reward.amount.toLocaleString()} Kamas!`, 'success');
+    } else if (reward.type === 'cosmetic_tokens') {
+      setAlmatokens(prev => prev + reward.amount);
+      addLog(`🏆 Claimed Reward: +${reward.amount} Almatokens!`, 'success');
+    }
+  };
+
+  const refreshWorldBoss = useCallback(async () => {
+    setWorldBossLoading(true);
+    try {
+      const serverBoss = await fetchWorldBossServer(charName);
+      setWorldBossServer(serverBoss);
+    } catch (err) {
+      console.error('Error fetching world boss:', err);
+    } finally {
+      setWorldBossLoading(false);
+    }
+  }, [charName]);
+
+  useEffect(() => {
+    if (activeTab === 'social') {
+      refreshWorldBoss();
+      const interval = setInterval(refreshWorldBoss, 15000);
+      return () => clearInterval(interval);
+    }
+  }, [activeTab, refreshWorldBoss]);
+
+  const startWorldBossChallenge = () => {
+    if (!worldBossServer) return;
+    const now = Date.now();
+    const cooldownMs = 10 * 60 * 1000;
+    if (now - lastWorldBossChallenge < cooldownMs) {
+      const remainingSecs = Math.ceil((cooldownMs - (now - lastWorldBossChallenge)) / 1000);
+      addLog(`⏳ World Boss challenge is on cooldown! Try again in ${remainingSecs}s.`, 'info');
+      return;
+    }
+
+    setLastWorldBossChallenge(now);
+
+    const pMaxHp = computedStats.hp;
+    setWorldBossCombat({
+      playerHp: pMaxHp,
+      playerMaxHp: pMaxHp,
+      bossHp: worldBossServer.hp,
+      bossMaxHp: worldBossServer.max_hp,
+      damageDealt: 0,
+      isActive: true,
+      logs: [`⚔️ Combat began against ${worldBossServer.name}!`]
+    });
+  };
+
+  useEffect(() => {
+    if (!worldBossCombat || !worldBossCombat.isActive) return;
+
+    const interval = setInterval(() => {
+      setWorldBossCombat(prev => {
+        if (!prev || !prev.isActive) return prev;
+
+        const baseDmg = 50 + level * 5;
+        const statBonus = (computedStats.strength + computedStats.intelligence + computedStats.agility + computedStats.chance) * 2;
+        const playerDmg = Math.round((baseDmg + statBonus) * (0.9 + Math.random() * 0.2));
+        
+        const nextBossHp = Math.max(0, prev.bossHp - playerDmg);
+        const nextDamageDealt = prev.damageDealt + playerDmg;
+
+        const bossBaseDmg = 30 + level * 3;
+        const bossDmg = Math.round(bossBaseDmg * (0.8 + Math.random() * 0.4));
+        const nextPlayerHp = Math.max(0, prev.playerHp - bossDmg);
+
+        const newLogs = [...prev.logs];
+        newLogs.unshift(`🗡️ You strike ${worldBossServer?.name || 'Boss'} for ${playerDmg.toLocaleString()} damage!`);
+        newLogs.unshift(`💥 ${worldBossServer?.name || 'Boss'} deals ${bossDmg.toLocaleString()} damage to you!`);
+
+        const isFinished = nextPlayerHp <= 0 || nextBossHp <= 0;
+        
+        if (isFinished) {
+          clearInterval(interval);
+          setTimeout(() => {
+            submitWorldBossDamage(charName, nextDamageDealt).then(() => {
+              addLog(`🎉 Challenge completed! Contributed ${nextDamageDealt.toLocaleString()} damage to the World Boss!`, 'success');
+              
+              // Increment seasonal objective "boss"
+              trackSeasonalObjective('boss');
+              // Grant seasonal XP
+              gainSeasonXp(30);
+
+              refreshWorldBoss();
+            }).catch(err => {
+              console.error('Error submitting world boss damage:', err);
+            });
+          }, 100);
+
+          return {
+            ...prev,
+            playerHp: nextPlayerHp,
+            bossHp: nextBossHp,
+            damageDealt: nextDamageDealt,
+            isActive: false,
+            logs: [`💀 Combat Ended! Total damage dealt: ${nextDamageDealt.toLocaleString()}`, ...newLogs]
+          };
+        }
+
+        return {
+          ...prev,
+          playerHp: nextPlayerHp,
+          bossHp: nextBossHp,
+          damageDealt: nextDamageDealt,
+          logs: newLogs
+        };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [worldBossCombat, charName, level, computedStats, worldBossServer, refreshWorldBoss, gainSeasonXp, trackSeasonalObjective]);
+
+  const claimWorldBossReward = (bossId: string) => {
+    if (!worldBossServer || worldBossServer.id !== bossId) return;
+    if (worldBossServer.hp > 0) return;
+    if (claimedWorldBosses.includes(bossId)) return;
+
+    const damageContributed = worldBossServer.contributors[charName] || 0;
+    if (damageContributed <= 0) {
+      addLog(`❌ You did not contribute any damage to this World Boss!`, 'error');
+      return;
+    }
+
+    setClaimedWorldBosses(prev => [...prev, bossId]);
+
+    let kamasReward = 0;
+    let almatokensReward = 0;
+    let rewardTier = '';
+
+    if (damageContributed >= 10000000) {
+      kamasReward = 10000;
+      almatokensReward = 50;
+      rewardTier = 'Tier 1 (10M+ damage)';
+    } else if (damageContributed >= 1000000) {
+      kamasReward = 5000;
+      almatokensReward = 20;
+      rewardTier = 'Tier 2 (1M+ damage)';
+    } else if (damageContributed >= 100000) {
+      kamasReward = 1000;
+      almatokensReward = 5;
+      rewardTier = 'Tier 3 (100k+ damage)';
+    } else {
+      kamasReward = 200;
+      almatokensReward = 1;
+      rewardTier = 'Tier 4 (Participation)';
+    }
+
+    let isTop = true;
+    for (const [name, dmg] of Object.entries(worldBossServer.contributors)) {
+      if (name !== charName && dmg > damageContributed) {
+        isTop = false;
+        break;
+      }
+    }
+
+    setGold(prev => prev + kamasReward);
+    setAlmatokens(prev => prev + almatokensReward);
+
+    if (isTop) {
+      setPurchasedTitles(prev => prev.includes('world_slayer') ? prev : [...prev, 'world_slayer']);
+      addLog(`🏆 WORLD SLAYER! You are the Top Contributor! Title « World Slayer » unlocked!`, 'success');
+    }
+
+    addLog(`👿 Claimed rewards for defeating ${worldBossServer.name}: +${kamasReward.toLocaleString()} Kamas, +${almatokensReward} Almatokens! (${rewardTier})`, 'success');
   };
 
   // Mastery XP Gained helper
@@ -5625,6 +6049,8 @@ export const App: React.FC = () => {
           const tokensGained = Math.round((10 + level * 0.5) * gladiatorMult);
           setColosseumRating(r => r + ratingChange);
           setKolossokens(k => k + tokensGained);
+          gainSeasonXp(10);
+          trackSeasonalObjective('kolossium');
           newLogs.unshift(`🏆 VICTORY! You defeated ${prev.opponentName}! (+${ratingChange} Rating, +${tokensGained} Kolossokens)`);
         } else if (pActiveHp <= 0) {
           matchStatus = 'loss';
@@ -6228,7 +6654,14 @@ export const App: React.FC = () => {
       // Profession Prestige: -5% per total profession-prestige level (capped -50%) on gather speed.
       const profSum = Object.values(professionPrestige || {}).reduce((s, n) => s + (n || 0), 0);
       const profSpeedMult = 1 - Math.min(0.5, profSum * 0.05);
-      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult * profSpeedMult;
+      let mountSpeedMult = 1;
+      if (equippedMount && mounts[equippedMount]) {
+        const activeMount = mounts[equippedMount];
+        if (activeMount.energy > 0 && activeMount.id.startsWith('drago_season_')) {
+          mountSpeedMult = 1 - Math.min(0.20, activeMount.level * 0.002);
+        }
+      }
+      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult * profSpeedMult * mountSpeedMult;
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
@@ -6263,6 +6696,8 @@ export const App: React.FC = () => {
         }
 
         gainMasteryXp(activeGatherId, 5);
+        gainSeasonXp(1);
+        trackSeasonalObjective('gather', activeGatherId, finalQty);
         setAchievementStats(prev => ({
           ...prev,
           resourcesGathered: {
@@ -7026,6 +7461,8 @@ export const App: React.FC = () => {
     setGold((prev: any) => prev + finalGoldGained);
     checkLevelUp(xp + finalXpGained);
     gainMasteryXp(monster.type, 10);
+    gainSeasonXp(1);
+    trackSeasonalObjective('combat', monster.type, 1);
 
     // Share XP with active Dragoturkey mount
     if (equippedMount && mounts[equippedMount]) {
@@ -7142,6 +7579,8 @@ export const App: React.FC = () => {
         ...prev,
         [chestId]: (prev[chestId] || 0) + 1
       }));
+      gainSeasonXp(20);
+      trackSeasonalObjective('hunt');
       setActiveTreasureHunt(null);
       setTreasureHuntResult({
         zoneId: huntZoneId,
@@ -7208,6 +7647,9 @@ export const App: React.FC = () => {
     setActiveMonster(null);
     activeMonsterRef.current = null;
     resetCombatProgress();
+
+    gainSeasonXp(15);
+    trackSeasonalObjective('dungeon');
 
     // Talent XP/Kamas mults apply to dungeon chest rewards too, so capstone investments scale endgame.
     const dungeonTalentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
@@ -12288,7 +12730,43 @@ export const App: React.FC = () => {
 
               {activeTab === 'social' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <div className="social-grid">
+                  <div className="zaap-anomaly-sub-tabs" style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--c-border)', paddingBottom: '12px', marginBottom: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => setSocialSubTab('leaderboard')}
+                      style={{
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: socialSubTab === 'leaderboard' ? 'linear-gradient(135deg, var(--c-gold), #b45309)' : 'rgba(255,255,255,0.05)',
+                        border: socialSubTab === 'leaderboard' ? '1px solid var(--c-gold)' : '1px solid rgba(255,255,255,0.1)',
+                        color: socialSubTab === 'leaderboard' ? '#000' : '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🏆 Leaderboards
+                    </button>
+                    <button
+                      onClick={() => setSocialSubTab('worldBoss')}
+                      style={{
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: socialSubTab === 'worldBoss' ? 'linear-gradient(135deg, #7c3aed, #4c1d95)' : 'rgba(255,255,255,0.05)',
+                        border: socialSubTab === 'worldBoss' ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      👿 World Boss
+                    </button>
+                  </div>
+
+                  {socialSubTab === 'leaderboard' && (
+                    <div className="social-grid">
                     {/* Left Column: Online Players */}
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -12547,7 +13025,350 @@ export const App: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
+
+                  {socialSubTab === 'worldBoss' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                      {/* Active Combat Overlay / Panel */}
+                      {worldBossCombat && worldBossCombat.isActive ? (
+                        <div className="glass-panel" style={{
+                          padding: '30px',
+                          background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(76,29,149,0.15))',
+                          border: '2px solid #a78bfa',
+                          borderRadius: '12px',
+                          textAlign: 'center'
+                        }}>
+                          <span style={{ background: '#7c3aed', color: '#fff', padding: '3px 8px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                            ⚔️ CHALLENGE IN PROGRESS ⚔️
+                          </span>
+                          <h2 style={{ color: '#fff', fontSize: '1.8rem', margin: '12px 0' }}>FIGHTING THE WORLD BOSS</h2>
+                          
+                          {/* Combat status grids */}
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', margin: '20px 0' }} className="responsive-grid">
+                            {/* Player Status */}
+                            <div className="glass-panel" style={{ padding: '16px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                              <h4 style={{ color: 'var(--c-gold)', margin: '0 0 10px 0', fontSize: '1.1rem' }}>👤 {charName}</h4>
+                              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ef4444', marginBottom: '8px' }}>
+                                ❤️ {worldBossCombat.playerHp.toLocaleString()} / {worldBossCombat.playerMaxHp.toLocaleString()} HP
+                              </div>
+                              <div style={{ height: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', overflow: 'hidden' }}>
+                                <div style={{
+                                  height: '100%',
+                                  width: `${(worldBossCombat.playerHp / worldBossCombat.playerMaxHp) * 100}%`,
+                                  background: '#ef4444',
+                                  transition: 'width 0.2s'
+                                }} />
+                              </div>
+                            </div>
+                            
+                            {/* Boss Status */}
+                            <div className="glass-panel" style={{ padding: '16px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                              <h4 style={{ color: '#a78bfa', margin: '0 0 10px 0', fontSize: '1.1rem' }}>👹 {worldBossServer?.name || 'World Boss'}</h4>
+                              <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#a78bfa', marginBottom: '8px' }}>
+                                ☠️ {worldBossCombat.bossHp.toLocaleString()} / {worldBossCombat.bossMaxHp.toLocaleString()} HP
+                              </div>
+                              <div style={{ height: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', overflow: 'hidden' }}>
+                                <div style={{
+                                  height: '100%',
+                                  width: `${(worldBossCombat.bossHp / worldBossCombat.bossMaxHp) * 100}%`,
+                                  background: '#7c3aed',
+                                  transition: 'width 0.2s'
+                                }} />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="glass-panel" style={{ padding: '12px', background: '#00000040', marginBottom: '20px' }}>
+                            <div style={{ fontSize: '0.85rem', color: '#a78bfa', textTransform: 'uppercase', fontWeight: 'bold' }}>Total damage dealt this run</div>
+                            <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#fff' }}>💥 {worldBossCombat.damageDealt.toLocaleString()}</div>
+                          </div>
+
+                          {/* Scrollable combat log */}
+                          <div className="glass-panel" style={{
+                            padding: '16px',
+                            background: 'rgba(0,0,0,0.5)',
+                            borderRadius: '8px',
+                            maxHeight: '200px',
+                            overflowY: 'auto',
+                            textAlign: 'left',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '6px',
+                            fontFamily: 'monospace',
+                            fontSize: '0.85rem'
+                          }}>
+                            {worldBossCombat.logs.map((log, lIdx) => (
+                              <div key={lIdx} style={{
+                                color: log.startsWith('🗡️') ? '#fff' : log.startsWith('💥') ? '#ef4444' : log.startsWith('💀') ? '#f59e0b' : '#34d399'
+                              }}>
+                                {log}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Main World Boss Landing Panel */}
+                          {worldBossLoading && !worldBossServer ? (
+                            <div style={{ padding: '40px', textAlign: 'center', color: '#a78bfa' }}>
+                              <div className="loading-spinner" style={{ margin: '0 auto 16px auto', borderTopColor: '#7c3aed' }} />
+                              Loading Realm Boss status...
+                            </div>
+                          ) : worldBossServer ? (() => {
+                            const isDead = worldBossServer.hp <= 0;
+                            const progressPct = Math.min(100, (worldBossServer.hp / worldBossServer.max_hp) * 100);
+                            const playerDmg = worldBossServer.contributors[charName] || 0;
+                            const hasClaimed = claimedWorldBosses.includes(worldBossServer.id);
+                            
+                            const cooldownMs = 10 * 60 * 1000;
+                            const now = Date.now();
+                            const cdRemaining = cooldownMs - (now - lastWorldBossChallenge);
+                            const hasCd = cdRemaining > 0;
+
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                {/* Banner */}
+                                <div className="glass-panel" style={{
+                                  padding: '30px',
+                                  background: isDead
+                                    ? 'linear-gradient(135deg, rgba(16,185,129,0.1), rgba(4,120,87,0.1))'
+                                    : 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(76,29,149,0.15))',
+                                  border: isDead ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(167,139,250,0.4)',
+                                  borderRadius: '12px',
+                                  position: 'relative',
+                                  overflow: 'hidden'
+                                }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '15px' }}>
+                                    <div>
+                                      <span style={{
+                                        background: isDead ? '#10b981' : '#7c3aed',
+                                        color: '#fff',
+                                        padding: '3px 8px',
+                                        borderRadius: '4px',
+                                        fontSize: '0.7rem',
+                                        fontWeight: 'bold',
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '1px'
+                                      }}>
+                                        {isDead ? 'DEFEATED' : 'ACTIVE REALM BOSS'}
+                                      </span>
+                                      <h2 style={{ fontSize: '1.8rem', fontWeight: 'bold', color: '#fff', margin: '8px 0 4px 0', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
+                                        👹 {worldBossServer.name}
+                                      </h2>
+                                      <p style={{ margin: 0, color: '#a78bfa', fontSize: '0.85rem' }}>
+                                        This boss is shared across all players in the realm! Chip at its massive HP pool to earn weekly rewards.
+                                      </p>
+                                    </div>
+                                    <div className="glass-panel" style={{ padding: '8px 16px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(167,139,250,0.3)' }}>
+                                      <div style={{ fontSize: '0.75rem', color: '#a78bfa', textTransform: 'uppercase', fontWeight: 'bold' }}>Server Sync</div>
+                                      <div style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#fff' }}>✓ Real-time Sync</div>
+                                    </div>
+                                  </div>
+
+                                  {/* HP Progress Bar */}
+                                  <div style={{ marginTop: '24px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '6px', color: '#e2e8f0' }}>
+                                      <span>Boss Health Pool</span>
+                                      <span style={{ fontWeight: 'bold' }}>
+                                        {worldBossServer.hp.toLocaleString()} / {worldBossServer.max_hp.toLocaleString()} HP ({progressPct.toFixed(3)}%)
+                                      </span>
+                                    </div>
+                                    <div style={{ height: '20px', background: 'rgba(255,255,255,0.08)', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', padding: '2px' }}>
+                                      <div style={{
+                                        height: '100%',
+                                        width: `${progressPct}%`,
+                                        background: isDead
+                                          ? 'linear-gradient(90deg, #10b981, #059669)'
+                                          : 'linear-gradient(90deg, #7c3aed, #4c1d95)',
+                                        borderRadius: '8px',
+                                        transition: 'width 0.5s ease-in-out'
+                                      }} />
+                                    </div>
+                                  </div>
+
+                                  {/* Actions Block */}
+                                  <div style={{ marginTop: '24px', display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    {!isDead ? (
+                                      <button
+                                        onClick={startWorldBossChallenge}
+                                        disabled={hasCd}
+                                        style={{
+                                          padding: '12px 24px',
+                                          fontSize: '0.95rem',
+                                          fontWeight: 'bold',
+                                          borderRadius: '6px',
+                                          background: hasCd ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #7c3aed, #4c1d95)',
+                                          border: hasCd ? '1px solid rgba(255,255,255,0.1)' : 'none',
+                                          color: hasCd ? '#64748b' : '#fff',
+                                          cursor: hasCd ? 'not-allowed' : 'pointer',
+                                          boxShadow: hasCd ? 'none' : '0 4px 10px rgba(124,58,237,0.4)',
+                                          transition: 'all 0.2s'
+                                        }}
+                                      >
+                                        {hasCd
+                                          ? `⏳ Challenge On Cooldown (${Math.ceil(cdRemaining / 1000)}s)`
+                                          : '🗡️ Challenge World Boss'}
+                                      </button>
+                                    ) : (
+                                      <>
+                                        {playerDmg > 0 && !hasClaimed ? (
+                                          <button
+                                            onClick={() => claimWorldBossReward(worldBossServer.id)}
+                                            style={{
+                                              padding: '12px 24px',
+                                              fontSize: '0.95rem',
+                                              fontWeight: 'bold',
+                                              borderRadius: '6px',
+                                              background: 'linear-gradient(135deg, #10b981, #059669)',
+                                              border: 'none',
+                                              color: '#fff',
+                                              cursor: 'pointer',
+                                              boxShadow: '0 4px 10px rgba(16,185,129,0.4)',
+                                              transition: 'all 0.2s'
+                                            }}
+                                          >
+                                            🎁 Claim Defeat Rewards
+                                          </button>
+                                        ) : hasClaimed ? (
+                                          <span style={{ fontSize: '0.9rem', color: '#10b981', fontWeight: 'bold' }}>
+                                            ✓ Rewards Claimed! Waiting for next spawn cycle.
+                                          </span>
+                                        ) : (
+                                          <span style={{ fontSize: '0.9rem', color: '#ef4444' }}>
+                                            No damage contributed this cycle. Try next spawn!
+                                          </span>
+                                        )}
+                                      </>
+                                    )}
+
+                                    <button
+                                      onClick={refreshWorldBoss}
+                                      style={{
+                                        padding: '10px 16px',
+                                        fontSize: '0.85rem',
+                                        fontWeight: 'bold',
+                                        borderRadius: '6px',
+                                        background: 'rgba(255,255,255,0.05)',
+                                        border: '1px solid rgba(255,255,255,0.1)',
+                                        color: '#fff',
+                                        cursor: 'pointer'
+                                      }}
+                                    >
+                                      🔄 Refresh Status
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Detail Columns */}
+                                <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+                                  
+                                  {/* Damage Leaderboard */}
+                                  <div className="glass-panel" style={{ padding: '20px', flex: '1 1 350px' }}>
+                                    <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem', fontWeight: 'bold', color: '#a78bfa', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      ⚔️ Contribution Leaderboard
+                                    </h3>
+                                    
+                                    <div style={{ overflowX: 'auto' }}>
+                                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', textAlign: 'left' }}>
+                                        <thead>
+                                          <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#a78bfa' }}>
+                                            <th style={{ padding: '8px' }}>Rank</th>
+                                            <th style={{ padding: '8px' }}>Player</th>
+                                            <th style={{ padding: '8px', textAlign: 'right' }}>Total Damage</th>
+                                            <th style={{ padding: '8px', textAlign: 'right' }}>Share</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {Object.entries(worldBossServer.contributors).length > 0 ? (
+                                            Object.entries(worldBossServer.contributors)
+                                              .sort((a, b) => b[1] - a[1])
+                                              .map(([name, dmg], rIdx) => {
+                                                const rank = rIdx + 1;
+                                                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                                const pct = (dmg / worldBossServer.max_hp) * 100;
+                                                const isPlayer = name === charName;
+                                                
+                                                return (
+                                                  <tr key={name} style={{
+                                                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                                                    background: isPlayer ? 'rgba(124,58,237,0.1)' : 'transparent',
+                                                    fontWeight: isPlayer ? 'bold' : 'normal'
+                                                  }}>
+                                                    <td style={{ padding: '8px' }}>{medal || rank}</td>
+                                                    <td style={{ padding: '8px', color: isPlayer ? 'var(--c-gold)' : '#fff' }}>
+                                                      {name} {isPlayer && '(You)'}
+                                                      {rank === 1 && <span style={{ fontSize: '0.65rem', color: '#f59e0b', marginLeft: '6px' }}>👑 Weekly Leader</span>}
+                                                    </td>
+                                                    <td style={{ padding: '8px', textAlign: 'right' }}>{dmg.toLocaleString()}</td>
+                                                    <td style={{ padding: '8px', textAlign: 'right', color: '#a78bfa' }}>{pct.toFixed(2)}%</td>
+                                                  </tr>
+                                                );
+                                              })
+                                          ) : (
+                                            <tr>
+                                              <td colSpan={4} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                                No damage contributions recorded yet for this boss cycle.
+                                              </td>
+                                            </tr>
+                                          )}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+
+                                  {/* Rewards Info Panel */}
+                                  <div className="glass-panel" style={{ padding: '20px', flex: '1 1 350px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 'bold', color: '#a78bfa' }}>
+                                      🎁 Defeat Rewards Tier Info
+                                    </h3>
+                                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.8rem' }}>
+                                      Contribute to the fight and receive rewards automatically when the boss falls:
+                                    </p>
+
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                      <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #f59e0b', borderRadius: '4px' }}>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>👑 Weekly MVP (Top Contributor)</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#f59e0b' }}>Exclusive Week Title: « World Slayer »</div>
+                                      </div>
+                                      <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #a78bfa', borderRadius: '4px' }}>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}> Tier 1 (10M+ Damage)</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>+10,000 Kamas, +50 Almatokens</div>
+                                      </div>
+                                      <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #60a5fa', borderRadius: '4px' }}>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}> Tier 2 (1M+ Damage)</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>+5,000 Kamas, +20 Almatokens</div>
+                                      </div>
+                                      <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #34d399', borderRadius: '4px' }}>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}> Tier 3 (100k+ Damage)</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>+1,000 Kamas, +5 Almatokens</div>
+                                      </div>
+                                      <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #64748b', borderRadius: '4px' }}>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}> Tier 4 (Participation)</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>+200 Kamas, +1 Almatoken</div>
+                                      </div>
+                                    </div>
+
+                                    {playerDmg > 0 && (
+                                      <div style={{ padding: '10px', background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '6px', textAlign: 'center' }}>
+                                        <span style={{ fontSize: '0.8rem', color: '#34d399', fontWeight: 'bold' }}>
+                                          Your current Contribution: {playerDmg.toLocaleString()} damage
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                </div>
+                              </div>
+                            );
+                          })() : (
+                            <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                              Realm Boss details unavailable.
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -13465,6 +14286,22 @@ export const App: React.FC = () => {
                       }}
                     >
                       📋 Daily Contracts
+                    </button>
+                    <button
+                      onClick={() => setQuestsSubTab('season')}
+                      style={{
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: questsSubTab === 'season' ? 'linear-gradient(135deg, #ec4899, #be185d)' : 'rgba(255,255,255,0.05)',
+                        border: questsSubTab === 'season' ? '1px solid #f472b6' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🏆 Seasonal Ladder
                     </button>
                   </div>
 
@@ -14484,6 +15321,243 @@ export const App: React.FC = () => {
                       />
                     </div>
                   )}
+
+                  {questsSubTab === 'season' && (() => {
+                    const info = getSeasonInfo(new Date());
+                    const currentLvl = getSeasonLevel(seasonXp);
+                    const objectives = getSeasonalObjectives(getWeekKey(new Date()));
+                    const rewards = getSeasonalRewards(info.seasonNumber);
+                    
+                    // compute progress details
+                    const currentLevelMinXp = (currentLvl - 1) * 1000;
+                    const nextLevelMinXp = currentLvl * 1000;
+                    const levelProgressXp = currentLvl >= 20 ? 1000 : (seasonXp - currentLevelMinXp);
+                    const levelProgressPct = currentLvl >= 20 ? 100 : Math.min(100, (levelProgressXp / 1000) * 100);
+
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} className="fade-in">
+                        {/* Header Banner */}
+                        <div className="glass-panel" style={{
+                          padding: '24px',
+                          background: 'linear-gradient(135deg, rgba(236,72,153,0.15), rgba(190,24,93,0.15))',
+                          border: '1px solid rgba(244,114,182,0.4)',
+                          borderRadius: '12px',
+                          position: 'relative',
+                          overflow: 'hidden'
+                        }}>
+                          <div style={{ position: 'relative', zIndex: 1 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+                              <div>
+                                <span style={{ background: '#ec4899', color: '#fff', padding: '3px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                                  Weekly Seasonal Activity
+                                </span>
+                                <h2 style={{ fontSize: '1.6rem', fontWeight: 'bold', color: '#fff', margin: '8px 0 4px 0', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
+                                  🏆 Season {info.seasonNumber} — Seasonal Ladder
+                                </h2>
+                                <p style={{ margin: 0, color: '#f472b6', fontSize: '0.85rem' }}>
+                                  Complete seasonal challenges to level up your season pass and unlock exclusive cosmetics!
+                                </p>
+                              </div>
+                              <div className="glass-panel" style={{ padding: '8px 16px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(244,114,182,0.3)' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#f472b6', textTransform: 'uppercase', fontWeight: 'bold' }}>Time Remaining</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#fff' }}>⏱️ {seasonTimeLeft}</div>
+                              </div>
+                            </div>
+
+                            {/* Level Info & XP Bar */}
+                            <div style={{ marginTop: '20px', display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
+                              <div style={{
+                                width: '60px',
+                                height: '60px',
+                                borderRadius: '50%',
+                                background: 'linear-gradient(135deg, #ec4899, #be185d)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                border: '2px solid #fff',
+                                boxShadow: '0 4px 10px rgba(236,72,153,0.4)'
+                              }}>
+                                <div style={{ textAlign: 'center' }}>
+                                  <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold', textTransform: 'uppercase' }}>Level</div>
+                                  <div style={{ fontSize: '1.3rem', fontWeight: 'bold', color: '#fff', lineHeight: 1 }}>{currentLvl}</div>
+                                </div>
+                              </div>
+                              <div style={{ flex: 1, minWidth: '200px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '6px', color: '#e2e8f0' }}>
+                                  <span>Season XP Progress</span>
+                                  <span style={{ fontWeight: 'bold' }}>
+                                    {seasonXp.toLocaleString()} / {currentLvl >= 20 ? 'Max' : (nextLevelMinXp).toLocaleString()} XP
+                                  </span>
+                                </div>
+                                <div style={{ height: '16px', background: 'rgba(255,255,255,0.08)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', padding: '2px' }}>
+                                  <div style={{
+                                    height: '100%',
+                                    width: `${levelProgressPct}%`,
+                                    background: 'linear-gradient(90deg, #ec4899, #be185d)',
+                                    borderRadius: '6px',
+                                    transition: 'width 0.5s ease-in-out'
+                                  }} />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Objectives & Rewards Track split */}
+                        <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+                          
+                          {/* Objectives Section */}
+                          <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '15px', flex: '1 1 350px' }}>
+                            <div style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '10px' }}>
+                              <h3 style={{ margin: 0, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem' }}>
+                                🎯 Rotating Weekly Objectives
+                              </h3>
+                              <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '0.8rem' }}>
+                                Complete objectives this week to earn big chunks of Season XP. Resets every Wednesday.
+                              </p>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              {objectives.map(obj => {
+                                const currentCount = seasonObjectivesProgress[obj.id] || 0;
+                                const isCompleted = currentCount >= obj.qtyNeeded;
+                                const pct = Math.min(100, (currentCount / obj.qtyNeeded) * 100);
+                                
+                                return (
+                                  <div key={obj.id} style={{
+                                    padding: '12px',
+                                    background: isCompleted ? 'rgba(16,185,129,0.05)' : 'rgba(255,255,255,0.02)',
+                                    border: isCompleted ? '1px solid rgba(16,185,129,0.2)' : '1px solid rgba(255,255,255,0.05)',
+                                    borderRadius: '8px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '8px'
+                                  }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                      <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isCompleted ? '#34d399' : '#fff' }}>
+                                        {obj.description}
+                                      </div>
+                                      <span style={{ fontSize: '0.75rem', background: '#ec489920', color: '#f472b6', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                        +{obj.xpReward} XP
+                                      </span>
+                                    </div>
+                                    
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                      <div style={{ flex: 1, height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
+                                        <div style={{
+                                          height: '100%',
+                                          width: `${pct}%`,
+                                          background: isCompleted ? '#10b981' : '#ec4899',
+                                          borderRadius: '4px'
+                                        }} />
+                                      </div>
+                                      <span style={{ fontSize: '0.75rem', color: isCompleted ? '#34d399' : '#94a3b8', fontWeight: 'bold', minWidth: '50px', textAlign: 'right' }}>
+                                        {currentCount} / {obj.qtyNeeded}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Rewards Track Section */}
+                          <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '15px', flex: '1 1 350px' }}>
+                            <div style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '10px' }}>
+                              <h3 style={{ margin: 0, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem' }}>
+                                🎁 Season Level Rewards Track
+                              </h3>
+                              <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '0.8rem' }}>
+                                Level up by gaining Season XP. Claim exclusive hats, mounts, titles and resources.
+                              </p>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '380px', overflowY: 'auto', paddingRight: '4px' }}>
+                              {rewards.map(reward => {
+                                const isClaimed = seasonClaimedLevels.includes(reward.level);
+                                const isUnlocked = currentLvl >= reward.level;
+                                
+                                return (
+                                  <div key={reward.level} style={{
+                                    padding: '12px',
+                                    background: isClaimed 
+                                      ? 'rgba(255,255,255,0.01)' 
+                                      : isUnlocked 
+                                        ? 'rgba(236,72,153,0.05)' 
+                                        : 'rgba(255,255,255,0.02)',
+                                    border: isClaimed
+                                      ? '1px solid rgba(255,255,255,0.03)'
+                                      : isUnlocked
+                                        ? '1px solid rgba(236,72,153,0.3)'
+                                        : '1px solid rgba(255,255,255,0.05)',
+                                    borderRadius: '8px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '12px'
+                                  }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                      <div style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        borderRadius: '8px',
+                                        background: 'rgba(0,0,0,0.3)',
+                                        border: isUnlocked ? '1px solid #f472b6' : '1px solid rgba(255,255,255,0.1)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '1.4rem'
+                                      }}>
+                                        {reward.icon}
+                                      </div>
+                                      <div>
+                                        <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? '#fff' : '#94a3b8' }}>
+                                          {reward.name}
+                                        </div>
+                                        <div style={{ fontSize: '0.72rem', color: '#f472b6' }}>
+                                          Level {reward.level} Reward • <span style={{ color: '#94a3b8' }}>{reward.description}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      {isClaimed ? (
+                                        <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 'bold' }}>
+                                          Claimed ✓
+                                        </span>
+                                      ) : isUnlocked ? (
+                                        <button
+                                          onClick={() => handleClaimSeasonReward(reward.level, reward)}
+                                          style={{
+                                            padding: '6px 12px',
+                                            fontSize: '0.75rem',
+                                            fontWeight: 'bold',
+                                            borderRadius: '4px',
+                                            background: 'linear-gradient(135deg, #ec4899, #be185d)',
+                                            border: 'none',
+                                            color: '#fff',
+                                            cursor: 'pointer',
+                                            boxShadow: '0 2px 5px rgba(236,72,153,0.3)'
+                                          }}
+                                        >
+                                          Claim Reward
+                                        </button>
+                                      ) : (
+                                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                          Locked
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                 </div>
               )}
