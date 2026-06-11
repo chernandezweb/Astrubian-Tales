@@ -13025,7 +13025,8 @@ export const App: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                  )}
+                  </div>
+                )}
 
                   {socialSubTab === 'worldBoss' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
