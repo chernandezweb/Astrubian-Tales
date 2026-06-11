@@ -143,6 +143,10 @@ import { ALMANAX_PASS_REWARDS, PREMIUM_PASS_COST_KAMAS, PREMIUM_PASS_COST_ALMATO
 import { depositToGuildBank, withdrawFromGuildBank } from './game/Social';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { MEGA_PETS, canEvolveMega, applyMegaPetBonus } from './game/MegaPets';
+import { MYTHIC_PETS, canEvolveMythic } from './game/MythicPets';
+import { SPELL_VARIANTS, type SpellVariantKey } from './game/SpellVariants';
+import { ZONE_BESTIARY, computeZoneMastery, getAllZoneMastery, getZoneDisplayName, MASTERY_DAMAGE_BONUS, KILLS_PER_MONSTER_FOR_MASTERY, type ZoneId } from './game/Bestiary';
+import { getWeeklyQuest, getWeekKey, getWeeklyResetIn, type WeeklyQuest } from './game/WeeklyQuests';
 
 
 
@@ -163,6 +167,7 @@ export interface PetInstance {
   xp: number;
   active: boolean;
   isMega?: boolean;
+  isMythic?: boolean;
 }
 
 export interface PetTemplate {
@@ -2091,6 +2096,19 @@ export const App: React.FC = () => {
   const [spireCurrentFloor, setSpireCurrentFloor] = useState<number>(1);
   const [spireShards, setSpireShards] = useState<number>(0);
   const [spireRunActive, setSpireRunActive] = useState<boolean>(false);
+  // --- PROFESSION PRESTIGE (each gathering / crafting skill can prestige independently) ---
+  const [professionPrestige, setProfessionPrestige] = useState<Record<string, number>>({});
+  // --- SPELL VARIANTS (post-max-level spell forks) + Spell Shards currency ---
+  const [spellShards, setSpellShards] = useState<number>(0);
+  const [spellVariants, setSpellVariants] = useState<Record<string, 'A' | 'B'>>({});
+  // --- BESTIARY ZONE MASTERY (cached buff zones; recomputed from achievementStats) ---
+  // (No persisted state needed; derived from monstersKilled — see masteredZones memo below.)
+  // --- WEEKLY QUEST ROULETTE ---
+  const [weeklyQuestState, setWeeklyQuestState] = useState<{ weekKey: string; progress: number; claimed: boolean }>({
+    weekKey: '',
+    progress: 0,
+    claimed: false
+  });
   const [lifetimeXp, setLifetimeXp] = useState<number>(0);
   const [offlineReport, setOfflineReport] = useState<any>(null);
   useEffect(() => {
@@ -2355,6 +2373,18 @@ export const App: React.FC = () => {
       if (template) {
         const tempStats: any = {};
         applyMegaPetBonus(activePet.id, template.applyBonus, activePet.level, tempStats, !!activePet.isMega);
+        // Mythic tier: apply an additional fractional pass so the total bonus
+        // = base × MYTHIC_PETS[id].bonusMultiplier (relative to base form).
+        if (activePet.isMythic) {
+          const mythic = MYTHIC_PETS[activePet.id];
+          const mega = MEGA_PETS[activePet.id];
+          if (mythic && mega) {
+            const extra = mythic.bonusMultiplier - mega.bonusMultiplier;
+            if (extra > 0) {
+              template.applyBonus(Math.round(activePet.level * extra), tempStats);
+            }
+          }
+        }
 
         hpBonus += tempStats.maxHp || 0;
         strBonus += tempStats.strength || 0;
@@ -3033,6 +3063,11 @@ export const App: React.FC = () => {
       setSpireBestFloor((char.friends as any).spireBestFloor || 0);
       setSpireCurrentFloor((char.friends as any).spireCurrentFloor || 1);
       setSpireShards((char.friends as any).spireShards || 0);
+      // Polish/retention systems (#12-#16)
+      setProfessionPrestige((char.friends as any).professionPrestige || {});
+      setSpellShards((char.friends as any).spellShards || 0);
+      setSpellVariants((char.friends as any).spellVariants || {});
+      setWeeklyQuestState((char.friends as any).weeklyQuestState || { weekKey: '', progress: 0, claimed: false });
       setLifetimeXp(char.friends.lifetimeXp || 0);
       if (char.friends.mastery) {
         const mergedMastery = getInitialMasteryState();
@@ -3182,6 +3217,10 @@ export const App: React.FC = () => {
       setSpireBestFloor(0);
       setSpireCurrentFloor(1);
       setSpireShards(0);
+      setProfessionPrestige({});
+      setSpellShards(0);
+      setSpellVariants({});
+      setWeeklyQuestState({ weekKey: '', progress: 0, claimed: false });
       setLifetimeXp(0);
       setMastery(getInitialMasteryState());
       setPets({});
@@ -3556,6 +3595,11 @@ export const App: React.FC = () => {
         spireBestFloor,
         spireCurrentFloor,
         spireShards,
+        // Polish/retention systems (#12-#16)
+        professionPrestige,
+        spellShards,
+        spellVariants,
+        weeklyQuestState,
         lifetimeXp,
         activeGatherId,
         adventurePaused,
@@ -3608,7 +3652,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4731,6 +4775,152 @@ export const App: React.FC = () => {
 
     addLog(`🧬 Congratulations! Your pet has evolved into ${mega.megaName}! ${mega.megaEmoji}`, 'success');
     addFloatingText(`EVOLVED! 🧬`, '#eab308', 'player', true);
+  };
+
+  const evolvePetMythic = (eggId: string) => {
+    const pet = pets[eggId];
+    if (!pet) return;
+    const mythic = MYTHIC_PETS[eggId];
+    if (!mythic) {
+      addLog(`❌ Mythic form not available for this pet.`, 'damage');
+      return;
+    }
+    if (pet.isMythic) {
+      addLog(`❌ Your ${pet.name} is already Mythic!`, 'info');
+      return;
+    }
+    if (!pet.isMega) {
+      addLog(`❌ The pet must be its Mega form before ascending to Mythic.`, 'damage');
+      return;
+    }
+    if (pet.level < mythic.evolveAtLevel) {
+      addLog(`❌ Pet must be Level ${mythic.evolveAtLevel} to ascend!`, 'damage');
+      return;
+    }
+    const { eligible, missing } = canEvolveMythic(eggId, pet.level, !!pet.isMega, inventory);
+    if (!eligible) {
+      if (missing && missing.length > 0) {
+        const missingText = missing.map(m => {
+          const itemDef = ITEMS_DATABASE[m.itemId];
+          return `${m.needed - m.have}x ${itemDef ? itemDef.name : m.itemId}`;
+        }).join(', ');
+        addLog(`❌ Missing materials to ascend: ${missingText}`, 'damage');
+      } else {
+        addLog(`❌ Cannot ascend right now.`, 'damage');
+      }
+      return;
+    }
+    setInventory(prev => {
+      const next = { ...prev };
+      mythic.evolveCost.forEach(cost => {
+        next[cost.itemId] = Math.max(0, (next[cost.itemId] || 0) - cost.qty);
+      });
+      return next;
+    });
+    setPets(prev => {
+      const current = prev[eggId];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [eggId]: {
+          ...current,
+          name: mythic.mythicName,
+          isMythic: true
+        }
+      };
+    });
+    addLog(`✨🧬 ASCENDED! Your pet has reached its Mythic form: ${mythic.mythicName}! ${mythic.mythicEmoji}`, 'success');
+    addFloatingText(`MYTHIC! ✨🧬`, '#a855f7', 'player', true);
+  };
+
+  // ===== PROFESSION PRESTIGE =====
+  const PROFESSION_PRESTIGE_KEYS = ['wheat', 'fish', 'wood', 'iron', 'sunflower_seed'];
+  const handleProfessionPrestige = (key: string) => {
+    if (!PROFESSION_PRESTIGE_KEYS.includes(key)) {
+      alert("This profession can't be prestiged.");
+      return;
+    }
+    const m = mastery[key];
+    if (!m || m.level < 99) {
+      alert(`This profession must reach Mastery Lvl 99 to prestige (currently ${m?.level || 1}).`);
+      return;
+    }
+    showConfirm(`Prestige your ${key.replace('_', ' ').toUpperCase()} profession? Mastery resets to Lvl 1, but you permanently gain +5% gather speed AND +5% drop rate to ALL gathering professions per profession-prestige level.`, () => {
+      setProfessionPrestige(prev => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
+      setMastery(prev => ({ ...prev, [key]: { level: 1, xp: 0 } }));
+      setTimeout(async () => {
+        await saveGameRef.current();
+        addLog(`🌾 Profession Prestige! ${key.toUpperCase()} reset to Lvl 1, gathering bonuses permanently boosted.`, 'success');
+      }, 200);
+    });
+  };
+  const totalProfessionPrestige = PROFESSION_PRESTIGE_KEYS.reduce((s, k) => s + (professionPrestige[k] || 0), 0);
+  const professionGatherSpeedMult = 1 - Math.min(0.5, totalProfessionPrestige * 0.05); // -5% per level, capped -50%
+  const professionYieldBonusPct = totalProfessionPrestige * 0.05; // +5% extra double-yield chance per level
+
+  // ===== SPELL VARIANTS =====
+  const handleUnlockSpellVariant = (spellName: string, variant: SpellVariantKey) => {
+    const pair = SPELL_VARIANTS[spellName];
+    if (!pair) {
+      alert("This spell has no variant fork available.");
+      return;
+    }
+    const currentLvl = spellLevels[spellName] || 1;
+    if (currentLvl < 5) {
+      alert("Spell must be Level 5 to fork into a variant.");
+      return;
+    }
+    if (spellVariants[spellName] === variant) {
+      alert("You've already chosen this variant for this spell.");
+      return;
+    }
+    if (spellShards < pair.shardCost) {
+      alert(`You need ${pair.shardCost} Spell Shards (you have ${spellShards}).`);
+      return;
+    }
+    setSpellShards(s => s - pair.shardCost);
+    setSpellVariants(prev => ({ ...prev, [spellName]: variant }));
+    const v = pair.variants[variant];
+    addLog(`🔀 Spell Variant unlocked: ${spellName} → ${v.name} ${v.emoji} (-${pair.shardCost} Spell Shards)`, 'success');
+  };
+
+  // ===== BESTIARY ZONE MASTERY =====
+  const masteredZones = useMemo(() => {
+    const set = new Set<string>();
+    (Object.keys(ZONE_BESTIARY) as ZoneId[]).forEach(z => {
+      if (computeZoneMastery(z, achievementStats.monstersKilled || {}).mastered) set.add(z);
+    });
+    return set;
+  }, [achievementStats.monstersKilled]);
+
+  // ===== WEEKLY QUEST ROULETTE =====
+  const currentWeekKey = getWeekKey();
+  const currentWeeklyQuest: WeeklyQuest = useMemo(
+    () => getWeeklyQuest(level, currentWeekKey),
+    [level, currentWeekKey]
+  );
+  // Auto-reset weekly quest progress when the week changes
+  useEffect(() => {
+    if (weeklyQuestState.weekKey !== currentWeekKey) {
+      setWeeklyQuestState({ weekKey: currentWeekKey, progress: 0, claimed: false });
+    }
+  }, [currentWeekKey, weeklyQuestState.weekKey]);
+
+  const handleClaimWeeklyQuest = () => {
+    if (weeklyQuestState.claimed) {
+      alert("You've already claimed this week's quest.");
+      return;
+    }
+    if (weeklyQuestState.progress < currentWeeklyQuest.qtyRequired) {
+      alert(`Defeat ${currentWeeklyQuest.qtyRequired - weeklyQuestState.progress} more ${currentWeeklyQuest.monsterName}.`);
+      return;
+    }
+    setGold(g => g + currentWeeklyQuest.rewardKamas);
+    setPrestigeTokens(t => t + currentWeeklyQuest.rewardPrestigeTokens);
+    setSpellShards(s => s + currentWeeklyQuest.rewardSpellShards);
+    checkLevelUp(xp + currentWeeklyQuest.rewardXp);
+    setWeeklyQuestState(prev => ({ ...prev, claimed: true }));
+    addLog(`🌟 Weekly Quest Complete! Reward: ${currentWeeklyQuest.rewardKamas} Gold, ${currentWeeklyQuest.rewardXp} XP, +${currentWeeklyQuest.rewardPrestigeTokens} Anomaly Tokens, +${currentWeeklyQuest.rewardSpellShards} Spell Shards.`, 'success');
   };
 
   const buyDragoturkey = (templateId: string) => {
@@ -6023,7 +6213,10 @@ export const App: React.FC = () => {
       // Haste of the Anomaly: -5% gathering tick interval per level (max 10 levels => -50%)
       const hasteLvl = Math.min(10, prestigeUpgrades?.haste || 0);
       const prestigeHasteSpeedMult = 1 - hasteLvl * 0.05;
-      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult;
+      // Profession Prestige: -5% per total profession-prestige level (capped -50%) on gather speed.
+      const profSum = Object.values(professionPrestige || {}).reduce((s, n) => s + (n || 0), 0);
+      const profSpeedMult = 1 - Math.min(0.5, profSum * 0.05);
+      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult * profSpeedMult;
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
@@ -6048,7 +6241,9 @@ export const App: React.FC = () => {
         const isFactionZoneControlled = (alignment === 'bonta' && (zoneControl[gatherZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[gatherZoneId] || 50) < 50);
         // Yield of the Anomaly: +5% double yield chance per level
         const prestigeYieldDoubleChance = (prestigeUpgrades?.yield || 0) * 0.05;
-        const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0) + prestigeYieldDoubleChance;
+        // Profession Prestige: +5% double-yield chance per profession-prestige level (any profession).
+        const profYieldBonus = profSum * 0.05;
+        const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0) + prestigeYieldDoubleChance + profYieldBonus;
         const isDoubleYield = Math.random() < doubleYieldChance;
         let finalQty = baseQty * multiplier;
         if (isDoubleYield) {
@@ -6118,7 +6313,7 @@ export const App: React.FC = () => {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield]);
+  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield, professionPrestige]);
 
   // --- BACKGROUND ADVENTURE / AUTO-COMBAT LOOP ---
   useEffect(() => {
@@ -6260,9 +6455,18 @@ export const App: React.FC = () => {
         }
       }
 
+      // ----- SPELL VARIANT (post-max-level fork) -----
+      const variantKey = spellVariants[spell.name];
+      const variantPair = SPELL_VARIANTS[spell.name];
+      const variantDef = variantKey && variantPair ? variantPair.variants[variantKey] : null;
+      const variantDmgMult = variantDef ? variantDef.damageMult : 1;
+      const variantCritFlat = variantDef ? variantDef.critFlat : 0;
+      const variantLifestealAdd = variantDef ? variantDef.lifestealAdd : 0;
+      const variantAoeSplash = variantDef ? variantDef.aoeSplashPct : 0;
+
       // Check Crit — spell's innate crit + equipment/agility crit are additive (Dofus-style),
       // capped at 95% so a crit is never guaranteed (and lucky strikes can still proc).
-      const effectiveCritChance = Math.min(0.95, (spell.critChance || 0) + (computedStats.critChance || 0));
+      const effectiveCritChance = Math.min(0.95, (spell.critChance || 0) + (computedStats.critChance || 0) + variantCritFlat);
       const isCrit = Math.random() < effectiveCritChance;
       const rawDamage = Math.floor(Math.random() * (spell.damageMax - spell.damageMin + 1)) + spell.damageMin;
 
@@ -6321,7 +6525,11 @@ export const App: React.FC = () => {
         + ((computedStats as any).talentDmgPct || 0)
         + ((computedStats as any).talentSpellDmgPct || 0)
         + ((computedStats as any).talentPiercePct || 0);
-      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult * talentSpellDmgMult);
+      // Bestiary Zone Mastery: +10% damage in zones where every monster has been farmed to 100%.
+      const combatZoneIdForBuff = activePrismZone || getZoneIdForCombat(selectedZone);
+      const zoneMasteryBonus = masteredZones.has(combatZoneIdForBuff) ? MASTERY_DAMAGE_BONUS : 0;
+      const zoneMasteryMult = 1 + zoneMasteryBonus;
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult * talentSpellDmgMult * variantDmgMult * zoneMasteryMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
       if (activeFightDamageBonusRef.current > 0) {
@@ -6343,16 +6551,22 @@ export const App: React.FC = () => {
         healText = ` and healed ${finalHeal} HP`;
       }
 
-      // Talent: % lifesteal on every hit (Sacrier/Iop/Eni trees). Stacks with class-specific
-      // life-leech spells (Sacrier's Foot, Attraction) and with Eni heal-on-cast.
+      // Talent + Spell Variant lifesteal stacks. Variant lifesteal is per-hit on the chosen spell.
       const talentLifesteal = (computedStats as any).talentLifestealPct || 0;
-      if (talentLifesteal > 0 && finalDamage > 0) {
-        const stealAmt = Math.max(1, Math.round(finalDamage * talentLifesteal * talentHealMult));
+      const totalLifesteal = talentLifesteal + variantLifestealAdd;
+      if (totalLifesteal > 0 && finalDamage > 0) {
+        const stealAmt = Math.max(1, Math.round(finalDamage * totalLifesteal * talentHealMult));
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
         addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
         setPlayerFlashHeal(true);
         setTimeout(() => setPlayerFlashHeal(false), 300);
         healText = healText ? `${healText} (+${stealAmt} 🩸)` : ` and stole ${stealAmt} HP`;
+      }
+      // Spell Variant AoE splash: deals an extra fraction of damage. With no real multi-target
+      // combat yet, we model it as bonus damage to the current monster (cleave-style).
+      if (variantAoeSplash > 0 && finalDamage > 0) {
+        const splash = Math.max(1, Math.round(finalDamage * variantAoeSplash));
+        finalDamage += splash;
       }
 
       // Sacrier's Foot life-steal (heals 20% of damage dealt)
@@ -6845,6 +7059,28 @@ export const App: React.FC = () => {
       bestKillStreak: Math.max(prev.bestKillStreak || 0, isFeatured ? combatKillStreak + 1 : 0)
     }));
     trackQuestKill(monster.type, 1);
+
+    // ===== SPELL SHARDS DROP (1% from monsters level 100+, scaling with monster level) =====
+    if ((monster.level || 0) >= 100) {
+      const shardChance = 0.01 + Math.min(0.04, (monster.level - 100) * 0.0005);
+      if (Math.random() < shardChance) {
+        const qty = 1 + (Math.random() < 0.25 ? 1 : 0);
+        setSpellShards(s => s + qty);
+        addLog(`🔮 Looted ${qty} Spell Shard${qty > 1 ? 's' : ''}!`, 'success');
+      }
+    }
+
+    // ===== WEEKLY QUEST PROGRESS =====
+    if (monster.type === currentWeeklyQuest.monsterType && weeklyQuestState.weekKey === currentWeekKey && !weeklyQuestState.claimed) {
+      setWeeklyQuestState(prev => {
+        if (prev.claimed) return prev;
+        const nextProgress = Math.min(currentWeeklyQuest.qtyRequired, prev.progress + 1);
+        if (nextProgress === currentWeeklyQuest.qtyRequired && prev.progress < currentWeeklyQuest.qtyRequired) {
+          setTimeout(() => addLog(`🌟 Weekly Quest Ready: claim your ${currentWeeklyQuest.difficultyTier} reward in the Quests tab!`, 'success'), 200);
+        }
+        return { ...prev, progress: nextProgress };
+      });
+    }
 
     if (isFeatured) {
       const newStreak = combatKillStreak + 1;
@@ -12362,7 +12598,10 @@ export const App: React.FC = () => {
                               const xpPercent = pet.level >= 50 ? 100 : (pet.xp / nextXp) * 100;
                               const foodQty = inventory[template.foodId] || 0;
                               const mega = MEGA_PETS[pet.id];
-                              const petEmoji = pet.isMega && mega ? mega.megaEmoji : template.emoji;
+                              const mythic = MYTHIC_PETS[pet.id];
+                              const petEmoji = pet.isMythic && mythic
+                                ? mythic.mythicEmoji
+                                : pet.isMega && mega ? mega.megaEmoji : template.emoji;
 
                               return (
                                 <div key={pet.id} style={{ padding: '12px', background: pet.active ? 'rgba(251, 191, 36, 0.04)' : 'rgba(255,255,255,0.01)', border: pet.active ? '1px solid var(--c-gold)' : '1px solid var(--c-border)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -12373,7 +12612,8 @@ export const App: React.FC = () => {
                                         <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: pet.active ? 'var(--c-gold)' : '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                           <span>{pet.name}</span>
                                           {pet.active && <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)' }}>🌟</span>}
-                                          {pet.isMega && <span style={{ fontSize: '0.65rem', background: 'var(--c-gold)', color: '#000', padding: '1px 4px', borderRadius: '3px', fontWeight: 'bold' }}>🧬 MEGA</span>}
+                                          {pet.isMega && !pet.isMythic && <span style={{ fontSize: '0.65rem', background: 'var(--c-gold)', color: '#000', padding: '1px 4px', borderRadius: '3px', fontWeight: 'bold' }}>🧬 MEGA</span>}
+                                          {pet.isMythic && <span style={{ fontSize: '0.65rem', background: '#a855f7', color: '#fff', padding: '1px 4px', borderRadius: '3px', fontWeight: 'bold' }}>✨ MYTHIC</span>}
                                         </div>
                                         <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Level {pet.level} / 50</div>
                                       </div>
@@ -12404,7 +12644,7 @@ export const App: React.FC = () => {
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
                                       <span>{pet.level >= 50 ? 'MAX LEVEL' : `${pet.xp} / ${nextXp} XP`}</span>
                                       <span style={{ color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                                        Bonus: {pet.isMega && mega ? template.getBonusText(Math.round(pet.level * 1.5)) : template.getBonusText(pet.level)}
+                                        Bonus: {pet.isMythic && mythic ? template.getBonusText(Math.round(pet.level * mythic.bonusMultiplier)) : (pet.isMega && mega ? template.getBonusText(Math.round(pet.level * mega.bonusMultiplier)) : template.getBonusText(pet.level))}
                                       </span>
                                     </div>
                                   </div>
@@ -12509,6 +12749,48 @@ export const App: React.FC = () => {
                                           );
                                         })}
                                       </div>
+                                    </div>
+                                  )}
+                                  {pet.level >= 100 && pet.isMega && !pet.isMythic && MYTHIC_PETS[pet.id] && (() => {
+                                    const mythic = MYTHIC_PETS[pet.id];
+                                    return (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(168, 85, 247, 0.10)', padding: '10px', borderRadius: '6px', border: '1px solid #a855f7', marginTop: '8px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                          <div style={{ fontWeight: 'bold', fontSize: '0.8rem', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                            <span>✨🧬 Ascend to Mythic</span>
+                                          </div>
+                                          <button
+                                            onClick={() => evolvePetMythic(pet.id)}
+                                            className="btn"
+                                            style={{ padding: '4px 10px', fontSize: '0.75rem', fontWeight: 'bold', background: '#a855f7', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                          >
+                                            ✨ Ascend
+                                          </button>
+                                        </div>
+                                        <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                          {mythic.mythicDescription}
+                                        </p>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.65rem' }}>
+                                          <span style={{ color: 'var(--c-text-muted)' }}>Cost:</span>
+                                          {mythic.evolveCost.map(cost => {
+                                            const itemDef = ITEMS_DATABASE[cost.itemId];
+                                            const have = inventory[cost.itemId] || 0;
+                                            const meets = have >= cost.qty;
+                                            return (
+                                              <span key={cost.itemId} style={{ color: meets ? 'var(--c-green)' : 'var(--c-red)', fontWeight: 'bold' }}>
+                                                {itemDef ? itemDef.name : cost.itemId} ({have}/{cost.qty})
+                                              </span>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+                                    );
+                                  })()}
+                                  {pet.isMythic && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(168, 85, 247, 0.10)', padding: '6px 10px', borderRadius: '6px', border: '1px solid #a855f7', marginTop: '4px' }}>
+                                      <span style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold' }}>
+                                        ✨🧬 MYTHIC FORM — final ascended evolution
+                                      </span>
                                     </div>
                                   )}
                                 </div>
@@ -15414,6 +15696,244 @@ export const App: React.FC = () => {
                         >
                           Retreat
                         </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ===== WEEKLY QUEST ROULETTE ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(34, 197, 94, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#86efac', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🌟 Weekly Quest Roulette
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      A single high-stakes quest per ISO week, generated from your level. Resets every Monday 00:00 UTC. Tier scales with character level: Apprentice → Veteran → Master → Legendary.
+                    </p>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+                      <div style={{ padding: '12px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px solid rgba(34, 197, 94, 0.15)' }}>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>This Week ({currentWeekKey})</div>
+                        <div style={{ fontSize: '0.95rem', color: '#fff', fontWeight: 'bold' }}>
+                          {currentWeeklyQuest.monsterEmoji} Defeat {currentWeeklyQuest.qtyRequired}× {currentWeeklyQuest.monsterName}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: '#86efac', marginTop: '4px' }}>
+                          Tier: <strong>{currentWeeklyQuest.difficultyTier}</strong>
+                        </div>
+                      </div>
+                      <div style={{ padding: '12px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px solid rgba(34, 197, 94, 0.15)' }}>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>Progress</div>
+                        <div style={{ fontSize: '0.95rem', color: '#fff', fontWeight: 'bold' }}>
+                          {Math.min(weeklyQuestState.progress, currentWeeklyQuest.qtyRequired)} / {currentWeeklyQuest.qtyRequired}
+                        </div>
+                        <div style={{ height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', marginTop: '6px', overflow: 'hidden' }}>
+                          <div style={{ width: `${Math.min(100, (weeklyQuestState.progress / currentWeeklyQuest.qtyRequired) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #22c55e, #86efac)' }} />
+                        </div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '6px' }}>Resets in {getWeeklyResetIn()}</div>
+                      </div>
+                      <div style={{ padding: '12px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px solid rgba(34, 197, 94, 0.15)' }}>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>Reward</div>
+                        <div style={{ fontSize: '0.75rem', color: '#fff', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span>🪙 {currentWeeklyQuest.rewardKamas.toLocaleString()} Gold</span>
+                          <span>✨ {currentWeeklyQuest.rewardXp.toLocaleString()} XP</span>
+                          <span>🌌 +{currentWeeklyQuest.rewardPrestigeTokens} Anomaly Tokens</span>
+                          <span>🔮 +{currentWeeklyQuest.rewardSpellShards} Spell Shards</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleClaimWeeklyQuest}
+                      disabled={weeklyQuestState.claimed || weeklyQuestState.progress < currentWeeklyQuest.qtyRequired}
+                      className="btn btn-primary"
+                      style={{
+                        padding: '10px 16px',
+                        fontWeight: 'bold',
+                        background: (!weeklyQuestState.claimed && weeklyQuestState.progress >= currentWeeklyQuest.qtyRequired) ? 'linear-gradient(135deg, #22c55e, #16a34a)' : 'rgba(255,255,255,0.05)',
+                        border: (!weeklyQuestState.claimed && weeklyQuestState.progress >= currentWeeklyQuest.qtyRequired) ? '1px solid #22c55e' : '1px solid rgba(255,255,255,0.1)',
+                        color: (!weeklyQuestState.claimed && weeklyQuestState.progress >= currentWeeklyQuest.qtyRequired) ? '#fff' : 'var(--c-text-muted)',
+                        cursor: weeklyQuestState.claimed ? 'default' : (weeklyQuestState.progress >= currentWeeklyQuest.qtyRequired ? 'pointer' : 'not-allowed')
+                      }}
+                    >
+                      {weeklyQuestState.claimed
+                        ? '✅ Claimed (resets next week)'
+                        : weeklyQuestState.progress >= currentWeeklyQuest.qtyRequired
+                          ? `🌟 Claim ${currentWeeklyQuest.difficultyTier} Reward`
+                          : `🎯 ${currentWeeklyQuest.qtyRequired - weeklyQuestState.progress} ${currentWeeklyQuest.monsterName} remaining`}
+                    </button>
+                  </div>
+
+                  {/* ===== PROFESSION PRESTIGE ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(132, 204, 22, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(132, 204, 22, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#bef264', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🌾 Profession Prestige
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Each gathering profession (Wheat, Fish, Wood, Iron, Sunflower) can be prestiged once it reaches Mastery Lvl 99. Each prestige resets that profession's mastery to Lvl 1, but permanently grants <strong>-5% gather speed</strong> and <strong>+5% double-yield chance</strong> to ALL gathering. Stacks across professions.
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                      <span className="badge" style={{ background: 'rgba(132, 204, 22, 0.2)', color: '#d9f99d', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        Total Profession Prestige: {totalProfessionPrestige}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem' }}>
+                        Active bonus: {Math.round((1 - professionGatherSpeedMult) * 100)}% faster, +{Math.round(professionYieldBonusPct * 100)}% double yield
+                      </span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                      {PROFESSION_PRESTIGE_KEYS.map(key => {
+                        const m = mastery[key] || { level: 1, xp: 0 };
+                        const prestige = professionPrestige[key] || 0;
+                        const canPrestige = m.level >= 99;
+                        const label = key.replace('_', ' ').replace(/^\w/, c => c.toUpperCase());
+                        return (
+                          <div key={key} style={{ padding: '12px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px solid rgba(132, 204, 22, 0.15)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <strong style={{ color: '#d9f99d', fontSize: '0.9rem' }}>{label}</strong>
+                              {prestige > 0 && (
+                                <span style={{ fontSize: '0.7rem', background: 'rgba(132, 204, 22, 0.2)', color: '#d9f99d', padding: '2px 8px', borderRadius: '12px', fontWeight: 'bold' }}>
+                                  ⭐ ×{prestige}
+                                </span>
+                              )}
+                            </div>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>Mastery Lvl {m.level} / 99</span>
+                            <button
+                              onClick={() => handleProfessionPrestige(key)}
+                              disabled={!canPrestige}
+                              className="btn btn-secondary"
+                              style={{
+                                padding: '4px 10px',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                cursor: canPrestige ? 'pointer' : 'not-allowed',
+                                opacity: canPrestige ? 1 : 0.4
+                              }}
+                            >
+                              {canPrestige ? '⭐ Prestige' : `Lvl 99 required`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* ===== BESTIARY ZONE MASTERY ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      📖 Bestiary Zone Mastery
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Defeat each monster in a zone <strong>{KILLS_PER_MONSTER_FOR_MASTERY}+ times</strong> to master that zone. Mastered zones grant a permanent <strong>+{Math.round(MASTERY_DAMAGE_BONUS * 100)}%</strong> damage bonus while fighting in that zone.
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {getAllZoneMastery(achievementStats.monstersKilled || {}).map(z => (
+                        <div key={z.zoneId} style={{ padding: '12px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: z.mastered ? '1px solid #fbbf24' : '1px solid rgba(245, 158, 11, 0.15)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                            <strong style={{ color: z.mastered ? '#fbbf24' : '#fde68a', fontSize: '0.9rem' }}>
+                              {z.mastered ? '🏆 ' : '📍 '}{getZoneDisplayName(z.zoneId)}
+                            </strong>
+                            <span style={{ fontSize: '0.75rem', color: z.mastered ? '#fbbf24' : 'var(--c-text-muted)', fontWeight: 'bold' }}>
+                              {z.mastered ? `MASTERED (+${Math.round(MASTERY_DAMAGE_BONUS * 100)}% dmg)` : `${Math.round(z.fraction * 100)}%`}
+                            </span>
+                          </div>
+                          <div style={{ height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'hidden', marginBottom: '6px' }}>
+                            <div style={{ width: `${z.fraction * 100}%`, height: '100%', background: z.mastered ? 'linear-gradient(90deg, #f59e0b, #fbbf24)' : 'linear-gradient(90deg, #d97706, #f59e0b)' }} />
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.7rem' }}>
+                            {z.perMonster.map(m => (
+                              <span key={m.type} style={{ color: m.done ? '#bef264' : 'var(--c-text-muted)' }}>
+                                {m.done ? '✓' : '•'} {m.type.replace(/_/g, ' ')} ({Math.min((achievementStats.monstersKilled[m.type] || 0), 999)}/{m.needed})
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* ===== SPELL VARIANTS ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(99, 102, 241, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🔮 Spell Variants
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Once a spell hits Lvl 5 you can fork it into one of two <em>Variant</em> forms with new identities (raw damage, AoE splash, lifesteal, or crit-focused). Costs <strong>Spell Shards</strong>, which drop from monsters Lvl 100+.
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                      <span className="badge" style={{ background: 'rgba(99, 102, 241, 0.2)', color: '#c7d2fe', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🔮 Spell Shards: {spellShards}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {classTemplate.spells.filter(s => SPELL_VARIANTS[s.name]).map(spell => {
+                        const pair = SPELL_VARIANTS[spell.name];
+                        const lvl = spellLevels[spell.name] || 1;
+                        const isReady = lvl >= 5;
+                        const chosen = spellVariants[spell.name];
+                        return (
+                          <div key={spell.name} style={{ padding: '12px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: chosen ? '1px solid #818cf8' : '1px solid rgba(99, 102, 241, 0.15)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                              <strong style={{ color: '#c7d2fe', fontSize: '0.9rem' }}>
+                                {spell.emoji} {spell.name} <span style={{ color: 'var(--c-text-muted)', fontSize: '0.75rem' }}>(Lvl {lvl}/5)</span>
+                              </strong>
+                              <span style={{ fontSize: '0.7rem', color: chosen ? '#a5b4fc' : 'var(--c-text-muted)', fontWeight: 'bold' }}>
+                                {chosen ? `Active: ${pair.variants[chosen].name}` : (isReady ? `${pair.shardCost} Shards each` : 'Reach Lvl 5 to fork')}
+                              </span>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                              {(['A', 'B'] as SpellVariantKey[]).map(vk => {
+                                const v = pair.variants[vk];
+                                const isActive = chosen === vk;
+                                return (
+                                  <div key={vk} style={{ padding: '10px', background: isActive ? 'rgba(129, 140, 248, 0.15)' : 'rgba(0,0,0,0.2)', border: isActive ? '1px solid #818cf8' : '1px solid rgba(99, 102, 241, 0.10)', borderRadius: '6px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                                      <strong style={{ fontSize: '0.8rem', color: '#fff' }}>{v.emoji} {v.name}</strong>
+                                      {isActive ? (
+                                        <span style={{ fontSize: '0.65rem', color: '#a5b4fc', fontWeight: 'bold' }}>ACTIVE</span>
+                                      ) : (
+                                        <button
+                                          onClick={() => handleUnlockSpellVariant(spell.name, vk)}
+                                          disabled={!isReady || spellShards < pair.shardCost}
+                                          className="btn btn-secondary"
+                                          style={{
+                                            padding: '3px 8px',
+                                            fontSize: '0.65rem',
+                                            fontWeight: 'bold',
+                                            cursor: (!isReady || spellShards < pair.shardCost) ? 'not-allowed' : 'pointer',
+                                            opacity: (!isReady || spellShards < pair.shardCost) ? 0.4 : 1
+                                          }}
+                                        >
+                                          {chosen ? `Switch (${pair.shardCost})` : `Unlock`}
+                                        </button>
+                                      )}
+                                    </div>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{v.description}</div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {classTemplate.spells.filter(s => SPELL_VARIANTS[s.name]).length === 0 && (
+                        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                          No spell variants are defined for the {classTemplate.name} class yet.
+                        </div>
                       )}
                     </div>
                   </div>

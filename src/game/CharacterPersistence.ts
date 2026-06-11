@@ -230,6 +230,11 @@ export interface IdleCharacterData {
     spireBestFloor?: number;
     spireCurrentFloor?: number;
     spireShards?: number;
+    // Polish/retention (#12-#16)
+    professionPrestige?: Record<string, number>;
+    spellShards?: number;
+    spellVariants?: Record<string, 'A' | 'B'>;
+    weeklyQuestState?: { weekKey: string; progress: number; claimed: boolean };
     lifetimeXp?: number;
     activeGatherId?: string | null;
     adventurePaused?: boolean;
