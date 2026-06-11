@@ -4408,7 +4408,11 @@ export const App: React.FC = () => {
       'astrub_forest': 20,
       'astrub_mines': 35,
       'jelly_peninsula': 50,
-      'frozen_peaks': 80
+      'frozen_peaks': 80,
+      'pandala_pagoda': 100,
+      'frigost_village': 130,
+      'sufokia_reef': 160,
+      'mount_zinit': 190
     };
     const lvl = zoneLevelMap[zoneId] || 10;
 
@@ -6471,7 +6475,7 @@ export const App: React.FC = () => {
     if (monster.type === 'treasure_chest') {
       const huntLvl = activeTreasureHunt?.level || 20;
       const huntZoneId = activeTreasureHunt?.zoneId || 'astrub_fields';
-      const rosesGained = Math.floor(Math.random() * (huntLvl * 1.5)) + Math.round(huntLvl * 0.5) + 12;
+      const rosesGained = Math.floor(Math.random() * (huntLvl * 2.0)) + Math.round(huntLvl * 1.0) + 15;
 
       let chestId = 'sand_chest';
       if (huntLvl >= 100) {
@@ -10266,6 +10270,25 @@ export const App: React.FC = () => {
                             );
                           })()}
 
+                          {/* BELT SLOT */}
+                          {(() => {
+                            const item = equipped.belt;
+                            const isSelected = selectedEquipSlot === 'belt';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty BELT Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'belt')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🎗️</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>BELT</span>}
+                              </div>
+                            );
+                          })()}
+
                         </div>
 
                         {/* Middle Class Image display */}
@@ -12855,7 +12878,11 @@ export const App: React.FC = () => {
                                 { id: 'astrub_forest', name: 'Astrub Forest', req: 15 },
                                 { id: 'astrub_mines', name: 'Astrub Mines', req: 30 },
                                 { id: 'jelly_peninsula', name: 'Jelly Peninsula', req: 50 },
-                                { id: 'frozen_peaks', name: 'Frozen Peaks', req: 75 }
+                                { id: 'frozen_peaks', name: 'Frozen Peaks', req: 75 },
+                                { id: 'pandala_pagoda', name: 'Pandala Pagoda', req: 90 },
+                                { id: 'frigost_village', name: 'Frigost Village', req: 120 },
+                                { id: 'sufokia_reef', name: 'Sufokia Reef', req: 150 },
+                                { id: 'mount_zinit', name: 'Mount Zinit', req: 180 }
                               ].map(z => {
                                 const meetsReq = level >= z.req;
                                 return (
