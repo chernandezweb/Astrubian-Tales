@@ -119,6 +119,14 @@ export interface WorldBoss {
   topRewardItemId: string;
 }
 
+export interface WorldBossServer extends WorldBoss {
+  name: string;
+  hp: number;
+  max_hp: number;
+  contributors: Record<string, number>;
+  status: string;
+}
+
 const WORLD_BOSS_ROSTER: { type: string; name: string; emoji: string; hp: number; rewardItemId: string }[] = [
   { type: 'world_aurora',          name: 'Aurora the Eternal',     emoji: '🌟',  hp: 5_000_000, rewardItemId: 'light_dofus' },
   { type: 'world_karadek',         name: 'Karadek the Eternal',    emoji: '🌑',  hp: 6_000_000, rewardItemId: 'shadow_dofus' },
@@ -171,7 +179,7 @@ export const msUntilNextWorldBossEvent = (now: Date = new Date()): number => {
   return nextSpawn - now.getTime();
 };
 
-export async function fetchWorldBossServer(bossId: string): Promise<WorldBoss | null> {
+export async function fetchWorldBossServer(bossId: string): Promise<WorldBossServer | null> {
   const c = client();
   if (!c) return null;
   
@@ -179,13 +187,12 @@ export async function fetchWorldBossServer(bossId: string): Promise<WorldBoss | 
   const { data, error } = await c.from('world_bosses').select('*').eq('id', bossId).maybeSingle();
   if (error) return null;
   
+  const slot = parseInt(bossId.replace('world_', ''), 10);
+  if (isNaN(slot)) return null;
+  const wb = currentWorldBoss(new Date(slot * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
+  
   if (!data) {
     // Deterministically initialize this boss in the database since it's the first query
-    const slot = parseInt(bossId.replace('world_', ''), 10);
-    if (isNaN(slot)) return null;
-    
-    const wb = currentWorldBoss(new Date(slot * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
-    
     // Billion-scale HP
     const scaledHp = wb.totalHp * 200; // e.g. 5M base * 200 = 1 Billion HP
     const initBoss = {
@@ -205,22 +212,24 @@ export async function fetchWorldBossServer(bossId: string): Promise<WorldBoss | 
       ...wb,
       totalHp: scaledHp,
       remainingHp: scaledHp,
-      contributions: {}
-    } as any;
+      name: wb.bossName,
+      hp: scaledHp,
+      max_hp: scaledHp,
+      contributors: {},
+      status: 'alive'
+    };
   }
   
   return {
-    id: data.id,
-    spawnAt: new Date(data.updated_at).toISOString(), // fallback
-    despawnAt: new Date(new Date(data.updated_at).getTime() + WORLD_BOSS_DURATION_HOURS * 3600 * 1000).toISOString(),
-    bossType: data.boss_name.toLowerCase().replace(/ /g, '_'),
-    bossName: data.boss_name,
-    emoji: '👿',
+    ...wb,
     totalHp: Number(data.max_hp),
     remainingHp: Number(data.current_hp),
-    contributions: data.contributions || {},
+    name: data.boss_name,
+    hp: Number(data.current_hp),
+    max_hp: Number(data.max_hp),
+    contributors: data.contributions || {},
     status: data.status
-  } as any;
+  };
 }
 
 export async function submitWorldBossDamage(

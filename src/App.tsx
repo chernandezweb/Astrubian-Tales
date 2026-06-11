@@ -148,7 +148,7 @@ import { SPELL_VARIANTS, type SpellVariantKey } from './game/SpellVariants';
 import { ZONE_BESTIARY, computeZoneMastery, getAllZoneMastery, getZoneDisplayName, MASTERY_DAMAGE_BONUS, KILLS_PER_MONSTER_FOR_MASTERY, type ZoneId } from './game/Bestiary';
 import { getWeeklyQuest, getWeekKey, getWeeklyResetIn, type WeeklyQuest } from './game/WeeklyQuests';
 import { getSeasonInfo, getSeasonalObjectives, getSeasonRewards, type SeasonalObjective, type SeasonReward } from './game/SeasonalLadder';
-import { currentWorldBoss, isWorldBossActive, fetchWorldBossServer, submitWorldBossDamage, type WorldBoss } from './game/WorldBosses';
+import { currentWorldBoss, isWorldBossActive, fetchWorldBossServer, submitWorldBossDamage, type WorldBossServer } from './game/WorldBosses';
 import { COSMETIC_SKINS, type CosmeticSkin } from './game/Cosmetics';
 // Interfaces
 interface MasteryData {
@@ -1951,7 +1951,7 @@ export const App: React.FC = () => {
   });
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest' | 'daily' | 'seasonal'>('campaign');
-  const [worldBossServer, setWorldBossServer] = useState<WorldBoss | null>(null);
+  const [worldBossServer, setWorldBossServer] = useState<WorldBossServer | null>(null);
   const [worldBossLoading, setWorldBossLoading] = useState<boolean>(false);
   const [seasonXp, setSeasonXp] = useState<number>(0);
   const [seasonClaimedLevels, setSeasonClaimedLevels] = useState<number[]>([]);
@@ -15319,7 +15319,7 @@ export const App: React.FC = () => {
                     const info = getSeasonInfo(new Date());
                     const currentLvl = getSeasonLevel(seasonXp);
                     const objectives = getSeasonalObjectives(getWeekKey(new Date()));
-                    const rewards = getSeasonalRewards(info.seasonNumber);
+                    const rewards = getSeasonRewards(info.seasonNumber);
                     
                     // compute progress details
                     const currentLevelMinXp = (currentLvl - 1) * 1000;
@@ -15466,7 +15466,7 @@ export const App: React.FC = () => {
                             </div>
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '380px', overflowY: 'auto', paddingRight: '4px' }}>
-                              {rewards.map(reward => {
+                              {rewards.map((reward: SeasonReward) => {
                                 const isClaimed = seasonClaimedLevels.includes(reward.level);
                                 const isUnlocked = currentLvl >= reward.level;
                                 
