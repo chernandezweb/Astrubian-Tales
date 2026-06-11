@@ -37,6 +37,7 @@ import { StatsTab } from './components/StatsTab';
 import { RecipeCard } from './components/RecipeCard';
 import { Pagination } from './components/Pagination';
 import { QuestCard } from './components/QuestCard';
+import { EncyclopediaTab } from './components/EncyclopediaTab';
 
 // Import Supabase configuration and database persistence
 import { isSupabaseConfigured } from './supabaseConfig';
@@ -14294,7 +14295,7 @@ export const App: React.FC = () => {
               {activeTab === 'encyclopedia' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
                   <EncyclopediaTab
-                    onNavigateToCraft={(recipeId) => {
+                    onNavigateToCraft={(recipeId: string) => {
                       handleTabChange('crafting');
                       setCraftingSubTab('equipment');
                       const recipe = RECIPES.find(r => r.id === recipeId);
