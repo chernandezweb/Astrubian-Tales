@@ -15501,16 +15501,17 @@ export const App: React.FC = () => {
                   </div>
 
                   {/* Sub Tab Navigation */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', borderBottom: '2px solid rgba(168, 85, 247, 0.2)', paddingBottom: '10px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(168, 85, 247, 0.25)', paddingBottom: '12px', marginBottom: '10px' }}>
                     <button
                       onClick={() => setAnomalySubTab('prestige')}
                       style={{
-                        padding: '10px 20px',
-                        background: anomalySubTab === 'prestige' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
-                        color: anomalySubTab === 'prestige' ? '#e9d5ff' : 'var(--c-text-muted)',
-                        border: anomalySubTab === 'prestige' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
-                        borderRadius: '8px',
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
                         fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: anomalySubTab === 'prestige' ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                        border: anomalySubTab === 'prestige' ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
                         cursor: 'pointer',
                         transition: 'all 0.2s'
                       }}
@@ -15520,12 +15521,13 @@ export const App: React.FC = () => {
                     <button
                       onClick={() => setAnomalySubTab('progression')}
                       style={{
-                        padding: '10px 20px',
-                        background: anomalySubTab === 'progression' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
-                        color: anomalySubTab === 'progression' ? '#e9d5ff' : 'var(--c-text-muted)',
-                        border: anomalySubTab === 'progression' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
-                        borderRadius: '8px',
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
                         fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: anomalySubTab === 'progression' ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                        border: anomalySubTab === 'progression' ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
                         cursor: 'pointer',
                         transition: 'all 0.2s'
                       }}
@@ -15535,12 +15537,13 @@ export const App: React.FC = () => {
                     <button
                       onClick={() => setAnomalySubTab('challenges')}
                       style={{
-                        padding: '10px 20px',
-                        background: anomalySubTab === 'challenges' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
-                        color: anomalySubTab === 'challenges' ? '#e9d5ff' : 'var(--c-text-muted)',
-                        border: anomalySubTab === 'challenges' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
-                        borderRadius: '8px',
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
                         fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: anomalySubTab === 'challenges' ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                        border: anomalySubTab === 'challenges' ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
                         cursor: 'pointer',
                         transition: 'all 0.2s'
                       }}
@@ -15550,12 +15553,13 @@ export const App: React.FC = () => {
                     <button
                       onClick={() => setAnomalySubTab('masteries')}
                       style={{
-                        padding: '10px 20px',
-                        background: anomalySubTab === 'masteries' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
-                        color: anomalySubTab === 'masteries' ? '#e9d5ff' : 'var(--c-text-muted)',
-                        border: anomalySubTab === 'masteries' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
-                        borderRadius: '8px',
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
                         fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: anomalySubTab === 'masteries' ? 'linear-gradient(135deg, #a855f7, #6b21a8)' : 'rgba(255,255,255,0.05)',
+                        border: anomalySubTab === 'masteries' ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
                         cursor: 'pointer',
                         transition: 'all 0.2s'
                       }}
