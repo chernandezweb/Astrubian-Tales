@@ -8596,6 +8596,54 @@ export const App: React.FC = () => {
                     );
                   })()}
 
+                  {/* Active Dungeon Info Banner */}
+                  {activeDungeonId && (() => {
+                    const dungeon = DUNGEONS.find(d => d.id === activeDungeonId);
+                    if (!dungeon) return null;
+                    const totalStages = dungeon.stages.length;
+                    return (
+                      <div className="glass-panel" style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 16px',
+                        background: 'rgba(251, 191, 36, 0.08)',
+                        border: '1px solid rgba(251, 191, 36, 0.3)',
+                        borderRadius: '10px',
+                        boxShadow: '0 4px 15px rgba(0,0,0,0.25)',
+                        gap: '12px',
+                        flexDirection: 'row',
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{ fontSize: '1.3rem' }}>🏟️</span>
+                          <div>
+                            <div style={{ fontSize: '0.62rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                              Dungeon Run Active
+                            </div>
+                            <div style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#fff' }}>
+                              {dungeon.name}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                            Stage {dungeonStage + 1} / {totalStages}
+                          </span>
+                          <div style={{ width: '100px', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
+                            <div style={{
+                              height: '100%',
+                              width: `${((dungeonStage + 1) / totalStages) * 100}%`,
+                              background: 'var(--c-gold)',
+                              boxShadow: '0 0 6px var(--c-gold)',
+                              transition: 'width 0.3s ease'
+                            }} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Active Fight Arena Container */}
                   <div
                     className={`fight-arena-new ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
@@ -9088,6 +9136,7 @@ export const App: React.FC = () => {
                                   activeMonsterRef.current = null;
                                   resetCombatProgress();
                                   setAdventurePaused(false);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
                                 } else {
                                   setAdventurePaused(!adventurePaused);
                                 }
@@ -9240,6 +9289,7 @@ export const App: React.FC = () => {
                                     activeMonsterRef.current = null;
                                     resetCombatProgress();
                                     addLog(`🏰 Entered ${dungeon.name}! Stage 1/${dungeon.stages.length} beginning.`, 'success');
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
                                   }}
                                   style={{
                                     padding: '5px 10px',
