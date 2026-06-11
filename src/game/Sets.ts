@@ -28,7 +28,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'gobball_set',
     name: 'Gobball Set 🐑',
-    itemIds: ['gobball_headgear', 'gobball_cape', 'gobball_ring', 'gobball_boots', 'gobball_amulet', 'gobball_hammer'],
+    itemIds: ['gobball_headgear', 'gobball_cape', 'gobball_ring', 'gobball_boots', 'gobball_amulet', 'gobball_hammer', 'gobball_belt'],
     bonuses: [
       {
         count: 2,
@@ -50,7 +50,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'tofu_set',
     name: 'Tofu Set 🐤',
-    itemIds: ['toady_hat', 'tofu_cloak', 'mad_tofu_cloak', 'tofu_ring', 'tofu_boots', 'tofu_amulet', 'tofu_staff'],
+    itemIds: ['toady_hat', 'tofu_cloak', 'tofu_ring', 'tofu_boots', 'tofu_amulet', 'tofu_staff', 'tofu_belt'],
     bonuses: [
       {
         count: 2,
@@ -89,7 +89,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'green_scara_set',
     name: 'Green Scara Set 🐞',
-    itemIds: ['green_scaramahelm', 'green_scaracloak', 'green_scararing'],
+    itemIds: ['green_scaramahelm', 'green_scaracloak', 'green_scararing', 'green_scara_belt'],
     bonuses: [
       {
         count: 2,
@@ -106,7 +106,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'blue_scara_set',
     name: 'Blue Scara Set 🐞',
-    itemIds: ['blue_scaramahelm', 'blue_scaracloak', 'blue_scararing'],
+    itemIds: ['blue_scaramahelm', 'blue_scaracloak', 'blue_scararing', 'blue_scara_belt'],
     bonuses: [
       {
         count: 2,
@@ -123,7 +123,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'white_scara_set',
     name: 'White Scara Set 🐞',
-    itemIds: ['white_scaramahelm', 'white_scaracloak', 'white_scararing'],
+    itemIds: ['white_scaramahelm', 'white_scaracloak', 'white_scararing', 'white_scara_belt'],
     bonuses: [
       {
         count: 2,
@@ -498,7 +498,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'moowolf_set',
     name: 'Moowolf Set 🐺',
-    itemIds: ['moowolf_hat', 'moowolf_cape', 'moowolf_ring', 'moowolf_boots'],
+    itemIds: ['moowolf_hat', 'moowolf_cape', 'moowolf_ring', 'moowolf_boots', 'moowolf_belt'],
     bonuses: [
       {
         count: 2,
@@ -515,7 +515,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'red_scara_set',
     name: 'Red Scara Set 🐞',
-    itemIds: ['red_scararing', 'red_scaracloak', 'red_scaramahelm'],
+    itemIds: ['red_scararing', 'red_scaracloak', 'red_scaramahelm', 'red_scara_belt'],
     bonuses: [
       {
         count: 2,

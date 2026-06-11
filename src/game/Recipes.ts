@@ -53,8 +53,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'cloak',
     rarity: 'legendary',
     stats: { hp: 30, agility: 18, mp: 1 },
-    cost: { tofu_feather: 60, iron: 15 },
-    setName: 'tofu_set'
+    cost: { tofu_feather: 60, iron: 15 }
   },
   {
     id: 'iop_wooden_sword',
@@ -1171,7 +1170,7 @@ export const RECIPES: EquipmentItem[] = [
     rarity: 'epic',
     stats: { hp: 70, strength: 18 },
     cost: { royal_horn: 2, gobball_leather: 25, iron: 15 },
-    setName: 'royal_gobball_set'
+    setName: 'royal_bouftou_set'
   },
   {
     id: 'crackler_belt',
