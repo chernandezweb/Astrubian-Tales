@@ -1035,3 +1035,36 @@ select option {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
+
+/* Player Inspection Grid & Scrollbar styling */
+.inspect-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 600px) {
+  .inspect-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+.inspect-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.inspect-modal-body::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+}
+
+.inspect-modal-body::-webkit-scrollbar-thumb {
+  background: rgba(251, 191, 36, 0.3);
+  border-radius: 3px;
+}
+
+.inspect-modal-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(251, 191, 36, 0.6);
+}
+

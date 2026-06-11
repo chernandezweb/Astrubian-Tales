@@ -2122,6 +2122,7 @@ export const App: React.FC = () => {
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
   const [inspectedPlayer, setInspectedPlayer] = useState<any | null>(null);
+  const [selectedInspectGearKey, setSelectedInspectGearKey] = useState<string | null>(null);
 
   const [activeChallenge, setActiveChallenge] = useState<any>(null);
   const [challengeTurns, setChallengeTurns] = useState(0);
@@ -14736,11 +14737,14 @@ export const App: React.FC = () => {
               padding: '24px',
               maxWidth: '620px',
               width: '100%',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
               boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(251,191,36,0.1)',
               animation: 'fadeIn 0.25s ease'
             }}>
               {/* Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px', marginBottom: '16px', flexShrink: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontSize: '2rem' }}>{classTemplate.avatar}</span>
                   <div style={{ textAlign: 'left' }}>
@@ -14756,109 +14760,144 @@ export const App: React.FC = () => {
                   </div>
                 </div>
                 <button
-                  onClick={() => setInspectedPlayer(null)}
+                  onClick={() => { setInspectedPlayer(null); setSelectedInspectGearKey(null); }}
                   style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', cursor: 'pointer', fontSize: '1.25rem', padding: '4px' }}
                 >✕</button>
               </div>
 
-              {/* Grid: Stats on Left, Gear on Right */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', textShadow: 'none' }}>
-                {/* Stats Column */}
-                <div style={{ textAlign: 'left' }}>
-                  <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
-                    Characteristics
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', background: 'rgba(255,255,255,0.02)', padding: '6px 8px', borderRadius: '4px' }}>
-                      <span style={{ color: '#f87171', fontWeight: 'bold' }}>❤️ Hit Points</span>
-                      <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalHp} HP</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', background: 'rgba(255,255,255,0.02)', padding: '6px 8px', borderRadius: '4px' }}>
-                      <span style={{ color: '#60a5fa', fontWeight: 'bold' }}>⚡ AP / MP</span>
-                      <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalAp} / {totalMp}</span>
-                    </div>
-                    {[
-                      { name: 'Vitality', val: totalVitality, baseVal: base.vitality, color: '#f87171', emoji: '❤️' },
-                      { name: 'Strength', val: totalStrength, baseVal: base.strength, color: '#fb923c', emoji: '🪨' },
-                      { name: 'Intelligence', val: totalIntelligence, baseVal: base.intelligence, color: '#f87171', emoji: '🔥' },
-                      { name: 'Agility', val: totalAgility, baseVal: base.agility, color: '#4ade80', emoji: '🍃' },
-                      { name: 'Chance', val: totalChance, baseVal: base.chance, color: '#60a5fa', emoji: '💧' },
-                      { name: 'Wisdom', val: totalWisdom, baseVal: base.wisdom, color: '#c084fc', emoji: '🌟' }
-                    ].map(st => (
-                      <div key={st.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '4px 6px' }}>
-                        <span style={{ color: st.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <span>{st.emoji}</span> {st.name}
-                        </span>
-                        <span style={{ color: '#fff', fontWeight: 'bold' }}>
-                          {st.val} <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', fontWeight: 'normal' }}>({st.baseVal || 0} base)</span>
-                        </span>
+              {/* Scrollable Modal Body */}
+              <div className="inspect-modal-body" style={{ flex: 1, overflowY: 'auto', paddingRight: '4px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                {/* Grid: Stats on Left, Gear on Right */}
+                <div className="inspect-grid" style={{ textShadow: 'none' }}>
+                  {/* Stats Column */}
+                  <div style={{ textAlign: 'left' }}>
+                    <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
+                      Characteristics
+                    </h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', background: 'rgba(255,255,255,0.02)', padding: '6px 8px', borderRadius: '4px' }}>
+                        <span style={{ color: '#f87171', fontWeight: 'bold' }}>❤️ Hit Points</span>
+                        <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalHp} HP</span>
                       </div>
-                    ))}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '4px 6px', marginTop: '4px' }}>
-                      <span style={{ color: '#94a3b8' }}>⚔️ Bonus Damage</span>
-                      <span style={{ color: '#fff', fontWeight: 'bold' }}>+{totalDmg}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '4px 6px' }}>
-                      <span style={{ color: '#94a3b8' }}>🔥 Critical Chance</span>
-                      <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalCrit}%</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Equipment Column */}
-                <div style={{ textAlign: 'left' }}>
-                  <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
-                    Equipped Gear
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '280px', overflowY: 'auto', paddingRight: '4px' }}>
-                    {gearSlots.map(slot => {
-                      const item = equip[slot.key];
-                      const tooltip = item
-                        ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats || {}).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n')
-                        : 'Empty Slot';
-                      return (
-                        <div
-                          key={slot.key}
-                          title={tooltip}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '6px 10px',
-                            background: item ? 'rgba(251, 191, 36, 0.05)' : 'rgba(0,0,0,0.25)',
-                            border: item ? '1px solid rgba(251, 191, 36, 0.25)' : '1px solid rgba(255,255,255,0.05)',
-                            borderRadius: '6px',
-                            fontSize: '0.75rem'
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '1.1rem' }}>{item ? slot.emoji : '➖'}</span>
-                            <span style={{ fontWeight: 'bold', color: item ? '#f8fafc' : 'var(--c-text-muted)' }}>
-                              {slot.name}
-                            </span>
-                          </div>
-                          <span style={{
-                            color: item
-                              ? item.rarity === 'legendary' ? '#f59e0b'
-                              : item.rarity === 'epic' ? '#a855f7'
-                              : item.rarity === 'rare' ? '#3b82f6'
-                              : '#10b981'
-                              : 'var(--c-text-muted)',
-                            fontWeight: item ? 'bold' : 'normal'
-                          }}>
-                            {item ? item.name : 'Empty'}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', background: 'rgba(255,255,255,0.02)', padding: '6px 8px', borderRadius: '4px' }}>
+                        <span style={{ color: '#60a5fa', fontWeight: 'bold' }}>⚡ AP / MP</span>
+                        <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalAp} / {totalMp}</span>
+                      </div>
+                      {[
+                        { name: 'Vitality', val: totalVitality, baseVal: base.vitality, color: '#f87171', emoji: '❤️' },
+                        { name: 'Strength', val: totalStrength, baseVal: base.strength, color: '#fb923c', emoji: '🪨' },
+                        { name: 'Intelligence', val: totalIntelligence, baseVal: base.intelligence, color: '#f87171', emoji: '🔥' },
+                        { name: 'Agility', val: totalAgility, baseVal: base.agility, color: '#4ade80', emoji: '🍃' },
+                        { name: 'Chance', val: totalChance, baseVal: base.chance, color: '#60a5fa', emoji: '💧' },
+                        { name: 'Wisdom', val: totalWisdom, baseVal: base.wisdom, color: '#c084fc', emoji: '🌟' }
+                      ].map(st => (
+                        <div key={st.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '4px 6px' }}>
+                          <span style={{ color: st.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span>{st.emoji}</span> {st.name}
+                          </span>
+                          <span style={{ color: '#fff', fontWeight: 'bold' }}>
+                            {st.val} <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', fontWeight: 'normal' }}>({st.baseVal || 0} base)</span>
                           </span>
                         </div>
-                      );
-                    })}
+                      ))}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '4px 6px', marginTop: '4px' }}>
+                        <span style={{ color: '#94a3b8' }}>⚔️ Bonus Damage</span>
+                        <span style={{ color: '#fff', fontWeight: 'bold' }}>+{totalDmg}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.02)', padding: '4px 6px' }}>
+                        <span style={{ color: '#94a3b8' }}>🔥 Critical Chance</span>
+                        <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalCrit}%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Equipment Column */}
+                  <div style={{ textAlign: 'left' }}>
+                    <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
+                      Equipped Gear <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'none', fontWeight: 'normal' }}>(Tap to view stats)</span>
+                    </h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {gearSlots.map(slot => {
+                        const item = equip[slot.key];
+                        const isExpanded = selectedInspectGearKey === slot.key;
+                        return (
+                          <div key={slot.key} style={{ display: 'flex', flexDirection: 'column' }}>
+                            <div
+                              onClick={() => item && setSelectedInspectGearKey(isExpanded ? null : slot.key)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '8px 10px',
+                                background: item ? 'rgba(251, 191, 36, 0.05)' : 'rgba(0,0,0,0.25)',
+                                border: isExpanded
+                                  ? '1px solid var(--c-gold)'
+                                  : item
+                                  ? '1px solid rgba(251, 191, 36, 0.25)'
+                                  : '1px solid rgba(255,255,255,0.05)',
+                                borderRadius: '6px',
+                                fontSize: '0.75rem',
+                                cursor: item ? 'pointer' : 'default',
+                                transition: 'all 0.2s'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ fontSize: '1.1rem' }}>{item ? slot.emoji : '➖'}</span>
+                                <span style={{ fontWeight: 'bold', color: item ? '#f8fafc' : 'var(--c-text-muted)' }}>
+                                  {slot.name}
+                                </span>
+                              </div>
+                              <span style={{
+                                color: item
+                                  ? item.rarity === 'legendary' ? '#f59e0b'
+                                  : item.rarity === 'epic' ? '#a855f7'
+                                  : item.rarity === 'rare' ? '#3b82f6'
+                                  : '#10b981'
+                                  : 'var(--c-text-muted)',
+                                fontWeight: item ? 'bold' : 'normal'
+                              }}>
+                                {item ? item.name : 'Empty'}
+                              </span>
+                            </div>
+
+                            {/* Dropdown Stats description */}
+                            {isExpanded && item && (
+                              <div style={{
+                                marginTop: '4px',
+                                padding: '8px 12px',
+                                background: 'rgba(0,0,0,0.3)',
+                                borderRadius: '4px',
+                                border: '1px dashed rgba(251, 191, 36, 0.25)',
+                                fontSize: '0.7rem',
+                                color: 'var(--c-text-muted)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '4px',
+                                animation: 'fadeIn 0.2s ease'
+                              }}>
+                                <div style={{ fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.7rem', borderBottom: '1px dashed rgba(255,255,255,0.08)', paddingBottom: '3px', marginBottom: '3px', textTransform: 'uppercase' }}>
+                                  Stats ({item.rarity})
+                                </div>
+                                {Object.entries(item.stats || {}).map(([statName, statVal]) => (
+                                  <div key={statName} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span>{statName.toUpperCase()}</span>
+                                    <span style={{ color: '#fff', fontWeight: 'bold' }}>+{statVal as any}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Close Button at bottom */}
-              <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end' }}>
+              <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end', flexShrink: 0 }}>
                 <button
-                  onClick={() => setInspectedPlayer(null)}
+                  onClick={() => { setInspectedPlayer(null); setSelectedInspectGearKey(null); }}
                   className="premium-btn-gold"
                   style={{ padding: '8px 20px', fontSize: '0.8rem', textTransform: 'uppercase', fontWeight: 'bold', margin: 0 }}
                 >
