@@ -2001,6 +2001,8 @@ export const App: React.FC = () => {
   const [craftedSlotFilter, setCraftedSlotFilter] = useState<CraftedSlotFilter>('all');
   const [craftedRarityFilter, setCraftedRarityFilter] = useState<CraftedRarityFilter>('all');
   const [craftedFmOnly, setCraftedFmOnly] = useState<boolean>(false);
+  const [forgemagicSearch, setForgemagicSearch] = useState('');
+  const [forgemagicSlotFilter, setForgemagicSlotFilter] = useState<'all' | 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'belt'>('all');
   // Achievements filters: by category and by completion status. Kept UI-only (not persisted).
   type AchievementCategoryFilter = 'all' | 'level' | 'combat' | 'gathering' | 'crafting' | 'pet' | 'quest';
   type AchievementStatusFilter = 'all' | 'in_progress' | 'ready' | 'claimed' | 'locked';
@@ -3353,23 +3355,27 @@ export const App: React.FC = () => {
         const doubleCastChance = extraAp * 0.15;
         const playerDmgPerTurn = playerAvgDmg * (1 + doubleCastChance);
 
-        const getOfflineWinRate = (monster: any) => {
-          const monsterAvgDmg = (monster.damageMin + monster.damageMax) / 2;
-          const strengthReduction = Math.min(0.35, (playerStrength / (playerStrength + 1000)) * 0.35);
-          const mitigatedMonsterDmg = Math.max(1, Math.round(monsterAvgDmg * (1 - strengthReduction)));
-
-          const dodgeChance = playerMp * 0.05;
-          const monsterDmgPerTurn = mitigatedMonsterDmg * (1 - dodgeChance);
-
-          const playerTurnsToKill = monster.maxHp / playerDmgPerTurn;
-          const monsterTurnsToKill = (playerMaxHp * (1 + (char.level || 1) * 0.8)) / monsterDmgPerTurn;
-
-          if (playerTurnsToKill >= monsterTurnsToKill) {
-            return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
-          } else {
-            return Math.min(0.95, 1 - (playerTurnsToKill / monsterTurnsToKill) * 0.2);
-          }
-        };
+         const getOfflineWinRate = (monster: any) => {
+           const monsterAvgDmg = (monster.damageMin + monster.damageMax) / 2;
+           const strengthReduction = Math.min(0.35, (playerStrength / (playerStrength + 1000)) * 0.35);
+           const mitigatedMonsterDmg = Math.max(1, Math.round(monsterAvgDmg * (1 - strengthReduction)));
+ 
+           const dodgeChance = Math.min(0.75, playerMp * 0.05); // Cap dodge chance at 75% to prevent negative dmg/turn
+           const monsterDmgPerTurn = Math.max(1, mitigatedMonsterDmg * (1 - dodgeChance));
+ 
+           const playerTurnsToKill = Math.max(1, monster.maxHp / Math.max(1, playerDmgPerTurn));
+           const monsterTurnsToKill = Math.max(1, (playerMaxHp * (1 + (char.level || 1) * 0.8)) / monsterDmgPerTurn);
+ 
+           if (isNaN(playerTurnsToKill) || isNaN(monsterTurnsToKill) || !isFinite(playerTurnsToKill) || !isFinite(monsterTurnsToKill)) {
+             return 0.5; // safe fallback
+           }
+ 
+           if (playerTurnsToKill >= monsterTurnsToKill) {
+             return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
+           } else {
+             return Math.min(0.95, 1 - (playerTurnsToKill / monsterTurnsToKill) * 0.2);
+           }
+         };
 
         const activeGatherIdVal = char.friends?.activeGatherId || null;
         const adventurePausedVal = char.friends?.adventurePaused !== undefined ? char.friends.adventurePaused : false;
@@ -3811,11 +3817,15 @@ export const App: React.FC = () => {
       const strengthReduction = Math.min(0.35, (playerStrength / (playerStrength + 1000)) * 0.35);
       const mitigatedMonsterDmg = Math.max(1, Math.round(monsterAvgDmg * (1 - strengthReduction)));
       
-      const dodgeChance = playerMp * 0.05;
-      const monsterDmgPerTurn = mitigatedMonsterDmg * (1 - dodgeChance);
+      const dodgeChance = Math.min(0.75, playerMp * 0.05); // Cap dodge chance at 75% to prevent negative dmg/turn
+      const monsterDmgPerTurn = Math.max(1, mitigatedMonsterDmg * (1 - dodgeChance));
       
-      const playerTurnsToKill = monster.maxHp / playerDmgPerTurn;
-      const monsterTurnsToKill = (playerMaxHp * (1 + (player.level || 1) * 0.8)) / monsterDmgPerTurn;
+      const playerTurnsToKill = Math.max(1, monster.maxHp / Math.max(1, playerDmgPerTurn));
+      const monsterTurnsToKill = Math.max(1, (playerMaxHp * (1 + (player.level || 1) * 0.8)) / monsterDmgPerTurn);
+      
+      if (isNaN(playerTurnsToKill) || isNaN(monsterTurnsToKill) || !isFinite(playerTurnsToKill) || !isFinite(monsterTurnsToKill)) {
+        return 0.5; // safe fallback
+      }
       
       if (playerTurnsToKill >= monsterTurnsToKill) {
         return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
@@ -11036,11 +11046,63 @@ export const App: React.FC = () => {
 
                         {/* Bottom Row: Selector lists side-by-side */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-                          {/* Left: Select Item to Mage */}
-                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
-                            <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>1. Select Item to Mage</h4>
-                            {(() => {
-                              const mageableItems = craftedInventory.filter(i => !isInventoryCraftSlot(i.slot) && i.slot !== 'dofus');
+                           {/* Left: Select Item to Mage */}
+                           <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
+                             <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--c-gold)' }}>1. Select Item to Mage</h4>
+                             
+                             {/* Search and Filter */}
+                             <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+                               <input
+                                 type="text"
+                                 value={forgemagicSearch}
+                                 onChange={(e) => setForgemagicSearch(e.target.value)}
+                                 placeholder="🔍 Search gear..."
+                                 style={{
+                                   flex: 1,
+                                   background: 'rgba(0,0,0,0.3)',
+                                   border: '1px solid var(--c-border)',
+                                   borderRadius: '6px',
+                                   color: 'var(--c-text)',
+                                   padding: '6px 10px',
+                                   fontSize: '0.75rem',
+                                   outline: 'none'
+                                 }}
+                               />
+                               <select
+                                 value={forgemagicSlotFilter}
+                                 onChange={(e: any) => setForgemagicSlotFilter(e.target.value)}
+                                 style={{
+                                   background: 'rgba(0,0,0,0.3)',
+                                   border: '1px solid var(--c-border)',
+                                   borderRadius: '6px',
+                                   color: 'var(--c-text)',
+                                   padding: '6px 10px',
+                                   fontSize: '0.75rem',
+                                   outline: 'none',
+                                   cursor: 'pointer'
+                                 }}
+                               >
+                                 <option value="all">All slots</option>
+                                 <option value="hat">Hat</option>
+                                 <option value="cloak">Cloak</option>
+                                 <option value="weapon">Weapon</option>
+                                 <option value="ring">Ring</option>
+                                 <option value="amulet">Amulet</option>
+                                 <option value="boots">Boots</option>
+                                 <option value="belt">Belt</option>
+                               </select>
+                             </div>
+
+                             {(() => {
+                               const mageableItems = craftedInventory.filter(i => {
+                                 if (isInventoryCraftSlot(i.slot) || i.slot === 'dofus') return false;
+                                 if (forgemagicSlotFilter !== 'all' && i.slot !== forgemagicSlotFilter) return false;
+                                 if (forgemagicSearch.trim()) {
+                                   const query = forgemagicSearch.toLowerCase();
+                                   return i.name.toLowerCase().includes(query) || i.id.toLowerCase().includes(query);
+                                 }
+                                 return true;
+                               });
                               if (mageableItems.length === 0) {
                                 return (
                                   <p style={{ fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
