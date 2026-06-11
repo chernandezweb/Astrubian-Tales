@@ -3160,7 +3160,7 @@ export const App: React.FC = () => {
       const lastSaved = new Date(char.updated_at).getTime();
       const elapsedSeconds = (Date.now() - lastSaved) / 1000;
       if (elapsedSeconds > 60) {
-        const cappedSeconds = Math.min(elapsedSeconds, 43200); // 12h max
+        const cappedSeconds = elapsedSeconds;
         const minutes = Math.floor(cappedSeconds / 60);
         const hours = Math.floor(minutes / 60);
         const remainingMinutes = minutes % 60;
@@ -3599,8 +3599,7 @@ export const App: React.FC = () => {
     // Only estimate if they've been offline/inactive for more than 60 seconds
     if (elapsedSeconds <= 60) return player;
     
-    // Cap elapsed seconds at 12 hours (43200 seconds) just like the actual offline progress system does
-    const cappedSeconds = Math.min(elapsedSeconds, 43200);
+    const cappedSeconds = elapsedSeconds;
     
     const charPrestige = player.friends?.prestige || 0;
     const prestigeUpgrades = player.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 };
