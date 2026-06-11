@@ -14656,6 +14656,7 @@ export const App: React.FC = () => {
             </div>
           </div>
         </>
+      )}
       {inspectedPlayer && (() => {
         const classTemplate = CLASSES[inspectedPlayer.class_name.toLowerCase()] || CLASSES.iop;
         const base = inspectedPlayer.base_stats || { vitality: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0 };
