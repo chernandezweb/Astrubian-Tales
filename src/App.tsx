@@ -2763,6 +2763,11 @@ export const App: React.FC = () => {
 
       if (error) {
         setAuthError(error.message);
+      } else if (data.session) {
+        setSessionUser(data.session.user);
+        setScreen('creation');
+        localStorage.removeItem('dofus_idle_guestMode');
+        setGuestMode(false);
       } else {
         setAuthMessage('Account created! Please log in now.');
       }
