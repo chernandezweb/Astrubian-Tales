@@ -2234,6 +2234,7 @@ export const App: React.FC = () => {
   const [selectedMageItemInstanceId, setSelectedMageItemInstanceId] = useState<string | null>(null);
   const [selectedRuneKey, setSelectedRuneKey] = useState<string | null>(null);
   const [craftingSubTab, setCraftingSubTab] = useState<'equipment' | 'consumables' | 'forgemagic'>('equipment');
+  const [anomalySubTab, setAnomalySubTab] = useState<'prestige' | 'progression' | 'challenges' | 'masteries'>('prestige');
   const [mageHistory, setMageHistory] = useState<{ text: string; color: string; timestamp: string }[]>([]);
 
   // Reset paginated grids when filters/view change so users always land on page 1.
@@ -15495,7 +15496,72 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                  {/* Sub Tab Navigation */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', borderBottom: '2px solid rgba(168, 85, 247, 0.2)', paddingBottom: '10px' }}>
+                    <button
+                      onClick={() => setAnomalySubTab('prestige')}
+                      style={{
+                        padding: '10px 20px',
+                        background: anomalySubTab === 'prestige' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
+                        color: anomalySubTab === 'prestige' ? '#e9d5ff' : 'var(--c-text-muted)',
+                        border: anomalySubTab === 'prestige' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
+                        borderRadius: '8px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🌌 Prestige & Rebirth
+                    </button>
+                    <button
+                      onClick={() => setAnomalySubTab('progression')}
+                      style={{
+                        padding: '10px 20px',
+                        background: anomalySubTab === 'progression' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
+                        color: anomalySubTab === 'progression' ? '#e9d5ff' : 'var(--c-text-muted)',
+                        border: anomalySubTab === 'progression' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
+                        borderRadius: '8px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🌟 Paragon & Spells
+                    </button>
+                    <button
+                      onClick={() => setAnomalySubTab('challenges')}
+                      style={{
+                        padding: '10px 20px',
+                        background: anomalySubTab === 'challenges' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
+                        color: anomalySubTab === 'challenges' ? '#e9d5ff' : 'var(--c-text-muted)',
+                        border: anomalySubTab === 'challenges' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
+                        borderRadius: '8px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🗼 Challenges & Spire
+                    </button>
+                    <button
+                      onClick={() => setAnomalySubTab('masteries')}
+                      style={{
+                        padding: '10px 20px',
+                        background: anomalySubTab === 'masteries' ? 'rgba(168, 85, 247, 0.25)' : 'rgba(255,255,255,0.03)',
+                        color: anomalySubTab === 'masteries' ? '#e9d5ff' : 'var(--c-text-muted)',
+                        border: anomalySubTab === 'masteries' ? '1px solid rgba(168, 85, 247, 0.5)' : '1px solid rgba(255,255,255,0.05)',
+                        borderRadius: '8px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🌾 Professions & Masteries
+                    </button>
+                  </div>
+
+                  {anomalySubTab === 'prestige' && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                     {/* Rebirth Card */}
                     <div className="glass-panel" style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px' }}>
                       <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
@@ -15611,8 +15677,11 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                  )}
 
-                  {/* ===== PARAGON LEVELS PANEL (post-200 infinite XP track) ===== */}
+                  {anomalySubTab === 'progression' && (
+                    <>
+                      {/* ===== PARAGON LEVELS PANEL (post-200 infinite XP track) ===== */}
                   <div className="glass-panel" style={{
                     padding: '20px',
                     background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.10) 0%, rgba(0,0,0,0.5) 100%)',
@@ -15675,8 +15744,11 @@ export const App: React.FC = () => {
                       ))}
                     </div>
                   </div>
+                  </>
+                  )}
 
-                  {/* ===== COSMIC REBIRTH PANEL (meta-prestige) ===== */}
+                  {anomalySubTab === 'prestige' && (
+                    /* ===== COSMIC REBIRTH PANEL (meta-prestige) ===== */
                   <div className="glass-panel" style={{
                     padding: '20px',
                     background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(0,0,0,0.55) 100%)',
@@ -15775,8 +15847,11 @@ export const App: React.FC = () => {
                       })}
                     </div>
                   </div>
+                  )}
 
-                  {/* ===== ETERNAL SPIRE PANEL ===== */}
+                  {anomalySubTab === 'challenges' && (
+                    <>
+                      {/* ===== ETERNAL SPIRE PANEL ===== */}
                   <div className="glass-panel" style={{
                     padding: '20px',
                     background: 'linear-gradient(135deg, rgba(244, 114, 182, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
@@ -15897,8 +15972,12 @@ export const App: React.FC = () => {
                           : `🎯 ${currentWeeklyQuest.qtyRequired - weeklyQuestState.progress} ${currentWeeklyQuest.monsterName} remaining`}
                     </button>
                   </div>
+                  </>
+                  )}
 
-                  {/* ===== PROFESSION PRESTIGE ===== */}
+                  {anomalySubTab === 'masteries' && (
+                    <>
+                      {/* ===== PROFESSION PRESTIGE ===== */}
                   <div className="glass-panel" style={{
                     padding: '20px',
                     background: 'linear-gradient(135deg, rgba(132, 204, 22, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
@@ -15994,8 +16073,11 @@ export const App: React.FC = () => {
                       ))}
                     </div>
                   </div>
+                  </>
+                  )}
 
-                  {/* ===== SPELL VARIANTS ===== */}
+                  {anomalySubTab === 'progression' && (
+                    /* ===== SPELL VARIANTS ===== */
                   <div className="glass-panel" style={{
                     padding: '20px',
                     background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
@@ -16071,6 +16153,7 @@ export const App: React.FC = () => {
                       )}
                     </div>
                   </div>
+                  )}
                 </div>
               )}
 
