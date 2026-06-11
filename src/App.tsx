@@ -3609,7 +3609,7 @@ export const App: React.FC = () => {
   // Tab change handler that triggers autosave first
   const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia') => {
     if (screen === 'game') {
-      await saveGameRef.current();
+      void saveGameRef.current();
     }
     setActiveTab(tab);
     if (tab === 'social') {
@@ -8167,7 +8167,10 @@ export const App: React.FC = () => {
                   const claimAvailable = isDailyLoginAvailable(loginStreakState);
                   return (
                     <button
-                      onClick={() => setLoginStreakOpen(true)}
+                      onClick={() => {
+                        saveGame();
+                        setLoginStreakOpen(true);
+                      }}
                       className="header-info-pill"
                       style={{
                         background: claimAvailable ? 'rgba(251, 191, 36, 0.12)' : 'rgba(0, 0, 0, 0.25)',
@@ -8367,7 +8370,7 @@ export const App: React.FC = () => {
 
             {/* Main Tab Panel Display */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', minWidth: 0 }}>
-              {activeMonster && activeTab !== 'adventure' && (
+              {(activeMonster || (!adventurePaused && !isRecovering && characterCreated)) && activeTab !== 'adventure' && (
                 <div className="glass-panel combat-mini-monitor" style={{
                   display: 'flex',
                   flexDirection: 'row',
@@ -8386,14 +8389,14 @@ export const App: React.FC = () => {
                   {/* Left Column: Combat type & enemy details */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ fontSize: '1.2rem' }}>
-                      {activeDungeonId ? '🏟️' : '⚔️'}
+                      {(activeMonster || activeDungeonId) ? (activeDungeonId ? '🏟️' : '⚔️') : '⚔️'}
                     </span>
                     <div>
                       <div style={{ fontSize: '0.62rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         {activeDungeonId ? 'Dungeon Run' : 'Combat Active'}
                       </div>
                       <div style={{ fontSize: '0.82rem', fontWeight: 'bold', color: '#f8fafc' }}>
-                        {activeMonster.name} <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {activeMonster.level}</span>
+                        {activeMonster ? activeMonster.name : 'Searching...'} <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{activeMonster ? `Lvl ${activeMonster.level}` : ''}</span>
                       </div>
                     </div>
                   </div>
@@ -8422,11 +8425,11 @@ export const App: React.FC = () => {
                   {/* Enemy HP */}
                   <div style={{ minWidth: '120px', flex: '0 1 140px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', marginBottom: '4px', fontWeight: 'bold' }}>
-                      <span style={{ color: activeMonster.color || 'var(--c-gold)' }}>👿 Enemy</span>
-                      <span style={{ color: '#f8fafc' }}>{activeMonster.hp} / {activeMonster.maxHp}</span>
+                      <span style={{ color: activeMonster?.color || 'var(--c-gold)' }}>👿 Enemy</span>
+                      <span style={{ color: '#f8fafc' }}>{activeMonster ? `${activeMonster.hp} / ${activeMonster.maxHp}` : '- / -'}</span>
                     </div>
                     <div style={{ height: '6px', background: 'rgba(0,0,0,0.3)', borderRadius: '3px', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, (activeMonster.hp / Math.max(1, activeMonster.maxHp)) * 100))}%`, background: 'var(--c-red)', transition: 'width 0.2s ease' }} />
+                      <div style={{ height: '100%', width: `${activeMonster ? Math.max(0, Math.min(100, (activeMonster.hp / Math.max(1, activeMonster.maxHp)) * 100)) : 0}%`, background: 'var(--c-red)', transition: 'width 0.2s ease' }} />
                     </div>
                   </div>
 
