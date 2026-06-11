@@ -2061,7 +2061,10 @@ export const App: React.FC = () => {
     prospecting: 0,
     kamas: 0,
     gathering: 0,
-    power: 0
+    power: 0,
+    haste: 0,
+    yield: 0,
+    gladiator: 0
   });
   const [lifetimeXp, setLifetimeXp] = useState<number>(0);
   const [offlineReport, setOfflineReport] = useState<any>(null);
@@ -2820,7 +2823,7 @@ export const App: React.FC = () => {
     setMounts({});
     setEquippedMount(null);
     setPrestigeTokens(0);
-    setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 });
+    setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 });
     setGuild(null);
     setPerceptors([]);
   };
@@ -2972,7 +2975,7 @@ export const App: React.FC = () => {
         setPrestigeLevel(0);
       }
       setPrestigeTokens(char.friends.prestigeTokens || 0);
-      setPrestigeUpgrades(char.friends.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 });
+      setPrestigeUpgrades(char.friends.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 });
       setLifetimeXp(char.friends.lifetimeXp || 0);
       if (char.friends.mastery) {
         const mergedMastery = getInitialMasteryState();
@@ -3174,7 +3177,7 @@ export const App: React.FC = () => {
         const masteryXpGained: Record<string, number> = {};
         const equipmentLootedOffline: EquipmentItem[] = [];
 
-        const offlinePrestigeUpgrades = char.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 };
+        const offlinePrestigeUpgrades = char.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 };
         const prestigeXpMult = 1 + (charPrestige * 0.05) + ((offlinePrestigeUpgrades.xp || 0) * 0.10);
         const prestigeProspectingMult = 1 + (charPrestige * 0.05) + ((offlinePrestigeUpgrades.prospecting || 0) * 0.15);
 
@@ -3594,7 +3597,7 @@ export const App: React.FC = () => {
     const cappedSeconds = elapsedSeconds;
     
     const charPrestige = player.friends?.prestige || 0;
-    const prestigeUpgrades = player.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 };
+    const prestigeUpgrades = player.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 };
     const prestigeXpMult = 1 + (charPrestige * 0.05) + ((prestigeUpgrades.xp || 0) * 0.10);
     const prestigeProspectingMult = 1 + (charPrestige * 0.05) + ((prestigeUpgrades.prospecting || 0) * 0.15);
     
@@ -5289,7 +5292,9 @@ export const App: React.FC = () => {
         if (oActiveHp <= 0) {
           matchStatus = 'win';
           const ratingChange = Math.floor(Math.random() * 10) + 15; // +15 to +25
-          const tokensGained = Math.round(10 + level * 0.5);
+          // Gladiator's Might: +15% Kolossokens per level
+          const gladiatorMult = 1 + ((prestigeUpgrades?.gladiator || 0) * 0.15);
+          const tokensGained = Math.round((10 + level * 0.5) * gladiatorMult);
           setColosseumRating(r => r + ratingChange);
           setKolossokens(k => k + tokensGained);
           newLogs.unshift(`🏆 VICTORY! You defeated ${prev.opponentName}! (+${ratingChange} Rating, +${tokensGained} Kolossokens)`);
@@ -5312,7 +5317,7 @@ export const App: React.FC = () => {
     }, 1500);
 
     return () => clearInterval(interval);
-  }, [activeColosseumMatch, level, computedStats, colosseumRating]);
+  }, [activeColosseumMatch, level, computedStats, colosseumRating, prestigeUpgrades?.gladiator]);
 
   const handleStartColosseumMatch = () => {
     if (activeColosseumMatch && activeColosseumMatch.status === 'active') {
@@ -5327,9 +5332,14 @@ export const App: React.FC = () => {
     const oppName = gladiatorNames[Math.floor(Math.random() * gladiatorNames.length)];
     const oppClass = oppName.split(' ').pop() || 'Gladiator';
 
-    // Opponent stats scale with player level
-    const oppMaxHp = Math.round(computedStats.maxHp * (0.85 + Math.random() * 0.3));
-    const oppDmg = Math.round((20 + level * 3) * (0.8 + Math.random() * 0.3));
+    // Dynamic Kolossium scaling: opponents get tougher as the player's rating rises above 1000.
+    const ratingScale = 1 + Math.max(0, colosseumRating - 1000) / 400;
+    const tier = ratingScale >= 4 ? 'Champion' : ratingScale >= 2.5 ? 'Elite' : ratingScale >= 1.5 ? 'Veteran' : '';
+    const tierLabel = tier ? ` ${tier}` : '';
+
+    // Opponent stats scale with player level and rating
+    const oppMaxHp = Math.round(computedStats.maxHp * (0.85 + Math.random() * 0.3) * ratingScale);
+    const oppDmg = Math.round((20 + level * 3) * (0.8 + Math.random() * 0.3) * ratingScale);
 
     setActiveColosseumMatch({
       opponentName: oppName,
@@ -5339,9 +5349,10 @@ export const App: React.FC = () => {
       opponentMaxHp: oppMaxHp,
       opponentHp: oppMaxHp,
       opponentDmg: oppDmg,
-      logs: [`🏟️ Matchmaking complete! Queued against ${oppName} (Lvl ${level}). Fight!`],
+      logs: [`🏟️ Matchmaking complete! Queued against ${oppName} (Lvl ${level}${tierLabel}, x${ratingScale.toFixed(2)} scaling). Fight!`],
       status: 'active'
     });
+    addLog(`🏟️ Kolossium match started: ${oppName} (Lvl ${level}${tierLabel}) — opponent scaled x${ratingScale.toFixed(2)} (Rating ${colosseumRating}).`, 'info');
   };
 
   const handleBuyColosseumWisdom = () => {
@@ -5883,7 +5894,10 @@ export const App: React.FC = () => {
       const toolLvl = toolsUpgrade[activeGatherId] || 1;
       const masteryLvl = mastery[activeGatherId]?.level || 1;
       const prestigeGatherSpeedMult = 1 - ((prestigeUpgrades?.gathering || 0) * 0.05);
-      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult;
+      // Haste of the Anomaly: -5% gathering tick interval per level (max 10 levels => -50%)
+      const hasteLvl = Math.min(10, prestigeUpgrades?.haste || 0);
+      const prestigeHasteSpeedMult = 1 - hasteLvl * 0.05;
+      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult;
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
@@ -5906,7 +5920,9 @@ export const App: React.FC = () => {
 
         const gatherZoneId = getZoneIdForGather(activeGatherId);
         const isFactionZoneControlled = (alignment === 'bonta' && (zoneControl[gatherZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[gatherZoneId] || 50) < 50);
-        const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0);
+        // Yield of the Anomaly: +5% double yield chance per level
+        const prestigeYieldDoubleChance = (prestigeUpgrades?.yield || 0) * 0.05;
+        const doubleYieldChance = ((masteryLvl - 1) * 0.005) + (isFactionZoneControlled ? 0.15 : 0.0) + prestigeYieldDoubleChance;
         const isDoubleYield = Math.random() < doubleYieldChance;
         let finalQty = baseQty * multiplier;
         if (isDoubleYield) {
@@ -5976,7 +5992,7 @@ export const App: React.FC = () => {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery]);
+  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield]);
 
   // --- BACKGROUND ADVENTURE / AUTO-COMBAT LOOP ---
   useEffect(() => {
@@ -5986,7 +6002,10 @@ export const App: React.FC = () => {
     const timer = setInterval(() => {
       if (!activeMonsterRef.current) return;
 
-      combatProgressRef.current += 5; // 2.0 seconds full turn cycle (20 ticks of 100ms)
+      // Haste of the Anomaly: -5% combat cycle time per level (max 10 levels => -50%)
+      const hasteLvl = Math.min(10, prestigeUpgrades?.haste || 0);
+      const hasteSpeedMult = 1 / Math.max(0.5, 1 - hasteLvl * 0.05);
+      combatProgressRef.current += 5 * hasteSpeedMult; // baseline: 2.0s full turn cycle (20 ticks of 100ms)
       const el = document.getElementById('combat-progress-bar');
       if (el) {
         el.style.width = `${combatProgressRef.current}%`;
@@ -6009,7 +6028,7 @@ export const App: React.FC = () => {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [characterCreated, adventurePaused, isRecovering]);
+  }, [characterCreated, adventurePaused, isRecovering, prestigeUpgrades?.haste]);
 
   useEffect(() => {
     if (breadCooldownRemainingMs <= 0) return;
@@ -7556,8 +7575,12 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleBuyPrestigeUpgrade = (upgradeId: string) => {
+  const handleBuyPrestigeUpgrade = (upgradeId: string, maxLevel?: number) => {
     const currentLevel = prestigeUpgrades[upgradeId] || 0;
+    if (maxLevel !== undefined && currentLevel >= maxLevel) {
+      alert("This Anomaly perk is already at its maximum level!");
+      return;
+    }
     const cost = Math.round(10 * Math.pow(1.5, currentLevel));
     if (prestigeTokens >= cost) {
       setPrestigeTokens(prev => prev - cost);
@@ -14804,11 +14827,16 @@ export const App: React.FC = () => {
                           { id: 'prospecting', name: 'Luck of the Anomaly', desc: 'Increases prospecting rate by +15 flat per level.', multiplier: '+15 Prospecting' },
                           { id: 'kamas', name: 'Greed of the Anomaly', desc: 'Increases combat gold drop by +10% per level.', multiplier: '10% Gold' },
                           { id: 'gathering', name: 'Synergy of the Anomaly', desc: 'Reduces gathering duration by -5% per level.', multiplier: '-5% Time' },
-                          { id: 'power', name: 'Power of the Anomaly', desc: 'Adds +5 to Strength, Intelligence, Agility, and Chance per level.', multiplier: '+5 Stats' }
+                          { id: 'power', name: 'Power of the Anomaly', desc: 'Adds +5 to Strength, Intelligence, Agility, and Chance per level.', multiplier: '+5 Stats' },
+                          { id: 'haste', name: 'Haste of the Anomaly', desc: 'Reduces combat cycle time and gathering tick interval by 5% per level.', multiplier: '-5% Tick (max Lvl 10)', maxLevel: 10 },
+                          { id: 'yield', name: 'Yield of the Anomaly', desc: 'Adds a 5% chance per level to double harvest yields.', multiplier: '+5% Double Yield' },
+                          { id: 'gladiator', name: "Gladiator's Might", desc: 'Increases Kolossokens earned in Kolossium victories by +15% per level.', multiplier: '+15% Kolossokens' }
                         ].map(upgrade => {
                           const currentLvl = prestigeUpgrades[upgrade.id] || 0;
+                          const isMaxed = upgrade.maxLevel !== undefined && currentLvl >= upgrade.maxLevel;
                           const cost = Math.round(10 * Math.pow(1.5, currentLvl));
                           const canAfford = prestigeTokens >= cost;
+                          const canBuy = canAfford && !isMaxed;
                           return (
                             <div key={upgrade.id} style={{
                               display: 'flex',
@@ -14821,27 +14849,27 @@ export const App: React.FC = () => {
                             }}>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '70%' }}>
                                 <strong style={{ color: '#fff', fontSize: '0.85rem' }}>
-                                  {upgrade.name} <span style={{ color: '#c084fc', fontSize: '0.75rem' }}>Lvl {currentLvl}</span>
+                                  {upgrade.name} <span style={{ color: '#c084fc', fontSize: '0.75rem' }}>Lvl {currentLvl}{upgrade.maxLevel !== undefined ? `/${upgrade.maxLevel}` : ''}</span>
                                 </strong>
                                 <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{upgrade.desc}</span>
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                                 <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
-                                  🌌 {cost} Tokens
+                                  {isMaxed ? 'MAXED' : `🌌 ${cost} Tokens`}
                                 </span>
                                 <button
-                                  onClick={() => handleBuyPrestigeUpgrade(upgrade.id)}
-                                  disabled={!canAfford}
+                                  onClick={() => handleBuyPrestigeUpgrade(upgrade.id, upgrade.maxLevel)}
+                                  disabled={!canBuy}
                                   className="btn btn-secondary"
                                   style={{
                                     padding: '4px 10px',
                                     fontSize: '0.7rem',
                                     fontWeight: 'bold',
-                                    cursor: !canAfford ? 'not-allowed' : 'pointer',
-                                    opacity: !canAfford ? 0.5 : 1
+                                    cursor: !canBuy ? 'not-allowed' : 'pointer',
+                                    opacity: !canBuy ? 0.5 : 1
                                   }}
                                 >
-                                  Buy
+                                  {isMaxed ? 'Maxed' : 'Buy'}
                                 </button>
                               </div>
                             </div>
