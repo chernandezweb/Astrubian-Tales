@@ -402,6 +402,19 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
       stats.chance = (stats.chance || 0) + 5;
     }
   },
+  arena_legend: {
+    id: 'arena_legend',
+    name: 'Colosseum Legend 👑',
+    bonusText: '+50 Max HP, +15 All Stats, +10 Wisdom',
+    applyBonus: (stats) => {
+      stats.maxHp = (stats.maxHp || 0) + 50;
+      stats.strength = (stats.strength || 0) + 15;
+      stats.intelligence = (stats.intelligence || 0) + 15;
+      stats.agility = (stats.agility || 0) + 15;
+      stats.chance = (stats.chance || 0) + 15;
+      stats.wisdom = (stats.wisdom || 0) + 10;
+    }
+  },
 
   astrub_apprentice: {
     id: 'astrub_apprentice',
@@ -5126,6 +5139,32 @@ export const App: React.FC = () => {
     setKolossokens(k => k - 500);
     setBaseStats(prev => ({ ...prev, wisdom: prev.wisdom + 10 }));
     addLog("🏟️ Purchased and read a Wisdom Scroll! Permanently gained +10 Wisdom! 📖", "success");
+  };
+
+  const handleBuyColosseumVitality = () => {
+    if (kolossokens < 400) {
+      alert("Not enough Kolossokens!");
+      return;
+    }
+    setKolossokens(k => k - 400);
+    setBaseStats(prev => ({ ...prev, vitality: prev.vitality + 30 }));
+    addLog("🏟️ Purchased and read a Vitality Scroll! Permanently gained +30 Vitality! ❤️", "success");
+  };
+
+  const handleBuyColosseumPower = () => {
+    if (kolossokens < 800) {
+      alert("Not enough Kolossokens!");
+      return;
+    }
+    setKolossokens(k => k - 800);
+    setBaseStats(prev => ({
+      ...prev,
+      strength: prev.strength + 10,
+      intelligence: prev.intelligence + 10,
+      agility: prev.agility + 10,
+      chance: prev.chance + 10
+    }));
+    addLog("🏟️ Purchased and read a Scroll of Power! Permanently gained +10 to All Stats! 💪", "success");
   };
 
   const handleBuyColosseumTitle = (titleId: string, cost: number) => {
@@ -13654,6 +13693,54 @@ export const App: React.FC = () => {
                           </button>
                         </div>
 
+                        {/* Vitality Scroll */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                          <div>
+                            <strong style={{ fontSize: '0.85rem', color: '#10b981', display: 'block' }}>❤️ Vitality Scroll (+30)</strong>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>Permanently adds +30 Vitality (Max HP)</span>
+                          </div>
+                          <button
+                            onClick={handleBuyColosseumVitality}
+                            disabled={kolossokens < 400}
+                            style={{
+                              padding: '6px 12px',
+                              fontSize: '0.78rem',
+                              fontWeight: 'bold',
+                              borderRadius: '4px',
+                              border: 'none',
+                              background: kolossokens >= 400 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                              color: kolossokens >= 400 ? '#000' : 'var(--c-text-muted)',
+                              cursor: kolossokens >= 400 ? 'pointer' : 'not-allowed'
+                            }}
+                          >
+                            400 Tokens 🪙
+                          </button>
+                        </div>
+
+                        {/* Power Scroll */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                          <div>
+                            <strong style={{ fontSize: '0.85rem', color: '#c084fc', display: 'block' }}>💪 Scroll of Power (+10)</strong>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>Permanently adds +10 to Strength, Intel, Agility, Chance</span>
+                          </div>
+                          <button
+                            onClick={handleBuyColosseumPower}
+                            disabled={kolossokens < 800}
+                            style={{
+                              padding: '6px 12px',
+                              fontSize: '0.78rem',
+                              fontWeight: 'bold',
+                              borderRadius: '4px',
+                              border: 'none',
+                              background: kolossokens >= 800 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                              color: kolossokens >= 800 ? '#000' : 'var(--c-text-muted)',
+                              cursor: kolossokens >= 800 ? 'pointer' : 'not-allowed'
+                            }}
+                          >
+                            800 Tokens 🪙
+                          </button>
+                        </div>
+
                         {/* Title 1 */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
                           <div>
@@ -13699,6 +13786,30 @@ export const App: React.FC = () => {
                             }}
                           >
                             {completedAchievements.includes('arena_champion') ? 'Owned' : '3000 Tokens 🪙'}
+                          </button>
+                        </div>
+
+                        {/* Title 3 */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                          <div>
+                            <strong style={{ fontSize: '0.85rem', color: 'var(--c-gold)', display: 'block' }}>« Colosseum Legend » Title 👑</strong>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>Grants +50 HP, +15 All Stats, +10 Wisdom when active</span>
+                          </div>
+                          <button
+                            onClick={() => handleBuyColosseumTitle('arena_legend', 5000)}
+                            disabled={kolossokens < 5000 || completedAchievements.includes('arena_legend')}
+                            style={{
+                              padding: '6px 12px',
+                              fontSize: '0.78rem',
+                              fontWeight: 'bold',
+                              borderRadius: '4px',
+                              border: 'none',
+                              background: (kolossokens >= 5000 && !completedAchievements.includes('arena_legend')) ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                              color: (kolossokens >= 5000 && !completedAchievements.includes('arena_legend')) ? '#000' : 'var(--c-text-muted)',
+                              cursor: (kolossokens >= 5000 && !completedAchievements.includes('arena_legend')) ? 'pointer' : 'not-allowed'
+                            }}
+                          >
+                            {completedAchievements.includes('arena_legend') ? 'Owned' : '5000 Tokens 🪙'}
                           </button>
                         </div>
 
