@@ -2066,6 +2066,31 @@ export const App: React.FC = () => {
     yield: 0,
     gladiator: 0
   });
+  // --- PARAGON LEVELS (post-200 infinite XP track) ---
+  const [paragonLevel, setParagonLevel] = useState<number>(0);
+  const [paragonXp, setParagonXp] = useState<number>(0);
+  const [paragonPoints, setParagonPoints] = useState<number>(0); // unspent
+  const [paragonAllocations, setParagonAllocations] = useState<Record<string, number>>({
+    vitality: 0,   // +50 max HP per point
+    power: 0,      // +0.5% damage per point
+    wisdom: 0,     // +0.5% XP per point
+    fortune: 0     // +0.5% gold/drops per point
+  });
+  // --- COSMIC REBIRTH (second-tier prestige) ---
+  const [cosmicLevel, setCosmicLevel] = useState<number>(0);
+  const [cosmicShards, setCosmicShards] = useState<number>(0);
+  const [cosmicUpgrades, setCosmicUpgrades] = useState<Record<string, number>>({
+    eternalMight: 0,    // +5% global damage per level (max 20)
+    eternalWisdom: 0,   // +5% global XP per level (max 20)
+    eternalGreed: 0,    // +5% global gold per level (max 20)
+    voidEcho: 0,        // +1% offline gain effectiveness per level (max 50)
+    paragonSavings: 0   // +5% paragon levels retained on prestige (max 10)
+  });
+  // --- ETERNAL SPIRE (infinite scaling tower) ---
+  const [spireBestFloor, setSpireBestFloor] = useState<number>(0);
+  const [spireCurrentFloor, setSpireCurrentFloor] = useState<number>(1);
+  const [spireShards, setSpireShards] = useState<number>(0);
+  const [spireRunActive, setSpireRunActive] = useState<boolean>(false);
   const [lifetimeXp, setLifetimeXp] = useState<number>(0);
   const [offlineReport, setOfflineReport] = useState<any>(null);
   useEffect(() => {
@@ -2440,7 +2465,26 @@ export const App: React.FC = () => {
         talentPiercePct = t.pierceResistPct || 0;
       }
     } catch { /* ignore */ }
-    const finalMaxHp = Math.round(maxHp * (1 + talentHpPctBonus));
+    // ===== Paragon Level allocations (post-200 infinite XP track) =====
+    const paragonVit = paragonAllocations?.vitality || 0;
+    const paragonPow = paragonAllocations?.power || 0;
+    const paragonWis = paragonAllocations?.wisdom || 0;
+    const paragonFor = paragonAllocations?.fortune || 0;
+    const paragonDmgPct = paragonPow * 0.005;
+    const paragonXpPct = paragonWis * 0.005;
+    const paragonGoldPct = paragonFor * 0.005;
+    const paragonDropPct = paragonFor * 0.005;
+
+    // ===== Cosmic Rebirth permanent perks =====
+    const cosmicMight = cosmicUpgrades?.eternalMight || 0;
+    const cosmicWisdomPerk = cosmicUpgrades?.eternalWisdom || 0;
+    const cosmicGreed = cosmicUpgrades?.eternalGreed || 0;
+    const cosmicDmgPct = cosmicMight * 0.05;
+    const cosmicXpPct = cosmicWisdomPerk * 0.05;
+    const cosmicGoldPct = cosmicGreed * 0.05;
+
+    // Apply Paragon Vitality flat HP after talent % multiplier so it stays a flat reward.
+    const finalMaxHp = Math.round(maxHp * (1 + talentHpPctBonus)) + paragonVit * 50;
     // Gear `damage` stat is kept raw here; `talentDmgPct` is exposed separately and applied
     // to the FULL spell damage in performCombatAction (so it buffs everything, not just gear).
     return {
@@ -2455,16 +2499,16 @@ export const App: React.FC = () => {
       damage: rawDmg,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
       luckyStrikeChance, // chance to deal double damage (water magic)
-      luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus + talentDropPct, // bonus additive drop rate multiplier
-      talentDmgPct,
+      luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus + talentDropPct + paragonDropPct, // bonus additive drop rate multiplier
+      talentDmgPct: talentDmgPct + paragonDmgPct + cosmicDmgPct,
       talentSpellDmgPct,
       talentLifestealPct,
-      talentKamasPct,
-      talentXpPct,
+      talentKamasPct: talentKamasPct + paragonGoldPct + cosmicGoldPct,
+      talentXpPct: talentXpPct + paragonXpPct + cosmicXpPct,
       talentHealPct,
       talentPiercePct,
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards, unlockedTalents]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards, unlockedTalents, paragonAllocations, cosmicUpgrades]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -2976,6 +3020,19 @@ export const App: React.FC = () => {
       }
       setPrestigeTokens(char.friends.prestigeTokens || 0);
       setPrestigeUpgrades(char.friends.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 });
+      // Paragon
+      setParagonLevel((char.friends as any).paragonLevel || 0);
+      setParagonXp((char.friends as any).paragonXp || 0);
+      setParagonPoints((char.friends as any).paragonPoints || 0);
+      setParagonAllocations((char.friends as any).paragonAllocations || { vitality: 0, power: 0, wisdom: 0, fortune: 0 });
+      // Cosmic
+      setCosmicLevel((char.friends as any).cosmicLevel || 0);
+      setCosmicShards((char.friends as any).cosmicShards || 0);
+      setCosmicUpgrades((char.friends as any).cosmicUpgrades || { eternalMight: 0, eternalWisdom: 0, eternalGreed: 0, voidEcho: 0, paragonSavings: 0 });
+      // Spire
+      setSpireBestFloor((char.friends as any).spireBestFloor || 0);
+      setSpireCurrentFloor((char.friends as any).spireCurrentFloor || 1);
+      setSpireShards((char.friends as any).spireShards || 0);
       setLifetimeXp(char.friends.lifetimeXp || 0);
       if (char.friends.mastery) {
         const mergedMastery = getInitialMasteryState();
@@ -3115,6 +3172,16 @@ export const App: React.FC = () => {
       }
     } else {
       setPrestigeLevel(0);
+      setParagonLevel(0);
+      setParagonXp(0);
+      setParagonPoints(0);
+      setParagonAllocations({ vitality: 0, power: 0, wisdom: 0, fortune: 0 });
+      setCosmicLevel(0);
+      setCosmicShards(0);
+      setCosmicUpgrades({ eternalMight: 0, eternalWisdom: 0, eternalGreed: 0, voidEcho: 0, paragonSavings: 0 });
+      setSpireBestFloor(0);
+      setSpireCurrentFloor(1);
+      setSpireShards(0);
       setLifetimeXp(0);
       setMastery(getInitialMasteryState());
       setPets({});
@@ -3476,6 +3543,19 @@ export const App: React.FC = () => {
         prestige: prestigeLevel,
         prestigeTokens,
         prestigeUpgrades,
+        // Paragon (post-200 infinite XP track)
+        paragonLevel,
+        paragonXp,
+        paragonPoints,
+        paragonAllocations,
+        // Cosmic Rebirth (meta-prestige)
+        cosmicLevel,
+        cosmicShards,
+        cosmicUpgrades,
+        // Eternal Spire (infinite tower)
+        spireBestFloor,
+        spireCurrentFloor,
+        spireShards,
         lifetimeXp,
         activeGatherId,
         adventurePaused,
@@ -3528,7 +3608,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4282,7 +4362,8 @@ export const App: React.FC = () => {
 
   // Initialize monster on zone change or startup
   useEffect(() => {
-    if (characterCreated && !activeMonster && !isRecovering) {
+    // Skip auto-spawn when an Eternal Spire run is active — Spire victories spawn the next-floor boss explicitly.
+    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive) {
       let active = true;
       const trySpawn = () => {
         if (!active) return;
@@ -4295,7 +4376,7 @@ export const App: React.FC = () => {
       trySpawn();
       return () => { active = false; };
     }
-  }, [characterCreated, activeMonster, spawnMonster, isRecovering]);
+  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive]);
 
   // Zone selection handler
   const handleZoneSelect = (index: number) => {
@@ -4308,11 +4389,34 @@ export const App: React.FC = () => {
     }
   };
 
+  // Paragon XP curve: paragon level N → XP needed = 200_000 * 1.08^N (capped reasonable at very high levels).
+  const getParagonXpForNext = (lvl: number) => {
+    return Math.round(200000 * Math.pow(1.08, Math.min(lvl, 500)));
+  };
+
   // Level Up
   const checkLevelUp = (currentXp: number) => {
     let currentLvl = level;
     if (currentLvl >= 200) {
       setLevel(200);
+      // ✨ Post-cap XP spills into Paragon Levels (infinite progression).
+      let pXp = paragonXp + currentXp;
+      let pLvl = paragonLevel;
+      let pGained = 0;
+      let nextP = getParagonXpForNext(pLvl);
+      while (pXp >= nextP) {
+        pXp -= nextP;
+        pLvl += 1;
+        pGained += 1;
+        nextP = getParagonXpForNext(pLvl);
+      }
+      if (pGained > 0) {
+        setParagonLevel(pLvl);
+        setParagonPoints(prev => prev + pGained);
+        addLog(`🌟 PARAGON LEVEL UP! You gained ${pGained} Paragon Level${pGained > 1 ? 's' : ''} (now P${pLvl}). Spend points in the Anomaly tab.`, 'success');
+        addFloatingText(`PARAGON +${pGained} 🌟`, '#fbbf24', 'player', true);
+      }
+      setParagonXp(pXp);
       setXp(0);
       return;
     }
@@ -4323,6 +4427,7 @@ export const App: React.FC = () => {
     let levelsGained = 0;
     let xpConsumed = 0;
 
+    let paragonOverflow = 0;
     while (tempXp >= nextXp && currentLvl < 200) {
       xpConsumed += nextXp;
       tempXp -= nextXp;
@@ -4330,10 +4435,31 @@ export const App: React.FC = () => {
       levelsGained += 1;
       leveled = true;
       if (currentLvl >= 200) {
+        // Hit the 200 cap mid-batch: spill any remaining XP into paragon instead of dropping it.
+        paragonOverflow = tempXp;
         tempXp = 0;
         break;
       }
       nextXp = Math.round(150 * Math.pow(currentLvl, 2.2));
+    }
+
+    if (paragonOverflow > 0) {
+      let pXp = paragonXp + paragonOverflow;
+      let pLvl = paragonLevel;
+      let pGained = 0;
+      let nextP = getParagonXpForNext(pLvl);
+      while (pXp >= nextP) {
+        pXp -= nextP;
+        pLvl += 1;
+        pGained += 1;
+        nextP = getParagonXpForNext(pLvl);
+      }
+      if (pGained > 0) {
+        setParagonLevel(pLvl);
+        setParagonPoints(prev => prev + pGained);
+        addLog(`🌟 PARAGON LEVEL UP! You gained ${pGained} Paragon Level${pGained > 1 ? 's' : ''} (now P${pLvl}). Spend points in the Anomaly tab.`, 'success');
+      }
+      setParagonXp(pXp);
     }
 
     if (leveled) {
@@ -6820,6 +6946,12 @@ export const App: React.FC = () => {
         }
       }
     }
+
+    // Eternal Spire progression check
+    if (spireRunActive && (monster as any).isSpire) {
+      const clearedFloor: number = (monster as any).spireFloor || spireCurrentFloor;
+      handleSpireVictory(clearedFloor);
+    }
   };
 
   const handleDungeonCompleted = (dungeon: any) => {
@@ -6898,6 +7030,9 @@ export const App: React.FC = () => {
     if (activePrismZone) {
       addLog(`🛡️ Territory War Defeat! Failed to secure the Prism in ${getZoneName(activePrismZone)}!`, 'defeat');
       setActivePrismZone(null);
+    }
+    if (spireRunActive) {
+      handleSpireDefeat();
     }
     if (activeDungeonId) {
       setActiveDungeonId(null);
@@ -7553,6 +7688,26 @@ export const App: React.FC = () => {
       setLifetimeXp(prev => prev + xpThisPrestige);
       setPrestigeLevel(nextPrestige);
       setPrestigeTokens(prev => prev + tokensEarned);
+      // Reset Paragon, retaining a fraction based on Cosmic 'paragonSavings' perk (5% per level, max 50%)
+      const retainPct = Math.min(0.5, (cosmicUpgrades?.paragonSavings || 0) * 0.05);
+      const retainedParagon = Math.floor(paragonLevel * retainPct);
+      const retainedPoints = Math.floor(paragonPoints * retainPct);
+      setParagonLevel(retainedParagon);
+      setParagonXp(0);
+      setParagonPoints(retainedPoints);
+      if (retainPct === 0) {
+        setParagonAllocations({ vitality: 0, power: 0, wisdom: 0, fortune: 0 });
+      } else {
+        setParagonAllocations(prev => ({
+          vitality: Math.floor((prev.vitality || 0) * retainPct),
+          power: Math.floor((prev.power || 0) * retainPct),
+          wisdom: Math.floor((prev.wisdom || 0) * retainPct),
+          fortune: Math.floor((prev.fortune || 0) * retainPct)
+        }));
+      }
+      // Reset spire run (best floor preserved)
+      setSpireRunActive(false);
+      setSpireCurrentFloor(1);
       setPurchasedStatsCount(0);
       setLevel(1);
       setXp(0);
@@ -7595,6 +7750,168 @@ export const App: React.FC = () => {
     } else {
       alert("You need more Zaap Anomaly Tokens to purchase this upgrade!");
     }
+  };
+
+  // --- PARAGON: spend an unspent point on a category ---
+  const handleSpendParagonPoint = (category: 'vitality' | 'power' | 'wisdom' | 'fortune') => {
+    if (paragonPoints <= 0) {
+      alert("No unspent Paragon Points available. Reach Level 200 first and keep grinding XP!");
+      return;
+    }
+    setParagonPoints(p => p - 1);
+    setParagonAllocations(prev => ({ ...prev, [category]: (prev[category] || 0) + 1 }));
+    addLog(`🌟 Paragon point invested in ${category.toUpperCase()}.`, 'info');
+  };
+
+  // --- COSMIC REBIRTH: meta-prestige that resets Anomaly progress for permanent Cosmic Shards ---
+  const COSMIC_REBIRTH_MIN_PRESTIGE = 50;
+  const computeCosmicShards = (prestigeAtRebirth: number) => {
+    return Math.max(1, Math.floor(prestigeAtRebirth / 5));
+  };
+  const handleCosmicRebirth = async () => {
+    if (prestigeLevel < COSMIC_REBIRTH_MIN_PRESTIGE) {
+      alert(`Cosmic Rebirth requires at least Prestige ${COSMIC_REBIRTH_MIN_PRESTIGE}.`);
+      return;
+    }
+    const shardsEarned = computeCosmicShards(prestigeLevel);
+    showConfirm(`COSMIC REBIRTH: Trade your current Prestige Level (${prestigeLevel}), all Anomaly Tokens, and all purchased Anomaly perks for ${shardsEarned} permanent Cosmic Shard${shardsEarned > 1 ? 's' : ''}? Your character will fully reset (level, gold, gear, Paragon, etc.) but Cosmic Shards persist forever and unlock the Cosmic Store. This is permanent.`, async () => {
+      setCosmicLevel(c => c + 1);
+      setCosmicShards(s => s + shardsEarned);
+      // Reset prestige progress
+      setPrestigeLevel(0);
+      setPrestigeTokens(0);
+      setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 });
+      // Reset paragon
+      setParagonLevel(0);
+      setParagonXp(0);
+      setParagonPoints(0);
+      setParagonAllocations({ vitality: 0, power: 0, wisdom: 0, fortune: 0 });
+      // Full character reset (mirrors handlePrestigeRebirth)
+      setPurchasedStatsCount(0);
+      setLevel(1);
+      setXp(0);
+      setGold(100);
+      setStatPoints(0);
+      setBaseStats(normalizeBaseStats());
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
+      setCraftedInventory([]);
+      setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
+      setCurrentHp(CLASSES[selectedClassId].baseHp);
+      setActiveDungeonId(null);
+      setDungeonStage(0);
+      setSpellLevels({});
+      // Spire keeps best floor (legacy progress) but resets the active run.
+      setSpireRunActive(false);
+      setSpireCurrentFloor(1);
+      setTimeout(async () => {
+        await saveGameRef.current();
+        addLog(`🌌✨ COSMIC REBIRTH! You ascended into the Cosmos and earned +${shardsEarned} Cosmic Shard${shardsEarned > 1 ? 's' : ''}! (Cosmic Level: ${cosmicLevel + 1})`, 'success');
+      }, 500);
+    });
+  };
+
+  const handleBuyCosmicUpgrade = (upgradeId: string, maxLevel: number, baseCost: number) => {
+    const currentLevel = cosmicUpgrades[upgradeId] || 0;
+    if (currentLevel >= maxLevel) {
+      alert("This Cosmic perk is already at its maximum level!");
+      return;
+    }
+    const cost = Math.round(baseCost * Math.pow(1.4, currentLevel));
+    if (cosmicShards < cost) {
+      alert(`You need ${cost} Cosmic Shards (you have ${cosmicShards}).`);
+      return;
+    }
+    setCosmicShards(s => s - cost);
+    setCosmicUpgrades(prev => ({ ...prev, [upgradeId]: currentLevel + 1 }));
+    setTimeout(async () => {
+      await saveGameRef.current();
+      addLog(`✨ Cosmic perk ${upgradeId.toUpperCase()} → Lvl ${currentLevel + 1}! (-${cost} Shards)`, 'success');
+    }, 200);
+  };
+
+  // --- ETERNAL SPIRE: infinite scaling tower of bosses ---
+  const buildSpireMonster = (floor: number) => {
+    // Pick a base monster from the existing roster, scaled hard for the floor.
+    const basePool = MONSTERS.filter(m => m.level >= 50 && m.type !== 'treasure_chest');
+    const base = basePool.length > 0
+      ? basePool[Math.floor(Math.random() * basePool.length)]
+      : MONSTERS[0];
+    const hpMult = 1 + floor * 0.04;
+    const dmgMult = 1 + floor * 0.025;
+    const xpMult = 1 + floor * 0.05;
+    const goldMult = 1 + floor * 0.03;
+    return {
+      ...base,
+      type: `spire_${base.type}_f${floor}`,
+      name: `${base.name} 🗼 [Spire F${floor}]`,
+      level: Math.max(base.level, 100 + floor),
+      maxHp: Math.round((base.maxHp || 1000) * hpMult),
+      damageMin: Math.round((base.damageMin || 20) * dmgMult),
+      damageMax: Math.round((base.damageMax || 30) * dmgMult),
+      xpReward: Math.round((base.xpReward || 100) * xpMult),
+      goldReward: Math.round((base.goldReward || 50) * goldMult),
+      isSpire: true,
+      spireFloor: floor
+    } as any;
+  };
+  const handleEnterSpire = () => {
+    if (level < 100) {
+      alert("The Eternal Spire requires Level 100 or higher to enter.");
+      return;
+    }
+    if (activeDungeonId) {
+      alert("Finish your current dungeon run first!");
+      return;
+    }
+    if (activeColosseumMatch && activeColosseumMatch.status === 'active') {
+      alert("Finish your Kolossium match first!");
+      return;
+    }
+    if (isRecovering) {
+      alert("You're recovering from defeat. Wait a moment.");
+      return;
+    }
+    const floor = Math.max(1, spireCurrentFloor);
+    const monster = buildSpireMonster(floor);
+    setSpireRunActive(true);
+    setAdventurePaused(false);
+    setActiveMonster(monster);
+    activeMonsterRef.current = monster;
+    resetCombatProgress();
+    addLog(`🗼 You enter the Eternal Spire — Floor ${floor}. ${monster.name} appears!`, 'info');
+  };
+  const handleSpireDefeat = () => {
+    if (!spireRunActive) return;
+    const lostFloor = spireCurrentFloor;
+    setSpireRunActive(false);
+    setSpireCurrentFloor(1);
+    addLog(`💀 The Spire breaks you on Floor ${lostFloor}. Your run resets to Floor 1. (Best: F${spireBestFloor})`, 'defeat');
+  };
+  const handleSpireVictory = (floor: number) => {
+    const shardsEarned = Math.max(1, Math.floor(2 + floor * 0.5));
+    setSpireShards(s => s + shardsEarned);
+    setSpireBestFloor(prev => Math.max(prev, floor));
+    setSpireCurrentFloor(floor + 1);
+    addLog(`🗼✨ Spire Floor ${floor} cleared! +${shardsEarned} Spire Shards. (Best Floor: F${Math.max(spireBestFloor, floor)})`, 'success');
+    // Auto-advance: spawn the next floor's boss after a short pause.
+    setTimeout(() => {
+      if (!spireRunActive) return;
+      const nextFloor = floor + 1;
+      const nextMonster = buildSpireMonster(nextFloor);
+      setActiveMonster(nextMonster);
+      activeMonsterRef.current = nextMonster;
+      resetCombatProgress();
+      addLog(`🗼 Floor ${nextFloor} — ${nextMonster.name} appears!`, 'info');
+    }, 1500);
+  };
+  const handleLeaveSpire = () => {
+    if (!spireRunActive) return;
+    setSpireRunActive(false);
+    setActiveMonster(null);
+    activeMonsterRef.current = null;
+    resetCombatProgress();
+    addLog(`🗼 You retreat from the Eternal Spire (Floor ${spireCurrentFloor}). Best: F${spireBestFloor}.`, 'info');
   };
 
   const handleSellItem = (item: EquipmentItem) => {
@@ -14876,6 +15193,228 @@ export const App: React.FC = () => {
                           );
                         })}
                       </div>
+                    </div>
+                  </div>
+
+                  {/* ===== PARAGON LEVELS PANEL (post-200 infinite XP track) ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.10) 0%, rgba(0,0,0,0.5) 100%)',
+                    border: '1px solid rgba(251, 191, 36, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🌟 Paragon Levels
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Once you reach Level 200, every additional XP point spills into Paragon Levels — an infinite progression track. Each Paragon Level grants 1 Paragon Point you can invest in any of the four lanes below. Paragon resets on Prestige Rebirth (unless protected by the <em>Eternal Memory</em> Cosmic perk).
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                      <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.2)', color: '#fde68a', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🌟 Paragon Level: P{paragonLevel}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.2)', color: '#fde68a', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        ✨ Unspent Points: {paragonPoints}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem' }}>
+                        Next: {paragonXp.toLocaleString()} / {getParagonXpForNext(paragonLevel).toLocaleString()} XP
+                      </span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                      {([
+                        { id: 'vitality', name: '❤️ Vitality', desc: '+50 Max HP per point', invested: paragonAllocations.vitality || 0 },
+                        { id: 'power',    name: '⚔️ Power',    desc: '+0.5% Damage per point', invested: paragonAllocations.power || 0 },
+                        { id: 'wisdom',   name: '📚 Wisdom',   desc: '+0.5% XP per point',     invested: paragonAllocations.wisdom || 0 },
+                        { id: 'fortune',  name: '🪙 Fortune',  desc: '+0.5% Gold & Drops',     invested: paragonAllocations.fortune || 0 }
+                      ] as const).map(lane => (
+                        <div key={lane.id} style={{
+                          padding: '12px',
+                          background: 'rgba(0,0,0,0.25)',
+                          border: '1px solid rgba(251, 191, 36, 0.15)',
+                          borderRadius: '8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px'
+                        }}>
+                          <strong style={{ color: '#fde68a', fontSize: '0.9rem' }}>{lane.name}</strong>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{lane.desc}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px' }}>
+                            <span style={{ fontSize: '0.85rem', color: '#fff' }}>Invested: <strong>{lane.invested}</strong></span>
+                            <button
+                              onClick={() => handleSpendParagonPoint(lane.id)}
+                              disabled={paragonPoints <= 0}
+                              className="btn btn-secondary"
+                              style={{
+                                padding: '4px 10px',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                cursor: paragonPoints <= 0 ? 'not-allowed' : 'pointer',
+                                opacity: paragonPoints <= 0 ? 0.4 : 1
+                              }}
+                            >
+                              + Spend
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* ===== COSMIC REBIRTH PANEL (meta-prestige) ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(56, 189, 248, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      ✨ Cosmic Rebirth
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Once you've reached Prestige {COSMIC_REBIRTH_MIN_PRESTIGE}, you can perform a Cosmic Rebirth: trade ALL Anomaly progress (Prestige Level, Tokens, Perks, Paragon) for permanent <strong>Cosmic Shards</strong>. Cosmic Shards never reset and unlock the Cosmic Store below — true endgame meta-progression.
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                      <span className="badge" style={{ background: 'rgba(56, 189, 248, 0.2)', color: '#bae6fd', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🌌 Cosmic Level: C{cosmicLevel}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(56, 189, 248, 0.2)', color: '#bae6fd', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        ✨ Cosmic Shards: {cosmicShards}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem' }}>
+                        Next Rebirth Reward: +{prestigeLevel >= COSMIC_REBIRTH_MIN_PRESTIGE ? computeCosmicShards(prestigeLevel) : 0} Shards
+                      </span>
+                    </div>
+                    <button
+                      onClick={handleCosmicRebirth}
+                      disabled={prestigeLevel < COSMIC_REBIRTH_MIN_PRESTIGE}
+                      className="btn btn-primary"
+                      style={{
+                        padding: '12px',
+                        width: '100%',
+                        fontWeight: 'bold',
+                        marginBottom: '14px',
+                        background: prestigeLevel >= COSMIC_REBIRTH_MIN_PRESTIGE ? 'linear-gradient(135deg, #0ea5e9, #6366f1)' : 'rgba(255,255,255,0.05)',
+                        border: prestigeLevel >= COSMIC_REBIRTH_MIN_PRESTIGE ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
+                        color: prestigeLevel >= COSMIC_REBIRTH_MIN_PRESTIGE ? '#fff' : 'var(--c-text-muted)',
+                        cursor: prestigeLevel < COSMIC_REBIRTH_MIN_PRESTIGE ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {prestigeLevel >= COSMIC_REBIRTH_MIN_PRESTIGE
+                        ? `✨ Perform Cosmic Rebirth (+${computeCosmicShards(prestigeLevel)} Shards)`
+                        : `Requires Prestige ${COSMIC_REBIRTH_MIN_PRESTIGE} (currently ${prestigeLevel})`}
+                    </button>
+
+                    <h4 style={{ margin: '6px 0 10px 0', color: '#bae6fd', fontSize: '0.95rem', borderBottom: '1px solid rgba(56, 189, 248, 0.15)', paddingBottom: '6px' }}>
+                      Cosmic Store
+                    </h4>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {([
+                        { id: 'eternalMight',   name: '🔥 Eternal Might',   desc: '+5% global Damage permanently', max: 20, baseCost: 1 },
+                        { id: 'eternalWisdom',  name: '📜 Eternal Wisdom',  desc: '+5% global XP permanently',     max: 20, baseCost: 1 },
+                        { id: 'eternalGreed',   name: '💰 Eternal Greed',   desc: '+5% global Gold permanently',   max: 20, baseCost: 1 },
+                        { id: 'voidEcho',       name: '🌀 Void Echo',       desc: '+1% offline gain effectiveness per level', max: 50, baseCost: 2 },
+                        { id: 'paragonSavings', name: '🧠 Eternal Memory',  desc: '+5% Paragon Levels retained on Prestige (max 50%)', max: 10, baseCost: 3 }
+                      ] as const).map(perk => {
+                        const lvl = cosmicUpgrades[perk.id] || 0;
+                        const isMaxed = lvl >= perk.max;
+                        const cost = Math.round(perk.baseCost * Math.pow(1.4, lvl));
+                        const canAfford = cosmicShards >= cost;
+                        return (
+                          <div key={perk.id} style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '10px',
+                            background: 'rgba(56, 189, 248, 0.06)',
+                            border: '1px solid rgba(56, 189, 248, 0.15)',
+                            borderRadius: '6px'
+                          }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '70%' }}>
+                              <strong style={{ color: '#fff', fontSize: '0.85rem' }}>
+                                {perk.name} <span style={{ color: '#bae6fd', fontSize: '0.75rem' }}>Lvl {lvl}/{perk.max}</span>
+                              </strong>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{perk.desc}</span>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                              <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: isMaxed ? '#fbbf24' : '#bae6fd' }}>
+                                {isMaxed ? 'MAXED' : `✨ ${cost} Shards`}
+                              </span>
+                              <button
+                                onClick={() => handleBuyCosmicUpgrade(perk.id, perk.max, perk.baseCost)}
+                                disabled={isMaxed || !canAfford}
+                                className="btn btn-secondary"
+                                style={{
+                                  padding: '4px 10px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 'bold',
+                                  cursor: (isMaxed || !canAfford) ? 'not-allowed' : 'pointer',
+                                  opacity: (isMaxed || !canAfford) ? 0.5 : 1
+                                }}
+                              >
+                                {isMaxed ? 'Maxed' : 'Buy'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* ===== ETERNAL SPIRE PANEL ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(244, 114, 182, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(244, 114, 182, 0.35)',
+                    borderRadius: '12px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#f472b6', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      🗼 Eternal Spire
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      An infinite tower of bosses, scaling +4% HP and +2.5% damage per floor. Defeat the floor's boss to advance and earn <strong>Spire Shards</strong>. Death resets the run to Floor 1 — but your <em>best floor</em> persists across runs and rebirths.
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                      <span className="badge" style={{ background: 'rgba(244, 114, 182, 0.2)', color: '#fbcfe8', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🗼 Current Floor: F{spireCurrentFloor}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(244, 114, 182, 0.2)', color: '#fbcfe8', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🏆 Best Floor: F{spireBestFloor}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(244, 114, 182, 0.2)', color: '#fbcfe8', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        💎 Spire Shards: {spireShards}
+                      </span>
+                      <span className="badge" style={{ background: spireRunActive ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255,255,255,0.08)', color: spireRunActive ? '#86efac' : 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        {spireRunActive ? '⚔️ Run Active' : '🛌 Idle'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                      <button
+                        onClick={handleEnterSpire}
+                        disabled={level < 100 || spireRunActive}
+                        className="btn btn-primary"
+                        style={{
+                          padding: '10px 16px',
+                          fontWeight: 'bold',
+                          background: (level >= 100 && !spireRunActive) ? 'linear-gradient(135deg, #ec4899, #a855f7)' : 'rgba(255,255,255,0.05)',
+                          border: (level >= 100 && !spireRunActive) ? '1px solid #f472b6' : '1px solid rgba(255,255,255,0.1)',
+                          color: (level >= 100 && !spireRunActive) ? '#fff' : 'var(--c-text-muted)',
+                          cursor: (level < 100 || spireRunActive) ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        {level < 100 ? 'Requires Lvl 100' : spireRunActive ? `Engaging Floor ${spireCurrentFloor}…` : `🗼 Challenge Floor ${spireCurrentFloor}`}
+                      </button>
+                      {spireRunActive && (
+                        <button
+                          onClick={handleLeaveSpire}
+                          className="btn btn-secondary"
+                          style={{
+                            padding: '10px 16px',
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          Retreat
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -217,6 +217,19 @@ export interface IdleCharacterData {
     prestige?: number;
     prestigeTokens?: number;
     prestigeUpgrades?: Record<string, number>;
+    // Paragon Levels (post-200 infinite XP track)
+    paragonLevel?: number;
+    paragonXp?: number;
+    paragonPoints?: number;
+    paragonAllocations?: Record<string, number>;
+    // Cosmic Rebirth (meta-prestige)
+    cosmicLevel?: number;
+    cosmicShards?: number;
+    cosmicUpgrades?: Record<string, number>;
+    // Eternal Spire (infinite tower)
+    spireBestFloor?: number;
+    spireCurrentFloor?: number;
+    spireShards?: number;
     lifetimeXp?: number;
     activeGatherId?: string | null;
     adventurePaused?: boolean;
