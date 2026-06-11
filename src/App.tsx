@@ -3234,15 +3234,7 @@ export const App: React.FC = () => {
           }
         });
 
-        const primaryStatKey = char.class_name === 'iop' ? 'strength' :
-          char.class_name === 'cra' ? 'agility' :
-            char.class_name === 'eniripsa' ? 'intelligence' :
-              char.class_name === 'enutrof' ? 'chance' :
-                'strength'; // sacrier
-        const primaryStatVal = primaryStatKey === 'strength' ? playerStrength :
-          primaryStatKey === 'agility' ? playerAgility :
-            primaryStatKey === 'intelligence' ? playerIntelligence :
-              primaryStatKey === 'chance' ? playerChance : playerStrength;
+        const primaryStatVal = Math.max(playerStrength, playerIntelligence, playerAgility, playerChance);
 
         const availableSpells = baseClass.spells.filter(s => !s.levelRequired || (char.level || 1) >= s.levelRequired);
         const averageBaseDmg = availableSpells.reduce((acc, s) => acc + (s.damageMin + s.damageMax) / 2, 0) / (availableSpells.length || 1);
@@ -3261,7 +3253,7 @@ export const App: React.FC = () => {
           const monsterDmgPerTurn = mitigatedMonsterDmg * (1 - dodgeChance);
 
           const playerTurnsToKill = monster.maxHp / playerDmgPerTurn;
-          const monsterTurnsToKill = playerMaxHp / monsterDmgPerTurn;
+          const monsterTurnsToKill = (playerMaxHp * (1 + (char.level || 1) * 0.8)) / monsterDmgPerTurn;
 
           if (playerTurnsToKill >= monsterTurnsToKill) {
             return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
@@ -3677,15 +3669,7 @@ export const App: React.FC = () => {
       }
     });
     
-    const primaryStatKey = player.class_name === 'iop' ? 'strength' :
-      player.class_name === 'cra' ? 'agility' :
-        player.class_name === 'eniripsa' ? 'intelligence' :
-          player.class_name === 'enutrof' ? 'chance' :
-            'strength'; // sacrier
-    const primaryStatVal = primaryStatKey === 'strength' ? playerStrength :
-      primaryStatKey === 'agility' ? playerAgility :
-        primaryStatKey === 'intelligence' ? playerIntelligence :
-          primaryStatKey === 'chance' ? playerChance : playerStrength;
+    const primaryStatVal = Math.max(playerStrength, playerIntelligence, playerAgility, playerChance);
     
     const availableSpells = baseClass.spells.filter(s => !s.levelRequired || (player.level || 1) >= s.levelRequired);
     const averageBaseDmg = availableSpells.reduce((acc, s) => acc + (s.damageMin + s.damageMax) / 2, 0) / (availableSpells.length || 1);
@@ -3704,7 +3688,7 @@ export const App: React.FC = () => {
       const monsterDmgPerTurn = mitigatedMonsterDmg * (1 - dodgeChance);
       
       const playerTurnsToKill = monster.maxHp / playerDmgPerTurn;
-      const monsterTurnsToKill = playerMaxHp / monsterDmgPerTurn;
+      const monsterTurnsToKill = (playerMaxHp * (1 + (player.level || 1) * 0.8)) / monsterDmgPerTurn;
       
       if (playerTurnsToKill >= monsterTurnsToKill) {
         return Math.max(0.01, (monsterTurnsToKill / playerTurnsToKill) * 0.5);
