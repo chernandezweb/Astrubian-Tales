@@ -4807,14 +4807,15 @@ export const App: React.FC = () => {
   const refreshWorldBoss = useCallback(async () => {
     setWorldBossLoading(true);
     try {
-      const serverBoss = await fetchWorldBossServer(charName);
+      const activeBoss = currentWorldBoss();
+      const serverBoss = await fetchWorldBossServer(activeBoss.id);
       setWorldBossServer(serverBoss);
     } catch (err) {
       console.error('Error fetching world boss:', err);
     } finally {
       setWorldBossLoading(false);
     }
-  }, [charName]);
+  }, []);
 
   useEffect(() => {
     if (activeTab === 'social') {
