@@ -8371,9 +8371,10 @@ export const App: React.FC = () => {
 
             {/* Main Tab Panel Display */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', minWidth: 0 }}>
-              {activeMonster && (
+              {activeMonster && activeTab !== 'adventure' && (
                 <div className="glass-panel combat-mini-monitor" style={{
                   display: 'flex',
+                  flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '16px',
@@ -14586,8 +14587,8 @@ export const App: React.FC = () => {
                 </div>
               )}
             </div>
+            </div>
           </div>
-        </div>
         </>
       )}
       {/* ── Custom Confirm Modal ─────────────────────────────── */}
