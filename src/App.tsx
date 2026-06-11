@@ -8667,18 +8667,24 @@ export const App: React.FC = () => {
                         Loot & Resources Harvested
                       </h3>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '160px', overflowY: 'auto', paddingRight: '4px' }}>
-                        {Object.entries(offlineReport.resources || {}).map(([resource, qty]) => (
-                          <div key={resource} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span>📦 {resource}:</span>
-                            <strong style={{ color: 'var(--c-green)' }}>+{qty as number}</strong>
-                          </div>
-                        ))}
-                        {Object.entries(offlineReport.items || {}).map(([item, qty]) => (
-                          <div key={item} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span>⚔️ {item}:</span>
-                            <strong style={{ color: 'var(--c-blue)' }}>+{qty as number}</strong>
-                          </div>
-                        ))}
+                        {Object.entries(offlineReport.resources || {}).map(([resource, qty]) => {
+                          const details = getInventoryItemDetails(resource);
+                          return (
+                            <div key={resource} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span>{details?.emoji || '📦'} {details?.name || resource}:</span>
+                              <strong style={{ color: 'var(--c-green)' }}>+{qty as number}</strong>
+                            </div>
+                          );
+                        })}
+                        {Object.entries(offlineReport.items || {}).map(([item, qty]) => {
+                          const details = getInventoryItemDetails(item);
+                          return (
+                            <div key={item} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span>{details?.emoji || '⚔️'} {details?.name || item}:</span>
+                              <strong style={{ color: 'var(--c-blue)' }}>+{qty as number}</strong>
+                            </div>
+                          );
+                        })}
                         {offlineReport.equipment && offlineReport.equipment.map((eq: any, idx: number) => (
                           <div key={idx} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>🛡️ {eq.name}:</span>
