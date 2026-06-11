@@ -1531,6 +1531,27 @@ export function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
   });
 })();
 
+function getSortedContributors(contributors: any): { name: string; damage: number; id: string }[] {
+  if (!contributors) return [];
+  return Object.entries(contributors)
+    .map(([key, value]) => {
+      if (typeof value === 'object' && value !== null) {
+        return {
+          id: key,
+          name: (value as any).name || key,
+          damage: Number((value as any).damage) || 0
+        };
+      } else {
+        return {
+          id: key,
+          name: key,
+          damage: Number(value) || 0
+        };
+      }
+    })
+    .sort((a, b) => b.damage - a.damage);
+}
+
 export const App: React.FC = () => {
   // --- AUTHENTICATION STATE ---
   const [sessionUser, setSessionUser] = useState<any>(null);
@@ -4920,7 +4941,9 @@ export const App: React.FC = () => {
     if (worldBossServer.hp > 0) return;
     if (claimedWorldBosses.includes(bossId)) return;
 
-    const damageContributed = worldBossServer.contributors[charName] || 0;
+    const sortedContribs = getSortedContributors(worldBossServer.contributors);
+    const damageContributed = sortedContribs
+      .find(c => c.id === activeCharId || c.name === charName)?.damage || 0;
     if (damageContributed <= 0) {
       addLog(`❌ You did not contribute any damage to this World Boss!`, 'error');
       return;
@@ -4950,13 +4973,9 @@ export const App: React.FC = () => {
       rewardTier = 'Tier 4 (Participation)';
     }
 
-    let isTop = true;
-    for (const [name, dmgVal] of Object.entries(worldBossServer.contributors)) {
-      if (name !== charName && Number(dmgVal) > damageContributed) {
-        isTop = false;
-        break;
-      }
-    }
+    const isTop = sortedContribs.length === 0 || (
+      sortedContribs[0].id === activeCharId || sortedContribs[0].name === charName
+    );
 
     setGold(prev => prev + kamasReward);
     setAlmatokens(prev => prev + almatokensReward);
@@ -13116,7 +13135,8 @@ export const App: React.FC = () => {
                           ) : worldBossServer ? (() => {
                             const isDead = worldBossServer.hp <= 0;
                             const progressPct = Math.min(100, (worldBossServer.hp / worldBossServer.max_hp) * 100);
-                            const playerDmg = worldBossServer.contributors[charName] || 0;
+                            const playerDmg = getSortedContributors(worldBossServer.contributors)
+                              .find(c => c.id === activeCharId || c.name === charName)?.damage || 0;
                             const hasClaimed = claimedWorldBosses.includes(worldBossServer.id);
                             
                             const cooldownMs = 10 * 60 * 1000;
@@ -13278,38 +13298,40 @@ export const App: React.FC = () => {
                                           </tr>
                                         </thead>
                                         <tbody>
-                                          {Object.entries(worldBossServer.contributors as Record<string, number>).length > 0 ? (
-                                            Object.entries(worldBossServer.contributors as Record<string, number>)
-                                              .sort((a, b) => b[1] - a[1])
-                                              .map(([name, dmg], rIdx) => {
-                                                const rank = rIdx + 1;
-                                                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                                                const pct = (dmg / worldBossServer.max_hp) * 100;
-                                                const isPlayer = name === charName;
-                                                
-                                                return (
-                                                  <tr key={name} style={{
-                                                    borderBottom: '1px solid rgba(255,255,255,0.03)',
-                                                    background: isPlayer ? 'rgba(124,58,237,0.1)' : 'transparent',
-                                                    fontWeight: isPlayer ? 'bold' : 'normal'
-                                                  }}>
-                                                    <td style={{ padding: '8px' }}>{medal || rank}</td>
-                                                    <td style={{ padding: '8px', color: isPlayer ? 'var(--c-gold)' : '#fff' }}>
-                                                      {name} {isPlayer && '(You)'}
-                                                      {rank === 1 && <span style={{ fontSize: '0.65rem', color: '#f59e0b', marginLeft: '6px' }}>👑 Weekly Leader</span>}
-                                                    </td>
-                                                    <td style={{ padding: '8px', textAlign: 'right' }}>{dmg.toLocaleString()}</td>
-                                                    <td style={{ padding: '8px', textAlign: 'right', color: '#a78bfa' }}>{pct.toFixed(2)}%</td>
-                                                  </tr>
-                                                );
-                                              })
-                                          ) : (
-                                            <tr>
-                                              <td colSpan={4} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
-                                                No damage contributions recorded yet for this boss cycle.
-                                              </td>
-                                            </tr>
-                                          )}
+                                          {(() => {
+                                            const sorted = getSortedContributors(worldBossServer.contributors);
+                                            if (sorted.length === 0) {
+                                              return (
+                                                <tr>
+                                                  <td colSpan={4} style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                                    No damage contributions recorded yet for this boss cycle.
+                                                  </td>
+                                                </tr>
+                                              );
+                                            }
+                                            return sorted.map((c, rIdx) => {
+                                              const rank = rIdx + 1;
+                                              const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+                                              const pct = worldBossServer.max_hp > 0 ? (c.damage / worldBossServer.max_hp) * 100 : 0;
+                                              const isPlayer = c.id === activeCharId || c.name === charName;
+
+                                              return (
+                                                <tr key={c.id} style={{
+                                                  borderBottom: '1px solid rgba(255,255,255,0.03)',
+                                                  background: isPlayer ? 'rgba(124,58,237,0.1)' : 'transparent',
+                                                  fontWeight: isPlayer ? 'bold' : 'normal'
+                                                }}>
+                                                  <td style={{ padding: '8px' }}>{medal || rank}</td>
+                                                  <td style={{ padding: '8px', color: isPlayer ? 'var(--c-gold)' : '#fff' }}>
+                                                    {c.name} {isPlayer && '(You)'}
+                                                    {rank === 1 && <span style={{ fontSize: '0.65rem', color: '#f59e0b', marginLeft: '6px' }}>👑 Weekly Leader</span>}
+                                                  </td>
+                                                  <td style={{ padding: '8px', textAlign: 'right' }}>{c.damage.toLocaleString()}</td>
+                                                  <td style={{ padding: '8px', textAlign: 'right', color: '#a78bfa' }}>{pct.toFixed(2)}%</td>
+                                                </tr>
+                                              );
+                                            });
+                                          })()}
                                         </tbody>
                                       </table>
                                     </div>

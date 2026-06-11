@@ -123,7 +123,13 @@ export interface WorldBossServer extends WorldBoss {
   name: string;
   hp: number;
   max_hp: number;
-  contributors: Record<string, number>;
+  /**
+   * Stored server-side as `{ player_id: { name, damage } }` by the
+   * `apply_world_boss_damage` RPC. Older rows may still hold the legacy
+   * `{ name: damage }` shape, so consumers should normalize via
+   * `getSortedContributors`.
+   */
+  contributors: Record<string, number | { name: string; damage: number }>;
   status: string;
 }
 
