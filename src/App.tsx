@@ -3072,7 +3072,7 @@ export const App: React.FC = () => {
       if (char.friends.mastery) {
         const mergedMastery = getInitialMasteryState();
         Object.entries(char.friends.mastery).forEach(([key, val]) => {
-          if (mergedMastery[key] && val && typeof val === 'object') {
+          if (val && typeof val === 'object') {
             mergedMastery[key] = {
               level: (val as any).level || 1,
               xp: (val as any).xp || 0
@@ -4538,8 +4538,7 @@ export const App: React.FC = () => {
   // Mastery XP Gained helper
   const gainMasteryXp = (key: string, xpGained: number) => {
     setMastery(prev => {
-      if (!prev[key]) return prev;
-      const current = prev[key];
+      const current = prev[key] || { level: 1, xp: 0 };
       if (current.level >= 99) return prev;
 
       let nextXp = Math.round(40 * Math.pow(current.level, 1.8));
@@ -5649,7 +5648,7 @@ export const App: React.FC = () => {
     const oppClass = oppName.split(' ').pop() || 'Gladiator';
 
     // Dynamic Kolossium scaling: opponents get tougher as the player's rating rises above 1000.
-    const ratingScale = 1 + Math.max(0, colosseumRating - 1000) / 400;
+    const ratingScale = Math.min(5.0, 1 + Math.max(0, colosseumRating - 1000) / 1000);
     const tier = ratingScale >= 4 ? 'Champion' : ratingScale >= 2.5 ? 'Elite' : ratingScale >= 1.5 ? 'Veteran' : '';
     const tierLabel = tier ? ` ${tier}` : '';
 
@@ -11043,15 +11042,46 @@ export const App: React.FC = () => {
                                   </p>
                                 );
                               }
+                              const statsSignature = (inst: EquipmentItem) =>
+                                JSON.stringify(
+                                  Object.entries(inst.stats || {})
+                                    .filter(([, v]) => (v as number) !== 0)
+                                    .sort(([a], [b]) => a.localeCompare(b))
+                                );
+
+                              const stackedMageable: { item: EquipmentItem; count: number; instances: EquipmentItem[]; isMaged: boolean }[] = [];
+                              mageableItems.forEach(instance => {
+                                const baseId = getBaseRecipeId(instance.id);
+                                const sig = statsSignature(instance);
+                                const eqItem = getEquipmentItemFromId(baseId);
+                                const baseSig = eqItem ? statsSignature(eqItem) : sig;
+                                const isMaged = sig !== baseSig;
+                                const existing = stackedMageable.find(group =>
+                                  getBaseRecipeId(group.item.id) === baseId && statsSignature(group.item) === sig
+                                );
+                                if (existing) {
+                                  existing.count += 1;
+                                  existing.instances.push(instance);
+                                } else {
+                                  stackedMageable.push({
+                                    item: instance,
+                                    count: 1,
+                                    instances: [instance],
+                                    isMaged
+                                  });
+                                }
+                              });
+
                               return (
                                 <div className="smithmagic-item-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '500px', overflowY: 'auto', paddingRight: '4px' }}>
-                                  {mageableItems.map(inst => {
-                                    const isSelected = selectedMageItemInstanceId === inst.id;
+                                  {stackedMageable.map(group => {
+                                    const inst = group.item;
+                                    const isSelected = selectedMageItemInstanceId ? group.instances.some(i => i.id === selectedMageItemInstanceId) : false;
                                     return (
                                       <div
-                                        key={inst.id}
+                                        key={group.instances[0].id}
                                         onClick={() => {
-                                          setSelectedMageItemInstanceId(inst.id);
+                                          setSelectedMageItemInstanceId(group.instances[0].id);
                                         }}
                                         style={{
                                           padding: '10px',
@@ -11068,8 +11098,20 @@ export const App: React.FC = () => {
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                           <ItemIcon slot={inst.slot} rarity={inst.rarity} size={30} itemId={inst.id} itemName={inst.name} />
                                           <div>
-                                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff' }}>
+                                            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isSelected ? 'var(--c-gold)' : '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                               {inst.name}
+                                              {group.count > 1 && (
+                                                <span style={{
+                                                  background: 'var(--c-gold)',
+                                                  color: '#000',
+                                                  fontSize: '0.65rem',
+                                                  padding: '1px 6px',
+                                                  borderRadius: '10px',
+                                                  fontWeight: 'bold'
+                                                }}>
+                                                  x{group.count}
+                                                </span>
+                                              )}
                                             </div>
                                             <div style={{ fontSize: '0.7rem', color: 'var(--c-green)', marginTop: '2px' }}>
                                               {Object.entries(inst.stats).map(([s, v]) => `+${v} ${s.toUpperCase()}`).join(', ') || 'No Stats'}
