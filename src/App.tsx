@@ -5782,12 +5782,19 @@ export const App: React.FC = () => {
       if (el) {
         el.style.width = `${combatProgressRef.current}%`;
       }
+      const elMini = document.getElementById('combat-progress-bar-mini');
+      if (elMini) {
+        elMini.style.width = `${combatProgressRef.current}%`;
+      }
       if (combatProgressRef.current >= 100) {
         // Action tick! Both deal damage
         performCombatActionRef.current();
         combatProgressRef.current = 0;
         if (el) {
           el.style.width = '0%';
+        }
+        if (elMini) {
+          elMini.style.width = '0%';
         }
       }
     }, intervalTime);
@@ -8363,7 +8370,90 @@ export const App: React.FC = () => {
             </div>
 
             {/* Main Tab Panel Display */}
-            <div className="glass-panel tab-display-panel" style={{ minHeight: '420px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', minWidth: 0 }}>
+              {activeMonster && (
+                <div className="glass-panel combat-mini-monitor" style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  padding: '10px 18px',
+                  background: 'rgba(26, 26, 26, 0.85)',
+                  border: '1px solid rgba(251, 191, 36, 0.25)',
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 20px rgba(0,0,0,0.35)',
+                  backdropFilter: 'blur(8px)',
+                  flexWrap: 'wrap',
+                  width: '100%',
+                }}>
+                  {/* Left Column: Combat type & enemy details */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '1.2rem' }}>
+                      {activeDungeonId ? '🏟️' : '⚔️'}
+                    </span>
+                    <div>
+                      <div style={{ fontSize: '0.62rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        {activeDungeonId ? 'Dungeon Run' : 'Combat Active'}
+                      </div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 'bold', color: '#f8fafc' }}>
+                        {activeMonster.name} <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Lvl {activeMonster.level}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Turn Loading Bar */}
+                  <div style={{ flex: '1 1 120px', minWidth: '100px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem', marginBottom: '4px', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>
+                      <span>TURN PROGRESS</span>
+                    </div>
+                    <div style={{ height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div id="combat-progress-bar-mini" style={{ height: '100%', width: `0%`, background: 'var(--c-gold)', transition: 'width 0.1s linear' }} />
+                    </div>
+                  </div>
+
+                  {/* Hero HP */}
+                  <div style={{ minWidth: '120px', flex: '0 1 140px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', marginBottom: '4px', fontWeight: 'bold' }}>
+                      <span style={{ color: '#f87171' }}>❤️ Hero</span>
+                      <span style={{ color: '#f8fafc' }}>{currentHp} / {computedStats.maxHp}</span>
+                    </div>
+                    <div style={{ height: '6px', background: 'rgba(0,0,0,0.3)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, (currentHp / Math.max(1, computedStats.maxHp)) * 100))}%`, background: 'var(--c-red)', transition: 'width 0.2s ease' }} />
+                    </div>
+                  </div>
+
+                  {/* Enemy HP */}
+                  <div style={{ minWidth: '120px', flex: '0 1 140px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', marginBottom: '4px', fontWeight: 'bold' }}>
+                      <span style={{ color: activeMonster.color || 'var(--c-gold)' }}>👿 Enemy</span>
+                      <span style={{ color: '#f8fafc' }}>{activeMonster.hp} / {activeMonster.maxHp}</span>
+                    </div>
+                    <div style={{ height: '6px', background: 'rgba(0,0,0,0.3)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, (activeMonster.hp / Math.max(1, activeMonster.maxHp)) * 100))}%`, background: 'var(--c-red)', transition: 'width 0.2s ease' }} />
+                    </div>
+                  </div>
+
+                  {/* Action Button: Jump to fight page */}
+                  {activeTab !== 'adventure' && (
+                    <button
+                      onClick={() => handleTabChange('adventure')}
+                      className="premium-btn-gold"
+                      style={{
+                        padding: '6px 12px',
+                        fontSize: '0.68rem',
+                        height: 'fit-content',
+                        textTransform: 'uppercase',
+                        fontWeight: 'bold',
+                        margin: 0,
+                        boxShadow: 'none',
+                      }}
+                    >
+                      👁️ View Fight
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="glass-panel tab-display-panel" style={{ minHeight: '420px' }}>
 
               {/* TAB 1: ADVENTURE (FIGHT ARENA) */}
               {activeTab === 'adventure' && (
