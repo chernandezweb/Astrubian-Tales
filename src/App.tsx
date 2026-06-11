@@ -14656,12 +14656,52 @@ export const App: React.FC = () => {
             </div>
           </div>
         </>
-      )}
-      {/* ── Inspect Player Modal ─────────────────────────────── */}
       {inspectedPlayer && (() => {
         const classTemplate = CLASSES[inspectedPlayer.class_name.toLowerCase()] || CLASSES.iop;
         const base = inspectedPlayer.base_stats || { vitality: 0, strength: 0, intelligence: 0, agility: 0, chance: 0, wisdom: 0 };
         const equip = inspectedPlayer.equipment || {};
+
+        const renderInspectSlot = (slotKey: string, defaultEmoji: string, label: string) => {
+          const item = equip[slotKey];
+          const isSelected = selectedInspectGearKey === slotKey;
+          const itemColor = item
+            ? item.rarity === 'legendary' ? '#f59e0b'
+              : item.rarity === 'epic' ? '#a855f7'
+              : item.rarity === 'rare' ? '#3b82f6'
+              : '#10b981'
+            : 'transparent';
+
+          return (
+            <div
+              className={`equip-slot ${item ? 'filled' : ''}`}
+              style={{
+                width: '44px',
+                height: '44px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: item ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.3)',
+                border: isSelected
+                  ? '2px solid var(--c-gold)'
+                  : item
+                  ? `1px solid ${itemColor}`
+                  : '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '8px',
+                cursor: item ? 'pointer' : 'default',
+                transition: 'all 0.2s',
+                position: 'relative'
+              }}
+              onClick={() => item && setSelectedInspectGearKey(isSelected ? null : slotKey)}
+              title={item ? `${item.name} (Click to inspect)` : `Empty ${label} slot`}
+            >
+              {item ? (
+                <span style={{ fontSize: '1.4rem' }}>{defaultEmoji}</span>
+              ) : (
+                <span style={{ fontSize: '0.55rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>{label}</span>
+              )}
+            </div>
+          );
+        };
 
         // Compute total stats from base + gear
         let totalVitality = base.vitality || 0;
@@ -14708,18 +14748,6 @@ export const App: React.FC = () => {
         });
         totalHp += totalVitality * 5;
 
-        const gearSlots = [
-          { key: 'hat', name: 'Hat', emoji: '👒' },
-          { key: 'cloak', name: 'Cloak', emoji: '🧥' },
-          { key: 'belt', name: 'Belt', emoji: '🎗️' },
-          { key: 'shield', name: 'Shield', emoji: '🛡️' },
-          { key: 'weapon', name: 'Weapon', emoji: '🗡️' },
-          { key: 'amulet', name: 'Amulet', emoji: '📿' },
-          { key: 'ring', name: 'Ring 1', emoji: '💍' },
-          { key: 'ring2', name: 'Ring 2', emoji: '💍' },
-          { key: 'boots', name: 'Boots', emoji: '👢' }
-        ];
-
         return (
           <div style={{
             position: 'fixed', inset: 0, zIndex: 99999,
@@ -14734,7 +14762,7 @@ export const App: React.FC = () => {
               padding: '24px',
               maxWidth: '620px',
               width: '100%',
-              maxHeight: '90vh',
+              maxHeight: '95vh',
               display: 'flex',
               flexDirection: 'column',
               boxShadow: '0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(251,191,36,0.1)',
@@ -14751,9 +14779,19 @@ export const App: React.FC = () => {
                         <span style={{ color: 'var(--c-gold)', fontSize: '0.85rem' }}>★{inspectedPlayer.friends.prestige}</span>
                       )}
                     </h2>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>
-                      Level {inspectedPlayer.level} {classTemplate.name} {inspectedPlayer.friends?.activeTitle ? `• « ${TITLES_DATABASE[inspectedPlayer.friends.activeTitle]?.name} »` : ''}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>
+                        Level {inspectedPlayer.level} {classTemplate.name} {inspectedPlayer.friends?.activeTitle ? `• « ${TITLES_DATABASE[inspectedPlayer.friends.activeTitle]?.name} »` : ''}
+                      </span>
+                      <div style={{ display: 'flex', gap: '10px', fontSize: '0.68rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          🪙 <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>{inspectedPlayer.gold?.toLocaleString() || 0}</span>
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          🏆 <span style={{ color: '#c084fc', fontWeight: 'bold' }}>{inspectedPlayer.xp?.toLocaleString() || 0}</span>
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <button
@@ -14809,84 +14847,108 @@ export const App: React.FC = () => {
                   </div>
 
                   {/* Equipment Column */}
-                  <div style={{ textAlign: 'left' }}>
-                    <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
+                  <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <h3 style={{ fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
                       Equipped Gear <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', textTransform: 'none', fontWeight: 'normal' }}>(Tap to view stats)</span>
                     </h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {gearSlots.map(slot => {
-                        const item = equip[slot.key];
-                        const isExpanded = selectedInspectGearKey === slot.key;
-                        return (
-                          <div key={slot.key} style={{ display: 'flex', flexDirection: 'column' }}>
+                    
+                    <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.25)', padding: '16px 8px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                      {/* Column 1: Hat, Cloak, Belt, Shield */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {renderInspectSlot('hat', '🎩', 'HAT')}
+                        {renderInspectSlot('cloak', '🧣', 'CLOK')}
+                        {renderInspectSlot('belt', '🎗️', 'BELT')}
+                        {renderInspectSlot('shield', '🛡️', 'SHLD')}
+                      </div>
+
+                      {/* Column 2: Class Image */}
+                      <div style={{ textAlign: 'center', padding: '0 8px' }}>
+                        <img src={classTemplate.img} alt={inspectedPlayer.name} style={{ width: '80px', height: '80px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                        <div style={{ marginTop: '6px', fontSize: '0.7rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>{classTemplate.name}</div>
+                      </div>
+
+                      {/* Column 3: Weapon, Amulet, Ring 1, Ring 2, Boots */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {renderInspectSlot('weapon', '⚔️', 'WEAP')}
+                        {renderInspectSlot('amulet', '📿', 'AMUL')}
+                        {renderInspectSlot('ring', '💍', 'RNG1')}
+                        {renderInspectSlot('ring2', '💍', 'RNG2')}
+                        {renderInspectSlot('boots', '🥾', 'BOOT')}
+                      </div>
+                    </div>
+
+                    {/* Dofus slots underneath */}
+                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px', marginTop: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        {['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].map((slotKey, idx) => {
+                          const item = equip[slotKey];
+                          const isSelected = selectedInspectGearKey === slotKey;
+                          const itemColor = item
+                            ? item.rarity === 'legendary' ? '#f59e0b'
+                              : item.rarity === 'epic' ? '#a855f7'
+                              : item.rarity === 'rare' ? '#3b82f6'
+                              : '#10b981'
+                            : 'transparent';
+                          return (
                             <div
-                              onClick={() => item && setSelectedInspectGearKey(isExpanded ? null : slot.key)}
+                              key={slotKey}
+                              className={`equip-slot ${item ? 'filled' : ''}`}
                               style={{
+                                width: '38px',
+                                height: '38px',
                                 display: 'flex',
                                 alignItems: 'center',
-                                justifyContent: 'space-between',
-                                padding: '8px 10px',
-                                background: item ? 'rgba(251, 191, 36, 0.05)' : 'rgba(0,0,0,0.25)',
-                                border: isExpanded
-                                  ? '1px solid var(--c-gold)'
+                                justifyContent: 'center',
+                                background: item ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.3)',
+                                border: isSelected
+                                  ? '2px solid var(--c-gold)'
                                   : item
-                                  ? '1px solid rgba(251, 191, 36, 0.25)'
-                                  : '1px solid rgba(255,255,255,0.05)',
+                                  ? `1px solid ${itemColor}`
+                                  : '1px solid rgba(255,255,255,0.08)',
                                 borderRadius: '6px',
-                                fontSize: '0.75rem',
                                 cursor: item ? 'pointer' : 'default',
-                                transition: 'all 0.2s'
+                                transition: 'all 0.2s',
+                                flexShrink: 0
                               }}
+                              onClick={() => item && setSelectedInspectGearKey(isSelected ? null : slotKey)}
+                              title={item ? `${item.name} (Click to inspect)` : `Empty Dofus slot ${idx + 1}`}
                             >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ fontSize: '1.1rem' }}>{item ? slot.emoji : '➖'}</span>
-                                <span style={{ fontWeight: 'bold', color: item ? '#f8fafc' : 'var(--c-text-muted)' }}>
-                                  {slot.name}
-                                </span>
-                              </div>
-                              <span style={{
-                                color: item
-                                  ? item.rarity === 'legendary' ? '#f59e0b'
-                                  : item.rarity === 'epic' ? '#a855f7'
-                                  : item.rarity === 'rare' ? '#3b82f6'
-                                  : '#10b981'
-                                  : 'var(--c-text-muted)',
-                                fontWeight: item ? 'bold' : 'normal'
-                              }}>
-                                {item ? item.name : 'Empty'}
-                              </span>
+                              {item ? <span style={{ fontSize: '1.2rem' }}>🥚</span> : <span style={{ fontSize: '0.45rem', color: 'var(--c-text-muted)', fontWeight: 'bold' }}>DOFUS</span>}
                             </div>
-
-                            {/* Dropdown Stats description */}
-                            {isExpanded && item && (
-                              <div style={{
-                                marginTop: '4px',
-                                padding: '8px 12px',
-                                background: 'rgba(0,0,0,0.3)',
-                                borderRadius: '4px',
-                                border: '1px dashed rgba(251, 191, 36, 0.25)',
-                                fontSize: '0.7rem',
-                                color: 'var(--c-text-muted)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '4px',
-                                animation: 'fadeIn 0.2s ease'
-                              }}>
-                                <div style={{ fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.7rem', borderBottom: '1px dashed rgba(255,255,255,0.08)', paddingBottom: '3px', marginBottom: '3px', textTransform: 'uppercase' }}>
-                                  Stats ({item.rarity})
-                                </div>
-                                {Object.entries(item.stats || {}).map(([statName, statVal]) => (
-                                  <div key={statName} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                    <span>{statName.toUpperCase()}</span>
-                                    <span style={{ color: '#fff', fontWeight: 'bold' }}>+{statVal as any}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
+
+                    {/* Selected Item Stats Dropdown */}
+                    {selectedInspectGearKey && equip[selectedInspectGearKey] && (() => {
+                      const item = equip[selectedInspectGearKey];
+                      return (
+                        <div style={{
+                          marginTop: '8px',
+                          padding: '10px',
+                          background: 'rgba(0,0,0,0.35)',
+                          borderRadius: '8px',
+                          border: '1px dashed rgba(251, 191, 36, 0.3)',
+                          fontSize: '0.72rem',
+                          color: 'var(--c-text-muted)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px',
+                          animation: 'fadeIn 0.2s ease'
+                        }}>
+                          <div style={{ fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.72rem', borderBottom: '1px dashed rgba(255,255,255,0.08)', paddingBottom: '3px', marginBottom: '3px', textTransform: 'uppercase' }}>
+                            {item.name} ({item.rarity.toUpperCase()})
+                          </div>
+                          {Object.entries(item.stats || {}).map(([statName, statVal]) => (
+                            <div key={statName} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>{statName.toUpperCase()}</span>
+                              <span style={{ color: '#fff', fontWeight: 'bold' }}>+{statVal as any}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
