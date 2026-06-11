@@ -5140,6 +5140,12 @@ export const App: React.FC = () => {
 
   const handleAttackPrism = (zoneId: string) => {
     if (alignment === 'neutral') return;
+    const bontaVal = zoneControl[zoneId] || 50;
+    const activeZoneControlled = (alignment === 'bonta' && bontaVal > 50) || (alignment === 'brakmar' && bontaVal < 50);
+    if (activeZoneControlled) {
+      alert("Your faction already controls this zone!");
+      return;
+    }
     if (activeDungeonId) {
       alert("Finish your current dungeon run first!");
       return;
@@ -12691,19 +12697,24 @@ export const App: React.FC = () => {
 
                                       <button
                                         onClick={() => handleAttackPrism(zoneId)}
+                                        disabled={activeZoneControlled}
                                         style={{
                                           padding: '6px 12px',
                                           fontSize: '0.75rem',
                                           fontWeight: 'bold',
-                                          background: 'rgba(255,255,255,0.05)',
-                                          border: '1px solid rgba(255,255,255,0.1)',
-                                          color: '#fff',
+                                          background: activeZoneControlled ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)',
+                                          border: activeZoneControlled ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(255,255,255,0.1)',
+                                          color: activeZoneControlled ? 'var(--c-text-muted)' : '#fff',
                                           borderRadius: '4px',
-                                          cursor: 'pointer',
+                                          cursor: activeZoneControlled ? 'not-allowed' : 'pointer',
                                           transition: 'all 0.2s'
                                         }}
-                                        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
-                                        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+                                        onMouseEnter={(e) => {
+                                          if (!activeZoneControlled) e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                          if (!activeZoneControlled) e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
+                                        }}
                                       >
                                         Attack Prism ⚔️
                                       </button>
