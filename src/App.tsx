@@ -187,6 +187,7 @@ export const RUNE_TEMPLATES: Record<string, { name: string; emoji: string; statK
   rune_strength: { name: 'Fo Rune', emoji: '✊', statKey: 'strength', xpGain: 5 },
   rune_intelligence: { name: 'Ine Rune', emoji: '🔥', statKey: 'intelligence', xpGain: 5 },
   rune_agility: { name: 'Age Rune', emoji: '🍃', statKey: 'agility', xpGain: 5 },
+  rune_chance: { name: 'Cha Rune', emoji: '💧', statKey: 'chance', xpGain: 5 },
   rune_wisdom: { name: 'Sa Rune', emoji: '🎓', statKey: 'wisdom', xpGain: 15 },
   rune_crit: { name: 'Cri Rune', emoji: '✨', statKey: 'critChance', xpGain: 20 },
   rune_damage: { name: 'Do Rune', emoji: '⚔️', statKey: 'damage', xpGain: 20 },
@@ -5253,6 +5254,7 @@ export const App: React.FC = () => {
         else if (stat === 'strength') runeKey = 'rune_strength';
         else if (stat === 'intelligence') runeKey = 'rune_intelligence';
         else if (stat === 'agility') runeKey = 'rune_agility';
+        else if (stat === 'chance') runeKey = 'rune_chance';
         else if (stat === 'wisdom') runeKey = 'rune_wisdom';
         else if (stat === 'critChance') runeKey = 'rune_crit';
         else if (stat === 'damage') runeKey = 'rune_damage';
@@ -8087,12 +8089,14 @@ export const App: React.FC = () => {
     const dmgMult = 1 + floor * 0.025;
     const xpMult = 1 + floor * 0.05;
     const goldMult = 1 + floor * 0.03;
+    const finalHp = Math.round((base.maxHp || 1000) * hpMult);
     return {
       ...base,
       type: `spire_${base.type}_f${floor}`,
       name: `${base.name} 🗼 [Spire F${floor}]`,
       level: Math.max(base.level, 100 + floor),
-      maxHp: Math.round((base.maxHp || 1000) * hpMult),
+      maxHp: finalHp,
+      hp: finalHp,
       damageMin: Math.round((base.damageMin || 20) * dmgMult),
       damageMax: Math.round((base.damageMax || 30) * dmgMult),
       xpReward: Math.round((base.xpReward || 100) * xpMult),
