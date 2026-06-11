@@ -8435,23 +8435,21 @@ export const App: React.FC = () => {
                   </div>
 
                   {/* Action Button: Jump to fight page */}
-                  {activeTab !== 'adventure' && (
-                    <button
-                      onClick={() => handleTabChange('adventure')}
-                      className="premium-btn-gold"
-                      style={{
-                        padding: '6px 12px',
-                        fontSize: '0.68rem',
-                        height: 'fit-content',
-                        textTransform: 'uppercase',
-                        fontWeight: 'bold',
-                        margin: 0,
-                        boxShadow: 'none',
-                      }}
-                    >
-                      👁️ View Fight
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleTabChange('adventure')}
+                    className="premium-btn-gold"
+                    style={{
+                      padding: '6px 12px',
+                      fontSize: '0.68rem',
+                      height: 'fit-content',
+                      textTransform: 'uppercase',
+                      fontWeight: 'bold',
+                      margin: 0,
+                      boxShadow: 'none',
+                    }}
+                  >
+                    👁️ View Fight
+                  </button>
                 </div>
               )}
               <div className="glass-panel tab-display-panel" style={{ minHeight: '420px' }}>
