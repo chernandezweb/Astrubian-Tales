@@ -14656,7 +14656,31 @@ export const App: React.FC = () => {
                     <div style={{ display: 'flex', gap: '16px' }}>
                       <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
                         <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Elo Rating</span>
-                        <strong style={{ color: 'var(--c-gold)', fontSize: '1.25rem' }}>{colosseumRating}</strong>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <strong style={{ color: 'var(--c-gold)', fontSize: '1.25rem' }}>{colosseumRating}</strong>
+                          <button
+                            onClick={async () => {
+                              const ok = await dialog.confirm("Are you sure you want to reset your ELO Rating to 1000? This will make matchmaking opponents normal again.");
+                              if (ok) {
+                                setColosseumRating(1000);
+                                addLog("🏟️ Your Kolossium Elo Rating has been reset to 1000.", "info");
+                              }
+                            }}
+                            title="Reset rating to 1000"
+                            style={{
+                              background: 'rgba(239, 68, 68, 0.2)',
+                              border: '1px solid #ef4444',
+                              color: '#fff',
+                              borderRadius: '4px',
+                              padding: '2px 6px',
+                              fontSize: '0.65rem',
+                              cursor: 'pointer',
+                              fontWeight: 'bold'
+                            }}
+                          >
+                            Reset
+                          </button>
+                        </div>
                       </div>
                       <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 16px', borderRadius: '8px', border: '1px solid var(--c-border)' }}>
                         <span style={{ color: 'var(--c-text-muted)', display: 'block', fontSize: '0.7rem', textTransform: 'uppercase' }}>Kolossokens</span>
