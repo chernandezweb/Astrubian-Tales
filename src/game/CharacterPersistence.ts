@@ -532,6 +532,8 @@ export interface LeaderboardEntry {
   xp: number;
   gold: number;
   friends?: any;
+  base_stats?: any;
+  equipment?: any;
 }
 
 export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
@@ -543,7 +545,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
     if (!client) return [];
     const { data, error } = await client
       .from('characters')
-      .select('name, class_name, level, xp, gold, map_x, friends')
+      .select('name, class_name, level, xp, gold, map_x, friends, base_stats, equipment')
       .limit(100);
     if (error) {
       log.error('CharacterPersistence', 'Fetch leaderboard error', error);
