@@ -28,7 +28,7 @@ export interface CharacterData {
   completed_quests: string[];
   active_quests: Record<string, number>;
   harvested_wheat: string[];
-  friends?: string[];
+  friends?: any;
 }
 
 // Convert app state equipment (Item objects) to storable format (item IDs)
@@ -206,6 +206,7 @@ export interface IdleCharacterData {
   map_x: number;
   updated_at?: string;
   friends: {
+    [key: string]: any;
     inventory: Record<string, number>;
     shopUpgrades: {
       wisdomMultiplier: number;

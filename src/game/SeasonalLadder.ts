@@ -16,6 +16,7 @@ export interface SeasonInfo {
   daysRemaining: number;
   hoursRemaining: number;
   percentElapsed: number;
+  endsAt: Date;
 }
 
 const BASE_SEASON_DATE = new Date('2026-01-01T00:00:00Z');
@@ -35,12 +36,15 @@ export function getSeasonInfo(now: Date = new Date()): SeasonInfo {
   const oneWeekMs = 7 * 24 * 3600 * 1000;
   const seasonWeek = Math.min(4, Math.floor(elapsedMs / oneWeekMs) + 1);
 
+  const endsAt = new Date(now.getTime() + remainingMs);
+
   return {
     seasonNumber,
     seasonWeek,
     daysRemaining,
     hoursRemaining,
-    percentElapsed
+    percentElapsed,
+    endsAt
   };
 }
 

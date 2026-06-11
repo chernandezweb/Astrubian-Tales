@@ -2305,6 +2305,7 @@ export const App: React.FC = () => {
     let extraAp = 0;
     let extraMp = 0;
     let critChanceBonus = 0;
+    let talentDmgPct = 0;
 
     // Class base bonuses
     const classBase = CLASSES[selectedClassId];
@@ -2541,7 +2542,6 @@ export const App: React.FC = () => {
     const luckyStrikeChance = chanceBonus * 0.003;
     const luckDropRate = chanceBonus * 0.005;
     // ===== Talent Tree bonuses (Round 4 wiring) =====
-    let talentDmgPct = 0;
     let talentSpellDmgPct = 0;
     let talentLifestealPct = 0;
     let talentDropPct = 0;
@@ -2563,7 +2563,7 @@ export const App: React.FC = () => {
         extraAp += t.apFlat || 0;
         extraMp += t.mpFlat || 0;
         critChanceBonus += t.critChancePct || 0;
-        talentDmgPct = t.damagePct || 0;
+        talentDmgPct += t.damagePct || 0;
         talentSpellDmgPct = t.spellDamagePct || 0;
         talentLifestealPct = t.lifestealPct || 0;
         talentDropPct = t.dropChancePct || 0;
