@@ -3622,9 +3622,13 @@ export const App: React.FC = () => {
     // Resolve equipment
     const resolvedEquipped: Record<string, any> = {};
     if (player.equipment) {
-      Object.entries(player.equipment).forEach(([slot, itemId]) => {
-        if (itemId) {
-          resolvedEquipped[slot] = ITEMS_DATABASE[itemId as string] || null;
+      Object.entries(player.equipment).forEach(([slot, val]) => {
+        if (val) {
+          if (typeof val === 'string') {
+            resolvedEquipped[slot] = ITEMS_DATABASE[val] || null;
+          } else {
+            resolvedEquipped[slot] = val;
+          }
         }
       });
     }
