@@ -15476,30 +15476,6 @@ export const App: React.FC = () => {
 
               {activeTab === 'anomaly' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
-                  {/* Zaap Anomaly Prestige Banner */}
-                  <div className="glass-panel" style={{
-                    padding: '24px',
-                    background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(0,0,0,0.5) 100%)',
-                    border: '1px solid rgba(168, 85, 247, 0.35)',
-                    borderRadius: '12px',
-                    position: 'relative'
-                  }}>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#c084fc', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                      🌌 Zaap Anomaly Prestige
-                    </h2>
-                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
-                      Prestige Rebirth resets your level, gold, baseline stats, inventory, and gathering tool upgrades back to default. In return, you receive permanent global stat multipliers and Zaap Anomaly Tokens used to purchase prestige upgrades.
-                    </p>
-                    <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
-                      <span className="badge" style={{ background: 'rgba(168, 85, 247, 0.2)', color: '#e9d5ff', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                        🌌 Zaap Anomaly Tokens Owned: {prestigeTokens}
-                      </span>
-                      <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                        ⭐ Prestige Level: {prestigeLevel}
-                      </span>
-                    </div>
-                  </div>
-
                   {/* Sub Tab Navigation */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid rgba(168, 85, 247, 0.25)', paddingBottom: '12px', marginBottom: '10px' }}>
                     <button
@@ -15569,7 +15545,32 @@ export const App: React.FC = () => {
                   </div>
 
                   {anomalySubTab === 'prestige' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+                    <>
+                      {/* Zaap Anomaly Prestige Banner */}
+                      <div className="glass-panel" style={{
+                        padding: '24px',
+                        background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(0,0,0,0.5) 100%)',
+                        border: '1px solid rgba(168, 85, 247, 0.35)',
+                        borderRadius: '12px',
+                        position: 'relative'
+                      }}>
+                        <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#c084fc', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                          🌌 Zaap Anomaly Prestige
+                        </h2>
+                        <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                          Prestige Rebirth resets your level, gold, baseline stats, inventory, and gathering tool upgrades back to default. In return, you receive permanent global stat multipliers and Zaap Anomaly Tokens used to purchase prestige upgrades.
+                        </p>
+                        <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+                          <span className="badge" style={{ background: 'rgba(168, 85, 247, 0.2)', color: '#e9d5ff', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                            🌌 Zaap Anomaly Tokens Owned: {prestigeTokens}
+                          </span>
+                          <span className="badge" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                            ⭐ Prestige Level: {prestigeLevel}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                     {/* Rebirth Card */}
                     <div className="glass-panel" style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px' }}>
                       <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '8px' }}>
@@ -15685,7 +15686,7 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  )}
+                  </>)}
 
                   {anomalySubTab === 'progression' && (
                     <>
