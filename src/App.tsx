@@ -4770,20 +4770,23 @@ export const App: React.FC = () => {
 
     setSeasonClaimedLevels(prev => [...prev, rewardLevel]);
 
+    const rId = reward.rewardId || reward.id;
+    const rName = reward.rewardName || reward.name;
+
     if (reward.type === 'title') {
-      setPurchasedTitles(prev => prev.includes(reward.id) ? prev : [...prev, reward.id]);
-      addLog(`🏆 Claimed Reward: Title "${reward.name}" unlocked!`, 'success');
+      setPurchasedTitles(prev => prev.includes(rId) ? prev : [...prev, rId]);
+      addLog(`🏆 Claimed Reward: Title "${rName}" unlocked!`, 'success');
     } else if (reward.type === 'cosmetic') {
-      setUnlockedCosmeticSkins(prev => prev.includes(reward.id) ? prev : [...prev, reward.id]);
-      addLog(`🏆 Claimed Reward: Cosmetic skin "${reward.name}" unlocked! Apply it in your cosmetics tab.`, 'success');
+      setUnlockedCosmeticSkins(prev => prev.includes(rId) ? prev : [...prev, rId]);
+      addLog(`🏆 Claimed Reward: Cosmetic skin "${rName}" unlocked! Apply it in your cosmetics tab.`, 'success');
     } else if (reward.type === 'mount') {
       setMounts(prev => {
-        if (prev[reward.id]) return prev;
+        if (prev[rId]) return prev;
         return {
           ...prev,
-          [reward.id]: {
-            id: reward.id,
-            name: reward.name,
+          [rId]: {
+            id: rId,
+            name: rName,
             level: 1,
             xp: 0,
             energy: 10000,
@@ -4791,7 +4794,7 @@ export const App: React.FC = () => {
           }
         };
       });
-      addLog(`🏆 Claimed Reward: Mount "${reward.name}" unlocked! Check your mounts!`, 'success');
+      addLog(`🏆 Claimed Reward: Mount "${rName}" unlocked! Check your mounts!`, 'success');
     } else if (reward.type === 'kamas') {
       setGold(prev => prev + reward.amount);
       addLog(`🏆 Claimed Reward: +${reward.amount.toLocaleString()} Kamas!`, 'success');
@@ -4872,18 +4875,20 @@ export const App: React.FC = () => {
         if (isFinished) {
           clearInterval(interval);
           setTimeout(() => {
-            submitWorldBossDamage(worldBossServer.id, { id: activeCharId || 'guest', name: charName }, nextDamageDealt).then(() => {
-              addLog(`🎉 Challenge completed! Contributed ${nextDamageDealt.toLocaleString()} damage to the World Boss!`, 'success');
-              
-              // Increment seasonal objective
-              trackSeasonalObjective('combat', 'world_boss', 1);
-              // Grant seasonal XP
-              gainSeasonXp(30);
+            if (worldBossServer) {
+              submitWorldBossDamage(worldBossServer.id, { id: activeCharId || 'guest', name: charName }, nextDamageDealt).then(() => {
+                addLog(`🎉 Challenge completed! Contributed ${nextDamageDealt.toLocaleString()} damage to the World Boss!`, 'success');
+                
+                // Increment seasonal objective
+                trackSeasonalObjective('combat', 'world_boss', 1);
+                // Grant seasonal XP
+                gainSeasonXp(30);
 
-              refreshWorldBoss();
-            }).catch(err => {
-              console.error('Error submitting world boss damage:', err);
-            });
+                refreshWorldBoss();
+              }).catch(err => {
+                console.error('Error submitting world boss damage:', err);
+              });
+            }
           }, 100);
 
           return {
@@ -15501,11 +15506,11 @@ export const App: React.FC = () => {
                                         justifyContent: 'center',
                                         fontSize: '1.4rem'
                                       }}>
-                                        {reward.icon}
+                                        {reward.emoji}
                                       </div>
                                       <div>
                                         <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? '#fff' : '#94a3b8' }}>
-                                          {reward.name}
+                                          {reward.rewardName}
                                         </div>
                                         <div style={{ fontSize: '0.72rem', color: '#f472b6' }}>
                                           Level {reward.level} Reward • <span style={{ color: '#94a3b8' }}>{reward.description}</span>
