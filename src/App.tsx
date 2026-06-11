@@ -14747,6 +14747,13 @@ export const App: React.FC = () => {
             totalCrit += item.stats.critChance || 0;
           }
         });
+        const totalXp = computeTotalXP(
+          inspectedPlayer.level,
+          inspectedPlayer.xp || 0,
+          inspectedPlayer.friends?.lifetimeXp || 0,
+          inspectedPlayer.friends?.prestige || 0
+        );
+
         totalHp += totalVitality * 5;
 
         return (
@@ -14789,7 +14796,7 @@ export const App: React.FC = () => {
                           🪙 <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>{inspectedPlayer.gold?.toLocaleString() || 0}</span>
                         </span>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                          🏆 <span style={{ color: '#c084fc', fontWeight: 'bold' }}>{inspectedPlayer.xp?.toLocaleString() || 0}</span>
+                          <span style={{ color: '#c084fc', fontWeight: 'bold' }}>XP</span> <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalXp.toLocaleString()}</span>
                         </span>
                       </div>
                     </div>
