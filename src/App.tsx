@@ -78,15 +78,12 @@ import { RECIPES } from './game/Recipes';
 import { SETS_DATABASE } from './game/Sets';
 import { WORLD_EVENTS, getActiveWorldEvent, getWorldEventTimeRemaining, LORE_CARDS } from './game/WorldEvents';
 import type { Spell, ClassTemplate, MonsterTemplate, EquipmentItem } from './game/types';
-import { getSeasonInfo, getSeasonalObjectives, getSeasonalRewards, getWeekKey } from './game/SeasonalLadder';
-import { fetchWorldBossServer, submitWorldBossDamage } from './game/WorldBosses';
-import type { WorldBossServer } from './game/WorldBosses';
 
 // Round 3 online wiring
 import ChatWindow from './components/ChatWindow';
 import { type ChatMessage } from './components/ChatWindow';
 import RaidPanel from './components/RaidPanel';
-import { currentWorldBoss, isWorldBossActive, msUntilNextWorldBossEvent } from './game/WorldBosses';
+import { msUntilNextWorldBossEvent } from './game/WorldBosses';
 
 // Round 3 codex wiring (read-only panels)
 import TrophyRoomPanel from './components/TrophyRoomPanel';
@@ -1954,8 +1951,7 @@ export const App: React.FC = () => {
   });
   const [activeBountyId, setActiveBountyId] = useState<string | null>(null);
   const [questsSubTab, setQuestsSubTab] = useState<'campaign' | 'bounty' | 'alignment' | 'treasureHunt' | 'harvest' | 'daily' | 'seasonal'>('campaign');
-  const [socialSubTab, setSocialSubTab] = useState<'leaderboard' | 'worldBoss'>('leaderboard');
-  const [worldBossServer, setWorldBossServer] = useState<WorldBossServer | null>(null);
+  const [worldBossServer, setWorldBossServer] = useState<WorldBoss | null>(null);
   const [worldBossLoading, setWorldBossLoading] = useState<boolean>(false);
   const [seasonXp, setSeasonXp] = useState<number>(0);
   const [seasonClaimedLevels, setSeasonClaimedLevels] = useState<number[]>([]);
@@ -4778,11 +4774,7 @@ export const App: React.FC = () => {
       setPurchasedTitles(prev => prev.includes(reward.id) ? prev : [...prev, reward.id]);
       addLog(`🏆 Claimed Reward: Title "${reward.name}" unlocked!`, 'success');
     } else if (reward.type === 'cosmetic') {
-      setUnlockedCosmeticSkins(prev => {
-        const next = new Set(prev);
-        next.add(reward.id);
-        return next;
-      });
+      setUnlockedCosmeticSkins(prev => prev.includes(reward.id) ? prev : [...prev, reward.id]);
       addLog(`🏆 Claimed Reward: Cosmetic skin "${reward.name}" unlocked! Apply it in your cosmetics tab.`, 'success');
     } else if (reward.type === 'mount') {
       setMounts(prev => {
@@ -4841,7 +4833,7 @@ export const App: React.FC = () => {
 
     setLastWorldBossChallenge(now);
 
-    const pMaxHp = computedStats.hp;
+    const pMaxHp = computedStats.maxHp;
     setWorldBossCombat({
       playerHp: pMaxHp,
       playerMaxHp: pMaxHp,
@@ -4880,11 +4872,11 @@ export const App: React.FC = () => {
         if (isFinished) {
           clearInterval(interval);
           setTimeout(() => {
-            submitWorldBossDamage(charName, nextDamageDealt).then(() => {
+            submitWorldBossDamage(worldBossServer.id, { id: activeCharId || 'guest', name: charName }, nextDamageDealt).then(() => {
               addLog(`🎉 Challenge completed! Contributed ${nextDamageDealt.toLocaleString()} damage to the World Boss!`, 'success');
               
-              // Increment seasonal objective "boss"
-              trackSeasonalObjective('boss');
+              // Increment seasonal objective
+              trackSeasonalObjective('combat', 'world_boss', 1);
               // Grant seasonal XP
               gainSeasonXp(30);
 
@@ -4953,8 +4945,8 @@ export const App: React.FC = () => {
     }
 
     let isTop = true;
-    for (const [name, dmg] of Object.entries(worldBossServer.contributors)) {
-      if (name !== charName && dmg > damageContributed) {
+    for (const [name, dmgVal] of Object.entries(worldBossServer.contributors)) {
+      if (name !== charName && Number(dmgVal) > damageContributed) {
         isTop = false;
         break;
       }
@@ -12748,14 +12740,14 @@ export const App: React.FC = () => {
                       🏆 Leaderboards
                     </button>
                     <button
-                      onClick={() => setSocialSubTab('worldBoss')}
+                      onClick={() => setSocialSubTab('world_boss')}
                       style={{
                         padding: '8px 16px',
                         fontSize: '0.85rem',
                         fontWeight: 'bold',
                         borderRadius: '6px',
-                        background: socialSubTab === 'worldBoss' ? 'linear-gradient(135deg, #7c3aed, #4c1d95)' : 'rgba(255,255,255,0.05)',
-                        border: socialSubTab === 'worldBoss' ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.1)',
+                        background: socialSubTab === 'world_boss' ? 'linear-gradient(135deg, #7c3aed, #4c1d95)' : 'rgba(255,255,255,0.05)',
+                        border: socialSubTab === 'world_boss' ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.1)',
                         color: '#fff',
                         cursor: 'pointer',
                         transition: 'all 0.2s'
@@ -13028,7 +13020,7 @@ export const App: React.FC = () => {
                   </div>
                 )}
 
-                  {socialSubTab === 'worldBoss' && (
+                  {socialSubTab === 'world_boss' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
                       {/* Active Combat Overlay / Panel */}
                       {worldBossCombat && worldBossCombat.isActive ? (
@@ -13280,8 +13272,8 @@ export const App: React.FC = () => {
                                           </tr>
                                         </thead>
                                         <tbody>
-                                          {Object.entries(worldBossServer.contributors).length > 0 ? (
-                                            Object.entries(worldBossServer.contributors)
+                                          {Object.entries(worldBossServer.contributors as Record<string, number>).length > 0 ? (
+                                            Object.entries(worldBossServer.contributors as Record<string, number>)
                                               .sort((a, b) => b[1] - a[1])
                                               .map(([name, dmg], rIdx) => {
                                                 const rank = rIdx + 1;
@@ -14289,14 +14281,14 @@ export const App: React.FC = () => {
                       📋 Daily Contracts
                     </button>
                     <button
-                      onClick={() => setQuestsSubTab('season')}
+                      onClick={() => setQuestsSubTab('seasonal')}
                       style={{
                         padding: '8px 16px',
                         fontSize: '0.85rem',
                         fontWeight: 'bold',
                         borderRadius: '6px',
-                        background: questsSubTab === 'season' ? 'linear-gradient(135deg, #ec4899, #be185d)' : 'rgba(255,255,255,0.05)',
-                        border: questsSubTab === 'season' ? '1px solid #f472b6' : '1px solid rgba(255,255,255,0.1)',
+                        background: questsSubTab === 'seasonal' ? 'linear-gradient(135deg, #ec4899, #be185d)' : 'rgba(255,255,255,0.05)',
+                        border: questsSubTab === 'seasonal' ? '1px solid #f472b6' : '1px solid rgba(255,255,255,0.1)',
                         color: '#fff',
                         cursor: 'pointer',
                         transition: 'all 0.2s'
@@ -15323,7 +15315,7 @@ export const App: React.FC = () => {
                     </div>
                   )}
 
-                  {questsSubTab === 'season' && (() => {
+                  {questsSubTab === 'seasonal' && (() => {
                     const info = getSeasonInfo(new Date());
                     const currentLvl = getSeasonLevel(seasonXp);
                     const objectives = getSeasonalObjectives(getWeekKey(new Date()));
