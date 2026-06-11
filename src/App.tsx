@@ -1636,6 +1636,8 @@ export const App: React.FC = () => {
     cloak: null,
     weapon: null,
     ring: null,
+    ring2: null,
+    shield: null,
     amulet: null,
     boots: null,
     belt: null,
@@ -1948,7 +1950,7 @@ export const App: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [completedHarvestSouls, setCompletedHarvestSouls] = useState<string[]>([]);
   const [runeSockets, setRuneSockets] = useState<Record<string, string[]>>({
-    hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: []
+    hat: [], cloak: [], weapon: [], ring: [], ring2: [], shield: [], amulet: [], boots: [], belt: []
   });
   const [dailyMedals, setDailyMedals] = useState<number>(0);
   const [dailyChallenges, setDailyChallenges] = useState<any[]>([]);
@@ -2783,7 +2785,7 @@ export const App: React.FC = () => {
     setGold(100);
     setStatPoints(0);
     setBaseStats(normalizeBaseStats());
-    setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+    setEquipped({ hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
     setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
     setCraftedInventory([]);
     setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -2845,6 +2847,8 @@ export const App: React.FC = () => {
       cloak: null,
       weapon: null,
       ring: null,
+      ring2: null,
+      shield: null,
       amulet: null,
       boots: null,
       belt: null,
@@ -3015,7 +3019,7 @@ export const App: React.FC = () => {
       if (char.friends.runeSockets) {
         setRuneSockets(char.friends.runeSockets);
       } else {
-        setRuneSockets({ hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] });
+        setRuneSockets({ hat: [], cloak: [], weapon: [], ring: [], ring2: [], shield: [], amulet: [], boots: [], belt: [] });
       }
       if (char.friends.spellLevels) {
         setSpellLevels(char.friends.spellLevels);
@@ -7123,6 +7127,17 @@ export const App: React.FC = () => {
   // --- EQUIP/UNEQUIP GEAR ---
   const handleEquip = (item: EquipmentItem) => {
     let slot: string = item.slot;
+    if (slot === 'ring') {
+      if (selectedEquipSlot === 'ring' || selectedEquipSlot === 'ring2') {
+        slot = selectedEquipSlot;
+      } else if (!equipped.ring) {
+        slot = 'ring';
+      } else if (!equipped.ring2) {
+        slot = 'ring2';
+      } else {
+        slot = 'ring';
+      }
+    }
     if (slot === 'dofus') {
       const alreadyEquipped = ['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'].some(
         s => equipped[s]?.id?.split('-')[0] === item.id.split('-')[0]
@@ -7309,7 +7324,7 @@ export const App: React.FC = () => {
       setGold(100);
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
-      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
       setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -7382,7 +7397,7 @@ export const App: React.FC = () => {
       gold: 100,
       stat_points: 0,
       base_stats: normalizeBaseStats(),
-      equipment: { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null },
+      equipment: { hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null },
       bag: [],
       map_x: 0,
       friends: {
@@ -7438,7 +7453,7 @@ export const App: React.FC = () => {
       setGold(100);
       setStatPoints(0);
       setBaseStats(normalizeBaseStats());
-      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
       setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
       setCraftedInventory([]);
       setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
@@ -10269,7 +10284,7 @@ export const App: React.FC = () => {
                       <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Equipped Gear</h3>
 
                       <div className="equipped-gear-layout" style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '24px 12px', borderRadius: '12px' }}>
-                        {/* Hat and Cloak slots */}
+                        {/* Hat, Cloak, Belt, Shield slots */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                           {/* HAT SLOT */}
                           {(() => {
@@ -10328,6 +10343,25 @@ export const App: React.FC = () => {
                             );
                           })()}
 
+                          {/* SHIELD SLOT */}
+                          {(() => {
+                            const item = equipped.shield;
+                            const isSelected = selectedEquipSlot === 'shield';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty SHIELD Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'shield')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>🛡️</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>SHLD</span>}
+                              </div>
+                            );
+                          })()}
+
                         </div>
 
                         {/* Middle Class Image display */}
@@ -10336,8 +10370,8 @@ export const App: React.FC = () => {
                           <div style={{ marginTop: '10px', fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>{classTemplate.name} Silhouette</div>
                         </div>
 
-                        {/* Weapon, Ring, Amulet, Boots */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                        {/* Weapon, Amulet, Ring, Ring 2, Boots */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                           {/* WEAPON SLOT */}
                           {(() => {
                             const item = equipped.weapon;
@@ -10353,6 +10387,25 @@ export const App: React.FC = () => {
                                 title={tooltip}
                               >
                                 {item ? <span style={{ fontSize: '1.5rem' }}>⚔️</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WEAP</span>}
+                              </div>
+                            );
+                          })()}
+
+                          {/* AMULET SLOT */}
+                          {(() => {
+                            const item = equipped.amulet;
+                            const isSelected = selectedEquipSlot === 'amulet';
+                            const tooltip = item
+                              ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
+                              : 'Empty AMULET Slot';
+                            return (
+                              <div
+                                className={`equip-slot ${item ? 'filled' : ''}`}
+                                style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'amulet')}
+                                title={tooltip}
+                              >
+                                {item ? <span style={{ fontSize: '1.5rem' }}>📿</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>AMUL</span>}
                               </div>
                             );
                           })()}
@@ -10376,21 +10429,21 @@ export const App: React.FC = () => {
                             );
                           })()}
 
-                          {/* AMULET SLOT */}
+                          {/* RING 2 SLOT */}
                           {(() => {
-                            const item = equipped.amulet;
-                            const isSelected = selectedEquipSlot === 'amulet';
+                            const item = equipped.ring2;
+                            const isSelected = selectedEquipSlot === 'ring2';
                             const tooltip = item
                               ? `${item.name} (${item.rarity.toUpperCase()})\n` + Object.entries(item.stats).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join('\n') + `\n\nClick to view/unequip`
-                              : 'Empty AMULET Slot';
+                              : 'Empty RING 2 Slot';
                             return (
                               <div
                                 className={`equip-slot ${item ? 'filled' : ''}`}
                                 style={isSelected ? { borderColor: 'var(--c-gold)', boxShadow: '0 0 10px var(--c-gold)', transform: 'scale(1.05)', transition: 'all 0.2s' } : { transition: 'all 0.2s' }}
-                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'amulet')}
+                                onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'ring2')}
                                 title={tooltip}
                               >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>📿</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>AMUL</span>}
+                                {item ? <span style={{ fontSize: '1.5rem' }}>💍</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>RNG2</span>}
                               </div>
                             );
                           })()}

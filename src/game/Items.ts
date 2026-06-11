@@ -13,7 +13,7 @@ export interface ItemStats {
   greedStacks?: number;
 }
 
-export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource' | 'mount';
+export type ItemType = 'hat' | 'cape' | 'amulet' | 'ring' | 'belt' | 'boots' | 'weapon' | 'resource' | 'mount' | 'shield';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export interface Item {
@@ -74,6 +74,61 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     price: 30,
     icon: '🪄',
     levelRequired: 1,
+  },
+  adventurer_shield: {
+    id: 'adventurer_shield',
+    name: 'Adventurer Shield',
+    type: 'shield',
+    rarity: 'common',
+    stats: { hp: 10, strength: 2 },
+    description: 'A round wooden shield. Keeps some of the wind off.',
+    price: 30,
+    icon: '🛡️',
+    levelRequired: 1,
+  },
+  gobball_shield: {
+    id: 'gobball_shield',
+    name: 'Gobball Shield',
+    type: 'shield',
+    rarity: 'rare',
+    stats: { hp: 30, strength: 8 },
+    description: 'A thick shield made of dried Gobball leather and wood.',
+    price: 150,
+    icon: '🛡️',
+    levelRequired: 5,
+  },
+  royal_gobball_shield: {
+    id: 'royal_gobball_shield',
+    name: 'Royal Gobball Shield',
+    type: 'shield',
+    rarity: 'epic',
+    stats: { hp: 100, strength: 15, intelligence: 15 },
+    description: 'A golden shield decorated with Royal Gobball horns.',
+    price: 600,
+    icon: '🛡️',
+    levelRequired: 10,
+  },
+  royal_crackler_shield: {
+    id: 'royal_crackler_shield',
+    name: 'Royal Crackler Shield',
+    type: 'shield',
+    rarity: 'epic',
+    stats: { hp: 200, strength: 25, wisdom: 10 },
+    description: 'Forged from stone fragments of the Royal Crackler.',
+    price: 1200,
+    icon: '🛡️',
+    levelRequired: 30,
+  },
+  asse_shield: {
+    id: 'asse_shield',
+    name: 'Asse Shield',
+    type: 'shield',
+    rarity: 'legendary',
+    stats: { hp: 400, strength: 40, intelligence: 40, agility: 40, chance: 40 },
+    description: 'A legendary shield radiating the protection of the elements.',
+    price: 15000,
+    icon: '🛡️',
+    levelRequired: 75,
   },
 
   // Gobball Set (Strength & Health)

@@ -1331,5 +1331,48 @@ export const RECIPES: EquipmentItem[] = [
     stats: { hp: 240, chance: 35, agility: 35 },
     cost: { kralove_scale: 12, pandala_silk: 25, wood: 20 },
     setName: 'kralove_set'
+  },
+  {
+    id: 'adventurer_shield',
+    name: 'Adventurer Shield',
+    slot: 'shield',
+    rarity: 'common',
+    stats: { hp: 10, strength: 2 },
+    cost: { wood: 5, iron: 2 },
+    setName: 'adventurer_set'
+  },
+  {
+    id: 'gobball_shield',
+    name: 'Gobball Shield',
+    slot: 'shield',
+    rarity: 'rare',
+    stats: { hp: 30, strength: 8 },
+    cost: { gobball_leather: 15, wood: 10 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'royal_gobball_shield',
+    name: 'Royal Gobball Shield',
+    slot: 'shield',
+    rarity: 'epic',
+    stats: { hp: 100, strength: 15, intelligence: 15 },
+    cost: { royal_horn: 2, gobball_leather: 30, iron: 20 },
+    setName: 'gobball_set'
+  },
+  {
+    id: 'royal_crackler_shield',
+    name: 'Royal Crackler Shield',
+    slot: 'shield',
+    rarity: 'epic',
+    stats: { hp: 200, strength: 25, wisdom: 10 },
+    cost: { iron: 40, sparkling_pebble: 2 }
+  },
+  {
+    id: 'asse_shield',
+    name: 'Asse Shield',
+    slot: 'shield',
+    rarity: 'legendary',
+    stats: { hp: 400, strength: 40, intelligence: 40, agility: 40, chance: 40 },
+    cost: { jade: 15, firefoux_tail: 3, crimson_pebble: 3 }
   }
 ];

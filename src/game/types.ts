@@ -93,7 +93,7 @@ export interface Bounty {
 export interface EquipmentItem {
   id: string;
   name: string;
-  slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'belt' | 'key' | 'food' | 'scroll' | 'dofus';
+  slot: 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'belt' | 'key' | 'food' | 'scroll' | 'dofus' | 'shield';
   rarity: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
   stats: {
     hp?: number;

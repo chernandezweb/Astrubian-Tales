@@ -362,7 +362,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
 
     return (data || []).map(row => {
       // Parse friends field, ensuring fallback values if empty/new
-      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, spellPriorities: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [], unlockedTalents: [], hirelings: [], hirelingLastTickAt: Date.now(), loginStreak: null };
+      let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, spellPriorities: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], ring2: [], shield: [], amulet: [], boots: [], belt: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [], unlockedTalents: [], hirelings: [], hirelingLastTickAt: Date.now(), loginStreak: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
           inventory: row.friends.inventory || {},
@@ -405,7 +405,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           rosesOfSands: row.friends.rosesOfSands || 0,
           activeTreasureHunt: row.friends.activeTreasureHunt || null,
           completedHarvestSouls: row.friends.completedHarvestSouls || [],
-          runeSockets: row.friends.runeSockets || { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] },
+          runeSockets: row.friends.runeSockets || { hat: [], cloak: [], weapon: [], ring: [], ring2: [], shield: [], amulet: [], boots: [], belt: [] },
           dailyMedals: row.friends.dailyMedals || 0,
           dailyChallenges: row.friends.dailyChallenges || [],
           lastChallengeResetDate: row.friends.lastChallengeResetDate || null,
@@ -460,7 +460,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             rosesOfSands: parsed.rosesOfSands || 0,
             activeTreasureHunt: parsed.activeTreasureHunt || null,
             completedHarvestSouls: parsed.completedHarvestSouls || [],
-            runeSockets: parsed.runeSockets || { hat: [], cloak: [], weapon: [], ring: [], amulet: [], boots: [] },
+            runeSockets: parsed.runeSockets || { hat: [], cloak: [], weapon: [], ring: [], ring2: [], shield: [], amulet: [], boots: [], belt: [] },
             dailyMedals: parsed.dailyMedals || 0,
             dailyChallenges: parsed.dailyChallenges || [],
             lastChallengeResetDate: parsed.lastChallengeResetDate || null,
@@ -483,7 +483,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         } catch {}
       }
 
-      let parsedEquipment = { hat: null, cloak: null, weapon: null, ring: null, amulet: null, boots: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null };
+      let parsedEquipment = { hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null };
       if (row.equipment && typeof row.equipment === 'object') {
         parsedEquipment = row.equipment;
       } else if (typeof row.equipment === 'string') {

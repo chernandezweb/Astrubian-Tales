@@ -23,7 +23,7 @@ export interface Loadout {
 }
 
 export const LOADOUT_SLOT_KEYS = [
-  'hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots',
+  'hat', 'cloak', 'weapon', 'ring', 'ring2', 'shield', 'amulet', 'boots', 'belt',
   'dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6',
 ] as const;
 
@@ -202,7 +202,7 @@ export type SuggestStatKey = typeof SUGGEST_STAT_KEYS[number];
 
 /** Slots we auto-fill for a suggested loadout (skips dofus slots — leave those
  *  to the player since dofus picks are very personal). */
-const SUGGEST_SLOTS: string[] = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots'];
+const SUGGEST_SLOTS: string[] = ['hat', 'cloak', 'weapon', 'ring', 'ring2', 'shield', 'amulet', 'boots', 'belt'];
 
 /** Score an item for a target stat: target counts heavily, secondary stats lightly. */
 const scoreForTarget = (item: EquipmentItem, target: SuggestStatKey): number => {
@@ -243,14 +243,21 @@ export const suggestLoadoutSlots = (
   for (const item of inventory) {
     if (!seen.has(item.id)) { seen.add(item.id); pool.push(item); }
   }
+  
+  const pickedIds = new Set<string>();
   // Map EquipmentItem.slot ('hat','cloak',...) to our SUGGEST_SLOTS keys.
   for (const slot of SUGGEST_SLOTS) {
-    const candidates = pool.filter(p => p.slot === slot);
+    const candidates = pool.filter(p => {
+      if (pickedIds.has(p.id)) return false;
+      if (slot === 'ring' || slot === 'ring2') return p.slot === 'ring';
+      return p.slot === slot;
+    });
     if (candidates.length === 0) { slots[slot] = null; continue; }
     candidates.sort((a, b) => scoreForTarget(b, target) - scoreForTarget(a, target));
     const top = candidates[0];
     slots[slot] = baseItemId(top.id);
     picks[slot] = top;
+    pickedIds.add(top.id);
   }
   return { slots, picks };
 };
