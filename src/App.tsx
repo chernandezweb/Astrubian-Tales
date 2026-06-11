@@ -6162,6 +6162,37 @@ export const App: React.FC = () => {
     addLog("🏟️ Purchased and read a Scroll of Power! Permanently gained +10 to All Stats! 💪", "success");
   };
 
+  const handleBuyColosseumMount = (mountId: string, cost: number) => {
+    const template = ITEMS_DATABASE[mountId];
+    if (!template) {
+      alert("Mount not found!");
+      return;
+    }
+    if (kolossokens < cost) {
+      alert("Not enough Kolossokens!");
+      return;
+    }
+    const alreadyOwned = Object.values(mounts).some(m => m.id === mountId);
+    if (alreadyOwned) {
+      alert(`You already own a ${template.name}!`);
+      return;
+    }
+    setKolossokens(k => k - cost);
+    const newId = `mount_${mountId}_${Date.now()}`;
+    setMounts(prev => ({
+      ...prev,
+      [newId]: {
+        id: mountId,
+        name: template.name,
+        level: 1,
+        xp: 0,
+        energy: 1000,
+        active: false
+      }
+    }));
+    addLog(`🏟️ Purchased a brand new ${template.name} from the Colosseum Shop! Check your Stable!`, 'success');
+  };
+
   const handleBuyColosseumTitle = (titleId: string, cost: number) => {
     if (kolossokens < cost) {
       alert("Not enough Kolossokens!");
@@ -16091,6 +16122,55 @@ export const App: React.FC = () => {
                             {completedAchievements.includes('arena_legend') ? 'Owned' : '5000 Tokens 🪙'}
                           </button>
                         </div>
+
+                        {/* === Legendary Korne Mounts (one per element) === */}
+                        <div style={{ marginTop: '8px', paddingTop: '12px', borderTop: '1px dashed rgba(255,255,255,0.1)' }}>
+                          <strong style={{ fontSize: '0.78rem', color: '#facc15', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                            🦖 Legendary Korne Mounts (Lvl 100)
+                          </strong>
+                          <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                            One elemental raptor per branch — each grants +250 HP, +25 to its element stat, and +1 AP.
+                          </div>
+                        </div>
+
+                        {([
+                          { id: 'volkorne_mount',   label: 'Volkorne',   element: 'Earth',   stat: '+25 Strength',     emoji: '🔥🦖', color: '#f97316' },
+                          { id: 'voltikorne_mount', label: 'Voltikorne', element: 'Fire',    stat: '+25 Intelligence', emoji: '⚡🦖', color: '#ef4444' },
+                          { id: 'aerokorne_mount',  label: 'Aerokorne',  element: 'Air',     stat: '+25 Agility',      emoji: '🌪️🦖', color: '#34d399' },
+                          { id: 'glacikorne_mount', label: 'Glacikorne', element: 'Water',   stat: '+25 Chance',       emoji: '❄️🦖', color: '#60a5fa' },
+                        ] as const).map(mount => {
+                          const owned = Object.values(mounts).some(m => m.id === mount.id);
+                          const cost = 2500;
+                          const canBuy = kolossokens >= cost && !owned;
+                          return (
+                            <div key={mount.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: `1px solid ${mount.color}33` }}>
+                              <div>
+                                <strong style={{ fontSize: '0.85rem', color: mount.color, display: 'block' }}>
+                                  {mount.emoji} {mount.label} <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontWeight: 'normal' }}>({mount.element})</span>
+                                </strong>
+                                <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>
+                                  Legendary mount · +250 HP, {mount.stat}, +1 AP
+                                </span>
+                              </div>
+                              <button
+                                onClick={() => handleBuyColosseumMount(mount.id, cost)}
+                                disabled={!canBuy}
+                                style={{
+                                  padding: '6px 12px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 'bold',
+                                  borderRadius: '4px',
+                                  border: 'none',
+                                  background: canBuy ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                  color: canBuy ? '#000' : 'var(--c-text-muted)',
+                                  cursor: canBuy ? 'pointer' : 'not-allowed'
+                                }}
+                              >
+                                {owned ? 'Owned' : `${cost} Tokens 🪙`}
+                              </button>
+                            </div>
+                          );
+                        })}
 
                         {/* Sparkling Pebble */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
