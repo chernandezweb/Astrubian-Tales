@@ -419,6 +419,19 @@ export const TITLES_DATABASE: Record<string, TitleTemplate> = {
       stats.wisdom = (stats.wisdom || 0) + 10;
     }
   },
+  spire_conqueror: {
+    id: 'spire_conqueror',
+    name: 'Spire Conqueror 🗼',
+    bonusText: '+100 Max HP, +20 All Stats, +1 AP',
+    applyBonus: (stats) => {
+      stats.maxHp = (stats.maxHp || 0) + 100;
+      stats.strength = (stats.strength || 0) + 20;
+      stats.intelligence = (stats.intelligence || 0) + 20;
+      stats.agility = (stats.agility || 0) + 20;
+      stats.chance = (stats.chance || 0) + 20;
+      stats.ap = (stats.ap || 0) + 1;
+    }
+  },
 
   astrub_apprentice: {
     id: 'astrub_apprentice',
@@ -6172,6 +6185,42 @@ export const App: React.FC = () => {
       chance: prev.chance + 10
     }));
     addLog("🏟️ Purchased and read a Scroll of Power! Permanently gained +10 to All Stats! 💪", "success");
+  };
+
+  const handleBuySpireShopItem = (itemId: string, cost: number) => {
+    if (spireShards < cost) {
+      alert(`Not enough Spire Shards! (Need ${cost}, have ${spireShards})`);
+      return;
+    }
+    if (itemId === 'spire_conqueror_title') {
+      if (purchasedTitles.includes('spire_conqueror')) {
+        alert('You already own the Spire Conqueror title!');
+        return;
+      }
+      setSpireShards(s => s - cost);
+      setPurchasedTitles(prev => prev.includes('spire_conqueror') ? prev : [...prev, 'spire_conqueror']);
+      addLog(`🗼 Unlocked Title: « ${TITLES_DATABASE.spire_conqueror?.name} »! 🏆`, 'success');
+      return;
+    }
+    if (itemId === 'sparkling_pebble' || itemId === 'crimson_pebble') {
+      setSpireShards(s => s - cost);
+      setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + 1 }));
+      const itemName = ITEMS_DATABASE[itemId]?.name || itemId.replace('_', ' ');
+      addLog(`💎 Purchased 1x ${itemName} from the Spire Shop!`, 'success');
+      return;
+    }
+    if (itemId === 'spell_shards') {
+      setSpireShards(s => s - cost);
+      setSpellShards(s => s + 5);
+      addLog(`💎 Exchanged ${cost} Spire Shards for +5 Spell Shards.`, 'success');
+      return;
+    }
+    if (itemId === 'anomaly_tokens') {
+      setSpireShards(s => s - cost);
+      setPrestigeTokens(t => t + 1);
+      addLog(`💎 Exchanged ${cost} Spire Shards for +1 Anomaly Token.`, 'success');
+      return;
+    }
   };
 
   const handleBuyColosseumMount = (mountId: string, cost: number) => {
@@ -17110,6 +17159,63 @@ export const App: React.FC = () => {
                           Retreat
                         </button>
                       )}
+                    </div>
+                  </div>
+
+                  {/* ===== SPIRE SHARD SHOP ===== */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(244, 114, 182, 0.08) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(244, 114, 182, 0.25)',
+                    borderRadius: '12px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#f472b6', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                        💎 Spire Shard Shop
+                      </h3>
+                      <span style={{ fontSize: '0.78rem', color: '#fbcfe8', fontWeight: 'bold' }}>
+                        Balance: {spireShards} 💎
+                      </span>
+                    </div>
+                    <p style={{ margin: '0 0 14px 0', color: 'var(--c-text-muted)', fontSize: '0.8rem' }}>
+                      Convert Spire Shards into endgame materials, currencies, and a unique title.
+                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {([
+                        { id: 'spire_conqueror_title', kind: 'title',    label: '🗼 « Spire Conqueror » Title', desc: '+100 Max HP, +20 All Stats, +1 AP when active', cost: 3000, oneTime: true },
+                        { id: 'sparkling_pebble',     kind: 'resource', label: '✨ Sparkling Pebble (x1)',     desc: 'Mid-tier crafting material (Royal Crackler shield, etc.)', cost: 50,   oneTime: false },
+                        { id: 'crimson_pebble',       kind: 'resource', label: '🔥 Crimson Pebble (x1)',       desc: 'High-tier crafting material (Asse, Imperial Cape, Bulwark)', cost: 200,  oneTime: false },
+                        { id: 'spell_shards',         kind: 'currency', label: '✨ Spell Shards (+5)',         desc: 'Spend in the Spell Variants tab to unlock spell variants', cost: 200,  oneTime: false },
+                        { id: 'anomaly_tokens',       kind: 'currency', label: '🌀 Anomaly Tokens (+1)',       desc: 'Spend on Prestige & Rebirth permanent upgrades',          cost: 300,  oneTime: false },
+                      ] as const).map(item => {
+                        const owned = item.oneTime && (purchasedTitles.includes('spire_conqueror') || completedAchievements.includes('spire_conqueror'));
+                        const canBuy = spireShards >= item.cost && !owned;
+                        return (
+                          <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.18)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(244,114,182,0.10)' }}>
+                            <div>
+                              <strong style={{ fontSize: '0.85rem', color: '#fbcfe8', display: 'block' }}>{item.label}</strong>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>{item.desc}</span>
+                            </div>
+                            <button
+                              onClick={() => handleBuySpireShopItem(item.id, item.cost)}
+                              disabled={!canBuy}
+                              style={{
+                                padding: '6px 12px',
+                                fontSize: '0.78rem',
+                                fontWeight: 'bold',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: canBuy ? 'linear-gradient(135deg, #ec4899, #a855f7)' : 'rgba(255,255,255,0.05)',
+                                color: canBuy ? '#fff' : 'var(--c-text-muted)',
+                                cursor: canBuy ? 'pointer' : 'not-allowed'
+                              }}
+                            >
+                              {owned ? 'Owned' : `${item.cost} 💎`}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
