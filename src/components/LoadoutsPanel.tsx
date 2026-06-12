@@ -15,7 +15,7 @@ interface LoadoutsPanelProps {
 }
 
 const SLOT_LABELS: Record<string, string> = {
-  hat: '🎩', cloak: '🧥', weapon: '⚔️', ring: '💍', amulet: '📿', boots: '🥾',
+  hat: '🎩', cloak: '🧥', weapon: '⚔️', shield: '🛡️', ring: '💍', ring2: '💍', amulet: '📿', boots: '🥾', belt: '🎗️',
   dofus1: '🥚', dofus2: '🥚', dofus3: '🥚', dofus4: '🥚', dofus5: '🥚', dofus6: '🥚',
 };
 

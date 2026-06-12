@@ -2036,13 +2036,13 @@ export const App: React.FC = () => {
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState<'all' | 'consumables' | 'scrolls' | 'keys' | 'runes' | 'materials'>('all');
   // Crafted bag filters: slot bucket, rarity, and a "forgemaged only" toggle.
   // Filtering is applied to the stacked-bag groups so counts stay group-accurate.
-  type CraftedSlotFilter = 'all' | 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'belt' | 'dofus';
+  type CraftedSlotFilter = 'all' | 'hat' | 'cloak' | 'weapon' | 'shield' | 'ring' | 'amulet' | 'boots' | 'belt' | 'dofus';
   type CraftedRarityFilter = 'all' | 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
   const [craftedSlotFilter, setCraftedSlotFilter] = useState<CraftedSlotFilter>('all');
   const [craftedRarityFilter, setCraftedRarityFilter] = useState<CraftedRarityFilter>('all');
   const [craftedFmOnly, setCraftedFmOnly] = useState<boolean>(false);
   const [forgemagicSearch, setForgemagicSearch] = useState('');
-  const [forgemagicSlotFilter, setForgemagicSlotFilter] = useState<'all' | 'hat' | 'cloak' | 'weapon' | 'ring' | 'amulet' | 'boots' | 'belt'>('all');
+  const [forgemagicSlotFilter, setForgemagicSlotFilter] = useState<'all' | 'hat' | 'cloak' | 'weapon' | 'shield' | 'ring' | 'amulet' | 'boots' | 'belt'>('all');
   // Achievements filters: by category and by completion status. Kept UI-only (not persisted).
   type AchievementCategoryFilter = 'all' | 'level' | 'combat' | 'gathering' | 'crafting' | 'pet' | 'quest';
   type AchievementStatusFilter = 'all' | 'in_progress' | 'ready' | 'claimed' | 'locked';
@@ -10849,6 +10849,7 @@ export const App: React.FC = () => {
                             <option value="hat">Hats</option>
                             <option value="cloak">Cloaks</option>
                             <option value="weapon">Weapons</option>
+                            <option value="shield">Shields</option>
                             <option value="ring">Rings</option>
                             <option value="amulet">Amulets</option>
                             <option value="boots">Boots</option>
@@ -10928,7 +10929,7 @@ export const App: React.FC = () => {
                             const setRecipes = RECIPES.filter(r => r.setName === setDef.id);
                             const matchingRecipes = setRecipes.filter(recipe => {
                               if (recipe.slot === 'dofus') return false;
-                              const isEquip = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
+                              const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
                               if (!isEquip) return false;
                               const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
                               const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
@@ -11131,7 +11132,7 @@ export const App: React.FC = () => {
                               const sorted = RECIPES.filter(recipe => {
                                 if (recipe.setName) return false;
                                 if (recipe.slot === 'dofus') return false;
-                                const isEquip = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
+                                const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
                                 if (!isEquip) return false;
                                 const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
                                 const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
@@ -11161,7 +11162,7 @@ export const App: React.FC = () => {
                         (() => {
                           const sorted = RECIPES.filter(recipe => {
                             if (recipe.slot === 'dofus') return false;
-                            const isEquip = ['hat', 'cloak', 'weapon', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
+                            const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
                             if (!isEquip) return false;
                             const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
                             const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
@@ -11581,6 +11582,7 @@ export const App: React.FC = () => {
                                  <option value="hat">Hat</option>
                                  <option value="cloak">Cloak</option>
                                  <option value="weapon">Weapon</option>
+                                 <option value="shield">Shield</option>
                                  <option value="ring">Ring</option>
                                  <option value="amulet">Amulet</option>
                                  <option value="boots">Boots</option>
@@ -12519,7 +12521,7 @@ export const App: React.FC = () => {
                       const filteredBag = stackedBag.filter(groupMatchesFilters);
 
                       // Chip counts: how many *groups* (item stacks) match each individual chip.
-                      const slotCounts: Record<CraftedSlotFilter, number> = { all: stackedBag.length, hat: 0, cloak: 0, weapon: 0, ring: 0, amulet: 0, boots: 0, belt: 0, dofus: 0 };
+                      const slotCounts: Record<CraftedSlotFilter, number> = { all: stackedBag.length, hat: 0, cloak: 0, weapon: 0, shield: 0, ring: 0, amulet: 0, boots: 0, belt: 0, dofus: 0 };
                       const rarityCounts: Record<CraftedRarityFilter, number> = { all: stackedBag.length, common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0 };
                       let fmCount = 0;
                       for (const g of stackedBag) {
@@ -12533,6 +12535,7 @@ export const App: React.FC = () => {
                         { key: 'hat',    label: 'Hat' },
                         { key: 'cloak',  label: 'Cloak' },
                         { key: 'weapon', label: 'Weapon' },
+                        { key: 'shield', label: 'Shield' },
                         { key: 'ring',   label: 'Ring' },
                         { key: 'amulet', label: 'Amulet' },
                         { key: 'boots',  label: 'Boots' },

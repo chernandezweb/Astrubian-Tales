@@ -1373,5 +1373,45 @@ export const RECIPES: EquipmentItem[] = [
     rarity: 'legendary',
     stats: { hp: 400, strength: 40, intelligence: 40, agility: 40, chance: 40 },
     cost: { jade: 15, firefoux_tail: 3, crimson_pebble: 3 }
+  },
+  {
+    id: 'bamboo_shield',
+    name: 'Bamboo Buckler',
+    slot: 'shield',
+    rarity: 'rare',
+    stats: { hp: 110, agility: 18, wisdom: 5 },
+    cost: { wood: 15, kaniger_fur: 4, gobball_leather: 6 }
+  },
+  {
+    id: 'pandala_crested_shield',
+    name: 'Pandala Crested Shield',
+    slot: 'shield',
+    rarity: 'epic',
+    stats: { hp: 260, intelligence: 30, wisdom: 15 },
+    cost: { bamboo: 12, pandala_silk: 8, jade: 4, iron: 10 }
+  },
+  {
+    id: 'kimbo_war_shield',
+    name: 'Kimbo War Shield',
+    slot: 'shield',
+    rarity: 'epic',
+    stats: { hp: 380, strength: 35, agility: 25 },
+    cost: { kimbo_fur: 6, kralove_scale: 4, iron: 25, sparkling_pebble: 2 }
+  },
+  {
+    id: 'firefoux_aegis',
+    name: 'Firefoux Aegis',
+    slot: 'shield',
+    rarity: 'legendary',
+    stats: { hp: 520, intelligence: 60, wisdom: 25, ap: 1 },
+    cost: { firefoux_tail: 5, crimson_pebble: 4, jade: 10, sparkling_pebble: 3 }
+  },
+  {
+    id: 'dragon_pig_bulwark',
+    name: 'Dragon Pig Bulwark',
+    slot: 'shield',
+    rarity: 'legendary',
+    stats: { hp: 1200, strength: 60, wisdom: 20 },
+    cost: { dragon_pig_horn: 4, grozilla_scale: 6, crimson_pebble: 5, iron: 50 }
   }
 ];

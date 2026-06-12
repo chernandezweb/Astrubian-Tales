@@ -90,7 +90,7 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
                     <span className="shop-item-icon">{item.icon}</span>
                     <div className="shop-item-info">
                       <div className="shop-item-name">{item.name}</div>
-                      <div className="shop-item-lvl">Lvl {item.levelRequired} • {item.rarity.toUpperCase()}</div>
+                      <div className="shop-item-lvl">Suggested Lvl {item.levelRequired} • {item.rarity.toUpperCase()}</div>
                       <div className="shop-item-desc">{item.description}</div>
                       <div className="shop-item-stats">
                         {formatStats(item).join(', ')}

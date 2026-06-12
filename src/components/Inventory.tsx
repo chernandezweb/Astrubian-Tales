@@ -135,7 +135,7 @@ export const Inventory: React.FC<InventoryProps> = ({
                     <div className="tooltip-title">{item.name}</div>
                     <div className="tooltip-details">
                       <span>Type: {item.type}</span>
-                      {item.levelRequired > 1 && <span>Lvl {item.levelRequired}+</span>}
+                      {item.levelRequired > 1 && <span>Sug. Lvl {item.levelRequired}</span>}
                     </div>
                     {item.type !== 'resource' && (
                       <div className="tooltip-stats">

@@ -208,6 +208,7 @@ export const EncyclopediaTab: React.FC<EncyclopediaTabProps> = React.memo(({ onN
               { id: 'all', label: 'All' },
               { id: 'hat', label: 'Hats' },
               { id: 'cape', label: 'Cloaks' },
+              { id: 'shield', label: 'Shields' },
               { id: 'ring', label: 'Rings' },
               { id: 'amulet', label: 'Amulets' },
               { id: 'belt', label: 'Belts' },
@@ -298,8 +299,11 @@ export const EncyclopediaTab: React.FC<EncyclopediaTabProps> = React.memo(({ onN
                       {item.rarity}
                     </span>
                     <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)' }}>•</span>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>
-                      Lvl {item.levelRequired}
+                    <span
+                      style={{ fontSize: '0.62rem', color: 'var(--c-gold)', fontWeight: 'bold' }}
+                      title="Suggested level — equipment level is informational only and does not block equipping."
+                    >
+                      Sug. Lvl {item.levelRequired}
                     </span>
                     <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)' }}>•</span>
                     <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)', textTransform: 'capitalize' }}>
