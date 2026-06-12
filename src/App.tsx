@@ -2459,7 +2459,30 @@ export const App: React.FC = () => {
     if (equippedMount && mounts[equippedMount]) {
       const activeMount = mounts[equippedMount];
       if (activeMount.energy > 0) {
+        // Generic level-scaled HP shared by all mounts.
         hpBonus += activeMount.level * 2;
+
+        // Apply the mount's *base* legendary/template stats from ITEMS_DATABASE
+        // so any data-driven mount (Korne legendaries, future mounts, etc.)
+        // contributes its full statline. This was previously missing, which
+        // is why Korne mounts appeared to "lose" their +AP/+stat/+HP bonuses.
+        const mountTemplate = ITEMS_DATABASE[activeMount.id];
+        if (mountTemplate?.stats) {
+          const ms: any = mountTemplate.stats;
+          hpBonus += ms.hp || 0;
+          strBonus += ms.strength || 0;
+          intBonus += ms.intelligence || 0;
+          agiBonus += ms.agility || 0;
+          chanceBonus += ms.chance || 0;
+          wisBonus += ms.wisdom || 0;
+          rawDmg += ms.damage || 0;
+          extraAp += ms.ap || 0;
+          extraMp += ms.mp || 0;
+          critChanceBonus += ms.critChance || 0;
+        }
+
+        // Per-id custom level scaling for the dragoturkey lineup and
+        // seasonal mounts. (These predate the data-driven block above.)
         if (activeMount.id === 'golden_dragoturkey') {
           wisBonus += Math.floor(activeMount.level * 0.8);
         } else if (activeMount.id === 'crimson_dragoturkey') {
@@ -14014,15 +14037,30 @@ export const App: React.FC = () => {
                                     <strong style={{ color: mountColor }}>Stat Bonuses:</strong>{' '}
                                     {mount.energy === 0 ? (
                                       <span style={{ color: 'var(--c-red)' }}>Deactivated (0 Energy!)</span>
-                                    ) : (
-                                      <span>
-                                        +{mount.level * 2} HP
-                                        {mount.id === 'golden_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Wisdom`}
-                                        {mount.id === 'crimson_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Strength`}
-                                        {mount.id === 'ebony_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Agility`}
-                                        {mount.id === 'plum_dragoturkey' && `, +${Math.floor(mount.level * 0.3)} Damage, +1 Range`}
-                                      </span>
-                                    )}
+                                    ) : (() => {
+                                      const tpl = ITEMS_DATABASE[mount.id];
+                                      const baseStats = tpl?.stats || {};
+                                      const baseStatPieces: string[] = [];
+                                      const totalHp = (mount.level * 2) + (baseStats.hp || 0);
+                                      if (baseStats.strength)     baseStatPieces.push(`+${baseStats.strength} Strength`);
+                                      if (baseStats.intelligence) baseStatPieces.push(`+${baseStats.intelligence} Intelligence`);
+                                      if (baseStats.agility)      baseStatPieces.push(`+${baseStats.agility} Agility`);
+                                      if (baseStats.chance)       baseStatPieces.push(`+${baseStats.chance} Chance`);
+                                      if (baseStats.wisdom)       baseStatPieces.push(`+${baseStats.wisdom} Wisdom`);
+                                      if (baseStats.ap)           baseStatPieces.push(`+${baseStats.ap} AP`);
+                                      if (baseStats.mp)           baseStatPieces.push(`+${baseStats.mp} MP`);
+                                      if (baseStats.damage)       baseStatPieces.push(`+${baseStats.damage} Damage`);
+                                      return (
+                                        <span>
+                                          +{totalHp} HP
+                                          {baseStatPieces.length > 0 && `, ${baseStatPieces.join(', ')}`}
+                                          {mount.id === 'golden_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Wisdom`}
+                                          {mount.id === 'crimson_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Strength`}
+                                          {mount.id === 'ebony_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Agility`}
+                                          {mount.id === 'plum_dragoturkey' && `, +${Math.floor(mount.level * 0.3)} Damage, +1 Range`}
+                                        </span>
+                                      );
+                                    })()}
                                   </div>
 
                                   {/* Energy Bar */}
