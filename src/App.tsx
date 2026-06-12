@@ -10261,22 +10261,26 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
-                  {exploreModeActive && activeMonster === null ? (
-                    <ExploreTab
-                      charClass={selectedClassId}
-                      charLevel={level}
-                      selectedZone={selectedZone}
-                      activeMonster={activeMonster}
-                      isRecovering={isRecovering}
-                      addLog={addLog}
-                      gainGold={(g: number) => setGold(prev => prev + g)}
-                      gainResource={(resId: string, qty: number) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
-                      addEquipmentLoot={addEquipmentLoot}
-                      startExploreCombat={startExploreCombat}
-                      gainProfessionXp={gainMasteryXp}
-                      addSpellShards={(qty: number) => setSpellShards(prev => prev + qty)}
-                    />
-                  ) : (
+                  {exploreModeActive && (
+                    <div style={{ display: activeMonster === null ? 'block' : 'none', width: '100%' }}>
+                      <ExploreTab
+                        charClass={selectedClassId}
+                        charLevel={level}
+                        selectedZone={selectedZone}
+                        activeMonster={activeMonster}
+                        isRecovering={isRecovering}
+                        addLog={addLog}
+                        gainGold={(g: number) => setGold(prev => prev + g)}
+                        gainResource={(resId: string, qty: number) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
+                        addEquipmentLoot={addEquipmentLoot}
+                        startExploreCombat={startExploreCombat}
+                        gainProfessionXp={gainMasteryXp}
+                        addSpellShards={(qty: number) => setSpellShards(prev => prev + qty)}
+                      />
+                    </div>
+                  )}
+
+                  {(!exploreModeActive || activeMonster !== null) && (
                     <>
 
                   {(() => {

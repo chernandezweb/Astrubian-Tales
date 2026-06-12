@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { CLASSES } from '../game/Classes';
+import mapBackground from '../assets/explore_map.jpg';
+import tofuImg from '../assets/tofu.png';
+import gobballImg from '../assets/gobball.png';
+import sunflowerImg from '../assets/sunflower.png';
+import wildPrespicImg from '../assets/wild_prespic.png';
 
 interface ExploreTabProps {
   charClass: string;
@@ -36,22 +41,182 @@ interface Tile {
   collected?: boolean;
 }
 
-const MAP_SIZE = 30;
+interface RespawnEntity {
+  type: TileType;
+  respawnTime: number;
+}
 
-const TILE_ICONS: Record<TileType, string> = {
-  grass: '🟩',
-  tall_grass: '🌿',
-  tree: '🌲',
-  water: '🌊',
-  rock: '🪨',
-  chest: '🎁',
-  npc: '🧑',
-  monster: '👾',
-  wheat: '🌾',
-  wood_node: '🪵',
-  ore_node: '💎',
-  fish_node: '🐟',
-  sunflower_node: '🌻',
+const INITIAL_MAP_9X9: Tile[][] = [
+  // Row 0
+  [
+    { type: 'tree' }, { type: 'tree' }, { type: 'tree' }, { type: 'grass' }, { type: 'chest' },
+    { type: 'tree' }, { type: 'tree' }, { type: 'tree' }, { type: 'npc' }
+  ],
+  // Row 1
+  [
+    { type: 'tree' }, { type: 'sunflower_node' }, { type: 'tree' }, { type: 'wheat' }, { type: 'grass' },
+    { type: 'tree' }, { type: 'tree' }, { type: 'tree' }, { type: 'grass' }
+  ],
+  // Row 2
+  [
+    { type: 'tree' }, { type: 'grass' }, { type: 'chest' }, { type: 'wheat' }, { type: 'grass' },
+    { type: 'sunflower_node' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' }
+  ],
+  // Row 3
+  [
+    { type: 'monster' }, { type: 'ore_node' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' },
+    { type: 'monster' }, { type: 'tree' }, { type: 'monster' }, { type: 'grass' }
+  ],
+  // Row 4
+  [
+    { type: 'npc' }, { type: 'water' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' },
+    { type: 'grass' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' }
+  ],
+  // Row 5
+  [
+    { type: 'grass' }, { type: 'water' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' },
+    { type: 'grass' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' }
+  ],
+  // Row 6
+  [
+    { type: 'grass' }, { type: 'water' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' },
+    { type: 'grass' }, { type: 'water' }, { type: 'water' }, { type: 'water' }
+  ],
+  // Row 7
+  [
+    { type: 'grass' }, { type: 'ore_node' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' },
+    { type: 'chest' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' }
+  ],
+  // Row 8
+  [
+    { type: 'fish_node' }, { type: 'grass' }, { type: 'monster' }, { type: 'grass' }, { type: 'grass' },
+    { type: 'grass' }, { type: 'tree' }, { type: 'monster' }, { type: 'npc' }
+  ]
+];
+
+const renderTileContent = (type: TileType, x: number, y: number) => {
+  switch (type) {
+    case 'monster': {
+      const mobImgs = [tofuImg, gobballImg, sunflowerImg, wildPrespicImg];
+      const img = mobImgs[(x + y) % mobImgs.length];
+      return (
+        <img
+          src={img}
+          alt="monster"
+          style={{
+            width: '32px',
+            height: '32px',
+            objectFit: 'contain',
+            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))',
+            animation: 'float 1.2s ease-in-out infinite alternate',
+          }}
+        />
+      );
+    }
+    case 'sunflower_node':
+      return (
+        <img
+          src={sunflowerImg}
+          alt="sunflower"
+          style={{
+            width: '28px',
+            height: '28px',
+            objectFit: 'contain',
+            filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.4))',
+          }}
+        />
+      );
+    case 'chest':
+      return (
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.6))' }}>
+          <path d="M4 9h16v11H4V9z" fill="url(#chestBody)" stroke="#854d0e" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M3 5c0-1 2-2 9-2s9 1 9 2v4H3V5z" fill="url(#chestLid)" stroke="#854d0e" strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="6" y="3" width="2" height="17" fill="#facc15" opacity="0.8" />
+          <rect x="16" y="3" width="2" height="17" fill="#facc15" opacity="0.8" />
+          <rect x="11" y="8" width="2" height="3" rx="0.5" fill="#facc15" stroke="#451a03" strokeWidth="1" />
+          <circle cx="12" cy="12" r="1.5" fill="#1e293b" />
+          <defs>
+            <linearGradient id="chestBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+            <linearGradient id="chestLid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d97706" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+        </svg>
+      );
+    case 'wheat':
+      return (
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }}>
+          <path d="M12 22V10" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" />
+          <path d="M12 10C10 9 9 7 10 5C11 7 12 9 12 10z" fill="#facc15" />
+          <path d="M12 10C14 9 15 7 14 5C13 7 12 9 12 10z" fill="#facc15" />
+          <path d="M12 13C10 12 9 10 10 8C11 10 12 12 12 13z" fill="#facc15" />
+          <path d="M12 13C14 12 15 10 14 8C13 10 12 12 12 13z" fill="#facc15" />
+          <path d="M12 16C10 15 9 13 10 11C11 13 12 15 12 16z" fill="#facc15" />
+          <path d="M12 16C14 15 15 13 14 11C13 13 12 15 12 16z" fill="#facc15" />
+        </svg>
+      );
+    case 'wood_node':
+      return (
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }}>
+          <rect x="4" y="12" width="14" height="6" rx="3" fill="#78350f" stroke="#451a03" strokeWidth="1" />
+          <circle cx="18" cy="15" r="3" fill="#d97706" stroke="#451a03" strokeWidth="1" />
+          <circle cx="18" cy="15" r="1.5" fill="none" stroke="#78350f" strokeWidth="1" />
+          <rect x="6" y="7" width="14" height="6" rx="3" fill="#92400e" stroke="#451a03" strokeWidth="1" />
+          <circle cx="20" cy="10" r="3" fill="#f59e0b" stroke="#451a03" strokeWidth="1" />
+          <circle cx="20" cy="10" r="1.5" fill="none" stroke="#92400e" strokeWidth="1" />
+        </svg>
+      );
+    case 'ore_node':
+      return (
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 0 6px #3b82f6)' }}>
+          <path d="M12 2L6 8L8 16L12 22L16 16L18 8L12 2z" fill="url(#crystalGrad)" stroke="#1d4ed8" strokeWidth="1.5" />
+          <path d="M12 2V22" stroke="#93c5fd" strokeWidth="1" opacity="0.6" />
+          <path d="M6 8H18" stroke="#93c5fd" strokeWidth="1" opacity="0.4" />
+          <defs>
+            <linearGradient id="crystalGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#60a5fa" />
+              <stop offset="50%" stopColor="#2563eb" />
+              <stop offset="100%" stopColor="#1e3a8a" />
+            </linearGradient>
+          </defs>
+        </svg>
+      );
+    case 'fish_node':
+      return (
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 2px 4px rgba(37,99,235,0.4))' }}>
+          <path d="M2 12C5 8 13 8 17 12C13 16 5 16 2 12z" fill="#3b82f6" stroke="#1d4ed8" strokeWidth="1" />
+          <path d="M17 12L22 8V16L17 12z" fill="#2563eb" stroke="#1d4ed8" strokeWidth="1" />
+          <circle cx="5" cy="11.5" r="1" fill="#fff" />
+          <path d="M4 18C8 18 10 19 12 18" stroke="#60a5fa" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M7 20C11 20 13 21 15 20" stroke="#93c5fd" strokeWidth="1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'npc':
+      return (
+        <div style={{
+          width: '28px',
+          height: '28px',
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
+          border: '1.5px solid #451a03',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 2px 5px rgba(0,0,0,0.5)',
+          fontSize: '0.9rem'
+        }}>
+          🧙
+        </div>
+      );
+    case 'tall_grass':
+      return <span style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>🌿</span>;
+    default:
+      return null;
+  }
 };
 
 export const ExploreTab: React.FC<ExploreTabProps> = ({
@@ -68,79 +233,27 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   gainProfessionXp,
   addSpellShards,
 }) => {
-  const [playerPos, setPlayerPos] = useState({ x: 15, y: 15 });
+  const [playerPos, setPlayerPos] = useState({ x: 4, y: 4 });
   const [mapData, setMapData] = useState<Tile[][]>([]);
   const [dialogue, setDialogue] = useState<string>('Use WASD/Arrows or the D-Pad to explore Astrub!');
   const [screenFlash, setScreenFlash] = useState<boolean>(false);
   const [blessingActive, setBlessingActive] = useState<boolean>(false);
   const [hadMonster, setHadMonster] = useState(false);
+  const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
 
-  // Procedurally generate the 30x30 map on mount
+  // Initialize the map on mount
   useEffect(() => {
-    const grid: Tile[][] = [];
-    for (let y = 0; y < MAP_SIZE; y++) {
-      const row: Tile[] = [];
-      for (let x = 0; x < MAP_SIZE; x++) {
-        // Border obstacles
-        if (x === 0 || y === 0 || x === MAP_SIZE - 1 || y === MAP_SIZE - 1) {
-          row.push({ type: Math.random() < 0.6 ? 'tree' : 'water' });
-          continue;
-        }
-
-        // Safe starting zone (middle area)
-        if (Math.abs(x - 15) < 3 && Math.abs(y - 15) < 3) {
-          row.push({ type: 'grass' });
-          continue;
-        }
-
-        const rand = Math.random();
-        if (rand < 0.12) {
-          row.push({ type: 'tree' });
-        } else if (rand < 0.17) {
-          row.push({ type: 'rock' });
-        } else if (rand < 0.22) {
-          row.push({ type: 'water' });
-        } else if (rand < 0.32) {
-          row.push({ type: 'tall_grass' });
-        } else if (rand < 0.34) {
-          row.push({ type: 'wheat' });
-        } else if (rand < 0.35) {
-          row.push({ type: 'wood_node' });
-        } else if (rand < 0.36) {
-          row.push({ type: 'ore_node' });
-        } else if (rand < 0.37) {
-          row.push({ type: 'fish_node' });
-        } else if (rand < 0.38) {
-          row.push({ type: 'sunflower_node' });
-        } else if (rand < 0.40) {
-          row.push({ type: 'monster' });
-        } else if (rand < 0.41) {
-          row.push({ type: 'chest' });
-        } else if (rand < 0.42) {
-          row.push({ type: 'npc' });
-        } else {
-          row.push({ type: 'grass' });
-        }
-      }
-      grid.push(row);
-    }
-
-    // Force place some NPCs and Chests nearby
-    grid[13][13] = { type: 'npc' };
-    grid[17][16] = { type: 'chest' };
-    grid[14][16] = { type: 'monster' };
-
-    setMapData(grid);
+    setMapData(INITIAL_MAP_9X9.map(row => row.map(tile => ({ ...tile }))));
   }, []);
 
-  // Monitor combat ending to trigger respawns and clear the player's tile
+  // Monitor combat ending to trigger respawns
   useEffect(() => {
     if (activeMonster) {
       setHadMonster(true);
     } else if (hadMonster && !activeMonster) {
       setHadMonster(false);
       
-      // 1. Clear player's current tile to grass (so they don't immediately trigger another fight)
+      // Clear playerPos tile to grass (safety check)
       setMapData((prev) => {
         if (prev.length === 0) return prev;
         const copy = prev.map((row) => [...row]);
@@ -149,46 +262,50 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         }
         return copy;
       });
-
-      // 2. Respawn entities on the map
-      respawnMapEntities();
     }
   }, [activeMonster, hadMonster, playerPos]);
 
-  // Entity respawner function
-  const respawnMapEntities = () => {
-    setMapData((prev) => {
-      if (prev.length === 0) return prev;
-      return prev.map((row, y) =>
-        row.map((tile, x) => {
-          // Keep starting zone clear
-          if (Math.abs(x - 15) < 3 && Math.abs(y - 15) < 3) {
-            return tile;
-          }
-          // Don't overwrite the player's current position
-          if (x === playerPos.x && y === playerPos.y) {
-            return { type: 'grass' };
-          }
-          // Only respawn on standard grass tiles
-          if (tile.type === 'grass') {
-            const rand = Math.random();
-            if (rand < 0.05) {
-              return { type: 'tall_grass' };
-            } else if (rand < 0.02) {
-              return { type: 'monster' };
-            } else if (rand < 0.008) {
-              return { type: 'chest' };
-            } else if (rand < 0.012) {
-              const nodes: TileType[] = ['wheat', 'wood_node', 'ore_node', 'fish_node', 'sunflower_node'];
-              const selectedNode = nodes[Math.floor(Math.random() * nodes.length)];
-              return { type: selectedNode };
+  // Respawn check loop (runs every second)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const ready = respawnQueue.filter(item => now >= item.respawnTime);
+      const remaining = respawnQueue.filter(item => now < item.respawnTime);
+
+      if (ready.length > 0) {
+        setMapData(prev => {
+          if (prev.length === 0) return prev;
+          const copy = prev.map(row => [...row]);
+          ready.forEach(entity => {
+            // Find all valid grass cells to respawn on
+            const emptyCells: { x: number; y: number }[] = [];
+            for (let y = 0; y < 9; y++) {
+              for (let x = 0; x < 9; x++) {
+                if (x === playerPos.x && y === playerPos.y) continue;
+                const tile = copy[y][x];
+                // Non-obstacles that are currently grass or collected
+                if (tile.type === 'grass' || tile.collected) {
+                  emptyCells.push({ x, y });
+                }
+              }
             }
-          }
-          return tile;
-        })
-      );
-    });
-  };
+
+            if (emptyCells.length > 0) {
+              const target = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+              copy[target.y][target.x] = { type: entity.type, collected: false };
+              
+              const entityName = entity.type.replace('_node', '').replace('fish', 'fishing spot').replace('ore', 'ore spot');
+              addLog(`✨ A new ${entityName} has respawned on a random cell!`, 'info');
+            }
+          });
+          return copy;
+        });
+        setRespawnQueue(remaining);
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [respawnQueue, playerPos, addLog]);
 
   const movePlayer = (dx: number, dy: number) => {
     if (activeMonster || isRecovering) return;
@@ -196,11 +313,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     const nextX = playerPos.x + dx;
     const nextY = playerPos.y + dy;
 
-    if (nextX < 0 || nextX >= MAP_SIZE || nextY < 0 || nextY >= MAP_SIZE) return;
+    if (nextX < 0 || nextX >= 9 || nextY < 0 || nextY >= 9) return;
 
     const targetTile = mapData[nextY][nextX];
     if (!targetTile) return;
 
+    // Permanent obstacles checks
     if (targetTile.type === 'tree' || targetTile.type === 'rock' || targetTile.type === 'water') {
       setDialogue("Ouch! You bumped into an obstacle.");
       return;
@@ -209,23 +327,26 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     setPlayerPos({ x: nextX, y: nextY });
     setDialogue('Exploring the lands...');
 
-    if (targetTile.type === 'chest') {
-      triggerChest(nextX, nextY);
-    } else if (
-      targetTile.type === 'wheat' ||
-      targetTile.type === 'wood_node' ||
-      targetTile.type === 'ore_node' ||
-      targetTile.type === 'fish_node' ||
-      targetTile.type === 'sunflower_node'
-    ) {
-      triggerGather(targetTile.type, nextX, nextY);
-    } else if (targetTile.type === 'npc') {
-      triggerNPC();
-    } else if (targetTile.type === 'monster') {
-      triggerMonsterCombat(nextX, nextY);
-    } else if (targetTile.type === 'tall_grass') {
-      if (Math.random() < 0.08) {
-        triggerTallGrassCombat();
+    // Trigger actions only if not already collected
+    if (!targetTile.collected) {
+      if (targetTile.type === 'chest') {
+        triggerChest(nextX, nextY);
+      } else if (
+        targetTile.type === 'wheat' ||
+        targetTile.type === 'wood_node' ||
+        targetTile.type === 'ore_node' ||
+        targetTile.type === 'fish_node' ||
+        targetTile.type === 'sunflower_node'
+      ) {
+        triggerGather(targetTile.type, nextX, nextY);
+      } else if (targetTile.type === 'npc') {
+        triggerNPC();
+      } else if (targetTile.type === 'monster') {
+        triggerMonsterCombat(nextX, nextY);
+      } else if (targetTile.type === 'tall_grass') {
+        if (Math.random() < 0.08) {
+          triggerTallGrassCombat();
+        }
       }
     }
   };
@@ -266,11 +387,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     setScreenFlash(true);
     setTimeout(() => setScreenFlash(false), 150);
 
+    // Collect chest and queue respawn in 25 seconds
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
-      copy[y][x] = { type: 'grass' };
+      copy[y][x] = { ...copy[y][x], collected: true };
       return copy;
     });
+    setRespawnQueue(prev => [...prev, { type: 'chest', respawnTime: Date.now() + 25000 }]);
   };
 
   const triggerGather = (
@@ -314,11 +437,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       setDialogue(`Gathered some fresh ${name}! (+${qty} ${name})`);
     }
 
+    // Collect resource and queue respawn in 15 seconds
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
-      copy[y][x] = { type: 'grass' };
+      copy[y][x] = { ...copy[y][x], collected: true };
       return copy;
     });
+    setRespawnQueue(prev => [...prev, { type, respawnTime: Date.now() + 15000 }]);
   };
 
   const triggerNPC = () => {
@@ -347,12 +472,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const triggerMonsterCombat = (x: number, y: number) => {
     const isArch = Math.random() < 0.15;
     
-    // Clear wandering monster tile immediately
+    // Set monster cell as collected (covers it with grass)
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
-      copy[y][x] = { type: 'grass' };
+      copy[y][x] = { ...copy[y][x], collected: true };
       return copy;
     });
+
+    // Queue monster respawn on a random cell in 8 seconds
+    setRespawnQueue(prev => [...prev, { type: 'monster', respawnTime: Date.now() + 8000 }]);
 
     startExploreCombat(isArch);
     setBlessingActive(false);
@@ -360,16 +488,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
   const triggerTallGrassCombat = () => {
     const isArch = Math.random() < 0.15;
-    
-    // Also temporarily clear this tall grass cell to safe grass to prevent sticky triggers
-    setMapData((prev) => {
-      const copy = prev.map((row) => [...row]);
-      if (copy[playerPos.y]?.[playerPos.x]) {
-        copy[playerPos.y][playerPos.x] = { type: 'grass' };
-      }
-      return copy;
-    });
-
     startExploreCombat(isArch);
     setBlessingActive(false);
   };
@@ -397,32 +515,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [playerPos, mapData, activeMonster, isRecovering]);
 
-  const VIEW_RADIUS = 4;
   const renderRows = [];
-
   if (mapData.length > 0) {
-    for (let y = playerPos.y - VIEW_RADIUS; y <= playerPos.y + VIEW_RADIUS; y++) {
+    for (let y = 0; y < 9; y++) {
       const rowTiles = [];
-      for (let x = playerPos.x - VIEW_RADIUS; x <= playerPos.x + VIEW_RADIUS; x++) {
-        if (y < 0 || y >= MAP_SIZE || x < 0 || x >= MAP_SIZE) {
-          rowTiles.push(
-            <div
-              key={`${x}-${y}`}
-              style={{
-                width: '38px',
-                height: '38px',
-                background: '#090d16',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.2rem',
-                border: '1px solid rgba(255,255,255,0.01)',
-              }}
-            >
-              ⬛
-            </div>
-          );
-        } else if (x === playerPos.x && y === playerPos.y) {
+      for (let x = 0; x < 9; x++) {
+        if (x === playerPos.x && y === playerPos.y) {
           const classImage = CLASSES[charClass.toLowerCase()]?.img || '';
           rowTiles.push(
             <div
@@ -460,28 +558,24 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           );
         } else {
           const tile = mapData[y][x];
-          let bg = 'rgba(0,0,0,0.2)';
-          if (tile.type === 'grass') bg = '#2e4a1a';
-          else if (tile.type === 'tall_grass') bg = '#1d350f';
-          else if (tile.type === 'tree') bg = '#0f260a';
-          else if (tile.type === 'water') bg = '#0b2545';
-          else if (tile.type === 'rock') bg = '#2f3136';
-
+          // If collected, render a blank grass cell cover matching the map's green tone
+          const isCollected = tile.collected;
+          
           rowTiles.push(
             <div
               key={`${x}-${y}`}
               style={{
                 width: '38px',
                 height: '38px',
-                background: bg,
+                background: isCollected ? '#83a84e' : 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '1.25rem',
-                border: '1px solid rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.01)',
               }}
             >
-              {TILE_ICONS[tile.type]}
+              {!isCollected && renderTileContent(tile.type, x, y)}
             </div>
           );
         }
@@ -546,7 +640,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           {/* Map rendering viewport */}
           <div
             style={{
-              background: '#090d16',
+              width: '342px', // 9 * 38px
+              height: '342px',
+              backgroundImage: `url(${mapBackground})`,
+              backgroundSize: '342px 342px',
+              backgroundRepeat: 'no-repeat',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -745,7 +843,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           box-shadow: inset 0 2px 3px rgba(255,255,255,0.1), 0 4px 6px rgba(0,0,0,0.4);
           display: flex;
           align-items: center;
-          justify-content: center;
+          justifyContent: center;
           transition: all 0.1s ease;
         }
         .explore-dpad-btn:active {
@@ -759,6 +857,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         @keyframes pulse {
           from { box-shadow: 0 0 6px rgba(234, 179, 8, 0.35); }
           to { box-shadow: 0 0 16px rgba(234, 179, 8, 0.7); }
+        }
+
+        @keyframes float {
+          0% { transform: translateY(0px); }
+          100% { transform: translateY(-3px); }
         }
       `}</style>
     </div>
