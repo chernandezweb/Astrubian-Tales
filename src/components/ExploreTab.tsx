@@ -86,6 +86,49 @@ const ZONE_MOBS = {
   ],
 };
 
+const isMapConnected = (map: Tile[][]): boolean => {
+  const size = map.length;
+  const visited = Array.from({ length: size }, () => Array(size).fill(false));
+  let walkableCount = 0;
+  
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const tile = map[y][x];
+      if (tile.type !== 'water' && tile.type !== 'tree' && tile.type !== 'rock') {
+        walkableCount++;
+      }
+    }
+  }
+
+  const queue: { x: number; y: number }[] = [{ x: 7, y: 7 }];
+  visited[7][7] = true;
+  let visitedCount = 0;
+
+  const dx = [1, -1, 0, 0];
+  const dy = [0, 0, 1, -1];
+
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    visitedCount++;
+
+    for (let i = 0; i < 4; i++) {
+      const nx = curr.x + dx[i];
+      const ny = curr.y + dy[i];
+      if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+        if (!visited[ny][nx]) {
+          const nTile = map[ny][nx];
+          if (nTile.type !== 'water' && nTile.type !== 'tree' && nTile.type !== 'rock') {
+            visited[ny][nx] = true;
+            queue.push({ x: nx, y: ny });
+          }
+        }
+      }
+    }
+  }
+
+  return visitedCount === walkableCount;
+};
+
 const generateInitialMap = (size: number): Tile[][] => {
   const map: Tile[][] = [];
   for (let y = 0; y < size; y++) {
@@ -113,6 +156,29 @@ const generateInitialMap = (size: number): Tile[][] => {
     return cells;
   };
 
+  const placeObstacleRandomly = (type: 'tree' | 'rock', count: number) => {
+    let placed = 0;
+    let attempts = 0;
+    while (placed < count && attempts < 150) {
+      attempts++;
+      const cells = getWalkableCells();
+      if (cells.length === 0) break;
+      const cell = cells[Math.floor(Math.random() * cells.length)];
+      
+      // Temporarily place the obstacle
+      const prevType = map[cell.y][cell.x].type;
+      map[cell.y][cell.x] = { type };
+      
+      // Check if it keeps the map connected
+      if (isMapConnected(map)) {
+        placed++;
+      } else {
+        // Revert it
+        map[cell.y][cell.x] = { type: prevType };
+      }
+    }
+  };
+
   const placeRandomly = (type: TileType, count: number) => {
     for (let i = 0; i < count; i++) {
       const cells = getWalkableCells();
@@ -122,8 +188,8 @@ const generateInitialMap = (size: number): Tile[][] => {
     }
   };
 
-  placeRandomly('tree', 25);
-  placeRandomly('rock', 10);
+  placeObstacleRandomly('tree', 25);
+  placeObstacleRandomly('rock', 10);
   placeRandomly('wheat', 5);
   placeRandomly('wood_node', 5);
   placeRandomly('ore_node', 4);
