@@ -54,8 +54,6 @@ const TILE_ICONS: Record<TileType, string> = {
   sunflower_node: '🌻',
 };
 
-
-
 export const ExploreTab: React.FC<ExploreTabProps> = ({
   charClass,
   charLevel,
@@ -75,14 +73,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [dialogue, setDialogue] = useState<string>('Use WASD/Arrows or the D-Pad to explore Astrub!');
   const [screenFlash, setScreenFlash] = useState<boolean>(false);
   const [blessingActive, setBlessingActive] = useState<boolean>(false);
+  const [hadMonster, setHadMonster] = useState(false);
 
-  // Procedurally generate the 30x30 map
+  // Procedurally generate the 30x30 map on mount
   useEffect(() => {
     const grid: Tile[][] = [];
     for (let y = 0; y < MAP_SIZE; y++) {
       const row: Tile[] = [];
       for (let x = 0; x < MAP_SIZE; x++) {
-        // Border trees/water obstacles
+        // Border obstacles
         if (x === 0 || y === 0 || x === MAP_SIZE - 1 || y === MAP_SIZE - 1) {
           row.push({ type: Math.random() < 0.6 ? 'tree' : 'water' });
           continue;
@@ -134,30 +133,82 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     setMapData(grid);
   }, []);
 
+  // Monitor combat ending to trigger respawns and clear the player's tile
+  useEffect(() => {
+    if (activeMonster) {
+      setHadMonster(true);
+    } else if (hadMonster && !activeMonster) {
+      setHadMonster(false);
+      
+      // 1. Clear player's current tile to grass (so they don't immediately trigger another fight)
+      setMapData((prev) => {
+        if (prev.length === 0) return prev;
+        const copy = prev.map((row) => [...row]);
+        if (copy[playerPos.y]?.[playerPos.x]) {
+          copy[playerPos.y][playerPos.x] = { type: 'grass' };
+        }
+        return copy;
+      });
+
+      // 2. Respawn entities on the map
+      respawnMapEntities();
+    }
+  }, [activeMonster, hadMonster, playerPos]);
+
+  // Entity respawner function
+  const respawnMapEntities = () => {
+    setMapData((prev) => {
+      if (prev.length === 0) return prev;
+      return prev.map((row, y) =>
+        row.map((tile, x) => {
+          // Keep starting zone clear
+          if (Math.abs(x - 15) < 3 && Math.abs(y - 15) < 3) {
+            return tile;
+          }
+          // Don't overwrite the player's current position
+          if (x === playerPos.x && y === playerPos.y) {
+            return { type: 'grass' };
+          }
+          // Only respawn on standard grass tiles
+          if (tile.type === 'grass') {
+            const rand = Math.random();
+            if (rand < 0.05) {
+              return { type: 'tall_grass' };
+            } else if (rand < 0.02) {
+              return { type: 'monster' };
+            } else if (rand < 0.008) {
+              return { type: 'chest' };
+            } else if (rand < 0.012) {
+              const nodes: TileType[] = ['wheat', 'wood_node', 'ore_node', 'fish_node', 'sunflower_node'];
+              const selectedNode = nodes[Math.floor(Math.random() * nodes.length)];
+              return { type: selectedNode };
+            }
+          }
+          return tile;
+        })
+      );
+    });
+  };
+
   const movePlayer = (dx: number, dy: number) => {
-    // Blocks moving if in combat or recovering
     if (activeMonster || isRecovering) return;
 
     const nextX = playerPos.x + dx;
     const nextY = playerPos.y + dy;
 
-    // Boundary check
     if (nextX < 0 || nextX >= MAP_SIZE || nextY < 0 || nextY >= MAP_SIZE) return;
 
     const targetTile = mapData[nextY][nextX];
     if (!targetTile) return;
 
-    // Obstacle check
     if (targetTile.type === 'tree' || targetTile.type === 'rock' || targetTile.type === 'water') {
       setDialogue("Ouch! You bumped into an obstacle.");
       return;
     }
 
-    // Process movement
     setPlayerPos({ x: nextX, y: nextY });
     setDialogue('Exploring the lands...');
 
-    // Interactions
     if (targetTile.type === 'chest') {
       triggerChest(nextX, nextY);
     } else if (
@@ -173,28 +224,22 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     } else if (targetTile.type === 'monster') {
       triggerMonsterCombat(nextX, nextY);
     } else if (targetTile.type === 'tall_grass') {
-      // 8% chance of random tall grass encounter
       if (Math.random() < 0.08) {
         triggerTallGrassCombat();
       }
     }
   };
 
-  // Chest loot reward
   const triggerChest = (x: number, y: number) => {
-    // 1. Gold
     const goldGained = Math.floor(Math.random() * 800) + 500;
     gainGold(goldGained);
 
-    // 2. Spell shards
     const shardsGained = Math.floor(Math.random() * 2) + 1;
     if (addSpellShards) {
       addSpellShards(shardsGained);
     }
 
-    // 3. Dungeon key (30% chance)
     let keyName = '';
-    let keyId = '';
     if (Math.random() < 0.3) {
       const keys = [
         { id: 'tofu_dungeon_key', name: 'Tofu Dungeon Key' },
@@ -205,13 +250,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       const selectedKey = keys[Math.floor(Math.random() * keys.length)];
       gainResource(selectedKey.id, 1);
       keyName = ` & 1x ${selectedKey.name}`;
-      keyId = selectedKey.id;
     }
 
-    // 4. Rare equipment (5% chance)
     let equipText = '';
     if (Math.random() < 0.05) {
-      // List of cool equipment recipe bases or direct drops
       const equips = ['bouftou_hat', 'bouftou_cloak', 'tofu_ring', 'tofu_boots', 'prespic_hat', 'prespic_cloak'];
       const eq = equips[Math.floor(Math.random() * equips.length)];
       addEquipmentLoot(eq);
@@ -221,11 +263,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     addLog(`🎁 Explorer Chest: Found +${goldGained} Gold, +${shardsGained} Spell Shards${keyName}${equipText}!`, 'success');
     setDialogue(`Opened a chest! Received +${goldGained} Gold, +${shardsGained} Spell Shards${keyName}${equipText}!`);
 
-    // Flash screen
     setScreenFlash(true);
     setTimeout(() => setScreenFlash(false), 150);
 
-    // Clear tile
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
       copy[y][x] = { type: 'grass' };
@@ -233,13 +273,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     });
   };
 
-  // Resource gather node
   const triggerGather = (
     type: 'wheat' | 'wood_node' | 'ore_node' | 'fish_node' | 'sunflower_node',
     x: number,
     y: number
   ) => {
-    const qty = Math.floor(Math.random() * 3) + 2; // 2 to 4
+    const qty = Math.floor(Math.random() * 3) + 2;
     let resId = '';
     let masteryId = '';
     let name = '';
@@ -275,7 +314,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       setDialogue(`Gathered some fresh ${name}! (+${qty} ${name})`);
     }
 
-    // Clear tile
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
       copy[y][x] = { type: 'grass' };
@@ -283,7 +321,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     });
   };
 
-  // NPC Interactions
   const triggerNPC = () => {
     const lines = [
       "Iop Elder: Hello adventurer! Stay strong, keep grinding!",
@@ -295,7 +332,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     const line = lines[Math.floor(Math.random() * lines.length)];
     setDialogue(line);
 
-    // 25% chance to get a small Kama gift or blessing
     if (Math.random() < 0.25) {
       const gift = Math.floor(Math.random() * 150) + 100;
       gainGold(gift);
@@ -308,12 +344,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     }
   };
 
-  // Wandering monster combat
   const triggerMonsterCombat = (x: number, y: number) => {
-    // 15% chance of Archmonster
     const isArch = Math.random() < 0.15;
     
-    // Clear the wandering monster tile
+    // Clear wandering monster tile immediately
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
       copy[y][x] = { type: 'grass' };
@@ -324,14 +358,22 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     setBlessingActive(false);
   };
 
-  // Tall grass random combat
   const triggerTallGrassCombat = () => {
     const isArch = Math.random() < 0.15;
+    
+    // Also temporarily clear this tall grass cell to safe grass to prevent sticky triggers
+    setMapData((prev) => {
+      const copy = prev.map((row) => [...row]);
+      if (copy[playerPos.y]?.[playerPos.x]) {
+        copy[playerPos.y][playerPos.x] = { type: 'grass' };
+      }
+      return copy;
+    });
+
     startExploreCombat(isArch);
     setBlessingActive(false);
   };
 
-  // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (activeMonster || isRecovering) return;
@@ -355,7 +397,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [playerPos, mapData, activeMonster, isRecovering]);
 
-  // Viewport calculation (9x9 grid centered on the player)
   const VIEW_RADIUS = 4;
   const renderRows = [];
 
@@ -419,13 +460,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           );
         } else {
           const tile = mapData[y][x];
-          // Styled backgrounds for better aesthetic
           let bg = 'rgba(0,0,0,0.2)';
-          if (tile.type === 'grass') bg = 'rgba(16, 185, 129, 0.08)';
-          else if (tile.type === 'tall_grass') bg = 'rgba(22, 163, 74, 0.15)';
-          else if (tile.type === 'tree') bg = 'rgba(6, 78, 59, 0.12)';
-          else if (tile.type === 'water') bg = 'rgba(29, 78, 216, 0.12)';
-          else if (tile.type === 'rock') bg = 'rgba(75, 85, 99, 0.12)';
+          if (tile.type === 'grass') bg = '#2e4a1a';
+          else if (tile.type === 'tall_grass') bg = '#1d350f';
+          else if (tile.type === 'tree') bg = '#0f260a';
+          else if (tile.type === 'water') bg = '#0b2545';
+          else if (tile.type === 'rock') bg = '#2f3136';
 
           rowTiles.push(
             <div
@@ -466,156 +506,88 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         padding: '10px 0',
       }}
     >
-      {/* LEFT COLUMN: THE GRID MAP */}
+      {/* LEFT COLUMN: THE GRID MAP & FRAMED VIEWPORT */}
       <div
         className="glass-panel"
         style={{
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          padding: '16px',
+          padding: '20px',
           background: 'rgba(15, 23, 42, 0.35)',
           border: '1px solid var(--c-border)',
           borderRadius: '16px',
-          gap: '14px',
-          maxWidth: '380px',
+          gap: '16px',
+          maxWidth: '400px',
           boxSizing: 'border-box',
           width: '100%',
         }}
       >
         <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#86efac' }}>🗺️ Explore Astrub</span>
-            <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
+            <span style={{ fontSize: '1rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>🗺️ Explore Astrub</span>
+            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
           </div>
-          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '4px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
+          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
               X: {playerPos.x} Y: {playerPos.y}
             </span>
           </div>
         </div>
 
-        {/* MAP CONTAINER */}
-        <div
-          style={{
-            background: '#090d16',
-            border: '2px solid rgba(255,255,255,0.06)',
-            borderRadius: '12px',
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            position: 'relative',
-            opacity: screenFlash ? 0.3 : 1,
-            transition: 'opacity 0.05s ease',
-          }}
-        >
-          {renderRows}
+        {/* ORNATE STONE MAP FRAME */}
+        <div className="map-border-wrapper">
+          {/* Gold ornate corners */}
+          <div className="map-corner map-corner-tl" />
+          <div className="map-corner map-corner-tr" />
+          <div className="map-corner map-corner-bl" />
+          <div className="map-corner map-corner-br" />
+
+          {/* Map rendering viewport */}
+          <div
+            style={{
+              background: '#090d16',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              position: 'relative',
+              opacity: screenFlash ? 0.3 : 1,
+              transition: 'opacity 0.05s ease',
+              borderRadius: '4px',
+            }}
+          >
+            {renderRows}
+          </div>
         </div>
 
-        {/* ON-SCREEN SLEEK D-PAD CONTROLS */}
+        {/* ON-SCREEN STONE D-PAD CONTROLS */}
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '4px',
-            marginTop: '5px',
+            gap: '6px',
+            marginTop: '8px',
           }}
         >
           {/* UP */}
-          <button
-            onClick={() => movePlayer(0, -1)}
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '8px',
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: '#fff',
-              fontSize: '1rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'background 0.2s',
-            }}
-            onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
-            onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-          >
+          <button onClick={() => movePlayer(0, -1)} className="explore-dpad-btn">
             ▲
           </button>
 
           {/* LEFT / CENTER / RIGHT */}
-          <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-            <button
-              onClick={() => movePlayer(-1, 0)}
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: '#fff',
-                fontSize: '1rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'background 0.2s',
-              }}
-              onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
-              onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-            >
+          <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
+            <button onClick={() => movePlayer(-1, 0)} className="explore-dpad-btn">
               ◀
             </button>
-            <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.1)' }} />
-            <button
-              onClick={() => movePlayer(1, 0)}
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: '#fff',
-                fontSize: '1rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'background 0.2s',
-              }}
-              onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
-              onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-            >
+            <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(0,0,0,0.4)', border: '1px dashed rgba(255,255,255,0.1)' }} />
+            <button onClick={() => movePlayer(1, 0)} className="explore-dpad-btn">
               ▶
             </button>
           </div>
 
           {/* DOWN */}
-          <button
-            onClick={() => movePlayer(0, 1)}
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '8px',
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: '#fff',
-              fontSize: '1rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'background 0.2s',
-            }}
-            onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
-            onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-          >
+          <button onClick={() => movePlayer(0, 1)} className="explore-dpad-btn">
             ▼
           </button>
         </div>
@@ -626,30 +598,33 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         className="glass-panel"
         style={{
           flex: 1,
-          minWidth: '280px',
-          maxWidth: '420px',
+          minWidth: '300px',
+          maxWidth: '460px',
           display: 'flex',
           flexDirection: 'column',
-          padding: '20px',
+          padding: '24px',
           background: 'rgba(15, 23, 42, 0.35)',
           border: '1px solid var(--c-border)',
           borderRadius: '16px',
-          gap: '16px',
+          gap: '20px',
         }}
       >
         <div>
-          <h4 style={{ margin: '0 0 6px 0', fontSize: '1rem', color: 'var(--c-gold)' }}>🗺️ Exploration Log</h4>
+          <h4 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            🗺️ Exploration Log
+          </h4>
           <div
             style={{
               background: '#090d16',
               border: '1px solid rgba(255,255,255,0.05)',
               borderRadius: '8px',
-              padding: '10px 14px',
+              padding: '12px 16px',
               color: '#86efac',
               fontFamily: 'monospace',
-              fontSize: '0.8rem',
+              fontSize: '0.85rem',
               lineHeight: '1.4',
               minHeight: '65px',
+              boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
             }}
           >
             {dialogue}
@@ -663,15 +638,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               background: 'rgba(168, 85, 247, 0.08)',
               border: '1px solid rgba(168, 85, 247, 0.3)',
               borderRadius: '8px',
-              padding: '8px 12px',
+              padding: '10px 14px',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
               animation: 'pulse 1.8s infinite alternate',
             }}
           >
-            <span style={{ fontSize: '1rem' }}>🔮</span>
-            <span style={{ fontSize: '0.72rem', color: '#c084fc', fontWeight: 'bold' }}>
+            <span style={{ fontSize: '1.1rem' }}>🔮</span>
+            <span style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
               ELDER BLESSING ACTIVE (+15% Damage next fight)
             </span>
           </div>
@@ -682,15 +657,16 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           style={{
             background: 'rgba(234, 179, 8, 0.05)',
             border: '1px solid rgba(234, 179, 8, 0.25)',
-            borderRadius: '8px',
-            padding: '10px 14px',
+            borderRadius: '10px',
+            padding: '14px 16px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '4px',
+            gap: '6px',
+            boxShadow: '0 4px 6px rgba(0,0,0,0.15)',
           }}
         >
-          <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>🎁 Why Explore Mode?</span>
-          <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)', letterSpacing: '0.5px' }}>🎁 Why Explore Mode?</span>
+          <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.75rem', color: 'var(--c-text-muted)', lineHeight: '1.6' }}>
             <li>🗺️ **+30% Combat XP & Drops** on all fights.</li>
             <li>👑 **15% Archmonster Chance** (3x XP, drops & Kamas!).</li>
             <li>🎁 **Golden Chests** containing Kamas, dungeon keys, and items.</li>
@@ -700,14 +676,14 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
         {/* MAP LEGEND */}
         <div>
-          <h4 style={{ margin: '0 0 8px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             Map Legend
           </h4>
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(2, 1fr)',
-              gap: '8px 16px',
+              gap: '10px 20px',
             }}
           >
             {[
@@ -723,8 +699,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               { icon: '🧑', label: 'NPC (Blessings)' },
             ].map((item, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1rem', width: '20px', textAlign: 'center' }}>{item.icon}</span>
-                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{item.label}</span>
+                <span style={{ fontSize: '1.1rem', width: '24px', textAlign: 'center' }}>{item.icon}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>{item.label}</span>
               </div>
             ))}
           </div>
@@ -732,9 +708,57 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       </div>
 
       <style>{`
+        /* Map Frame wrapper with Stone border */
+        .map-border-wrapper {
+          position: relative;
+          border: 8px solid #334155;
+          border-radius: 12px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.6), inset 0 0 10px rgba(0,0,0,0.8);
+          background: #020617;
+          padding: 2px;
+        }
+
+        /* Gold corner brackets styling */
+        .map-corner {
+          position: absolute;
+          width: 14px;
+          height: 14px;
+          border: 3px solid #fbbf24;
+          z-index: 20;
+          box-shadow: 0 0 4px rgba(251, 191, 36, 0.4);
+        }
+        .map-corner-tl { top: -4px; left: -4px; border-right: none; border-bottom: none; border-top-left-radius: 6px; }
+        .map-corner-tr { top: -4px; right: -4px; border-left: none; border-bottom: none; border-top-right-radius: 6px; }
+        .map-corner-bl { bottom: -4px; left: -4px; border-right: none; border-top: none; border-bottom-left-radius: 6px; }
+        .map-corner-br { bottom: -4px; right: -4px; border-left: none; border-top: none; border-bottom-right-radius: 6px; }
+
+        /* Sleek Stone D-Pad Button styling */
+        .explore-dpad-btn {
+          width: 46px;
+          height: 46px;
+          background: linear-gradient(135deg, #475569 0%, #1e293b 100%);
+          border: 2px solid #0f172a;
+          border-radius: 8px;
+          color: #94a3b8;
+          font-size: 1.1rem;
+          cursor: pointer;
+          box-shadow: inset 0 2px 3px rgba(255,255,255,0.1), 0 4px 6px rgba(0,0,0,0.4);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.1s ease;
+        }
+        .explore-dpad-btn:active {
+          transform: translateY(2px);
+          box-shadow: inset 0 2px 5px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.2);
+          background: #0f172a;
+          color: #fbbf24;
+          border-color: #fbbf24;
+        }
+
         @keyframes pulse {
-          from { box-shadow: 0 0 6px rgba(34, 197, 94, 0.3); }
-          to { box-shadow: 0 0 14px rgba(34, 197, 94, 0.6); }
+          from { box-shadow: 0 0 6px rgba(234, 179, 8, 0.35); }
+          to { box-shadow: 0 0 16px rgba(234, 179, 8, 0.7); }
         }
       `}</style>
     </div>
