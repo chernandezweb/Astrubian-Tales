@@ -357,6 +357,24 @@ export const PET_TEMPLATES: Record<string, PetTemplate> = {
       stats.intelligence = (stats.intelligence || 0) + level;
       stats.wisdom = (stats.wisdom || 0) + Math.round(level * 0.5);
     }
+  },
+  // Premium legendary pet hatched from the `golden_tofu_egg` item sold in the
+  // Roses-of-the-Sands shop (1000 roses). Tuned a bit above ivory_tofu since
+  // it has no gold-shop alternative and roses are slow to accrue.
+  golden_tofu: {
+    id: 'golden_tofu',
+    name: 'Golden Tofu',
+    emoji: '✨🐤',
+    foodId: 'tofu_feather',
+    foodName: 'Tofu Feather',
+    eggCost: 0,
+    description: 'A legendary radiant Tofu. Grants raw Wisdom, Drop Chance, and a generous Crit boost.',
+    getBonusText: (level) => `+${Math.round(level * 1.5)} Wisdom, +${(level * 0.6).toFixed(1)}% Drop, +${(level * 0.5).toFixed(1)}% Crit`,
+    applyBonus: (level, stats) => {
+      stats.wisdom = (stats.wisdom || 0) + Math.round(level * 1.5);
+      stats.luckDropRate = (stats.luckDropRate || 0) + (level * 0.006);
+      stats.critChance = (stats.critChance || 0) + (level * 0.005);
+    }
   }
 };
 
@@ -5042,9 +5060,8 @@ export const App: React.FC = () => {
       rewardTier = 'Tier 4 (Participation)';
     }
 
-    const isTop = sortedContribs.length === 0 || (
-      sortedContribs[0].id === activeCharId || sortedContribs[0].name === charName
-    );
+    const myRank = sortedContribs.findIndex(c => c.id === activeCharId || c.name === charName);
+    const isTop = sortedContribs.length === 0 || myRank === 0;
 
     setGold(prev => prev + kamasReward);
     setAlmatokens(prev => prev + almatokensReward);
@@ -5052,6 +5069,23 @@ export const App: React.FC = () => {
     if (isTop) {
       setPurchasedTitles(prev => prev.includes('world_slayer') ? prev : [...prev, 'world_slayer']);
       addLog(`🏆 WORLD SLAYER! You are the Top Contributor! Title « World Slayer » unlocked!`, 'success');
+    }
+
+    // Grant the boss's signature dofus reward. Previously the data declared
+    // a `topRewardItemId` (grozilla_dofus, light_dofus, etc.) but the claim
+    // flow ignored it entirely — players just got kamas. Now top-10 ranked
+    // contributors with at least Tier-3 damage (100k+) get the equipment.
+    const rewardItemId = (worldBossServer as any).topRewardItemId as string | undefined;
+    if (rewardItemId && damageContributed >= 100000 && (myRank === -1 ? false : myRank < 10)) {
+      const eqItem = getEquipmentItemFromId(rewardItemId);
+      if (eqItem) {
+        setCraftedInventory(prev => [
+          ...prev,
+          { ...eqItem, id: `${eqItem.id}-${Date.now()}-worldboss` }
+        ]);
+        addLog(`💎 Top-10 reward! You received a ${eqItem.name} for slaying ${worldBossServer.name}!`, 'success');
+        addFloatingText(`+1 ${eqItem.name}! 💎`, '#fbbf24', 'player', true);
+      }
     }
 
     addLog(`👿 Claimed rewards for defeating ${worldBossServer.name}: +${kamasReward.toLocaleString()} Kamas, +${almatokensReward} Almatokens! (${rewardTier})`, 'success');
@@ -5632,6 +5666,22 @@ export const App: React.FC = () => {
         }
       }));
       addLog(`🐴 Purchased a brand new ${template?.name || 'Dragoturkey'} from the Rose Shop! Check your Stable!`, 'success');
+    } else if (itemId.endsWith('_egg') && PET_TEMPLATES[itemId.slice(0, -'_egg'.length)]) {
+      // Pet eggs (e.g. golden_tofu_egg) skip inventory and route directly to
+      // petEggs, auto-hatching when the player doesn't already own the pet.
+      const petId = itemId.slice(0, -'_egg'.length);
+      const tpl = PET_TEMPLATES[petId];
+      if (pets[petId]) {
+        addLog(`❌ You already own a ${tpl.name}! Refunding ${cost} 🌹.`, 'damage');
+        setRosesOfSands(prev => prev + cost);
+        return;
+      }
+      setPets(prev => ({
+        ...prev,
+        [petId]: { id: petId, name: tpl.name, level: 1, xp: 0, active: false }
+      }));
+      addLog(`🌹 Purchased and hatched a baby ${tpl.name}! ${tpl.emoji}`, 'success');
+      addFloatingText(`HATCHED! ${tpl.emoji}`, '#10b981', 'player', true);
     } else {
       setInventory(prev => ({
         ...prev,

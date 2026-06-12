@@ -725,6 +725,44 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🐉',
     levelRequired: 120,
   },
+  // ===== World Boss reward dofus =====
+  // These are referenced as `rewardItemId` on the world bosses (Grozilla,
+  // Kralove). They were missing item templates entirely, so even if the
+  // claim flow handed them out the inventory would store an unrenderable
+  // entry. Stats are tuned to match other endgame legendary dofus.
+  grozilla_dofus: {
+    id: 'grozilla_dofus',
+    name: 'Grozilla Dofus',
+    type: 'amulet',
+    rarity: 'legendary',
+    stats: { hp: 250, strength: 60, damage: 12 },
+    description: 'A scorched scaly egg torn from the Eternal Grozilla. Grants +250 HP, +60 Strength, and +12 raw Damage.',
+    price: 75000,
+    icon: '🦖',
+    levelRequired: 110,
+  },
+  kralove_dofus: {
+    id: 'kralove_dofus',
+    name: 'Kralove Dofus',
+    type: 'ring',
+    rarity: 'legendary',
+    stats: { hp: 180, intelligence: 80, ap: 1, critChance: 0.05 },
+    description: 'A briny pulsating egg dropped by the Kralove Matriarch. Grants +1 AP, +180 HP, +80 Intelligence, and +5% Crit.',
+    price: 90000,
+    icon: '🦑',
+    levelRequired: 110,
+  },
+  powerful_dofus: {
+    id: 'powerful_dofus',
+    name: 'Powerful Dofus',
+    type: 'ring',
+    rarity: 'legendary',
+    stats: { hp: 200, strength: 50, intelligence: 50, agility: 50, chance: 50 },
+    description: 'A weighty bull-blessed dofus dropped by Minotoror Ancient/Eternal. Grants +200 HP and +50 to all four offensive stats.',
+    price: 85000,
+    icon: '🐂',
+    levelRequired: 110,
+  },
   rune_vitality: {
     id: 'rune_vitality',
     name: 'Vitality Rune',
