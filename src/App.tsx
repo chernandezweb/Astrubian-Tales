@@ -3194,7 +3194,10 @@ export const App: React.FC = () => {
         setPetEggs({});
       }
       if (char.friends.completedAchievements) {
-        setCompletedAchievements(char.friends.completedAchievements);
+        const legacyColosseumTitleIds = ['arena_gladiator', 'arena_champion', 'arena_legend'];
+        setCompletedAchievements(
+          char.friends.completedAchievements.filter((id: string) => !legacyColosseumTitleIds.includes(id))
+        );
       } else {
         setCompletedAchievements([]);
       }
@@ -3292,7 +3295,16 @@ export const App: React.FC = () => {
       setDailyMedals(char.friends.dailyMedals || 0);
       setDailyChallenges(char.friends.dailyChallenges || []);
       setLastChallengeResetDate(char.friends.lastChallengeResetDate || null);
-      setPurchasedTitles(char.friends.purchasedTitles || []);
+      // Migrate any Colosseum titles that were previously stored in
+      // completedAchievements (legacy bug) into the purchasedTitles list.
+      const legacyColosseumTitleIds = ['arena_gladiator', 'arena_champion', 'arena_legend'];
+      const loadedAchievements: string[] = char.friends.completedAchievements || [];
+      const loadedPurchasedTitles: string[] = char.friends.purchasedTitles || [];
+      const migratedTitles = Array.from(new Set([
+        ...loadedPurchasedTitles,
+        ...loadedAchievements.filter(id => legacyColosseumTitleIds.includes(id)),
+      ]));
+      setPurchasedTitles(migratedTitles);
       const nowSeasonInfo = getSeasonInfo();
       const loadedSeasonNumber = char.friends.lastSavedSeasonNumber || nowSeasonInfo.seasonNumber;
       if (loadedSeasonNumber !== nowSeasonInfo.seasonNumber) {
@@ -6198,12 +6210,12 @@ export const App: React.FC = () => {
       alert("Not enough Kolossokens!");
       return;
     }
-    if (completedAchievements.includes(titleId)) {
+    if (purchasedTitles.includes(titleId)) {
       alert("You already own this title!");
       return;
     }
     setKolossokens(k => k - cost);
-    setCompletedAchievements(prev => [...prev, titleId]);
+    setPurchasedTitles(prev => prev.includes(titleId) ? prev : [...prev, titleId]);
     addLog(`🏟️ Unlocked Colosseum Title: « ${TITLES_DATABASE[titleId]?.name} »! 🏆`, "success");
   };
 
@@ -14071,10 +14083,12 @@ export const App: React.FC = () => {
                           Clear Title
                         </button>
                         {Object.values(TITLES_DATABASE).map(t => {
-                          const isUnlocked = completedAchievements.some(id => {
+                          const isPurchased = purchasedTitles.includes(t.id);
+                          const isAchievementUnlocked = completedAchievements.some(id => {
                             const ach = ACHIEVEMENTS_DATABASE.find(a => a.id === id);
                             return ach?.titleReward === t.id;
                           });
+                          const isUnlocked = isPurchased || isAchievementUnlocked;
                           if (!isUnlocked) return null;
                           const isEquipped = activeTitle === t.id;
                           return (
@@ -16093,77 +16107,38 @@ export const App: React.FC = () => {
                           </button>
                         </div>
 
-                        {/* Title 1 */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                          <div>
-                            <strong style={{ fontSize: '0.85rem', color: '#fff', display: 'block' }}>« Colosseum Gladiator » Title</strong>
-                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>Grains +15 Strength when active</span>
-                          </div>
-                          <button
-                            onClick={() => handleBuyColosseumTitle('arena_gladiator', 1000)}
-                            disabled={kolossokens < 1000 || completedAchievements.includes('arena_gladiator')}
-                            style={{
-                              padding: '6px 12px',
-                              fontSize: '0.78rem',
-                              fontWeight: 'bold',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: (kolossokens >= 1000 && !completedAchievements.includes('arena_gladiator')) ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                              color: (kolossokens >= 1000 && !completedAchievements.includes('arena_gladiator')) ? '#000' : 'var(--c-text-muted)',
-                              cursor: (kolossokens >= 1000 && !completedAchievements.includes('arena_gladiator')) ? 'pointer' : 'not-allowed'
-                            }}
-                          >
-                            {completedAchievements.includes('arena_gladiator') ? 'Owned' : '1000 Tokens 🪙'}
-                          </button>
-                        </div>
-
-                        {/* Title 2 */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                          <div>
-                            <strong style={{ fontSize: '0.85rem', color: '#fff', display: 'block' }}>« Arena Champion » Title</strong>
-                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>Grants +20 HP, +5 All Stats when active</span>
-                          </div>
-                          <button
-                            onClick={() => handleBuyColosseumTitle('arena_champion', 3000)}
-                            disabled={kolossokens < 3000 || completedAchievements.includes('arena_champion')}
-                            style={{
-                              padding: '6px 12px',
-                              fontSize: '0.78rem',
-                              fontWeight: 'bold',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: (kolossokens >= 3000 && !completedAchievements.includes('arena_champion')) ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                              color: (kolossokens >= 3000 && !completedAchievements.includes('arena_champion')) ? '#000' : 'var(--c-text-muted)',
-                              cursor: (kolossokens >= 3000 && !completedAchievements.includes('arena_champion')) ? 'pointer' : 'not-allowed'
-                            }}
-                          >
-                            {completedAchievements.includes('arena_champion') ? 'Owned' : '3000 Tokens 🪙'}
-                          </button>
-                        </div>
-
-                        {/* Title 3 */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                          <div>
-                            <strong style={{ fontSize: '0.85rem', color: 'var(--c-gold)', display: 'block' }}>« Colosseum Legend » Title 👑</strong>
-                            <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>Grants +50 HP, +15 All Stats, +10 Wisdom when active</span>
-                          </div>
-                          <button
-                            onClick={() => handleBuyColosseumTitle('arena_legend', 5000)}
-                            disabled={kolossokens < 5000 || completedAchievements.includes('arena_legend')}
-                            style={{
-                              padding: '6px 12px',
-                              fontSize: '0.78rem',
-                              fontWeight: 'bold',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: (kolossokens >= 5000 && !completedAchievements.includes('arena_legend')) ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                              color: (kolossokens >= 5000 && !completedAchievements.includes('arena_legend')) ? '#000' : 'var(--c-text-muted)',
-                              cursor: (kolossokens >= 5000 && !completedAchievements.includes('arena_legend')) ? 'pointer' : 'not-allowed'
-                            }}
-                          >
-                            {completedAchievements.includes('arena_legend') ? 'Owned' : '5000 Tokens 🪙'}
-                          </button>
-                        </div>
+                        {([
+                          { id: 'arena_gladiator', label: '« Colosseum Gladiator » Title',     desc: 'Grants +15 Strength when active',                  cost: 1000, color: '#fff' },
+                          { id: 'arena_champion',  label: '« Arena Champion » Title',           desc: 'Grants +20 HP, +5 All Stats when active',          cost: 3000, color: '#fff' },
+                          { id: 'arena_legend',    label: '« Colosseum Legend » Title 👑',      desc: 'Grants +50 HP, +15 All Stats, +10 Wisdom when active', cost: 5000, color: 'var(--c-gold)' },
+                        ] as const).map(t => {
+                          const owned = purchasedTitles.includes(t.id);
+                          const canBuy = kolossokens >= t.cost && !owned;
+                          return (
+                            <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                              <div>
+                                <strong style={{ fontSize: '0.85rem', color: t.color, display: 'block' }}>{t.label}</strong>
+                                <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)' }}>{t.desc}</span>
+                              </div>
+                              <button
+                                onClick={() => handleBuyColosseumTitle(t.id, t.cost)}
+                                disabled={!canBuy}
+                                style={{
+                                  padding: '6px 12px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 'bold',
+                                  borderRadius: '4px',
+                                  border: 'none',
+                                  background: canBuy ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                  color: canBuy ? '#000' : 'var(--c-text-muted)',
+                                  cursor: canBuy ? 'pointer' : 'not-allowed'
+                                }}
+                              >
+                                {owned ? 'Owned' : `${t.cost} Tokens 🪙`}
+                              </button>
+                            </div>
+                          );
+                        })}
 
                         {/* === Legendary Korne Mounts (one per element) === */}
                         <div style={{ marginTop: '8px', paddingTop: '12px', borderTop: '1px dashed rgba(255,255,255,0.1)' }}>
