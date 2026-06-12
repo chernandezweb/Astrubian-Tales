@@ -6296,7 +6296,7 @@ export const App: React.FC = () => {
       addLog(`🗼 Unlocked Title: « ${TITLES_DATABASE.spire_conqueror?.name} »! 🏆`, 'success');
       return;
     }
-    if (itemId === 'sparkling_pebble' || itemId === 'crimson_pebble') {
+    if (itemId === 'sparkling_pebble' || itemId === 'crimson_pebble' || itemId === 'mythic_essence') {
       setSpireShards(s => s - cost);
       setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + 1 }));
       const itemName = ITEMS_DATABASE[itemId]?.name || itemId.replace('_', ' ');
@@ -17462,6 +17462,7 @@ export const App: React.FC = () => {
                         { id: 'crimson_pebble',       kind: 'resource', label: '🔥 Crimson Pebble (x1)',       desc: 'High-tier crafting material (Asse, Imperial Cape, Bulwark)', cost: 200,  oneTime: false },
                         { id: 'spell_shards',         kind: 'currency', label: '✨ Spell Shards (+5)',         desc: 'Spend in the Spell Variants tab to unlock spell variants', cost: 200,  oneTime: false },
                         { id: 'anomaly_tokens',       kind: 'currency', label: '🌀 Anomaly Tokens (+1)',       desc: 'Spend on Prestige & Rebirth permanent upgrades',          cost: 300,  oneTime: false },
+                        { id: 'mythic_essence',       kind: 'resource', label: '💠 Mythic Essence (x1)',       desc: 'Promote a battle-hardened legendary item to mythic rarity in the Forge (5 essences + 10 forge attempts).', cost: 500,  oneTime: false },
                       ] as const).map(item => {
                         const owned = item.oneTime && (purchasedTitles.includes('spire_conqueror') || completedAchievements.includes('spire_conqueror'));
                         const canBuy = spireShards >= item.cost && !owned;
