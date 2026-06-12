@@ -1950,18 +1950,20 @@ body, html, #root {
 }
 
 .monster-card-new {
-  padding: 10px 12px;
+  position: relative;
+  padding: 10px 8px 8px 8px;
   background: rgba(22, 28, 45, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 10px;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   color: #fff;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  min-height: 56px;
+  min-height: 78px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
   backdrop-filter: blur(8px);
 }
@@ -1981,21 +1983,24 @@ body, html, #root {
 
 .monster-card-header-new {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
+  gap: 4px;
   margin-bottom: 0;
-  gap: 8px;
+  width: 100%;
 }
 
 .monster-card-info-new {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 4px;
+  width: 100%;
 }
 
 .monster-card-avatar-new {
-  font-size: 1.4rem;
+  font-size: 1.6rem;
+  line-height: 1;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -2004,18 +2009,25 @@ body, html, #root {
 
 .monster-card-title-new {
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 110px;
+  text-align: center;
+  line-height: 1.15;
+  word-break: break-word;
+  width: 100%;
 }
 
 .monster-card-level-new {
-  font-size: 0.65rem;
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 0.6rem;
   color: var(--c-text-muted);
   font-weight: 600;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 1px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
 }
 
 .monster-drops-list-new {
