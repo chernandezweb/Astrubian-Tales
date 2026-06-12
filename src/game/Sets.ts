@@ -6,7 +6,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'adventurer_set',
     name: 'Adventurer Set 🗺️',
-    itemIds: ['adventurer_hat', 'adventurer_cape', 'adventurer_boots', 'adventurer_ring', 'adventurer_amulet', 'adventurer_wand'],
+    itemIds: ['adventurer_hat', 'adventurer_cape', 'adventurer_boots', 'adventurer_ring', 'adventurer_amulet', 'adventurer_wand', 'adventurer_shield'],
     bonuses: [
       {
         count: 2,
@@ -28,7 +28,7 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'gobball_set',
     name: 'Gobball Set 🐑',
-    itemIds: ['gobball_headgear', 'gobball_cape', 'gobball_ring', 'gobball_boots', 'gobball_amulet', 'gobball_hammer', 'gobball_belt'],
+    itemIds: ['gobball_headgear', 'gobball_cape', 'gobball_ring', 'gobball_boots', 'gobball_amulet', 'gobball_hammer', 'gobball_belt', 'gobball_shield'],
     bonuses: [
       {
         count: 2,

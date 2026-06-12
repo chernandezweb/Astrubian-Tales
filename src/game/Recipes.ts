@@ -1355,8 +1355,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'shield',
     rarity: 'epic',
     stats: { hp: 100, strength: 15, intelligence: 15 },
-    cost: { royal_horn: 2, gobball_leather: 30, iron: 20 },
-    setName: 'gobball_set'
+    cost: { royal_horn: 2, gobball_leather: 30, iron: 20 }
   },
   {
     id: 'royal_crackler_shield',
