@@ -7201,10 +7201,13 @@ export const App: React.FC = () => {
       setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
     }
 
-    // Auto-heal bread check
-    let nextPlayerHp = Math.max(0, currentHp - mitigatedDamage);
+    // Apply damage first (do NOT clamp yet) so the auto-heal cannot resurrect
+    // a player from a lethal hit. If raw post-damage HP <= 0, the hit was
+    // lethal and no food can save them — the player dies this tick.
+    const rawNextHp = currentHp - mitigatedDamage;
+    let nextPlayerHp = Math.max(0, rawNextHp);
 
-    if (shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3) {
+    if (rawNextHp > 0 && shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3) {
       const foodsList = [
         { id: 'fried_gudgeon' as const, percent: 0.25, name: 'Fried Gudgeon', emoji: '🍤' },
         { id: 'bread' as const, percent: 0.35, name: 'Astrubian Bread', emoji: '🍞' },
