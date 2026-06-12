@@ -384,6 +384,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
       let parsedFriends: any = { inventory: {}, shopUpgrades: { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false }, toolsUpgrade: {}, purchasedStatsCount: 0, prestige: 0, prestigeTokens: 0, prestigeUpgrades: { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0 }, activeGatherId: null, adventurePaused: false, mastery: null, pets: {}, petEggs: {}, completedAchievements: [], activeQuests: {}, completedQuests: [], completedBounties: [], spellLevels: {}, spellPriorities: {}, activeTitle: null, achievementStats: { monstersKilled: {}, resourcesGathered: {}, itemsCrafted: 0, bestKillStreak: 0 }, combatKillStreak: 0, almanaxBuff: null, lastAlmanaxClaimedDate: null, alignmentXp: 0, alignmentDailyOrder: null, zoneControl: { astrub_forest: 50, astrub_fields: 50, astrub_mines: 50, jelly_peninsula: 50, frozen_peaks: 50 }, kolossokens: 0, colosseumRating: 1000, mounts: {}, equippedMount: null, hdvListings: [], guild: null, perceptors: [], rosesOfSands: 0, activeTreasureHunt: null, completedHarvestSouls: [], runeSockets: { hat: [], cloak: [], weapon: [], ring: [], ring2: [], shield: [], amulet: [], boots: [], belt: [] }, dailyMedals: 0, dailyChallenges: [], lastChallengeResetDate: null, purchasedTitles: [], unlockedLoreCards: [], unlockedTalents: [], hirelings: [], hirelingLastTickAt: Date.now(), loginStreak: null };
       if (row.friends && typeof row.friends === 'object' && !Array.isArray(row.friends)) {
         parsedFriends = {
+          ...row.friends,
           inventory: row.friends.inventory || {},
           shopUpgrades: row.friends.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
           toolsUpgrade: row.friends.toolsUpgrade || {},
@@ -439,6 +440,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         try {
           const parsed = JSON.parse(row.friends);
           parsedFriends = {
+            ...parsed,
             inventory: parsed.inventory || {},
             shopUpgrades: parsed.shopUpgrades || { wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false },
             toolsUpgrade: parsed.toolsUpgrade || {},

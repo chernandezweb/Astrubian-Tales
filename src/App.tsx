@@ -3609,14 +3609,21 @@ export const App: React.FC = () => {
           const offlineMasteryLvl = char.friends?.mastery?.[activeGatherIdVal]?.level || 1;
           const offlineMasterySpeedMult = 1 - (offlineMasteryLvl - 1) * 0.005;
           const offlinePrestigeGatherSpeedMult = 1 - ((offlinePrestigeUpgrades.gathering || 0) * 0.05);
-          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult * offlinePrestigeGatherSpeedMult);
+          const offlineHasteLvl = Math.min(10, offlinePrestigeUpgrades.haste || 0);
+          const offlinePrestigeHasteSpeedMult = 1 - offlineHasteLvl * 0.05;
+          const offlineProfessionPrestige = (char.friends as any)?.professionPrestige || {};
+          const offlineProfSum = Object.values(offlineProfessionPrestige).reduce((s: any, n: any) => s + (n || 0), 0);
+          const offlineProfSpeedMult = 1 - Math.min(0.5, offlineProfSum * 0.05);
+          const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult * offlinePrestigeGatherSpeedMult * offlinePrestigeHasteSpeedMult * offlineProfSpeedMult);
 
           const harvests = Math.floor(cappedSeconds / gatherInterval);
           if (harvests > 0) {
             masteryXpGained[activeGatherIdVal] = harvests * 5;
             const baseQty = 1.5; // Average of 1 and 2
             const multiplier = Math.floor((toolLvl - 1) / 5) + 1;
-            const offlineDoubleYieldChance = (offlineMasteryLvl - 1) * 0.005;
+            const offlinePrestigeYieldDoubleChance = (offlinePrestigeUpgrades.yield || 0) * 0.05;
+            const offlineProfYieldBonus = offlineProfSum * 0.05;
+            const offlineDoubleYieldChance = ((offlineMasteryLvl - 1) * 0.005) + offlinePrestigeYieldDoubleChance + offlineProfYieldBonus;
             const finalQty = Math.round(harvests * baseQty * multiplier * (1 + offlineDoubleYieldChance));
             resourcesGathered[activeGatherIdVal] = finalQty;
 
