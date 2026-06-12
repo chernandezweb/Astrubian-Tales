@@ -410,22 +410,30 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           if (prev.length === 0) return prev;
           const copy = prev.map(row => [...row]);
           ready.forEach(entity => {
-            // Find all valid grass cells to respawn on
+            // Find all valid cells to respawn on based on terrain type
             const emptyCells: { x: number; y: number }[] = [];
             for (let y = 0; y < MAP_SIZE; y++) {
               for (let x = 0; x < MAP_SIZE; x++) {
                 if (x === playerPos.x && y === playerPos.y) continue;
                 const tile = copy[y][x];
-                // Non-obstacles that are currently grass or collected
-                if (tile.type === 'grass' || tile.collected) {
-                  emptyCells.push({ x, y });
+                
+                if (entity.type === 'fish_node') {
+                  // Fish nodes only respawn in the river (water cells)
+                  if (y === 3 && x !== 7 && tile.type === 'water') {
+                    emptyCells.push({ x, y });
+                  }
+                } else {
+                  // Other resources only respawn on grass cells
+                  if (tile.type === 'grass') {
+                    emptyCells.push({ x, y });
+                  }
                 }
               }
             }
 
             if (emptyCells.length > 0) {
               const target = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-              copy[target.y][target.x] = { type: entity.type, collected: false };
+              copy[target.y][target.x] = { type: entity.type };
               
               const entityName = entity.type.replace('_node', '').replace('fish', 'fishing spot').replace('ore', 'ore spot');
               addLog(`✨ A new ${entityName} has respawned on a random cell!`, 'info');
@@ -523,7 +531,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     // Collect chest and queue respawn in 25 seconds
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
-      copy[y][x] = { ...copy[y][x], collected: true };
+      const baseType = (y === 3 && x !== 7) ? 'water' : 'grass';
+      copy[y][x] = { type: baseType };
       return copy;
     });
     setRespawnQueue(prev => [...prev, { type: 'chest', respawnTime: Date.now() + 25000 }]);
@@ -573,7 +582,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     // Collect resource and queue respawn in 15 seconds
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
-      copy[y][x] = { ...copy[y][x], collected: true };
+      const baseType = (y === 3 && x !== 7) ? 'water' : 'grass';
+      copy[y][x] = { type: baseType };
       return copy;
     });
     setRespawnQueue(prev => [...prev, { type, respawnTime: Date.now() + 15000 }]);
@@ -610,7 +620,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     // Set monster cell as collected (covers it with grass)
     setMapData((prev) => {
       const copy = prev.map((row) => [...row]);
-      copy[y][x] = { ...copy[y][x], collected: true };
+      const baseType = (y === 3 && x !== 7) ? 'water' : 'grass';
+      copy[y][x] = { type: baseType };
       return copy;
     });
 
