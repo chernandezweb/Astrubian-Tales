@@ -353,7 +353,7 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     id: 'royal_horn',
     name: 'Royal Horn',
     type: 'resource',
-    rarity: 'uncommon',
+    rarity: 'rare',
     stats: {},
     description: 'A regal horn snapped from a Royal beast. Worth a small fortune.',
     price: 25,
