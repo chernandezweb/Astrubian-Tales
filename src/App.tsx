@@ -3176,6 +3176,19 @@ export const App: React.FC = () => {
           }
         });
 
+        // One-time migration: legacy 'cawwot' inventory entries (shipped before
+        // we routed pet eggs to petEggs) become petEggs.cawwot so the player
+        // doesn't lose their drops. Same shape works for any other pet ids
+        // that were accidentally dropped as raw inventory items.
+        Object.keys(PET_TEMPLATES).forEach(petId => {
+          const stuck = loadedInv[petId];
+          if (typeof stuck === 'number' && stuck > 0) {
+            char.friends.petEggs = char.friends.petEggs || {};
+            char.friends.petEggs[petId] = (char.friends.petEggs[petId] || 0) + stuck;
+            delete loadedInv[petId];
+          }
+        });
+
         setInventory(loadedInv);
       } else if (migratedBreadCount > 0) {
         setInventory(prev => ({ ...prev, bread: (prev.bread || 0) + migratedBreadCount }));
@@ -7417,10 +7430,50 @@ export const App: React.FC = () => {
       });
     }
 
+    // Pet eggs that drop in combat (e.g. `cawwot_egg` from Kokoko) should
+    // route to the petEggs pool instead of clogging the regular inventory,
+    // and auto-hatch if the matching pet isn't owned yet.
+    const eggLoot: { eggId: string; petId: string; qty: number }[] = [];
+    itemsLooted.forEach(l => {
+      if (typeof l.item === 'string' && l.item.endsWith('_egg')) {
+        const petId = l.item.slice(0, -'_egg'.length);
+        if (PET_TEMPLATES[petId]) {
+          eggLoot.push({ eggId: l.item, petId, qty: l.qty });
+        }
+      }
+    });
+    if (eggLoot.length > 0) {
+      setPetEggs(prev => {
+        const next = { ...prev };
+        eggLoot.forEach(e => { next[e.petId] = (next[e.petId] || 0) + e.qty; });
+        return next;
+      });
+      // Auto-hatch each egg type the player doesn't already own a pet for.
+      // (We only hatch the FIRST egg of any unowned species; remaining stay
+      // in the petEggs pool for whatever the player wants to do with them.)
+      eggLoot.forEach(e => {
+        const tpl = PET_TEMPLATES[e.petId];
+        if (!tpl) return;
+        if (pets[e.petId]) return;
+        setPetEggs(prev => ({
+          ...prev,
+          [e.petId]: Math.max(0, (prev[e.petId] || 0) - 1)
+        }));
+        setPets(prev => ({
+          ...prev,
+          [e.petId]: { id: e.petId, name: tpl.name, level: 1, xp: 0, active: false }
+        }));
+        addLog(`🐣 A wild egg hatched into a baby ${tpl.name}! ${tpl.emoji}`, 'success');
+        addFloatingText(`HATCHED! ${tpl.emoji}`, '#10b981', 'player', true);
+      });
+    }
+
     // Update inventories
     setInventory(prev => {
       const nextInv = { ...prev };
       itemsLooted.forEach(l => {
+        // Skip pet eggs; they were rerouted to petEggs above.
+        if (eggLoot.some(e => e.eggId === l.item)) return;
         const eqItem = getEquipmentItemFromId(l.item);
         const isEquip = eqItem && !isInventoryCraftSlot(eqItem.slot);
         if (!isEquip) {
@@ -8493,9 +8546,39 @@ export const App: React.FC = () => {
       });
     }
     if (Object.keys(offlineReport.items).length > 0) {
+      // Same routing as live combat: pet eggs go to petEggs (auto-hatching
+      // when the matching pet isn't owned yet), everything else to inventory.
+      const eggClaims: { eggId: string; petId: string; qty: number }[] = [];
+      Object.entries(offlineReport.items).forEach(([item, qty]) => {
+        if (typeof item === 'string' && item.endsWith('_egg')) {
+          const petId = item.slice(0, -'_egg'.length);
+          if (PET_TEMPLATES[petId]) eggClaims.push({ eggId: item, petId, qty: qty as number });
+        }
+      });
+      if (eggClaims.length > 0) {
+        setPetEggs(prev => {
+          const next = { ...prev };
+          eggClaims.forEach(e => { next[e.petId] = (next[e.petId] || 0) + e.qty; });
+          return next;
+        });
+        eggClaims.forEach(e => {
+          const tpl = PET_TEMPLATES[e.petId];
+          if (!tpl || pets[e.petId]) return;
+          setPetEggs(prev => ({
+            ...prev,
+            [e.petId]: Math.max(0, (prev[e.petId] || 0) - 1)
+          }));
+          setPets(prev => ({
+            ...prev,
+            [e.petId]: { id: e.petId, name: tpl.name, level: 1, xp: 0, active: false }
+          }));
+          addLog(`🐣 An egg from your offline session hatched into a baby ${tpl.name}! ${tpl.emoji}`, 'success');
+        });
+      }
       setInventory(prev => {
         const nextInv = { ...prev };
         Object.entries(offlineReport.items).forEach(([item, qty]) => {
+          if (eggClaims.some(e => e.eggId === item)) return;
           nextInv[item] = (nextInv[item] || 0) + (qty as number);
         });
         return nextInv;

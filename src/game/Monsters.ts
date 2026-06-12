@@ -1046,7 +1046,7 @@ export const MONSTERS: MonsterTemplate[] = [
     goldReward: 500,
     drops: [
       { item: 'wabbit_paw', chance: 0.65, qty: [1, 2] },
-      { item: 'cawwot', chance: 0.20, qty: [1, 1] }
+      { item: 'cawwot_egg', chance: 0.20, qty: [1, 1] }
     ]
   },
   {

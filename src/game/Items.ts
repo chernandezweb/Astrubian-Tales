@@ -300,6 +300,78 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     levelRequired: 10,
   },
 
+  // ===== Generic gathering resources =====
+  // These drop from monsters / nodes across the early game and are referenced
+  // by quests, mythic-pet recipes, and pet food, so they MUST exist as item
+  // templates (otherwise tooltips, encyclopedia, marketplace, and wishlist
+  // can't resolve them).
+  wood: {
+    id: 'wood',
+    name: 'Wood',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'Sturdy logs harvested from forest trees. The lumberjack staple.',
+    price: 3,
+    icon: '🪵',
+    levelRequired: 1,
+  },
+  iron: {
+    id: 'iron',
+    name: 'Iron Ore',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'Raw iron ore mined from rocky outcrops. Smelted into weapons and armor.',
+    price: 6,
+    icon: '⛏️',
+    levelRequired: 1,
+  },
+  sunflower_seed: {
+    id: 'sunflower_seed',
+    name: 'Sunflower Seed',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'Crunchy seeds from the Wild Sunflower. A favorite snack of Nomoons.',
+    price: 4,
+    icon: '🌻',
+    levelRequired: 1,
+  },
+  prespic_bristle: {
+    id: 'prespic_bristle',
+    name: 'Prespic Bristle',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'A spiny bristle from a Prespic. Sharp enough to leave a mark.',
+    price: 8,
+    icon: '🦔',
+    levelRequired: 5,
+  },
+  royal_horn: {
+    id: 'royal_horn',
+    name: 'Royal Horn',
+    type: 'resource',
+    rarity: 'uncommon',
+    stats: {},
+    description: 'A regal horn snapped from a Royal beast. Worth a small fortune.',
+    price: 25,
+    icon: '👑',
+    levelRequired: 12,
+  },
+  blop_petal: {
+    id: 'blop_petal',
+    name: 'Blop Petal',
+    type: 'resource',
+    rarity: 'common',
+    stats: {},
+    description: 'A bright fragrant petal from a Blop. Used in alchemy and dyes.',
+    price: 7,
+    icon: '🌸',
+    levelRequired: 8,
+  },
+
   // Resources (drops for trading)
   gobball_wool: {
     id: 'gobball_wool',
@@ -772,6 +844,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     description: 'A shimmering golden egg. Hatch it in the Pets panel to receive a legendary Golden Tofu companion!',
     price: 1000,
     icon: '🥚',
+    levelRequired: 1,
+  },
+  cawwot_egg: {
+    id: 'cawwot_egg',
+    name: 'Cawwot Egg',
+    type: 'resource',
+    rarity: 'rare',
+    stats: {},
+    description: 'A warm, carrot-orange egg that twitches occasionally. Picking one up automatically hatches a Cawwot Pet (if you don\'t already own one).',
+    price: 250,
+    icon: '🥕',
     levelRequired: 1,
   },
 
