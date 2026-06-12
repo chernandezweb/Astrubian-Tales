@@ -18078,8 +18078,8 @@ export const App: React.FC = () => {
                     charClass={selectedClassId}
                     charLevel={level}
                     addLog={addLog}
-                    gainGold={(g) => setGold(prev => prev + g)}
-                    gainResource={(resId, qty) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
+                    gainGold={(g: number) => setGold(prev => prev + g)}
+                    gainResource={(resId: string, qty: number) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
                   />
                 </div>
               )}
