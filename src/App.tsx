@@ -4652,8 +4652,14 @@ export const App: React.FC = () => {
   }, [selectedZone, activeDungeonId, dungeonStage]);
 
   // Trigger Explore Combat with a monster from the selected zone
-  const startExploreCombat = useCallback((isArch: boolean = false) => {
-    const template = MONSTERS[selectedZone];
+  const startExploreCombat = useCallback((isArch: boolean = false, monsterType?: string) => {
+    let template = MONSTERS[selectedZone];
+    if (monsterType) {
+      const found = MONSTERS.find(m => m.type === monsterType);
+      if (found) {
+        template = found;
+      }
+    }
     if (!template) return;
 
     const monsterName = isArch

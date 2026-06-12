@@ -4,6 +4,18 @@ import tofuImg from '../assets/tofu.png';
 import gobballImg from '../assets/gobball.png';
 import sunflowerImg from '../assets/sunflower.png';
 import wildPrespicImg from '../assets/wild_prespic.png';
+import blopImg from '../assets/blop.png';
+import cracklerImg from '../assets/crackler.png';
+import kanigerImg from '../assets/kaniger.png';
+import royalGobballImg from '../assets/royal-gobball.png';
+import kokokoImg from '../assets/kokoko.png';
+import moonImg from '../assets/moon.png';
+import darkVladImg from '../assets/dark_vlad.png';
+import grozillaImg from '../assets/grozilla.png';
+import kraloveImg from '../assets/kralove.png';
+import softOakImg from '../assets/soft_oak.png';
+import kimboImg from '../assets/kimbo.png';
+import royalCracklerImg from '../assets/royal_crackler.png';
 
 interface ExploreTabProps {
   charClass: string;
@@ -15,7 +27,7 @@ interface ExploreTabProps {
   gainGold: (g: number) => void;
   gainResource: (resId: string, qty: number) => void;
   addEquipmentLoot: (itemId: string) => void;
-  startExploreCombat: (isArchmonster: boolean) => void;
+  startExploreCombat: (isArchmonster: boolean, monsterType?: string) => void;
   gainProfessionXp?: (prof: string, xp: number) => void;
   addSpellShards?: (qty: number) => void;
 }
@@ -45,63 +57,104 @@ interface RespawnEntity {
   respawnTime: number;
 }
 
-const INITIAL_MAP_9X9: Tile[][] = [
-  // Row 0
-  [
-    { type: 'tree' }, { type: 'tree' }, { type: 'tree' }, { type: 'grass' }, { type: 'chest' },
-    { type: 'tree' }, { type: 'tree' }, { type: 'tree' }, { type: 'npc' }
-  ],
-  // Row 1
-  [
-    { type: 'tree' }, { type: 'sunflower_node' }, { type: 'tree' }, { type: 'wheat' }, { type: 'grass' },
-    { type: 'tree' }, { type: 'tree' }, { type: 'tree' }, { type: 'grass' }
-  ],
-  // Row 2
-  [
-    { type: 'tree' }, { type: 'grass' }, { type: 'chest' }, { type: 'wheat' }, { type: 'grass' },
-    { type: 'sunflower_node' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' }
-  ],
-  // Row 3
-  [
-    { type: 'monster' }, { type: 'ore_node' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' },
-    { type: 'monster' }, { type: 'tree' }, { type: 'monster' }, { type: 'grass' }
-  ],
-  // Row 4
-  [
-    { type: 'npc' }, { type: 'water' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' },
-    { type: 'grass' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' }
-  ],
-  // Row 5
-  [
-    { type: 'grass' }, { type: 'water' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' },
-    { type: 'grass' }, { type: 'tree' }, { type: 'grass' }, { type: 'grass' }
-  ],
-  // Row 6
-  [
-    { type: 'grass' }, { type: 'water' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' },
-    { type: 'grass' }, { type: 'water' }, { type: 'water' }, { type: 'water' }
-  ],
-  // Row 7
-  [
-    { type: 'grass' }, { type: 'ore_node' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' },
-    { type: 'chest' }, { type: 'grass' }, { type: 'grass' }, { type: 'grass' }
-  ],
-  // Row 8
-  [
-    { type: 'fish_node' }, { type: 'grass' }, { type: 'monster' }, { type: 'grass' }, { type: 'grass' },
-    { type: 'grass' }, { type: 'tree' }, { type: 'monster' }, { type: 'npc' }
-  ]
-];
+const MAP_SIZE = 15;
 
-const renderTileContent = (type: TileType, x: number, y: number) => {
+const ZONE_MOBS = {
+  early: [
+    { type: 'tofu', img: tofuImg },
+    { type: 'gobball', img: gobballImg },
+    { type: 'sunflower', img: sunflowerImg },
+    { type: 'prespic', img: wildPrespicImg },
+  ],
+  mid: [
+    { type: 'blop', img: blopImg },
+    { type: 'crackler', img: cracklerImg },
+    { type: 'kaniger', img: kanigerImg },
+    { type: 'royal-gobball', img: royalGobballImg },
+  ],
+  late: [
+    { type: 'kokoko', img: kokokoImg },
+    { type: 'moon', img: moonImg },
+    { type: 'dark_vlad', img: darkVladImg },
+    { type: 'grozilla', img: grozillaImg },
+  ],
+  endgame: [
+    { type: 'kralove', img: kraloveImg },
+    { type: 'soft_oak', img: softOakImg },
+    { type: 'kimbo', img: kimboImg },
+    { type: 'royal_crackler', img: royalCracklerImg },
+  ],
+};
+
+const generateInitialMap = (size: number): Tile[][] => {
+  const map: Tile[][] = [];
+  for (let y = 0; y < size; y++) {
+    const row: Tile[] = [];
+    for (let x = 0; x < size; x++) {
+      if (y === 3 && x !== 7) {
+        row.push({ type: 'water' });
+      } else {
+        row.push({ type: 'grass' });
+      }
+    }
+    map.push(row);
+  }
+
+  const getWalkableCells = () => {
+    const cells: { x: number; y: number }[] = [];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (x === 7 && y === 7) continue;
+        if (map[y][x].type === 'grass') {
+          cells.push({ x, y });
+        }
+      }
+    }
+    return cells;
+  };
+
+  const placeRandomly = (type: TileType, count: number) => {
+    for (let i = 0; i < count; i++) {
+      const cells = getWalkableCells();
+      if (cells.length === 0) break;
+      const cell = cells[Math.floor(Math.random() * cells.length)];
+      map[cell.y][cell.x] = { type };
+    }
+  };
+
+  placeRandomly('tree', 25);
+  placeRandomly('rock', 10);
+  placeRandomly('wheat', 5);
+  placeRandomly('wood_node', 5);
+  placeRandomly('ore_node', 4);
+  placeRandomly('sunflower_node', 4);
+
+  let fishPlaced = 0;
+  for (let x = 0; x < size; x++) {
+    if (x !== 7 && map[3][x].type === 'water') {
+      if (fishPlaced < 3 && Math.random() < 0.3) {
+        map[3][x] = { type: 'fish_node' };
+        fishPlaced++;
+      }
+    }
+  }
+
+  placeRandomly('chest', 4);
+  placeRandomly('npc', 2);
+  placeRandomly('monster', 6);
+
+  return map;
+};
+
+const renderTileContent = (type: TileType, x: number, y: number, levelRange: 'early' | 'mid' | 'late' | 'endgame') => {
   switch (type) {
     case 'monster': {
-      const mobImgs = [tofuImg, gobballImg, sunflowerImg, wildPrespicImg];
-      const img = mobImgs[(x + y) % mobImgs.length];
+      const mobs = ZONE_MOBS[levelRange];
+      const mob = mobs[(x + y) % mobs.length];
       return (
         <img
-          src={img}
-          alt="monster"
+          src={mob.img}
+          alt={mob.type}
           style={{
             width: '32px',
             height: '32px',
@@ -309,7 +362,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   gainProfessionXp,
   addSpellShards,
 }) => {
-  const [playerPos, setPlayerPos] = useState({ x: 4, y: 4 });
+  const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
+  const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });
   const [mapData, setMapData] = useState<Tile[][]>([]);
   const [dialogue, setDialogue] = useState<string>('Use WASD/Arrows or the D-Pad to explore Astrub!');
   const [screenFlash, setScreenFlash] = useState<boolean>(false);
@@ -317,10 +371,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
 
-  // Initialize the map on mount
+  // Generate/reset the grid for the current level range
   useEffect(() => {
-    setMapData(INITIAL_MAP_9X9.map(row => row.map(tile => ({ ...tile }))));
-  }, []);
+    setMapData(generateInitialMap(MAP_SIZE));
+    setPlayerPos({ x: 7, y: 7 });
+    setRespawnQueue([]);
+  }, [levelRange]);
 
   // Monitor combat ending to trigger respawns
   useEffect(() => {
@@ -355,8 +411,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           ready.forEach(entity => {
             // Find all valid grass cells to respawn on
             const emptyCells: { x: number; y: number }[] = [];
-            for (let y = 0; y < 9; y++) {
-              for (let x = 0; x < 9; x++) {
+            for (let y = 0; y < MAP_SIZE; y++) {
+              for (let x = 0; x < MAP_SIZE; x++) {
                 if (x === playerPos.x && y === playerPos.y) continue;
                 const tile = copy[y][x];
                 // Non-obstacles that are currently grass or collected
@@ -389,7 +445,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     const nextX = playerPos.x + dx;
     const nextY = playerPos.y + dy;
 
-    if (nextX < 0 || nextX >= 9 || nextY < 0 || nextY >= 9) return;
+    if (nextX < 0 || nextX >= MAP_SIZE || nextY < 0 || nextY >= MAP_SIZE) return;
 
     const targetTile = mapData[nextY][nextX];
     if (!targetTile) return;
@@ -547,6 +603,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
   const triggerMonsterCombat = (x: number, y: number) => {
     const isArch = Math.random() < 0.15;
+    const mobs = ZONE_MOBS[levelRange];
+    const mob = mobs[(x + y) % mobs.length];
     
     // Set monster cell as collected (covers it with grass)
     setMapData((prev) => {
@@ -558,13 +616,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     // Queue monster respawn on a random cell in 8 seconds
     setRespawnQueue(prev => [...prev, { type: 'monster', respawnTime: Date.now() + 8000 }]);
 
-    startExploreCombat(isArch);
+    startExploreCombat(isArch, mob.type);
     setBlessingActive(false);
   };
 
   const triggerTallGrassCombat = () => {
     const isArch = Math.random() < 0.15;
-    startExploreCombat(isArch);
+    const mobs = ZONE_MOBS[levelRange];
+    const mob = mobs[Math.floor(Math.random() * mobs.length)];
+    startExploreCombat(isArch, mob.type);
     setBlessingActive(false);
   };
 
@@ -593,9 +653,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
   const renderRows = [];
   if (mapData.length > 0) {
-    for (let y = 0; y < 9; y++) {
+    for (let y = 0; y < MAP_SIZE; y++) {
       const rowTiles = [];
-      for (let x = 0; x < 9; x++) {
+      for (let x = 0; x < MAP_SIZE; x++) {
         const tile = mapData[y][x];
         const terrain = getTileTerrain(tile?.type || 'grass', x, y);
         const terrainStyle = getTerrainStyle(terrain);
@@ -653,7 +713,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 boxSizing: 'border-box',
               }}
             >
-              {!isCollected && renderTileContent(tile.type, x, y)}
+              {!isCollected && renderTileContent(tile.type, x, y, levelRange)}
             </div>
           );
         }
@@ -690,15 +750,38 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           border: '1px solid var(--c-border)',
           borderRadius: '16px',
           gap: '16px',
-          maxWidth: '400px',
+          maxWidth: '620px',
           boxSizing: 'border-box',
           width: '100%',
         }}
       >
-        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '1rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>🗺️ Explore Astrub</span>
+            <span style={{ fontSize: '1rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>🗺️ Explore Mode</span>
             <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
+          </div>
+          <div>
+            <select
+              value={levelRange}
+              onChange={(e) => setLevelRange(e.target.value as any)}
+              style={{
+                background: '#1e293b',
+                border: '1px solid var(--c-border)',
+                color: '#fff',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                fontSize: '0.75rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                outline: 'none',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+              }}
+            >
+              <option value="early">🌲 Astrub Outskirts (Lvl 1-20)</option>
+              <option value="mid">🗿 Cania Plains (Lvl 21-50)</option>
+              <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
+              <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
+            </select>
           </div>
           <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
             <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
@@ -718,8 +801,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           {/* Map rendering viewport */}
           <div
             style={{
-              width: '342px', // 9 * 38px
-              height: '342px',
+              width: '570px', // 15 * 38px
+              height: '570px',
               backgroundColor: '#020617',
               overflow: 'hidden',
               display: 'flex',
