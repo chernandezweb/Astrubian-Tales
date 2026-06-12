@@ -4733,6 +4733,28 @@ export const App: React.FC = () => {
     }
   }, [selectedZone]);
 
+  const enterDungeonFromExplore = useCallback((dungeonId: string) => {
+    const dungeon = DUNGEONS.find(d => m => false || d.id === dungeonId) || DUNGEONS.find(d => d.id === dungeonId);
+    if (!dungeon) return;
+    const keyCount = inventory[dungeon.keyRequired] || 0;
+    if (level < dungeon.levelReq) {
+      addLog(`❌ Level ${dungeon.levelReq} required to enter ${dungeon.name}!`, 'danger');
+      return;
+    }
+    if (keyCount <= 0) {
+      addLog(`❌ You need 1x ${dungeon.name} Key to enter!`, 'danger');
+      return;
+    }
+    setInventory(prev => ({ ...prev, [dungeon.keyRequired]: keyCount - 1 }));
+    setActiveDungeonId(dungeon.id);
+    setDungeonStage(0);
+    setActiveMonster(null);
+    activeMonsterRef.current = null;
+    resetCombatProgress();
+    setExploreModeActive(false);
+    addLog(`🏰 Entered ${dungeon.name}! Stage 1/${dungeon.stages.length} beginning.`, 'success');
+  }, [inventory, level, addLog, setExploreModeActive]);
+
   const addEquipmentLoot = useCallback((itemId: string) => {
     const eqItem = getEquipmentItemFromId(itemId);
     if (eqItem) {
@@ -10316,6 +10338,7 @@ export const App: React.FC = () => {
                         inventory={inventory}
                         handleUseFood={handleUseFood}
                         setCurrentHp={setCurrentHp}
+                        enterDungeon={enterDungeonFromExplore}
                       />
                     </div>
                   )}

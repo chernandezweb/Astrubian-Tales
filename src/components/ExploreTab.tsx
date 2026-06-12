@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CLASSES } from '../game/Classes';
+import { DUNGEONS } from '../game/Dungeons';
 import tofuImg from '../assets/tofu.png';
 import gobballImg from '../assets/gobball.png';
 import sunflowerImg from '../assets/sunflower.png';
@@ -35,6 +36,7 @@ interface ExploreTabProps {
   inventory: Record<string, number>;
   handleUseFood: (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon' | 'tofu_omelette' | 'prespic_bristle_stew') => void;
   setCurrentHp: React.Dispatch<React.SetStateAction<number>>;
+  enterDungeon: (dungeonId: string) => void;
 }
 
 type TileType =
@@ -50,7 +52,8 @@ type TileType =
   | 'wood_node'
   | 'ore_node'
   | 'fish_node'
-  | 'sunflower_node';
+  | 'sunflower_node'
+  | 'dungeon';
 
 interface Tile {
   type: TileType;
@@ -214,6 +217,9 @@ const generateInitialMap = (size: number): Tile[][] => {
   placeRandomly('npc', 2);
   placeRandomly('monster', 6);
 
+  // Place the Dungeon Gate at the top path endpoint
+  map[0][4] = { type: 'dungeon' };
+
   return map;
 };
 
@@ -367,12 +373,33 @@ const renderTileContent = (type: TileType, x: number, y: number, levelRange: 'ea
           <path d="M14 4L12 12L6 20" stroke="#334155" strokeWidth="1" />
         </svg>
       );
+    case 'dungeon':
+      return (
+        <svg viewBox="0 0 64 64" style={{ width: '30px', height: '30px', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))' }}>
+          {/* Stone pillars */}
+          <rect x="12" y="16" width="8" height="44" fill="#475569" rx="1" />
+          <rect x="44" y="16" width="8" height="44" fill="#475569" rx="1" />
+          {/* Top arch */}
+          <path d="M12 20 Q32 0 52 20" stroke="#475569" strokeWidth="8" fill="none" />
+          <path d="M14 20 Q32 4 50 20" stroke="#64748b" strokeWidth="4" fill="none" />
+          {/* Glowing portal inside */}
+          <ellipse cx="32" cy="38" rx="14" ry="20" fill="url(#portalGlow)" />
+          {/* Swirling stars/particles inside portal */}
+          <ellipse cx="32" cy="38" rx="8" ry="12" fill="none" stroke="#fbbf24" strokeWidth="1" strokeDasharray="4,4" className="portal-swirl" />
+          <defs>
+            <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fef08a" />
+              <stop offset="70%" stopColor="#ca8a04" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#1e293b" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+        </svg>
+      );
     default:
       return null;
   }
 };
 
-// Force Vercel redeployment trigger
 const getTileTerrain = (type: TileType, x: number, y: number): 'grass' | 'path' | 'water' | 'stone' => {
   const isPath = (
     (x === 4 && y <= 5) ||
@@ -381,6 +408,10 @@ const getTileTerrain = (type: TileType, x: number, y: number): 'grass' | 'path' 
     (x === 8 && y >= 4) ||
     (x === 0 && y === 4)
   );
+
+  if (type === 'dungeon') {
+    return 'path';
+  }
 
   if (type === 'tree') {
     return 'grass';
@@ -457,6 +488,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [screenFlash, setScreenFlash] = useState<boolean>(false);
   const [blessingActive, setBlessingActive] = useState<boolean>(false);
   const [showInfo, setShowInfo] = useState<boolean>(false);
+  const [showDungeonModal, setShowDungeonModal] = useState<boolean>(false);
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
   const [lastMoved, setLastMoved] = useState<number>(Date.now());
@@ -590,6 +622,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         if (Math.random() < 0.08) {
           triggerTallGrassCombat();
         }
+      } else if (targetTile.type === 'dungeon') {
+        setShowDungeonModal(true);
+        setDialogue("You reached the ancient Dungeon Gate! Click a dungeon to enter.");
       }
     }
   };
@@ -1227,6 +1262,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   { icon: '🐟', label: 'Fish Node' },
                   { icon: '🌻', label: 'Sunflower' },
                   { icon: '🧑', label: 'NPC (Blessings)' },
+                  { icon: '🏰', label: 'Dungeon Gate' },
                 ].map((item, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ fontSize: '1.2rem', minWidth: '24px', textAlign: 'center' }}>
@@ -1256,6 +1292,137 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           </div>
         </div>
       )}
+
+      {/* DUNGEON SELECTION MODAL */}
+      {showDungeonModal && (() => {
+        const zoneDungeons = DUNGEONS.filter(d => {
+          if (levelRange === 'early') {
+            return d.id === 'tofu_dungeon' || d.id === 'bouftou_dungeon' || d.id === 'prespic_dungeon' || d.id === 'gobball_dungeon';
+          } else if (levelRange === 'mid') {
+            return d.id === 'crackler_dungeon' || d.id === 'bwork_dungeon';
+          } else if (levelRange === 'late') {
+            return d.id === 'moon_dungeon' || d.id === 'kimbo_dungeon' || d.id === 'kitsou_dungeon';
+          } else {
+            return d.id === 'dragon_pig_dungeon' || d.id === 'srambad_dimension' || d.id === 'enutrosor_dimension' || d.id === 'xelorium_dimension' || d.id === 'ecaflipus_dimension';
+          }
+        });
+
+        return (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(2, 6, 23, 0.85)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: '16px',
+            }}
+            onClick={() => setShowDungeonModal(false)}
+          >
+            <div
+              className="glass-panel"
+              style={{
+                maxWidth: '500px',
+                width: '100%',
+                background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)',
+                border: '2px solid var(--c-gold)',
+                borderRadius: '16px',
+                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 30px rgba(251, 191, 36, 0.15)',
+                padding: '24px',
+                position: 'relative',
+                boxSizing: 'border-box',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close button */}
+              <button
+                onClick={() => setShowDungeonModal(false)}
+                style={{
+                  position: 'absolute',
+                  top: '16px',
+                  right: '16px',
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--c-text-muted)',
+                  fontSize: '1.2rem',
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+
+              <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                🏰 Dungeon Gate
+              </h3>
+              <p style={{ margin: '0 0 16px 0', fontSize: '0.78rem', color: 'var(--c-text-muted)' }}>
+                Step into the trial portals of this zone. Each entry consumes one key.
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '350px', overflowY: 'auto', paddingRight: '4px' }}>
+                {zoneDungeons.map(dungeon => {
+                  const keyCount = inventory[dungeon.keyRequired] || 0;
+                  const hasKey = keyCount > 0;
+                  const isLevelLocked = charLevel < dungeon.levelReq;
+                  const canEnter = !isLevelLocked && hasKey;
+
+                  return (
+                    <div
+                      key={dungeon.id}
+                      style={{
+                        background: 'rgba(255,255,255,0.02)',
+                        border: '1px solid rgba(255,255,255,0.05)',
+                        borderRadius: '10px',
+                        padding: '12px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '12px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#fff' }}>
+                          {dungeon.name} <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)' }}>Lvl {dungeon.levelReq}+</span>
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                          {dungeon.description}
+                        </span>
+                        <span style={{ fontSize: '0.68rem', color: hasKey ? '#4ade80' : '#f87171', fontWeight: 'bold' }}>
+                          🔑 Key: {keyCount}x {dungeon.keyRequired.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+
+                      <button
+                        disabled={!canEnter}
+                        onClick={() => {
+                          enterDungeon(dungeon.id);
+                          setShowDungeonModal(false);
+                        }}
+                        className={canEnter ? 'premium-btn-gold' : ''}
+                        style={{
+                          padding: '6px 12px',
+                          fontSize: '0.72rem',
+                          fontWeight: 'bold',
+                          cursor: canEnter ? 'pointer' : 'not-allowed',
+                          border: 'none',
+                          borderRadius: '6px',
+                          background: canEnter ? undefined : 'rgba(255,255,255,0.05)',
+                          color: canEnter ? undefined : 'var(--c-text-muted)',
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        {isLevelLocked ? 'Locked' : !hasKey ? 'Need Key' : 'Enter'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <style>{`
         /* Map Frame wrapper with Stone border */
