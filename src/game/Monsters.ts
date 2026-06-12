@@ -838,8 +838,10 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'harebourg_clockwork', chance: 0.55, qty: [1, 2] },
       { item: 'harebourg_crown', chance: 0.08, qty: [1, 1] },
       { item: 'harebourg_scepter', chance: 0.06, qty: [1, 1] },
+      { item: 'harebourg_cloak', chance: 0.08, qty: [1, 1] },
       { item: 'frigost_tempest_hood', chance: 0.08, qty: [1, 1] },
       { item: 'frigost_tempest_scythe', chance: 0.06, qty: [1, 1] },
+      { item: 'frigost_tempest_cloak', chance: 0.08, qty: [1, 1] },
       { item: 'ice_dofus', chance: 0.0015, qty: [1, 1] }
     ]
   },
@@ -913,7 +915,8 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'kralove_pearl', chance: 0.75, qty: [2, 5] },
       { item: 'aqueous_dofus', chance: 0.0015, qty: [1, 1] },
       { item: 'kralamoure_helm', chance: 0.08, qty: [1, 1] },
-      { item: 'kralamoure_harpoon', chance: 0.06, qty: [1, 1] }
+      { item: 'kralamoure_harpoon', chance: 0.06, qty: [1, 1] },
+      { item: 'kralamoure_cape', chance: 0.08, qty: [1, 1] }
     ]
   },
 
@@ -968,7 +971,8 @@ export const MONSTERS: MonsterTemplate[] = [
       { item: 'zinit_blessing_stone', chance: 0.50, qty: [1, 2] },
       { item: 'zinit_summit_dofus', chance: 0.0015, qty: [1, 1] },
       { item: 'zinit_sage_helmet', chance: 0.08, qty: [1, 1] },
-      { item: 'zinit_sage_staff', chance: 0.06, qty: [1, 1] }
+      { item: 'zinit_sage_staff', chance: 0.06, qty: [1, 1] },
+      { item: 'zinit_sage_cloak', chance: 0.08, qty: [1, 1] }
     ]
   },
 

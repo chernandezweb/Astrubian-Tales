@@ -279,48 +279,68 @@ export const SETS_DATABASE: EquipmentSet[] = [
   {
     id: 'harebourg_set',
     name: 'Crown of Harebourg ❄️👑',
-    itemIds: ['harebourg_crown', 'harebourg_scepter'],
+    itemIds: ['harebourg_crown', 'harebourg_scepter', 'harebourg_cloak'],
     bonuses: [
       {
         count: 2,
-        stats: { hp: 600, intelligence: 100, wisdom: 75, ap: 1, mp: 1 },
-        bonusText: '+600 HP, +1 AP, +1 MP, +100 Intelligence, +75 Wisdom - mythical Frigost regalia'
+        stats: { hp: 400, intelligence: 50, wisdom: 30 },
+        bonusText: '+400 HP, +50 Intelligence, +30 Wisdom'
+      },
+      {
+        count: 3,
+        stats: { hp: 800, intelligence: 120, wisdom: 80, ap: 2, mp: 1 },
+        bonusText: '+800 HP, +2 AP, +1 MP, +120 Intelligence, +80 Wisdom - ultimate Frigost fire regalia'
       }
     ]
   },
   {
     id: 'zinit_sage_set',
     name: 'Zinit Sage Set 🪨🧙',
-    itemIds: ['zinit_sage_helmet', 'zinit_sage_staff'],
+    itemIds: ['zinit_sage_helmet', 'zinit_sage_staff', 'zinit_sage_cloak'],
     bonuses: [
       {
         count: 2,
-        stats: { hp: 600, strength: 100, wisdom: 75, ap: 1, mp: 1 },
-        bonusText: '+600 HP, +1 AP, +1 MP, +100 Strength, +75 Wisdom - mythical Zinit summit regalia'
+        stats: { hp: 400, strength: 50, wisdom: 30 },
+        bonusText: '+400 HP, +50 Strength, +30 Wisdom'
+      },
+      {
+        count: 3,
+        stats: { hp: 800, strength: 120, wisdom: 80, ap: 2, mp: 1 },
+        bonusText: '+800 HP, +2 AP, +1 MP, +120 Strength, +80 Wisdom - ultimate Zinit earth regalia'
       }
     ]
   },
   {
     id: 'kralamoure_set',
     name: 'Giant Kralamoure Set 🐙🔱',
-    itemIds: ['kralamoure_helm', 'kralamoure_harpoon'],
+    itemIds: ['kralamoure_helm', 'kralamoure_harpoon', 'kralamoure_cape'],
     bonuses: [
       {
         count: 2,
-        stats: { hp: 600, chance: 100, wisdom: 75, ap: 1, mp: 1 },
-        bonusText: '+600 HP, +1 AP, +1 MP, +100 Chance, +75 Wisdom - mythical abyssal regalia'
+        stats: { hp: 400, chance: 50, wisdom: 30 },
+        bonusText: '+400 HP, +50 Chance, +30 Wisdom'
+      },
+      {
+        count: 3,
+        stats: { hp: 800, chance: 120, wisdom: 80, ap: 2, mp: 1 },
+        bonusText: '+800 HP, +2 AP, +1 MP, +120 Chance, +80 Wisdom - ultimate abyssal water regalia'
       }
     ]
   },
   {
     id: 'frigost_tempest_set',
     name: 'Frigost Tempest Set 🧥🧹',
-    itemIds: ['frigost_tempest_hood', 'frigost_tempest_scythe'],
+    itemIds: ['frigost_tempest_hood', 'frigost_tempest_scythe', 'frigost_tempest_cloak'],
     bonuses: [
       {
         count: 2,
-        stats: { hp: 600, agility: 100, wisdom: 75, ap: 1, mp: 1 },
-        bonusText: '+600 HP, +1 AP, +1 MP, +100 Agility, +75 Wisdom - mythical blizzard regalia'
+        stats: { hp: 400, agility: 50, wisdom: 30 },
+        bonusText: '+400 HP, +50 Agility, +30 Wisdom'
+      },
+      {
+        count: 3,
+        stats: { hp: 800, agility: 120, wisdom: 80, ap: 2, mp: 1 },
+        bonusText: '+800 HP, +2 AP, +1 MP, +120 Agility, +80 Wisdom - ultimate blizzard air regalia'
       }
     ]
   },

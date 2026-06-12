@@ -1374,6 +1374,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🪄',
     levelRequired: 165,
   },
+  harebourg_cloak: {
+    id: 'harebourg_cloak',
+    name: 'Cloak of Harebourg',
+    type: 'cape',
+    rarity: 'legendary',
+    stats: { hp: 400, intelligence: 60, wisdom: 40, mp: 1 },
+    description: "The frozen Count's personal winter cloak. Still radiates extreme cold.",
+    price: 90000,
+    icon: '🧥',
+    levelRequired: 165,
+  },
   frigost_dungeon_key: {
     id: 'frigost_dungeon_key',
     name: 'Frigost Castle Key',
@@ -1567,6 +1578,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🪄',
     levelRequired: 165,
   },
+  zinit_sage_cloak: {
+    id: 'zinit_sage_cloak',
+    name: 'Zinit Sage Cloak',
+    type: 'cape',
+    rarity: 'legendary',
+    stats: { hp: 400, strength: 60, wisdom: 40, mp: 1 },
+    description: 'A heavy mantle woven from fibers found at the summit of Mount Zinit. Feels like wearing mountain stone.',
+    price: 90000,
+    icon: '🧥',
+    levelRequired: 165,
+  },
 
   // Water / Chance: Giant Kralamoure Set (level 165)
   kralamoure_helm: {
@@ -1591,6 +1613,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     icon: '🔱',
     levelRequired: 165,
   },
+  kralamoure_cape: {
+    id: 'kralamoure_cape',
+    name: 'Kralamoure Cape',
+    type: 'cape',
+    rarity: 'legendary',
+    stats: { hp: 400, chance: 60, wisdom: 40, mp: 1 },
+    description: 'A slimy, shimmering cape crafted from kralamoure skin. Drips with salt water.',
+    price: 90000,
+    icon: '🦑',
+    levelRequired: 165,
+  },
 
   // Air / Agility: Frigost Tempest Set (level 165)
   frigost_tempest_hood: {
@@ -1613,6 +1646,17 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     description: 'A scythe forged in a blizzard. Cuts through enemies like icy gale.',
     price: 110000,
     icon: '🧹',
+    levelRequired: 165,
+  },
+  frigost_tempest_cloak: {
+    id: 'frigost_tempest_cloak',
+    name: 'Frigost Tempest Cloak',
+    type: 'cape',
+    rarity: 'legendary',
+    stats: { hp: 400, agility: 60, wisdom: 40, mp: 1 },
+    description: 'A heavy fur cape that shields against the worst Frigost blizzards while boosting agility.',
+    price: 90000,
+    icon: '🥋',
     levelRequired: 165,
   },
 
