@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { CLASSES } from '../game/Classes';
-import mapBackground from '../assets/explore_map.png';
 import tofuImg from '../assets/tofu.png';
 import gobballImg from '../assets/gobball.png';
 import sunflowerImg from '../assets/sunflower.png';
@@ -214,8 +213,84 @@ const renderTileContent = (type: TileType, x: number, y: number) => {
       );
     case 'tall_grass':
       return <span style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>🌿</span>;
+    case 'tree':
+      return (
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 3px 4px rgba(0,0,0,0.5))' }}>
+          <rect x="11" y="14" width="2" height="6" fill="#78350f" rx="0.5" />
+          <circle cx="12" cy="10" r="6" fill="#15803d" />
+          <circle cx="9" cy="9" r="4.5" fill="#166534" />
+          <circle cx="15" cy="9" r="4.5" fill="#22c55e" opacity="0.85" />
+          <circle cx="12" cy="6" r="4" fill="#86efac" opacity="0.6" />
+        </svg>
+      );
+    case 'rock':
+      return (
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))' }}>
+          <path d="M4 18L7 6L14 4L20 12L17 20L6 20L4 18z" fill="#64748b" stroke="#475569" strokeWidth="1.5" />
+          <path d="M7 6L12 12L17 20" stroke="#94a3b8" strokeWidth="1" />
+          <path d="M14 4L12 12L6 20" stroke="#334155" strokeWidth="1" />
+        </svg>
+      );
     default:
       return null;
+  }
+};
+
+const getTileTerrain = (type: TileType, x: number, y: number): 'grass' | 'path' | 'water' | 'stone' => {
+  const isPath = (
+    (x === 4 && y <= 5) ||
+    (y === 4 && x >= 2 && x <= 6) ||
+    (y === 8 && x >= 2 && x <= 8) ||
+    (x === 8 && y >= 4) ||
+    (x === 0 && y === 4)
+  );
+
+  if (type === 'tree') {
+    return 'grass';
+  }
+
+  if (type === 'water' || type === 'fish_node') {
+    return 'water';
+  }
+
+  if (type === 'ore_node') {
+    return 'stone';
+  }
+
+  if (isPath) {
+    return 'path';
+  }
+
+  return 'grass';
+};
+
+const getTerrainStyle = (terrain: 'grass' | 'path' | 'water' | 'stone') => {
+  switch (terrain) {
+    case 'grass':
+      return {
+        backgroundColor: '#5c8a2b',
+        backgroundImage: 'radial-gradient(circle at 20% 30%, #6c9937 1.5px, transparent 1.5px), radial-gradient(circle at 75% 65%, #4e7a1f 1.5px, transparent 1.5px)',
+        backgroundSize: '12px 12px',
+      };
+    case 'path':
+      return {
+        backgroundColor: '#bca879',
+        backgroundImage: 'radial-gradient(circle at 40% 40%, #c9b98f 1.2px, transparent 1.2px)',
+        backgroundSize: '8px 8px',
+      };
+    case 'water':
+      return {
+        backgroundColor: '#2563eb',
+        backgroundImage: 'linear-gradient(45deg, #1d4ed8 25%, transparent 25%), linear-gradient(-45deg, #1d4ed8 25%, transparent 25%)',
+        backgroundSize: '16px 16px',
+        animation: 'waterWave 4s infinite linear',
+      };
+    case 'stone':
+      return {
+        backgroundColor: '#475569',
+        backgroundImage: 'linear-gradient(135deg, #334155 25%, transparent 25%)',
+        backgroundSize: '6px 6px',
+      };
   }
 };
 
@@ -520,6 +595,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     for (let y = 0; y < 9; y++) {
       const rowTiles = [];
       for (let x = 0; x < 9; x++) {
+        const tile = mapData[y][x];
+        const terrain = getTileTerrain(tile?.type || 'grass', x, y);
+        const terrainStyle = getTerrainStyle(terrain);
+        const isCollected = tile?.collected;
+
         if (x === playerPos.x && y === playerPos.y) {
           const classImage = CLASSES[charClass.toLowerCase()]?.img || '';
           rowTiles.push(
@@ -528,16 +608,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               style={{
                 width: '38px',
                 height: '38px',
-                background: 'rgba(234, 179, 8, 0.15)',
+                ...terrainStyle,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 zIndex: 10,
                 border: '2px solid var(--c-gold)',
-                borderRadius: '50%',
-                boxShadow: '0 0 10px rgba(234, 179, 8, 0.45)',
-                animation: 'pulse 1.8s infinite alternate',
-                overflow: 'hidden',
+                boxSizing: 'border-box',
+                boxShadow: 'inset 0 0 8px rgba(234, 179, 8, 0.65)',
+                position: 'relative',
               }}
             >
               {classImage ? (
@@ -545,10 +624,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   src={classImage}
                   alt={charClass}
                   style={{
-                    width: '32px',
-                    height: '32px',
+                    width: '30px',
+                    height: '30px',
                     objectFit: 'contain',
                     borderRadius: '50%',
+                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))',
                   }}
                 />
               ) : (
@@ -557,22 +637,19 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             </div>
           );
         } else {
-          const tile = mapData[y][x];
-          // If collected, render a blank grass cell cover matching the map's green tone
-          const isCollected = tile.collected;
-          
           rowTiles.push(
             <div
               key={`${x}-${y}`}
               style={{
                 width: '38px',
                 height: '38px',
-                background: isCollected ? '#83a84e' : 'transparent',
+                ...terrainStyle,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '1.25rem',
-                border: '1px solid rgba(255,255,255,0.01)',
+                border: '1px solid rgba(255,255,255,0.015)',
+                boxSizing: 'border-box',
               }}
             >
               {!isCollected && renderTileContent(tile.type, x, y)}
@@ -642,9 +719,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             style={{
               width: '342px', // 9 * 38px
               height: '342px',
-              backgroundImage: `url(${mapBackground})`,
-              backgroundSize: '342px 342px',
-              backgroundRepeat: 'no-repeat',
+              backgroundColor: '#020617',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -862,6 +937,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         @keyframes float {
           0% { transform: translateY(0px); }
           100% { transform: translateY(-3px); }
+        }
+
+        @keyframes waterWave {
+          0% { background-position: 0 0; }
+          100% { background-position: 16px 16px; }
         }
       `}</style>
     </div>
