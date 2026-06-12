@@ -1945,23 +1945,23 @@ body, html, #root {
 
 .monster-grid-new {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
 }
 
 .monster-card-new {
-  padding: 14px;
+  padding: 10px 12px;
   background: rgba(22, 28, 45, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: 10px;
   cursor: pointer;
   text-align: left;
   color: #fff;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  min-height: 140px;
+  justify-content: center;
+  min-height: 56px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
   backdrop-filter: blur(8px);
 }
@@ -1983,17 +1983,23 @@ body, html, #root {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 0;
+  gap: 8px;
 }
 
 .monster-card-info-new {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .monster-card-avatar-new {
-  font-size: 1.25rem;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .monster-card-title-new {
