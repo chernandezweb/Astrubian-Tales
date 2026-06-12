@@ -1491,12 +1491,17 @@ export function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
 
 // Enrich MONSTERS drops dynamically with craftable items based on their recipe ingredients
 (() => {
+  // Base recipe-equipment drop chances. Note these get multiplied at runtime
+  // by `dropChanceMultiplier` (prospecting × prestige × MP × luck), which can
+  // easily reach ~5–8× in mid/late game. Keep the *base* low so the displayed
+  // chance after multipliers stays in idle-game range (~1.5% for commons,
+  // sub-1% for rare, etc.) — otherwise gear stacks up too fast in a few hours.
   const RECIPE_RARITY_DROP_CHANCES: Record<string, number> = {
-    common: 0.005,      // 0.5%
-    rare: 0.0025,       // 0.25%
-    epic: 0.001,        // 0.1%
-    legendary: 0.0003,  // 0.03%
-    mythic: 0.0001,     // 0.01%
+    common: 0.0025,      // 0.25% base  → ~1.5% with 6× multiplier
+    rare: 0.0012,        // 0.12% base  → ~0.7% with 6× multiplier
+    epic: 0.0005,        // 0.05% base  → ~0.3% with 6× multiplier
+    legendary: 0.00015,  // 0.015% base → ~0.09% with 6× multiplier
+    mythic: 0.00005,     // 0.005% base → ~0.03% with 6× multiplier
   };
 
   RECIPES.forEach(recipe => {
@@ -2204,6 +2209,9 @@ export const App: React.FC = () => {
   const [selectedZone, setSelectedZone] = useState(0); // Index in MONSTERS
   const [combatMonsterFilter, setCombatMonsterFilter] = useState<'all' | 'early' | 'mid' | 'late' | 'endgame'>('all');
   const [combatMonsterSearch, setCombatMonsterSearch] = useState('');
+  // Index into the *zone-filtered* MONSTERS list of the mob whose drop table
+  // is currently being shown in the overlay. `null` = overlay closed.
+  const [dropsModalMobIdx, setDropsModalMobIdx] = useState<number | null>(null);
   const [filterDungeonsByLevel, setFilterDungeonsByLevel] = useState(true);
 
   // Auto-select monster filter bracket based on level on start/level up
@@ -10409,47 +10417,144 @@ export const App: React.FC = () => {
                                   <span className="monster-card-level-new">Lvl {mob.level}+</span>
                                 </div>
 
-                                <div className="monster-drops-list-new" style={{ maxHeight: '110px', overflowY: 'auto', paddingRight: '4px' }}>
-                                  {mob.drops.map((d: any) => {
-                                    const activeChance = d.chance * dropChanceMultiplier;
-                                    const isDofus = d.item.endsWith('_dofus');
-                                    const pct = Math.min(100, activeChance * 100);
-
-                                    return (
-                                      <div key={d.item} className="monster-drop-row-new">
-                                        <span className={`monster-drop-name-new ${isDofus ? 'dofus' : ''}`}>
-                                          {isDofus ? '⭐ ' : ''}{formatItemName(d.item)}
-                                        </span>
-                                        <div className="monster-drop-chance-container">
-                                          <svg width="10" height="10" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
-                                            <path
-                                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                              fill="none"
-                                              stroke="rgba(255,255,255,0.08)"
-                                              strokeWidth="4"
-                                            />
-                                            <path
-                                              strokeDasharray={`${pct}, 100`}
-                                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                              fill="none"
-                                              stroke={isDofus ? '#fbbf24' : pct >= 100 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#3b82f6'}
-                                              strokeWidth="4"
-                                            />
-                                          </svg>
-                                          <span style={{ color: isDofus ? '#fbbf24' : pct >= 100 ? '#10b981' : '#94a3b8' }}>
-                                            {formatDropChance(activeChance, d.item)}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setDropsModalMobIdx(zoneIdx); }}
+                                  style={{
+                                    marginTop: '6px',
+                                    width: '100%',
+                                    padding: '6px 10px',
+                                    background: 'rgba(59, 130, 246, 0.1)',
+                                    border: '1px solid rgba(59, 130, 246, 0.3)',
+                                    borderRadius: '6px',
+                                    color: '#93c5fd',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '6px'
+                                  }}
+                                  title="View full drop table"
+                                >
+                                  🎁 View Drops ({mob.drops.length})
+                                </button>
                               </div>
                             );
                           });
                         })()}
                       </div>
                     </div>
+
+                    {/* ===== DROPS DETAIL OVERLAY ===== */}
+                    {dropsModalMobIdx !== null && (() => {
+                      const modalMob = MONSTERS[dropsModalMobIdx];
+                      if (!modalMob) return null;
+                      return (
+                        <div
+                          onClick={() => setDropsModalMobIdx(null)}
+                          style={{
+                            position: 'fixed',
+                            inset: 0,
+                            background: 'rgba(0,0,0,0.75)',
+                            zIndex: 9999,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '20px'
+                          }}
+                        >
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="glass-panel"
+                            style={{
+                              width: '100%',
+                              maxWidth: '480px',
+                              maxHeight: '85vh',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              padding: '20px',
+                              gap: '14px',
+                              border: '1px solid rgba(59, 130, 246, 0.4)',
+                              borderRadius: '12px'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '10px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ fontSize: '1.6rem' }}>{modalMob.avatar}</span>
+                                <div>
+                                  <h3 style={{ margin: 0, fontSize: '1rem', color: modalMob.color || '#fff', fontWeight: 'bold' }}>
+                                    {modalMob.name.replace(' (Boss)', '')}
+                                  </h3>
+                                  <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                    Lvl {modalMob.level}+ · {modalMob.drops.length} possible drops
+                                  </span>
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => setDropsModalMobIdx(null)}
+                                style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  background: 'rgba(255,255,255,0.05)',
+                                  border: '1px solid rgba(255,255,255,0.1)',
+                                  borderRadius: '50%',
+                                  color: '#fff',
+                                  fontSize: '0.85rem',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}
+                                title="Close"
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                              Chances shown include your current prospecting & MP multipliers (×{dropChanceMultiplier.toFixed(2)}).
+                            </div>
+                            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px', paddingRight: '4px' }}>
+                              {[...modalMob.drops]
+                                .map((d: any) => ({ d, active: d.chance * dropChanceMultiplier }))
+                                .sort((a, b) => b.active - a.active)
+                                .map(({ d, active }) => {
+                                  const isDofus = d.item.endsWith('_dofus');
+                                  const pct = Math.min(100, active * 100);
+                                  return (
+                                    <div key={d.item} className="monster-drop-row-new" style={{ background: 'rgba(0,0,0,0.18)', padding: '6px 10px', borderRadius: '6px' }}>
+                                      <span className={`monster-drop-name-new ${isDofus ? 'dofus' : ''}`}>
+                                        {isDofus ? '⭐ ' : ''}{formatItemName(d.item)}
+                                      </span>
+                                      <div className="monster-drop-chance-container">
+                                        <svg width="12" height="12" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+                                          <path
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                            fill="none"
+                                            stroke="rgba(255,255,255,0.08)"
+                                            strokeWidth="4"
+                                          />
+                                          <path
+                                            strokeDasharray={`${pct}, 100`}
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                            fill="none"
+                                            stroke={isDofus ? '#fbbf24' : pct >= 100 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#3b82f6'}
+                                            strokeWidth="4"
+                                          />
+                                        </svg>
+                                        <span style={{ color: isDofus ? '#fbbf24' : pct >= 100 ? '#10b981' : '#94a3b8', fontWeight: 'bold' }}>
+                                          {formatDropChance(active, d.item)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Right Pane: Selected Monster Sidebar Detail */}
                     {(() => {
