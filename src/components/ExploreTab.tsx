@@ -236,6 +236,7 @@ const renderTileContent = (type: TileType, x: number, y: number) => {
   }
 };
 
+// Force Vercel redeployment trigger
 const getTileTerrain = (type: TileType, x: number, y: number): 'grass' | 'path' | 'water' | 'stone' => {
   const isPath = (
     (x === 4 && y <= 5) ||
