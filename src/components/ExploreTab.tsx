@@ -75,7 +75,7 @@ const ZONE_MOBS = {
     { type: 'blop', img: blopImg },
     { type: 'crackler', img: cracklerImg },
     { type: 'kaniger', img: kanigerImg },
-    { type: 'royal-gobball', img: royalGobballImg },
+    { type: 'royal_gobball', img: royalGobballImg },
   ],
   late: [
     { type: 'kokoko', img: kokokoImg },
@@ -238,16 +238,28 @@ const renderTileContent = (type: TileType, x: number, y: number, levelRange: 'ea
     }
     case 'sunflower_node':
       return (
-        <img
-          src={sunflowerImg}
-          alt="sunflower"
-          style={{
-            width: '28px',
-            height: '28px',
-            objectFit: 'contain',
-            filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.4))',
-          }}
-        />
+        <svg viewBox="0 0 64 64" style={{ width: '28px', height: '28px', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.4))' }}>
+          {/* Green stem & leaves */}
+          <path d="M32 24 L32 60" stroke="#22c55e" strokeWidth="4" strokeLinecap="round" />
+          <path d="M32 45 Q20 40 22 32" stroke="#22c55e" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <path d="M32 40 Q44 35 42 27" stroke="#22c55e" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <path d="M22 32 C20 30 25 35 32 45 Z" fill="#22c55e" />
+          <path d="M42 27 C44 25 39 30 32 40 Z" fill="#22c55e" />
+          
+          {/* Petals */}
+          {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(deg => (
+            <path
+              key={deg}
+              d="M32 4 C28 16 36 16 32 4 Z"
+              fill="#fbbf24"
+              transform={`rotate(${deg} 32 24)`}
+            />
+          ))}
+          
+          {/* Flower center (brown seeds) */}
+          <circle cx="32" cy="24" r="9" fill="#78350f" />
+          <circle cx="32" cy="24" r="6" fill="#451a03" />
+        </svg>
       );
     case 'chest':
       return (
