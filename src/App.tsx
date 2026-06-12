@@ -7109,8 +7109,10 @@ export const App: React.FC = () => {
   // RECOVERING with 0 progress forever.
   const recoveryMaxHpRef = useRef(0);
   const spawnMonsterRef = useRef<() => void>(() => { });
+  const exploreModeActiveRef = useRef(false);
   useEffect(() => { recoveryMaxHpRef.current = computedStats.maxHp; }, [computedStats.maxHp]);
   useEffect(() => { spawnMonsterRef.current = spawnMonster; }, [spawnMonster]);
+  useEffect(() => { exploreModeActiveRef.current = exploreModeActive; }, [exploreModeActive]);
   useEffect(() => {
     if (!isRecovering) return;
 
@@ -7125,8 +7127,12 @@ export const App: React.FC = () => {
         setIsRecovering(false);
         const targetHp = recoveryMaxHpRef.current > 0 ? recoveryMaxHpRef.current : 100;
         setCurrentHp(targetHp);
-        spawnMonsterRef.current();
-        addLog('💖 Fully recovered! Returning to combat.', 'success');
+        if (!exploreModeActiveRef.current) {
+          spawnMonsterRef.current();
+          addLog('💖 Fully recovered! Returning to combat.', 'success');
+        } else {
+          addLog('💖 Fully recovered! Ready to explore again.', 'success');
+        }
         recoveryProgressRef.current = 0;
         if (el) {
           el.style.width = '0%';

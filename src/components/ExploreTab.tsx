@@ -251,7 +251,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     } else if (type === 'wood_node') {
       resId = 'wood';
       masteryId = 'wood';
-      name = 'Wood';
+      name = 'Ash Wood';
     } else if (type === 'ore_node') {
       resId = 'iron';
       masteryId = 'iron';
@@ -259,7 +259,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     } else if (type === 'fish_node') {
       resId = 'fish';
       masteryId = 'fish';
-      name = 'Raw Fish';
+      name = 'Astrub Gudgeon';
     } else if (type === 'sunflower_node') {
       resId = 'sunflower_seed';
       masteryId = 'sunflower_seed';
@@ -382,26 +382,39 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             </div>
           );
         } else if (x === playerPos.x && y === playerPos.y) {
-          const avatar = CLASSES[charClass.toLowerCase()]?.avatar || '🧙';
+          const classImage = CLASSES[charClass.toLowerCase()]?.img || '';
           rowTiles.push(
             <div
               key={`${x}-${y}`}
               style={{
                 width: '38px',
                 height: '38px',
-                background: 'rgba(34, 197, 94, 0.25)',
+                background: 'rgba(234, 179, 8, 0.15)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.5rem',
                 zIndex: 10,
-                border: '2px solid #22c55e',
-                borderRadius: '6px',
-                boxShadow: '0 0 10px rgba(34, 197, 94, 0.4)',
+                border: '2px solid var(--c-gold)',
+                borderRadius: '50%',
+                boxShadow: '0 0 10px rgba(234, 179, 8, 0.45)',
                 animation: 'pulse 1.8s infinite alternate',
+                overflow: 'hidden',
               }}
             >
-              {avatar}
+              {classImage ? (
+                <img
+                  src={classImage}
+                  alt={charClass}
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    objectFit: 'contain',
+                    borderRadius: '50%',
+                  }}
+                />
+              ) : (
+                '🧙'
+              )}
             </div>
           );
         } else {
