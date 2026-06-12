@@ -289,6 +289,42 @@ export const SETS_DATABASE: EquipmentSet[] = [
     ]
   },
   {
+    id: 'zinit_sage_set',
+    name: 'Zinit Sage Set 🪨🧙',
+    itemIds: ['zinit_sage_helmet', 'zinit_sage_staff'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 600, strength: 100, wisdom: 75, ap: 1, mp: 1 },
+        bonusText: '+600 HP, +1 AP, +1 MP, +100 Strength, +75 Wisdom - mythical Zinit summit regalia'
+      }
+    ]
+  },
+  {
+    id: 'kralamoure_set',
+    name: 'Giant Kralamoure Set 🐙🔱',
+    itemIds: ['kralamoure_helm', 'kralamoure_harpoon'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 600, chance: 100, wisdom: 75, ap: 1, mp: 1 },
+        bonusText: '+600 HP, +1 AP, +1 MP, +100 Chance, +75 Wisdom - mythical abyssal regalia'
+      }
+    ]
+  },
+  {
+    id: 'frigost_tempest_set',
+    name: 'Frigost Tempest Set 🧥🧹',
+    itemIds: ['frigost_tempest_hood', 'frigost_tempest_scythe'],
+    bonuses: [
+      {
+        count: 2,
+        stats: { hp: 600, agility: 100, wisdom: 75, ap: 1, mp: 1 },
+        bonusText: '+600 HP, +1 AP, +1 MP, +100 Agility, +75 Wisdom - mythical blizzard regalia'
+      }
+    ]
+  },
+  {
     id: 'sufokia_set',
     name: 'Sufokia Diving Set 🤿',
     itemIds: ['sufokia_helm', 'sufokia_cape', 'sufokia_boots'],

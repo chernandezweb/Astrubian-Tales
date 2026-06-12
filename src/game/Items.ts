@@ -1544,6 +1544,78 @@ export const ITEMS_DATABASE: Record<string, Item> = {
     levelRequired: 150,
   },
 
+  // Earth / Strength: Zinit Sage Set (level 165)
+  zinit_sage_helmet: {
+    id: 'zinit_sage_helmet',
+    name: 'Zinit Sage Helmet',
+    type: 'hat',
+    rarity: 'legendary',
+    stats: { hp: 500, strength: 70, wisdom: 50, ap: 1 },
+    description: 'A solid granite crown worn by the Sage of Zinit. Radiates earth power.',
+    price: 95000,
+    icon: '🪨',
+    levelRequired: 165,
+  },
+  zinit_sage_staff: {
+    id: 'zinit_sage_staff',
+    name: 'Zinit Sage Staff',
+    type: 'weapon',
+    rarity: 'legendary',
+    stats: { strength: 100, hp: 350, ap: 1 },
+    description: 'A heavy stone staff carved with ancient runes of Mount Zinit.',
+    price: 110000,
+    icon: '🪄',
+    levelRequired: 165,
+  },
+
+  // Water / Chance: Giant Kralamoure Set (level 165)
+  kralamoure_helm: {
+    id: 'kralamoure_helm',
+    name: 'Kralamoure Helm',
+    type: 'hat',
+    rarity: 'legendary',
+    stats: { hp: 500, chance: 70, wisdom: 50, ap: 1 },
+    description: 'A helm forged from the hardened shell of the Giant Kralamoure.',
+    price: 95000,
+    icon: '🐙',
+    levelRequired: 165,
+  },
+  kralamoure_harpoon: {
+    id: 'kralamoure_harpoon',
+    name: 'Kralamoure Harpoon',
+    type: 'weapon',
+    rarity: 'legendary',
+    stats: { chance: 100, hp: 350, ap: 1 },
+    description: 'A lethal harpoon tipped with Kralamoure beak, radiating aquatic energy.',
+    price: 110000,
+    icon: '🔱',
+    levelRequired: 165,
+  },
+
+  // Air / Agility: Frigost Tempest Set (level 165)
+  frigost_tempest_hood: {
+    id: 'frigost_tempest_hood',
+    name: 'Frigost Tempest Hood',
+    type: 'hat',
+    rarity: 'legendary',
+    stats: { hp: 500, agility: 70, wisdom: 50, ap: 1 },
+    description: 'A hood woven from the fur of Frigost wolves, channeling the cold winds.',
+    price: 95000,
+    icon: '🧥',
+    levelRequired: 165,
+  },
+  frigost_tempest_scythe: {
+    id: 'frigost_tempest_scythe',
+    name: 'Frigost Tempest Scythe',
+    type: 'weapon',
+    rarity: 'legendary',
+    stats: { agility: 100, hp: 350, ap: 1 },
+    description: 'A scythe forged in a blizzard. Cuts through enemies like icy gale.',
+    price: 110000,
+    icon: '🧹',
+    levelRequired: 165,
+  },
+
   // ===================== SEASONAL EVENT ITEMS =====================
   kwismas_gift_box: {
     id: 'kwismas_gift_box',
