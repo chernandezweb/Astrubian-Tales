@@ -368,6 +368,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [dialogue, setDialogue] = useState<string>('Use WASD/Arrows or the D-Pad to explore Astrub!');
   const [screenFlash, setScreenFlash] = useState<boolean>(false);
   const [blessingActive, setBlessingActive] = useState<boolean>(false);
+  const [showInfo, setShowInfo] = useState<boolean>(false);
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
 
@@ -730,15 +731,14 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     <div
       style={{
         display: 'flex',
-        flexDirection: 'row',
-        flexWrap: 'wrap',
+        flexDirection: 'column',
+        alignItems: 'center',
         gap: '24px',
         width: '100%',
-        justifyContent: 'center',
         padding: '10px 0',
       }}
     >
-      {/* LEFT COLUMN: THE GRID MAP & FRAMED VIEWPORT */}
+      {/* MAIN CONTAINER: SINGLE CENTERED COLUMN */}
       <div
         className="glass-panel"
         style={{
@@ -755,12 +755,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           width: '100%',
         }}
       >
+        {/* HEADER SECTION */}
         <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '1rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>🗺️ Explore Mode</span>
             <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
           </div>
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <select
               value={levelRange}
               onChange={(e) => setLevelRange(e.target.value as any)}
@@ -782,6 +783,29 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
               <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
             </select>
+            
+            {/* Info Trigger Button */}
+            <button
+              onClick={() => setShowInfo(true)}
+              style={{
+                background: 'rgba(251, 191, 36, 0.15)',
+                border: '1px solid var(--c-gold)',
+                color: 'var(--c-gold)',
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                fontSize: '0.95rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.2s',
+              }}
+              title="Show Legend & Exploration Info"
+            >
+              ℹ️
+            </button>
           </div>
           <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
             <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
@@ -800,6 +824,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
           {/* Map rendering viewport */}
           <div
+            className="map-viewport"
             style={{
               width: '570px', // 15 * 38px
               height: '570px',
@@ -854,6 +879,52 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           </div>
         </div>
 
+        {/* EXPLORATION LOG & ACTIVE BLESSINGS */}
+        <div style={{ width: '100%', maxWidth: '570px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '0.8rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              🗺️ Exploration Log
+            </h4>
+            <div
+              style={{
+                background: '#090d16',
+                border: '1px solid rgba(255,255,255,0.05)',
+                borderRadius: '8px',
+                padding: '12px 16px',
+                color: '#86efac',
+                fontFamily: 'monospace',
+                fontSize: '0.85rem',
+                lineHeight: '1.4',
+                minHeight: '50px',
+                boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
+              }}
+            >
+              {dialogue}
+            </div>
+          </div>
+
+          {/* ACTIVE BLESSING */}
+          {blessingActive && (
+            <div
+              style={{
+                background: 'rgba(168, 85, 247, 0.08)',
+                border: '1px solid rgba(168, 85, 247, 0.3)',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                animation: 'pulse 1.8s infinite alternate',
+              }}
+            >
+              <span style={{ fontSize: '1.1rem' }}>🔮</span>
+              <span style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
+                ELDER BLESSING ACTIVE (+15% Damage next fight)
+              </span>
+            </div>
+          )}
+        </div>
+
         {/* ON-SCREEN STONE D-PAD CONTROLS */}
         <div
           style={{
@@ -887,119 +958,119 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         </div>
       </div>
 
-      {/* RIGHT COLUMN: LEGEND & BUFFS PANEL */}
-      <div
-        className="glass-panel"
-        style={{
-          flex: 1,
-          minWidth: '300px',
-          maxWidth: '460px',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '24px',
-          background: 'rgba(15, 23, 42, 0.35)',
-          border: '1px solid var(--c-border)',
-          borderRadius: '16px',
-          gap: '20px',
-        }}
-      >
-        <div>
-          <h4 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            🗺️ Exploration Log
-          </h4>
-          <div
-            style={{
-              background: '#090d16',
-              border: '1px solid rgba(255,255,255,0.05)',
-              borderRadius: '8px',
-              padding: '12px 16px',
-              color: '#86efac',
-              fontFamily: 'monospace',
-              fontSize: '0.85rem',
-              lineHeight: '1.4',
-              minHeight: '65px',
-              boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
-            }}
-          >
-            {dialogue}
-          </div>
-        </div>
-
-        {/* ACTIVE BLESSING */}
-        {blessingActive && (
-          <div
-            style={{
-              background: 'rgba(168, 85, 247, 0.08)',
-              border: '1px solid rgba(168, 85, 247, 0.3)',
-              borderRadius: '8px',
-              padding: '10px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              animation: 'pulse 1.8s infinite alternate',
-            }}
-          >
-            <span style={{ fontSize: '1.1rem' }}>🔮</span>
-            <span style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-              ELDER BLESSING ACTIVE (+15% Damage next fight)
-            </span>
-          </div>
-        )}
-
-        {/* INCENTIVES BOX */}
+      {/* INFO / GUIDE MODAL OVERLAY */}
+      {showInfo && (
         <div
           style={{
-            background: 'rgba(234, 179, 8, 0.05)',
-            border: '1px solid rgba(234, 179, 8, 0.25)',
-            borderRadius: '10px',
-            padding: '14px 16px',
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.85)',
+            backdropFilter: 'blur(6px)',
             display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            boxShadow: '0 4px 6px rgba(0,0,0,0.15)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '16px',
           }}
+          onClick={() => setShowInfo(false)}
         >
-          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)', letterSpacing: '0.5px' }}>🎁 Why Explore Mode?</span>
-          <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.75rem', color: 'var(--c-text-muted)', lineHeight: '1.6' }}>
-            <li>🗺️ **+30% Combat XP & Drops** on all fights.</li>
-            <li>👑 **15% Archmonster Chance** (3x XP, drops & Kamas!).</li>
-            <li>🎁 **Golden Chests** containing Kamas, dungeon keys, and items.</li>
-            <li>🌾 **Immediate Profession nodes** yielding items + profession XP.</li>
-          </ul>
-        </div>
-
-        {/* MAP LEGEND */}
-        <div>
-          <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            Map Legend
-          </h4>
           <div
+            className="glass-panel"
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, 1fr)',
-              gap: '10px 20px',
+              maxWidth: '500px',
+              width: '100%',
+              background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)',
+              border: '2px solid var(--c-gold)',
+              borderRadius: '16px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 30px rgba(251, 191, 36, 0.15)',
+              padding: '24px',
+              position: 'relative',
+              boxSizing: 'border-box',
             }}
+            onClick={(e) => e.stopPropagation()}
           >
-            {[
-              { icon: '🟩', label: 'Grass (Safe)' },
-              { icon: '🌿', label: 'Tall Grass (Encounter)' },
-              { icon: '👾', label: 'Wandering Mob' },
-              { icon: '🎁', label: 'Golden Chest' },
-              { icon: '🌾', label: 'Wheat Node' },
-              { icon: '🪵', label: 'Wood Node' },
-              { icon: '💎', label: 'Ore Node' },
-              { icon: '🐟', label: 'Fish Node' },
-              { icon: '🌻', label: 'Sunflower' },
-              { icon: '🧑', label: 'NPC (Blessings)' },
-            ].map((item, idx) => (
-              <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1.1rem', width: '24px', textAlign: 'center' }}>{item.icon}</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>{item.label}</span>
+            {/* Close button */}
+            <button
+              onClick={() => setShowInfo(false)}
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--c-text-muted)',
+                fontSize: '1.2rem',
+                cursor: 'pointer',
+              }}
+            >
+              ✕
+            </button>
+
+            {/* Incentives */}
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif' }}>
+                🎁 Why Explore Mode?
+              </h3>
+              <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.6' }}>
+                <li>🗺️ <strong>+30% Combat XP & Drops</strong> on all fights.</li>
+                <li>👑 <strong>15% Archmonster Chance</strong> (3x XP, drops & Kamas!).</li>
+                <li>🎁 <strong>Golden Chests</strong> containing Kamas, dungeon keys, and items.</li>
+                <li>🌾 <strong>Immediate Profession nodes</strong> yielding items + profession XP.</li>
+              </ul>
+            </div>
+
+            {/* Map Legend */}
+            <div>
+              <h3 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif' }}>
+                🗺️ Map Legend
+              </h3>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, 1fr)',
+                  gap: '12px 16px',
+                }}
+              >
+                {[
+                  { icon: '🟩', label: 'Grass (Safe)' },
+                  { icon: '🌿', label: 'Tall Grass (Encounter)' },
+                  { icon: '👾', label: 'Wandering Mob' },
+                  { icon: '🎁', label: 'Golden Chest' },
+                  { icon: '🌾', label: 'Wheat Node' },
+                  { icon: '🪵', label: 'Wood Node' },
+                  { icon: '💎', label: 'Ore Node' },
+                  { icon: '🐟', label: 'Fish Node' },
+                  { icon: '🌻', label: 'Sunflower' },
+                  { icon: '🧑', label: 'NPC (Blessings)' },
+                ].map((item, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '1.2rem', minWidth: '24px', textAlign: 'center' }}>
+                      {item.icon}
+                    </span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>{item.label}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            {/* Close Button */}
+            <button
+              className="premium-btn-gold"
+              onClick={() => setShowInfo(false)}
+              style={{
+                width: '100%',
+                marginTop: '24px',
+                padding: '10px',
+                fontSize: '0.85rem',
+                fontWeight: 'bold',
+                textTransform: 'uppercase',
+              }}
+            >
+              Close
+            </button>
           </div>
         </div>
-      </div>
+      )}
 
       <style>{`
         /* Map Frame wrapper with Stone border */
@@ -1010,6 +1081,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           box-shadow: 0 10px 25px rgba(0,0,0,0.6), inset 0 0 10px rgba(0,0,0,0.8);
           background: #020617;
           padding: 2px;
+          transition: all 0.2s ease-in-out;
         }
 
         /* Gold corner brackets styling */
@@ -1039,7 +1111,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           box-shadow: inset 0 2px 3px rgba(255,255,255,0.1), 0 4px 6px rgba(0,0,0,0.4);
           display: flex;
           align-items: center;
-          justifyContent: center;
+          justify-content: center;
           transition: all 0.1s ease;
         }
         .explore-dpad-btn:active {
@@ -1048,6 +1120,30 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           background: #0f172a;
           color: #fbbf24;
           border-color: #fbbf24;
+        }
+
+        /* Mobile responsiveness using CSS scaling */
+        @media (max-width: 620px) {
+          .map-viewport {
+            transform: scale(0.65);
+            transform-origin: top left;
+          }
+          .map-border-wrapper {
+            width: calc(570px * 0.65 + 4px);
+            height: calc(570px * 0.65 + 4px);
+            overflow: hidden;
+          }
+        }
+        @media (max-width: 420px) {
+          .map-viewport {
+            transform: scale(0.5);
+            transform-origin: top left;
+          }
+          .map-border-wrapper {
+            width: calc(570px * 0.5 + 4px);
+            height: calc(570px * 0.5 + 4px);
+            overflow: hidden;
+          }
         }
 
         @keyframes pulse {

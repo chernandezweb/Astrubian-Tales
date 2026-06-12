@@ -2258,6 +2258,30 @@ export const App: React.FC = () => {
   const [activeMonster, setActiveMonster] = useState<any>(null);
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
+
+  // Auto-scroll on combat start/end in Explore Mode
+  useEffect(() => {
+    if (exploreModeActive) {
+      if (activeMonster !== null) {
+        // Combat started, scroll to fight arena
+        setTimeout(() => {
+          const combatEl = document.querySelector('.fight-arena-new') || document.querySelector('.tab-display-panel');
+          if (combatEl) {
+            combatEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 150);
+      } else {
+        // Combat ended, return to explore map viewport
+        setTimeout(() => {
+          const mapEl = document.querySelector('.tab-display-panel');
+          if (mapEl) {
+            mapEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 150);
+      }
+    }
+  }, [activeMonster, exploreModeActive]);
+
   const [inspectedPlayer, setInspectedPlayer] = useState<any | null>(null);
   const [selectedInspectGearKey, setSelectedInspectGearKey] = useState<string | null>(null);
 
