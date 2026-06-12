@@ -8087,6 +8087,10 @@ export const App: React.FC = () => {
     setActiveChallenge(null);
     setCombatKillStreak(0);
     setIsRecovering(true);
+    if (exploreModeActive) {
+      setActiveMonster(null);
+      activeMonsterRef.current = null;
+    }
     resetRecoveryProgress();
     // Start recovery at 10% HP so the player isn't visually stuck at 0/max and
     // so any external code checking `currentHp > 0` doesn't misbehave.

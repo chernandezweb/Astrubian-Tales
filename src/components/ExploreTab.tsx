@@ -814,6 +814,43 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             }}
           >
             {renderRows}
+
+            {/* KNOCKED OUT OVERLAY */}
+            {isRecovering && (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'rgba(2, 6, 23, 0.85)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 100,
+                  gap: '14px',
+                  borderRadius: '4px',
+                }}
+              >
+                <span style={{ fontSize: '2.5rem', animation: 'pulse 1.8s infinite alternate' }}>💀</span>
+                <span style={{ fontSize: '0.9rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
+                  KNOCKED OUT!
+                </span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                  Recovering health...
+                </span>
+                <div style={{ width: '120px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      width: '100%',
+                      background: '#ef4444',
+                      boxShadow: '0 0 6px #ef4444',
+                      animation: 'recoveryFill 4s linear',
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1026,6 +1063,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         @keyframes waterWave {
           0% { background-position: 0 0; }
           100% { background-position: 16px 16px; }
+        }
+
+        @keyframes recoveryFill {
+          0% { width: 0%; }
+          100% { width: 100%; }
         }
       `}</style>
     </div>
