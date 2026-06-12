@@ -1716,6 +1716,10 @@ export const App: React.FC = () => {
   const [activeDungeonId, setActiveDungeonId] = useState<string | null>(null);
   const [dungeonStage, setDungeonStage] = useState<number>(0);
   const [autoRepeatDungeonId, setAutoRepeatDungeonId] = useState<string | null>(null);
+  // Tracks whether the current dungeon run was launched from Explore Mode so we
+  // can return the player to the explore map after completion / defeat instead
+  // of leaving them in the regular zone-combat loop.
+  const [dungeonStartedFromExplore, setDungeonStartedFromExplore] = useState<boolean>(false);
 
   // Inventories (materials + crafted gear items)
   const [inventory, setInventory] = useState<Record<string, number>>({
@@ -4752,7 +4756,8 @@ export const App: React.FC = () => {
     activeMonsterRef.current = null;
     resetCombatProgress();
     setExploreModeActive(false);
-    addLog(`🏰 Entered ${dungeon.name}! Stage 1/${dungeon.stages.length} beginning.`, 'success');
+    setDungeonStartedFromExplore(true);
+    addLog(`🏰 Entered ${dungeon.name} from the explore portal! Stage 1/${dungeon.stages.length} beginning. You'll return here when the run ends.`, 'success');
   }, [inventory, level, addLog, setExploreModeActive]);
 
   const addEquipmentLoot = useCallback((itemId: string) => {
@@ -8100,7 +8105,14 @@ export const App: React.FC = () => {
       'success'
     );
 
-    if (autoRepeatDungeonId === dungeon.id) {
+    // If the player entered through the Explore-mode portal, send them back to
+    // the explore map instead of looping the regular Combat tab. Auto-Repeat is
+    // a Dungeons-tab feature, so we override it in this case.
+    if (dungeonStartedFromExplore) {
+      setDungeonStartedFromExplore(false);
+      setExploreModeActive(true);
+      addLog(`🌿 You step out of the ${dungeon.name} portal and return to the explore map.`, 'info');
+    } else if (autoRepeatDungeonId === dungeon.id) {
       const currentKeys = inventory[dungeon.keyRequired] || 0;
       if (currentKeys > 0) {
         setInventory(prev => ({ ...prev, [dungeon.keyRequired]: currentKeys - 1 }));
@@ -8153,10 +8165,17 @@ export const App: React.FC = () => {
       handleBossRushDefeat();
     }
     if (activeDungeonId) {
+      const returningToExplore = dungeonStartedFromExplore;
       setActiveDungeonId(null);
       setDungeonStage(0);
       setAutoRepeatDungeonId(null);
-      addLog(`💀 Defeated in the dungeon by ${monster.name}! Dungeon run failed.`, 'defeat');
+      if (returningToExplore) {
+        setDungeonStartedFromExplore(false);
+        setExploreModeActive(true);
+        addLog(`💀 Defeated in the dungeon by ${monster.name}! You collapse back onto the explore map to recover.`, 'defeat');
+      } else {
+        addLog(`💀 Defeated in the dungeon by ${monster.name}! Dungeon run failed.`, 'defeat');
+      }
     } else if (monster.type === 'treasure_chest') {
       setActiveTreasureHunt(null);
       addLog(`💀 Defeated by the Giant Chest! The treasure slipped away... Treasure Hunt failed!`, 'defeat');
@@ -11244,13 +11263,20 @@ export const App: React.FC = () => {
                               {isRunActive ? (
                                 <button
                                   onClick={() => {
+                                    const wasFromExplore = dungeonStartedFromExplore;
                                     setActiveDungeonId(null);
                                     setDungeonStage(0);
                                     setActiveMonster(null);
                                     activeMonsterRef.current = null;
                                     resetCombatProgress();
                                     setAutoRepeatDungeonId(null);
-                                    addLog('🏃 You ran away from the dungeon and abandoned the run!', 'info');
+                                    setDungeonStartedFromExplore(false);
+                                    if (wasFromExplore) {
+                                      setExploreModeActive(true);
+                                      addLog('🏃 You ran away from the dungeon portal and stepped back onto the explore map.', 'info');
+                                    } else {
+                                      addLog('🏃 You ran away from the dungeon and abandoned the run!', 'info');
+                                    }
                                   }}
                                   style={{
                                     padding: '4px 8px',
@@ -11275,6 +11301,7 @@ export const App: React.FC = () => {
                                     setActiveMonster(null);
                                     activeMonsterRef.current = null;
                                     resetCombatProgress();
+                                    setDungeonStartedFromExplore(false);
                                     addLog(`🏰 Entered ${dungeon.name}! Stage 1/${dungeon.stages.length} beginning.`, 'success');
                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                   }}
