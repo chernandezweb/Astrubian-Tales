@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CLASSES } from '../game/Classes';
 
 interface ExploreTabProps {
   charClass: string;
@@ -53,18 +54,7 @@ const TILE_ICONS: Record<TileType, string> = {
   sunflower_node: '🌻',
 };
 
-const CLASS_AVATARS: Record<string, string> = {
-  iop: '🗡️',
-  cra: '🏹',
-  sacrier: '🩸',
-  enutrof: '⛏️',
-  sram: '💀',
-  xelor: '⏳',
-  feca: '🛡️',
-  osamodas: '🐉',
-  eniripsa: '🧚',
-  sadida: '🌲',
-};
+
 
 export const ExploreTab: React.FC<ExploreTabProps> = ({
   charClass,
@@ -392,7 +382,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             </div>
           );
         } else if (x === playerPos.x && y === playerPos.y) {
-          const avatar = CLASS_AVATARS[charClass.toLowerCase()] || '🧙';
+          const avatar = CLASSES[charClass.toLowerCase()]?.avatar || '🧙';
           rowTiles.push(
             <div
               key={`${x}-${y}`}
