@@ -10311,6 +10311,11 @@ export const App: React.FC = () => {
                         startExploreCombat={startExploreCombat}
                         gainProfessionXp={gainMasteryXp}
                         addSpellShards={(qty: number) => setSpellShards(prev => prev + qty)}
+                        currentHp={currentHp}
+                        maxHp={computedStats.maxHp}
+                        inventory={inventory}
+                        handleUseFood={handleUseFood}
+                        setCurrentHp={setCurrentHp}
                       />
                     </div>
                   )}

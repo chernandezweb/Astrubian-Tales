@@ -30,6 +30,11 @@ interface ExploreTabProps {
   startExploreCombat: (isArchmonster: boolean, monsterType?: string) => void;
   gainProfessionXp?: (prof: string, xp: number) => void;
   addSpellShards?: (qty: number) => void;
+  currentHp: number;
+  maxHp: number;
+  inventory: Record<string, number>;
+  handleUseFood: (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon' | 'tofu_omelette' | 'prespic_bristle_stew') => void;
+  setCurrentHp: React.Dispatch<React.SetStateAction<number>>;
 }
 
 type TileType =
@@ -427,6 +432,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   startExploreCombat,
   gainProfessionXp,
   addSpellShards,
+  currentHp,
+  maxHp,
+  inventory,
+  handleUseFood,
+  setCurrentHp,
 }) => {
   const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
   const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });
@@ -437,6 +447,19 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [showInfo, setShowInfo] = useState<boolean>(false);
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
+  const [lastMoved, setLastMoved] = useState<number>(Date.now());
+
+  // Passive healing when still
+  useEffect(() => {
+    if (activeMonster || isRecovering) return;
+    const timer = setInterval(() => {
+      const timeSinceMove = Date.now() - lastMoved;
+      if (timeSinceMove >= 1500 && currentHp < maxHp) {
+        setCurrentHp(prev => Math.min(maxHp, prev + 2));
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lastMoved, currentHp, maxHp, activeMonster, isRecovering, setCurrentHp]);
 
   // Generate/reset the grid for the current level range
   useEffect(() => {
@@ -532,6 +555,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     }
 
     setPlayerPos({ x: nextX, y: nextY });
+    setLastMoved(Date.now());
     setDialogue('Exploring the lands...');
 
     // Trigger actions only if not already collected
@@ -957,7 +981,78 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         </div>
 
         {/* EXPLORATION LOG & ACTIVE BLESSINGS */}
-        <div style={{ width: '100%', maxWidth: '570px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ width: '100%', maxWidth: '570px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          
+          {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(0, 0, 0, 0.25)', padding: '12px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>❤️ Character HP</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#f87171' }}>{currentHp} / {maxHp} HP</span>
+            </div>
+            <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{
+                height: '100%',
+                width: `${Math.min(100, Math.max(0, (currentHp / maxHp) * 100))}%`,
+                background: 'var(--c-red)',
+                boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)',
+                transition: 'width 0.3s ease'
+              }} />
+            </div>
+
+            {/* Quick Heal Foods */}
+            {(() => {
+              const foods = [
+                { id: 'bread', name: 'Bread', emoji: '🍞', heal: '35%' },
+                { id: 'gudgeon_soup', name: 'Soup', emoji: '🥣', heal: '45%' },
+                { id: 'fried_gudgeon', name: 'Fish', emoji: '🍤', heal: '25%' },
+                { id: 'tofu_omelette', name: 'Omelette', emoji: '🍳', heal: '55%' },
+                { id: 'prespic_bristle_stew', name: 'Stew', emoji: '🍲', heal: '65%' }
+              ].filter(f => (inventory[f.id] || 0) > 0);
+
+              if (foods.length === 0) {
+                return (
+                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic', marginTop: '4px' }}>
+                    ⚠️ No food in inventory. Craft food to quick heal! (Regenerates +2 HP/s when still)
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+                  {foods.map(food => {
+                    const count = inventory[food.id] || 0;
+                    const isStew = food.id === 'prespic_bristle_stew';
+                    const fullHpBlock = !isStew && currentHp >= maxHp;
+                    return (
+                      <button
+                        key={food.id}
+                        disabled={fullHpBlock}
+                        onClick={() => handleUseFood(food.id as any)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '4px 10px',
+                          background: fullHpBlock ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                          border: fullHpBlock ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
+                          color: fullHpBlock ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: 'bold',
+                          cursor: fullHpBlock ? 'not-allowed' : 'pointer',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        <span>{food.emoji}</span>
+                        <span>{food.name} (x{count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+
           <div>
             <h4 style={{ margin: '0 0 6px 0', fontSize: '0.8rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               🗺️ Exploration Log
