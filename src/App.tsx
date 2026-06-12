@@ -1752,7 +1752,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'explore'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia'>('adventure');
 
 
 
@@ -2233,6 +2233,7 @@ export const App: React.FC = () => {
 
   // Idle loops toggles
   const [adventurePaused, setAdventurePaused] = useState(false);
+  const [exploreModeActive, setExploreModeActive] = useState(false);
   const [selectedZone, setSelectedZone] = useState(0); // Index in MONSTERS
   const [combatMonsterFilter, setCombatMonsterFilter] = useState<'all' | 'early' | 'mid' | 'late' | 'endgame'>('all');
   const [combatMonsterSearch, setCombatMonsterSearch] = useState('');
@@ -3222,6 +3223,7 @@ export const App: React.FC = () => {
       }
 
       setCraftedInventory(resolvedBag);
+      if (char.friends.exploreModeActive !== undefined) setExploreModeActive(char.friends.exploreModeActive);
       if (char.friends.shopUpgrades) setShopUpgrades(char.friends.shopUpgrades);
       if (char.friends.toolsUpgrade) setToolsUpgrade(char.friends.toolsUpgrade);
       if (char.friends.purchasedStatsCount !== undefined) setPurchasedStatsCount(char.friends.purchasedStatsCount);
@@ -3806,6 +3808,7 @@ export const App: React.FC = () => {
       bag: craftedInventory,
       map_x: selectedZone,
       friends: {
+        exploreModeActive,
         inventory,
         shopUpgrades,
         toolsUpgrade,
@@ -3892,7 +3895,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4191,7 +4194,7 @@ export const App: React.FC = () => {
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'explore') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia') => {
     if (screen === 'game') {
       void saveGameRef.current();
     }
@@ -4648,10 +4651,71 @@ export const App: React.FC = () => {
     }
   }, [selectedZone, activeDungeonId, dungeonStage]);
 
+  // Trigger Explore Combat with a monster from the selected zone
+  const startExploreCombat = useCallback((isArch: boolean = false) => {
+    const template = MONSTERS[selectedZone];
+    if (!template) return;
+
+    const monsterName = isArch
+      ? `👑 Archmonster ${template.name}`.replace(' (Boss)', '')
+      : template.name;
+
+    const hpMult = isArch ? 1.5 : 1.0;
+    const dmgMult = isArch ? 1.2 : 1.0;
+
+    const newMonster = {
+      ...template,
+      name: monsterName,
+      maxHp: Math.round(template.maxHp * hpMult),
+      hp: Math.round(template.maxHp * hpMult),
+      damageMin: Math.round(template.damageMin * dmgMult),
+      damageMax: Math.round(template.damageMax * dmgMult),
+      isExplore: true,
+      isArchmonster: isArch
+    };
+
+    setActiveMonster(newMonster);
+    activeMonsterRef.current = newMonster;
+
+    // Roll random challenge
+    const hasChallenge = Math.random() < 0.6;
+    if (hasChallenge) {
+      const randomChall = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
+      setActiveChallenge({
+        ...randomChall,
+        status: 'active'
+      });
+    } else {
+      setActiveChallenge(null);
+    }
+    setChallengeTurns(0);
+    setLastSpellCast('');
+    combatTookDamageRef.current = false;
+    spellsUsedThisFightRef.current = new Set();
+    activeFightDamageBonusRef.current = queuedFightDamageBonusRef.current;
+    queuedFightDamageBonusRef.current = 0;
+
+    if (isArch) {
+      addLog(`🚨 Archmonster Encounter! A wild ${monsterName} (Lvl ${template.level}) jumped out! 3x XP/Kamas/Drops!`, 'warning');
+      playSfx('boss');
+    } else {
+      addLog(`⚔️ Exploration Encounter: A wild ${monsterName} (Lvl ${template.level}) appears!`, 'info');
+    }
+  }, [selectedZone]);
+
+  const addEquipmentLoot = useCallback((itemId: string) => {
+    const eqItem = getEquipmentItemFromId(itemId);
+    if (eqItem) {
+      setCraftedInventory(prev => [...prev, { ...eqItem, id: `${eqItem.id}-${Date.now()}` }]);
+      addLog(`🎁 Looted Equipment from Chest: ${eqItem.name}!`, 'success');
+    }
+  }, []);
+
   // Initialize monster on zone change or startup
   useEffect(() => {
     // Skip auto-spawn when an Eternal Spire or Boss Rush run is active — those modes spawn their own next-stage boss explicitly.
-    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive) {
+    // Also skip auto-spawn in Explore Mode, as fights are triggered by exploration steps.
+    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive && !exploreModeActive) {
       let active = true;
       const trySpawn = () => {
         if (!active) return;
@@ -4664,7 +4728,7 @@ export const App: React.FC = () => {
       trySpawn();
       return () => { active = false; };
     }
-  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive]);
+  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive, exploreModeActive]);
 
   // Zone selection handler
   const handleZoneSelect = (index: number) => {
@@ -7463,7 +7527,10 @@ export const App: React.FC = () => {
     const masteryProspectingMult = 1 + (monsterMasteryLvl - 1) * 0.005;
     const combatZoneId = activePrismZone || getZoneIdForCombat(selectedZone);
     const isFactionCombatZoneControlled = (alignment === 'bonta' && (zoneControl[combatZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[combatZoneId] || 50) < 50);
-    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0);
+    
+    // Exploration Mode drop multiplier: +30% for explore, 3x for Archmonsters
+    const exploreDropsMult = 1.0 + (monster.isExplore ? 0.30 : 0) + (monster.isArchmonster ? 2.0 : 0);
+    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) * exploreDropsMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
@@ -7608,10 +7675,25 @@ export const App: React.FC = () => {
     const prestigeXpMult = 1 + (prestigeLevel * 0.05) + ((prestigeUpgrades?.xp || 0) * 0.10);
     const talentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult;
-    const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0));
+    
+    // Exploration Mode multipliers: +30% XP for explore, 3x XP/Kamas for Archmonsters
+    let exploreBonusText = '';
+    let exploreXpMult = 1.0;
+    let exploreGoldMult = 1.0;
+    if (monster.isExplore) {
+      exploreXpMult += 0.30;
+      exploreBonusText += ' 🗺️ Exploration Bonus (+30% XP & Drops)';
+    }
+    if (monster.isArchmonster) {
+      exploreXpMult += 2.0; // 3x total
+      exploreGoldMult += 2.0; // 3x total
+      exploreBonusText += ' 👑 Archmonster (3x Rewards)';
+    }
+
+    const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult);
     const talentKamasMult = 1 + ((computedStats as any).talentKamasPct || 0);
     const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult;
-    const baseFinalGold = Math.round(monster.goldReward * goldScale);
+    const baseFinalGold = Math.round(monster.goldReward * goldScale * exploreGoldMult);
 
     if (activeChallenge) {
       if (activeChallenge.name === 'Survivor') {
@@ -7885,7 +7967,7 @@ export const App: React.FC = () => {
     }
 
     const dropsStr = itemsLooted.map(l => `${l.qty}x ${ITEMS_DATABASE[l.item]?.name || l.item.replace('_', ' ')}`).join(', ');
-    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${weeklyBonusText}${bestiaryBonusText}${varietyBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
+    addLog(`🏆 Defeated ${monster.name}! Earned ${finalXpGained} XP and ${finalGoldGained} Gold.${challengeBonusText}${streakBonusText}${dailyBonusText}${weeklyBonusText}${bestiaryBonusText}${varietyBonusText}${exploreBonusText}${dropsStr ? ` Looted: ${dropsStr}` : ''}`, 'success');
     addFloatingText(`+${finalXp} XP 🏆`, '#c084fc', 'player');
 
     if (finalGold > 0) {
@@ -9900,7 +9982,6 @@ export const App: React.FC = () => {
                     {activeTab === 'social' && '🏆 Social & Rank'}
                     {activeTab === 'colosseum' && '🏟️ Colosseum'}
                     {activeTab === 'encyclopedia' && '📖 Encyclopedia'}
-                    {activeTab === 'explore' && '🎮 Explorer'}
                   </span>
                   <span>{isMobileMenuOpen ? '▴' : '▾'}</span>
                 </button>
@@ -9921,7 +10002,6 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
                     <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
                     <button onClick={() => { handleTabChange('encyclopedia'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'encyclopedia' ? 'active' : ''}`}>📖 Encyclopedia</button>
-                    <button onClick={() => { handleTabChange('explore'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'explore' ? 'active' : ''}`}>🎮 Explorer</button>
                   </div>
                 )}
               </div>
@@ -9961,13 +10041,6 @@ export const App: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <BookOpen size={16} />
                     <span>Encyclopedia 📖</span>
-                  </div>
-                </button>
-
-                <button className={`sidebar-nav-btn ${activeTab === 'explore' ? 'active' : ''}`} onClick={() => handleTabChange('explore')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Compass size={16} />
-                    <span>Explore 🎮</span>
                   </div>
                 </button>
 
@@ -10131,6 +10204,74 @@ export const App: React.FC = () => {
               {/* TAB 1: ADVENTURE (FIGHT ARENA) */}
               {activeTab === 'adventure' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  
+                  {/* Mode Toggle Switch */}
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+                    <div style={{
+                      display: 'inline-flex',
+                      background: 'rgba(0, 0, 0, 0.4)',
+                      padding: '4px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--c-border)'
+                    }}>
+                      <button
+                        onClick={() => {
+                          setExploreModeActive(false);
+                        }}
+                        style={{
+                          padding: '6px 16px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontWeight: 'bold',
+                          fontSize: '0.8rem',
+                          background: !exploreModeActive ? 'var(--c-gold)' : 'transparent',
+                          color: !exploreModeActive ? '#000' : 'var(--c-text-muted)',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        📋 List Mode
+                      </button>
+                      <button
+                        onClick={() => {
+                          setExploreModeActive(true);
+                          setActiveMonster(null);
+                          activeMonsterRef.current = null;
+                        }}
+                        style={{
+                          padding: '6px 16px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontWeight: 'bold',
+                          fontSize: '0.8rem',
+                          background: exploreModeActive ? 'var(--c-gold)' : 'transparent',
+                          color: exploreModeActive ? '#000' : 'var(--c-text-muted)',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        🗺️ Explore Mode
+                      </button>
+                    </div>
+                  </div>
+
+                  {exploreModeActive && activeMonster === null ? (
+                    <ExploreTab
+                      charClass={selectedClassId}
+                      charLevel={level}
+                      selectedZone={selectedZone}
+                      activeMonster={activeMonster}
+                      isRecovering={isRecovering}
+                      addLog={addLog}
+                      gainGold={(g: number) => setGold(prev => prev + g)}
+                      gainResource={(resId: string, qty: number) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
+                      addEquipmentLoot={addEquipmentLoot}
+                      startExploreCombat={startExploreCombat}
+                      gainProfessionXp={gainMasteryXp}
+                      addSpellShards={(qty: number) => setSpellShards(prev => prev + qty)}
+                    />
+                  ) : (
+                    <>
 
                   {(() => {
                     const featured = getDailyFeaturedMonster();
@@ -10418,7 +10559,9 @@ export const App: React.FC = () => {
                             <span className="arena-entity-emoji">{activeMonster.img || '👾'}</span>
                           )}
                         </div>
-                        <h3 className="arena-entity-name" style={{ color: activeMonster.color }}>{activeMonster.name}</h3>
+                        <h3 className="arena-entity-name" style={{ color: activeMonster.isArchmonster ? '#fbbf24' : activeMonster.color, textShadow: activeMonster.isArchmonster ? '0 0 10px rgba(251, 191, 36, 0.4)' : undefined }}>
+                          {activeMonster.isArchmonster ? '👑 ' : ''}{activeMonster.name}
+                        </h3>
                         <div className="arena-entity-desc">Lvl {activeMonster.level} Monster</div>
 
                         <div className="arena-entity-hp-row">
@@ -10577,7 +10720,9 @@ export const App: React.FC = () => {
                   </div>
 
                   {/* Monster Search & Filter Controls */}
-                  <div className="glass-panel" style={{
+                  {!exploreModeActive && (
+                    <>
+                      <div className="glass-panel" style={{
                     padding: '12px 16px',
                     display: 'flex',
                     flexDirection: 'row',
@@ -11081,7 +11226,10 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
-
+                      </>
+                    )}
+                    </>
+                  )}
                 </div>
               )}
 
@@ -18072,17 +18220,7 @@ export const App: React.FC = () => {
                 </div>
               )}
 
-              {activeTab === 'explore' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
-                  <ExploreTab
-                    charClass={selectedClassId}
-                    charLevel={level}
-                    addLog={addLog}
-                    gainGold={(g: number) => setGold(prev => prev + g)}
-                    gainResource={(resId: string, qty: number) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
-                  />
-                </div>
-              )}
+
             </div>
             </div>
           </div>

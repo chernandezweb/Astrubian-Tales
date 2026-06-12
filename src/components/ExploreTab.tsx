@@ -3,19 +3,39 @@ import React, { useState, useEffect } from 'react';
 interface ExploreTabProps {
   charClass: string;
   charLevel: number;
+  selectedZone: number;
+  activeMonster: any;
+  isRecovering: boolean;
   addLog: (msg: string, type?: 'info' | 'success' | 'warning' | 'danger') => void;
   gainGold: (g: number) => void;
   gainResource: (resId: string, qty: number) => void;
+  addEquipmentLoot: (itemId: string) => void;
+  startExploreCombat: (isArchmonster: boolean) => void;
+  gainProfessionXp?: (prof: string, xp: number) => void;
+  addSpellShards?: (qty: number) => void;
 }
 
-type TileType = 'grass' | 'tall_grass' | 'tree' | 'water' | 'rock' | 'chest' | 'wheat' | 'npc';
+type TileType =
+  | 'grass'
+  | 'tall_grass'
+  | 'tree'
+  | 'water'
+  | 'rock'
+  | 'chest'
+  | 'npc'
+  | 'monster'
+  | 'wheat'
+  | 'wood_node'
+  | 'ore_node'
+  | 'fish_node'
+  | 'sunflower_node';
 
 interface Tile {
   type: TileType;
   collected?: boolean;
 }
 
-const MAP_SIZE = 25;
+const MAP_SIZE = 30;
 
 const TILE_ICONS: Record<TileType, string> = {
   grass: '🟩',
@@ -24,8 +44,13 @@ const TILE_ICONS: Record<TileType, string> = {
   water: '🌊',
   rock: '🪨',
   chest: '🎁',
-  wheat: '🌾',
   npc: '🧑',
+  monster: '👾',
+  wheat: '🌾',
+  wood_node: '🪵',
+  ore_node: '💎',
+  fish_node: '🐟',
+  sunflower_node: '🌻',
 };
 
 const CLASS_AVATARS: Record<string, string> = {
@@ -44,49 +69,65 @@ const CLASS_AVATARS: Record<string, string> = {
 export const ExploreTab: React.FC<ExploreTabProps> = ({
   charClass,
   charLevel,
+  selectedZone,
+  activeMonster,
+  isRecovering,
   addLog,
   gainGold,
   gainResource,
+  addEquipmentLoot,
+  startExploreCombat,
+  gainProfessionXp,
+  addSpellShards,
 }) => {
-  const [playerPos, setPlayerPos] = useState({ x: 12, y: 12 });
+  const [playerPos, setPlayerPos] = useState({ x: 15, y: 15 });
   const [mapData, setMapData] = useState<Tile[][]>([]);
-  const [dialogue, setDialogue] = useState<string>('Use WASD/Arrows or the D-Pad to explore!');
-  const [encounterActive, setEncounterActive] = useState<boolean>(false);
-  const [encounterText, setEncounterText] = useState<string>('');
+  const [dialogue, setDialogue] = useState<string>('Use WASD/Arrows or the D-Pad to explore Astrub!');
   const [screenFlash, setScreenFlash] = useState<boolean>(false);
+  const [blessingActive, setBlessingActive] = useState<boolean>(false);
 
-  // Procedurally generate a static-looking map once
+  // Procedurally generate the 30x30 map
   useEffect(() => {
     const grid: Tile[][] = [];
     for (let y = 0; y < MAP_SIZE; y++) {
       const row: Tile[] = [];
       for (let x = 0; x < MAP_SIZE; x++) {
-        // Border obstacles
+        // Border trees/water obstacles
         if (x === 0 || y === 0 || x === MAP_SIZE - 1 || y === MAP_SIZE - 1) {
-          row.push({ type: 'tree' });
+          row.push({ type: Math.random() < 0.6 ? 'tree' : 'water' });
           continue;
         }
 
-        // Safe starting zone
-        if (Math.abs(x - 12) < 3 && Math.abs(y - 12) < 3) {
+        // Safe starting zone (middle area)
+        if (Math.abs(x - 15) < 3 && Math.abs(y - 15) < 3) {
           row.push({ type: 'grass' });
           continue;
         }
 
         const rand = Math.random();
-        if (rand < 0.15) {
+        if (rand < 0.12) {
           row.push({ type: 'tree' });
-        } else if (rand < 0.22) {
+        } else if (rand < 0.17) {
           row.push({ type: 'rock' });
-        } else if (rand < 0.28) {
+        } else if (rand < 0.22) {
           row.push({ type: 'water' });
-        } else if (rand < 0.40) {
+        } else if (rand < 0.32) {
           row.push({ type: 'tall_grass' });
-        } else if (rand < 0.43) {
+        } else if (rand < 0.34) {
           row.push({ type: 'wheat' });
-        } else if (rand < 0.445) {
+        } else if (rand < 0.35) {
+          row.push({ type: 'wood_node' });
+        } else if (rand < 0.36) {
+          row.push({ type: 'ore_node' });
+        } else if (rand < 0.37) {
+          row.push({ type: 'fish_node' });
+        } else if (rand < 0.38) {
+          row.push({ type: 'sunflower_node' });
+        } else if (rand < 0.40) {
+          row.push({ type: 'monster' });
+        } else if (rand < 0.41) {
           row.push({ type: 'chest' });
-        } else if (rand < 0.45) {
+        } else if (rand < 0.42) {
           row.push({ type: 'npc' });
         } else {
           row.push({ type: 'grass' });
@@ -95,15 +136,17 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       grid.push(row);
     }
 
-    // Force place a couple of guaranteed NPCs
-    grid[10][10] = { type: 'npc' };
-    grid[15][14] = { type: 'npc' };
+    // Force place some NPCs and Chests nearby
+    grid[13][13] = { type: 'npc' };
+    grid[17][16] = { type: 'chest' };
+    grid[14][16] = { type: 'monster' };
 
     setMapData(grid);
   }, []);
 
   const movePlayer = (dx: number, dy: number) => {
-    if (encounterActive) return;
+    // Blocks moving if in combat or recovering
+    if (activeMonster || isRecovering) return;
 
     const nextX = playerPos.x + dx;
     const nextY = playerPos.y + dy;
@@ -122,97 +165,187 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
     // Process movement
     setPlayerPos({ x: nextX, y: nextY });
-    setDialogue('Walking around Astrub...');
+    setDialogue('Exploring the lands...');
 
-    // Interaction with the target tile
-    if (targetTile.type === 'chest' && !targetTile.collected) {
+    // Interactions
+    if (targetTile.type === 'chest') {
       triggerChest(nextX, nextY);
-    } else if (targetTile.type === 'wheat' && !targetTile.collected) {
-      triggerWheat(nextX, nextY);
+    } else if (
+      targetTile.type === 'wheat' ||
+      targetTile.type === 'wood_node' ||
+      targetTile.type === 'ore_node' ||
+      targetTile.type === 'fish_node' ||
+      targetTile.type === 'sunflower_node'
+    ) {
+      triggerGather(targetTile.type, nextX, nextY);
     } else if (targetTile.type === 'npc') {
       triggerNPC();
+    } else if (targetTile.type === 'monster') {
+      triggerMonsterCombat(nextX, nextY);
     } else if (targetTile.type === 'tall_grass') {
-      // 8% chance of random encounter
+      // 8% chance of random tall grass encounter
       if (Math.random() < 0.08) {
-        triggerEncounter();
+        triggerTallGrassCombat();
       }
     }
   };
 
+  // Chest loot reward
   const triggerChest = (x: number, y: number) => {
-    const goldGained = Math.floor(Math.random() * 200) + 150;
+    // 1. Gold
+    const goldGained = Math.floor(Math.random() * 800) + 500;
     gainGold(goldGained);
-    addLog(`🎁 Explorer Chest: Found +${goldGained} Gold!`, 'success');
-    setDialogue(`Opened a chest! Received +${goldGained} Gold! 💎`);
-    
-    // Set tile to grass
-    setMapData(prev => {
-      const copy = [...prev];
-      copy[y][x] = { type: 'grass' };
-      return copy;
-    });
+
+    // 2. Spell shards
+    const shardsGained = Math.floor(Math.random() * 2) + 1;
+    if (addSpellShards) {
+      addSpellShards(shardsGained);
+    }
+
+    // 3. Dungeon key (30% chance)
+    let keyName = '';
+    let keyId = '';
+    if (Math.random() < 0.3) {
+      const keys = [
+        { id: 'tofu_dungeon_key', name: 'Tofu Dungeon Key' },
+        { id: 'gobball_dungeon_key', name: 'Gobball Dungeon Key' },
+        { id: 'bouftou_dungeon_key', name: 'Royal Gobball Key' },
+        { id: 'crackler_dungeon_key', name: 'Crackler Key' },
+      ];
+      const selectedKey = keys[Math.floor(Math.random() * keys.length)];
+      gainResource(selectedKey.id, 1);
+      keyName = ` & 1x ${selectedKey.name}`;
+      keyId = selectedKey.id;
+    }
+
+    // 4. Rare equipment (5% chance)
+    let equipText = '';
+    if (Math.random() < 0.05) {
+      // List of cool equipment recipe bases or direct drops
+      const equips = ['bouftou_hat', 'bouftou_cloak', 'tofu_ring', 'tofu_boots', 'prespic_hat', 'prespic_cloak'];
+      const eq = equips[Math.floor(Math.random() * equips.length)];
+      addEquipmentLoot(eq);
+      equipText = ` & a rare equipment!`;
+    }
+
+    addLog(`🎁 Explorer Chest: Found +${goldGained} Gold, +${shardsGained} Spell Shards${keyName}${equipText}!`, 'success');
+    setDialogue(`Opened a chest! Received +${goldGained} Gold, +${shardsGained} Spell Shards${keyName}${equipText}!`);
 
     // Flash screen
     setScreenFlash(true);
     setTimeout(() => setScreenFlash(false), 150);
-  };
 
-  const triggerWheat = (x: number, y: number) => {
-    const qty = Math.floor(Math.random() * 3) + 2;
-    gainResource('wheat', qty);
-    addLog(`🌾 Explorer: Gathered ${qty} Wheat!`, 'success');
-    setDialogue(`Gathered some fresh wheat! (+${qty} Wheat)`);
-    
-    // Set tile to grass
-    setMapData(prev => {
-      const copy = [...prev];
+    // Clear tile
+    setMapData((prev) => {
+      const copy = prev.map((row) => [...row]);
       copy[y][x] = { type: 'grass' };
       return copy;
     });
   };
 
+  // Resource gather node
+  const triggerGather = (
+    type: 'wheat' | 'wood_node' | 'ore_node' | 'fish_node' | 'sunflower_node',
+    x: number,
+    y: number
+  ) => {
+    const qty = Math.floor(Math.random() * 3) + 2; // 2 to 4
+    let resId = '';
+    let masteryId = '';
+    let name = '';
+
+    if (type === 'wheat') {
+      resId = 'wheat';
+      masteryId = 'wheat';
+      name = 'Wheat';
+    } else if (type === 'wood_node') {
+      resId = 'wood';
+      masteryId = 'wood';
+      name = 'Wood';
+    } else if (type === 'ore_node') {
+      resId = 'iron';
+      masteryId = 'iron';
+      name = 'Iron Ore';
+    } else if (type === 'fish_node') {
+      resId = 'fish';
+      masteryId = 'fish';
+      name = 'Raw Fish';
+    } else if (type === 'sunflower_node') {
+      resId = 'sunflower_seed';
+      masteryId = 'sunflower_seed';
+      name = 'Sunflower Seeds';
+    }
+
+    if (resId) {
+      gainResource(resId, qty);
+      if (gainProfessionXp) {
+        gainProfessionXp(masteryId, 15);
+      }
+      addLog(`🌾 Explorer: Gathered ${qty}x ${name}! (+15 Profession XP)`, 'success');
+      setDialogue(`Gathered some fresh ${name}! (+${qty} ${name})`);
+    }
+
+    // Clear tile
+    setMapData((prev) => {
+      const copy = prev.map((row) => [...row]);
+      copy[y][x] = { type: 'grass' };
+      return copy;
+    });
+  };
+
+  // NPC Interactions
   const triggerNPC = () => {
     const lines = [
-      "Iop Elder: Hello traveler! Stay strong and keep grinding!",
-      "Sadida Herbalist: The trees are whisperings of a dark force...",
-      "Cra Hunter: Keep an eye out for wild Tofus in the tall grass!",
-      "Enutrof Merchant: Always search every chest you spot! Gold is life!",
-      "Xelor Mage: Time moves slowly when you are idle... or does it?",
+      "Iop Elder: Hello adventurer! Stay strong, keep grinding!",
+      "Sadida Alchemist: The trees whisper that a rare Archmonster is near...",
+      "Cra Hunter: Keep exploring! Finding monsters in 2D gives +30% XP & Drops!",
+      "Enutrof Miner: Search the coordinates. Chests contain Kamas and Key drops!",
+      "Xelor Mage: Let me warp you with a brief blessing! I grant you my spell strength!",
     ];
     const line = lines[Math.floor(Math.random() * lines.length)];
     setDialogue(line);
+
+    // 25% chance to get a small Kama gift or blessing
+    if (Math.random() < 0.25) {
+      const gift = Math.floor(Math.random() * 150) + 100;
+      gainGold(gift);
+      setDialogue(`${line} (Gifted +${gift} Kamas!)`);
+      addLog(`🧑 NPC Gift: Received +${gift} Kamas!`, 'success');
+    } else if (!blessingActive) {
+      setBlessingActive(true);
+      setDialogue(`${line} (Blessed: +15% Damage on next explore combat!)`);
+      addLog(`🧑 NPC Blessing: You feel stronger! (+15% Damage next fight)`, 'info');
+    }
   };
 
-  const triggerEncounter = () => {
-    const monsters = ['Wild Tofu 🐥', 'Scary Gobball 🐑', 'Prespic 🦔', 'Larva 🐛'];
-    const monsterName = monsters[Math.floor(Math.random() * monsters.length)];
+  // Wandering monster combat
+  const triggerMonsterCombat = (x: number, y: number) => {
+    // 15% chance of Archmonster
+    const isArch = Math.random() < 0.15;
     
-    setEncounterActive(true);
-    setEncounterText(`A wild ${monsterName} jumped out!`);
-    
-    // Flash screen retro style
-    setScreenFlash(true);
-    setTimeout(() => setScreenFlash(false), 100);
-    setTimeout(() => setScreenFlash(true), 200);
-    setTimeout(() => setScreenFlash(false), 300);
+    // Clear the wandering monster tile
+    setMapData((prev) => {
+      const copy = prev.map((row) => [...row]);
+      copy[y][x] = { type: 'grass' };
+      return copy;
+    });
 
-    setTimeout(() => {
-      const playerWon = Math.random() < 0.90; // 90% win rate
-      if (playerWon) {
-        const goldReward = Math.floor(Math.random() * 50) + 20;
-        gainGold(goldReward);
-        addLog(`⚔️ Explorer Battle: Defeated ${monsterName}! Earned +${goldReward} Gold.`, 'success');
-        setDialogue(`Defeated ${monsterName}! Earned +${goldReward} Gold.`);
-      } else {
-        setDialogue(`Fled from ${monsterName}! That was close!`);
-      }
-      setEncounterActive(false);
-    }, 2500);
+    startExploreCombat(isArch);
+    setBlessingActive(false);
+  };
+
+  // Tall grass random combat
+  const triggerTallGrassCombat = () => {
+    const isArch = Math.random() < 0.15;
+    startExploreCombat(isArch);
+    setBlessingActive(false);
   };
 
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (activeMonster || isRecovering) return;
+
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
         movePlayer(0, -1);
@@ -230,9 +363,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [playerPos, mapData, encounterActive]);
+  }, [playerPos, mapData, activeMonster, isRecovering]);
 
-  // Viewport calculation (renders a 9x9 area centered on the player)
+  // Viewport calculation (9x9 grid centered on the player)
   const VIEW_RADIUS = 4;
   const renderRows = [];
 
@@ -245,13 +378,14 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             <div
               key={`${x}-${y}`}
               style={{
-                width: '32px',
-                height: '32px',
-                background: '#1e293b',
+                width: '38px',
+                height: '38px',
+                background: '#090d16',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.25rem',
+                fontSize: '1.2rem',
+                border: '1px solid rgba(255,255,255,0.01)',
               }}
             >
               ⬛
@@ -263,16 +397,18 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             <div
               key={`${x}-${y}`}
               style={{
-                width: '32px',
-                height: '32px',
-                background: '#86efac',
+                width: '38px',
+                height: '38px',
+                background: 'rgba(34, 197, 94, 0.25)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.4rem',
+                fontSize: '1.5rem',
                 zIndex: 10,
-                border: '1px solid #22c55e',
-                borderRadius: '4px',
+                border: '2px solid #22c55e',
+                borderRadius: '6px',
+                boxShadow: '0 0 10px rgba(34, 197, 94, 0.4)',
+                animation: 'pulse 1.8s infinite alternate',
               }}
             >
               {avatar}
@@ -280,18 +416,26 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           );
         } else {
           const tile = mapData[y][x];
+          // Styled backgrounds for better aesthetic
+          let bg = 'rgba(0,0,0,0.2)';
+          if (tile.type === 'grass') bg = 'rgba(16, 185, 129, 0.08)';
+          else if (tile.type === 'tall_grass') bg = 'rgba(22, 163, 74, 0.15)';
+          else if (tile.type === 'tree') bg = 'rgba(6, 78, 59, 0.12)';
+          else if (tile.type === 'water') bg = 'rgba(29, 78, 216, 0.12)';
+          else if (tile.type === 'rock') bg = 'rgba(75, 85, 99, 0.12)';
+
           rowTiles.push(
             <div
               key={`${x}-${y}`}
               style={{
-                width: '32px',
-                height: '32px',
-                background: tile.type === 'grass' ? '#22c55e' : tile.type === 'tall_grass' ? '#16a34a' : '#064e3b',
+                width: '38px',
+                height: '38px',
+                background: bg,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '1.25rem',
-                border: '1px solid rgba(0,0,0,0.08)',
+                border: '1px solid rgba(255,255,255,0.03)',
               }}
             >
               {TILE_ICONS[tile.type]}
@@ -311,215 +455,283 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     <div
       style={{
         display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '24px',
-        background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.9) 100%)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '16px',
-        gap: '20px',
-        maxWidth: '480px',
-        margin: '0 auto',
-        width: '100%'
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: '24px',
+        width: '100%',
+        justifyContent: 'center',
+        padding: '10px 0',
       }}
     >
-      <div style={{ textAlign: 'center' }}>
-        <h2 style={{ margin: '0 0 4px 0', fontSize: '1.3rem', color: '#86efac' }}>🎮 Game Boy Explorer</h2>
-        <p style={{ margin: '0', fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>Explore Astrub in 2D Retro Mode!</p>
-      </div>
-
-      {/* GAME BOY CASING */}
+      {/* LEFT COLUMN: THE GRID MAP */}
       <div
+        className="glass-panel"
         style={{
-          background: '#94a3b8',
-          border: '6px solid #475569',
-          borderRadius: '20px 20px 60px 20px',
-          padding: '20px',
-          boxShadow: 'inset 0 4px 6px rgba(255,255,255,0.2), 0 8px 16px rgba(0,0,0,0.4)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '15px',
+          padding: '16px',
+          background: 'rgba(15, 23, 42, 0.35)',
+          border: '1px solid var(--c-border)',
+          borderRadius: '16px',
+          gap: '14px',
+          maxWidth: '380px',
+          boxSizing: 'border-box',
           width: '100%',
-          boxSizing: 'border-box'
         }}
       >
-        {/* GAME BOY SCREEN FRAME */}
+        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#86efac' }}>🗺️ Explore Astrub</span>
+            <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
+          </div>
+          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '4px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+            <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
+              X: {playerPos.x} Y: {playerPos.y}
+            </span>
+          </div>
+        </div>
+
+        {/* MAP CONTAINER */}
         <div
           style={{
-            background: '#334155',
-            border: '4px solid #1e293b',
-            borderRadius: '10px',
-            padding: '12px',
-            width: '100%',
+            background: '#090d16',
+            border: '2px solid rgba(255,255,255,0.06)',
+            borderRadius: '12px',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            position: 'relative',
+            opacity: screenFlash ? 0.3 : 1,
+            transition: 'opacity 0.05s ease',
+          }}
+        >
+          {renderRows}
+        </div>
+
+        {/* ON-SCREEN SLEEK D-PAD CONTROLS */}
+        <div
+          style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            boxSizing: 'border-box'
+            gap: '4px',
+            marginTop: '5px',
           }}
         >
-          {/* THE SCREEN */}
-          <div
+          {/* UP */}
+          <button
+            onClick={() => movePlayer(0, -1)}
             style={{
-              width: '288px', // 9 tiles * 32px
-              height: '288px',
-              background: '#064e3b',
-              border: '2px solid #022c22',
-              borderRadius: '4px',
-              overflow: 'hidden',
+              width: '42px',
+              height: '42px',
+              borderRadius: '8px',
+              background: 'rgba(255,255,255,0.05)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: '#fff',
+              fontSize: '1rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
               display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
               alignItems: 'center',
-              position: 'relative',
-              filter: 'contrast(1.1) brightness(0.95)',
-              opacity: screenFlash ? 0.3 : 1,
-              transition: 'opacity 0.05s ease',
+              justifyContent: 'center',
+              transition: 'background 0.2s',
             }}
+            onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
+            onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
           >
-            {encounterActive ? (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: '#022c22',
-                  width: '100%',
-                  height: '100%',
-                  color: '#86efac',
-                  fontFamily: 'monospace',
-                  padding: '20px',
-                  textAlign: 'center',
-                  gap: '16px',
-                  boxSizing: 'border-box'
-                }}
-              >
-                <div style={{ fontSize: '3rem', animation: 'bounce 0.6s infinite alternate' }}>⚔️</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>BATTLE START!</div>
-                <div style={{ fontSize: '0.85rem' }}>{encounterText}</div>
-                <div style={{ width: '80%', height: '6px', background: '#064e3b', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', background: '#86efac', width: '100%', animation: 'shrink 2.5s linear' }} />
-                </div>
-              </div>
-            ) : (
-              renderRows
-            )}
-          </div>
-        </div>
+            ▲
+          </button>
 
-        {/* DIALOG BOX */}
-        <div
-          style={{
-            background: '#0f172a',
-            border: '3px solid #334155',
-            borderRadius: '8px',
-            padding: '10px',
-            width: '100%',
-            minHeight: '60px',
-            color: '#86efac',
-            fontFamily: 'monospace',
-            fontSize: '0.8rem',
-            lineHeight: '1.3',
-            textAlign: 'left',
-            boxSizing: 'border-box'
-          }}
-        >
-          {dialogue}
-        </div>
-
-        {/* RETRO D-PAD & BUTTONS */}
-        <div
-          style={{
-            display: 'flex',
-            width: '100%',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '10px 10px 0 10px',
-            boxSizing: 'border-box'
-          }}
-        >
-          {/* CROSS D-PAD */}
-          <div
-            style={{
-              position: 'relative',
-              width: '100px',
-              height: '100px',
-            }}
-          >
-            <div style={{ position: 'absolute', top: '35px', left: '0', width: '100px', height: '30px', background: '#334155', borderRadius: '4px', boxShadow: '0 2px 4px rgba(0,0,0,0.3)' }} />
-            <div style={{ position: 'absolute', top: '0', left: '35px', width: '30px', height: '100px', background: '#334155', borderRadius: '4px', boxShadow: '0 2px 4px rgba(0,0,0,0.3)' }} />
-            <div style={{ position: 'absolute', top: '35px', left: '35px', width: '30px', height: '30px', background: '#1e293b' }} />
-
-            <button
-              onClick={() => movePlayer(0, -1)}
-              style={{ position: 'absolute', top: '0', left: '35px', width: '30px', height: '35px', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              title="Up"
-            />
-            <button
-              onClick={() => movePlayer(0, 1)}
-              style={{ position: 'absolute', bottom: '0', left: '35px', width: '30px', height: '35px', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              title="Down"
-            />
+          {/* LEFT / CENTER / RIGHT */}
+          <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
             <button
               onClick={() => movePlayer(-1, 0)}
-              style={{ position: 'absolute', top: '35px', left: '0', width: '35px', height: '30px', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              title="Left"
-            />
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '8px',
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                color: '#fff',
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'background 0.2s',
+              }}
+              onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
+              onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+            >
+              ◀
+            </button>
+            <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.1)' }} />
             <button
               onClick={() => movePlayer(1, 0)}
-              style={{ position: 'absolute', top: '35px', right: '0', width: '35px', height: '30px', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              title="Right"
-            />
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '8px',
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                color: '#fff',
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'background 0.2s',
+              }}
+              onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
+              onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+            >
+              ▶
+            </button>
           </div>
 
-          {/* A & B BUTTONS */}
-          <div style={{ display: 'flex', gap: '14px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-              <button
-                onClick={() => movePlayer(0, 0)}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '50%',
-                  background: '#991b1b',
-                  border: '3px solid #7f1d1d',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 0 #7f1d1d, 0 4px 6px rgba(0,0,0,0.3)',
-                }}
-              />
-              <span style={{ fontSize: '0.65rem', fontWeight: 'bold', color: '#334155' }}>B</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-              <button
-                onClick={() => {
-                  const tile = mapData[playerPos.y]?.[playerPos.x];
-                  if (tile?.type === 'npc') {
-                    triggerNPC();
-                  } else {
-                    setDialogue("Nothing to interact with here.");
-                  }
-                }}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '50%',
-                  background: '#991b1b',
-                  border: '3px solid #7f1d1d',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 0 #7f1d1d, 0 4px 6px rgba(0,0,0,0.3)',
-                }}
-              />
-              <span style={{ fontSize: '0.65rem', fontWeight: 'bold', color: '#334155' }}>A</span>
-            </div>
+          {/* DOWN */}
+          <button
+            onClick={() => movePlayer(0, 1)}
+            style={{
+              width: '42px',
+              height: '42px',
+              borderRadius: '8px',
+              background: 'rgba(255,255,255,0.05)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: '#fff',
+              fontSize: '1rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'background 0.2s',
+            }}
+            onMouseDown={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.15)')}
+            onMouseUp={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+          >
+            ▼
+          </button>
+        </div>
+      </div>
+
+      {/* RIGHT COLUMN: LEGEND & BUFFS PANEL */}
+      <div
+        className="glass-panel"
+        style={{
+          flex: 1,
+          minWidth: '280px',
+          maxWidth: '420px',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '20px',
+          background: 'rgba(15, 23, 42, 0.35)',
+          border: '1px solid var(--c-border)',
+          borderRadius: '16px',
+          gap: '16px',
+        }}
+      >
+        <div>
+          <h4 style={{ margin: '0 0 6px 0', fontSize: '1rem', color: 'var(--c-gold)' }}>🗺️ Exploration Log</h4>
+          <div
+            style={{
+              background: '#090d16',
+              border: '1px solid rgba(255,255,255,0.05)',
+              borderRadius: '8px',
+              padding: '10px 14px',
+              color: '#86efac',
+              fontFamily: 'monospace',
+              fontSize: '0.8rem',
+              lineHeight: '1.4',
+              minHeight: '65px',
+            }}
+          >
+            {dialogue}
+          </div>
+        </div>
+
+        {/* ACTIVE BLESSING */}
+        {blessingActive && (
+          <div
+            style={{
+              background: 'rgba(168, 85, 247, 0.08)',
+              border: '1px solid rgba(168, 85, 247, 0.3)',
+              borderRadius: '8px',
+              padding: '8px 12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              animation: 'pulse 1.8s infinite alternate',
+            }}
+          >
+            <span style={{ fontSize: '1rem' }}>🔮</span>
+            <span style={{ fontSize: '0.72rem', color: '#c084fc', fontWeight: 'bold' }}>
+              ELDER BLESSING ACTIVE (+15% Damage next fight)
+            </span>
+          </div>
+        )}
+
+        {/* INCENTIVES BOX */}
+        <div
+          style={{
+            background: 'rgba(234, 179, 8, 0.05)',
+            border: '1px solid rgba(234, 179, 8, 0.25)',
+            borderRadius: '8px',
+            padding: '10px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+          }}
+        >
+          <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>🎁 Why Explore Mode?</span>
+          <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.5' }}>
+            <li>🗺️ **+30% Combat XP & Drops** on all fights.</li>
+            <li>👑 **15% Archmonster Chance** (3x XP, drops & Kamas!).</li>
+            <li>🎁 **Golden Chests** containing Kamas, dungeon keys, and items.</li>
+            <li>🌾 **Immediate Profession nodes** yielding items + profession XP.</li>
+          </ul>
+        </div>
+
+        {/* MAP LEGEND */}
+        <div>
+          <h4 style={{ margin: '0 0 8px 0', fontSize: '0.8rem', color: 'var(--c-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            Map Legend
+          </h4>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, 1fr)',
+              gap: '8px 16px',
+            }}
+          >
+            {[
+              { icon: '🟩', label: 'Grass (Safe)' },
+              { icon: '🌿', label: 'Tall Grass (Encounter)' },
+              { icon: '👾', label: 'Wandering Mob' },
+              { icon: '🎁', label: 'Golden Chest' },
+              { icon: '🌾', label: 'Wheat Node' },
+              { icon: '🪵', label: 'Wood Node' },
+              { icon: '💎', label: 'Ore Node' },
+              { icon: '🐟', label: 'Fish Node' },
+              { icon: '🌻', label: 'Sunflower' },
+              { icon: '🧑', label: 'NPC (Blessings)' },
+            ].map((item, idx) => (
+              <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '1rem', width: '20px', textAlign: 'center' }}>{item.icon}</span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{item.label}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
-      
+
       <style>{`
-        @keyframes shrink {
-          from { width: 100%; }
-          to { width: 0%; }
+        @keyframes pulse {
+          from { box-shadow: 0 0 6px rgba(34, 197, 94, 0.3); }
+          to { box-shadow: 0 0 14px rgba(34, 197, 94, 0.6); }
         }
       `}</style>
     </div>
