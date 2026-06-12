@@ -480,6 +480,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   inventory,
   handleUseFood,
   setCurrentHp,
+  enterDungeon,
 }) => {
   const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
   const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });

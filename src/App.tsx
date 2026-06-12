@@ -4734,7 +4734,7 @@ export const App: React.FC = () => {
   }, [selectedZone]);
 
   const enterDungeonFromExplore = useCallback((dungeonId: string) => {
-    const dungeon = DUNGEONS.find(d => m => false || d.id === dungeonId) || DUNGEONS.find(d => d.id === dungeonId);
+    const dungeon = DUNGEONS.find(d => d.id === dungeonId);
     if (!dungeon) return;
     const keyCount = inventory[dungeon.keyRequired] || 0;
     if (level < dungeon.levelReq) {
