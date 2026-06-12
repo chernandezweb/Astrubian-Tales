@@ -60,7 +60,8 @@ import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTre
 import { CLASSES } from './game/Classes';
 import { MONSTERS, getDailyFeaturedMonster, BESTIARY_TIERS, getBestiaryTierIndex, getBestiaryBonus } from './game/Monsters';
 import { getWeeklyFeaturedMiniBoss, getCurrentWeekKey, WEEKLY_MINIBOSS_TITLE_ID, WEEKLY_MINIBOSS_TITLE_THRESHOLD } from './game/MiniBosses';
-import { promoteToMythic, MYTHIC_FORGE_REQUIRED_REFORGES, MYTHIC_ESSENCE_COST, MYTHIC_ESSENCE_ITEM_ID, MYTHIC_MODIFIERS } from './game/Forge';
+import { promoteToMythic, MYTHIC_FORGE_REQUIRED_REFORGES, MYTHIC_ESSENCE_COST, MYTHIC_ESSENCE_ITEM_ID, MYTHIC_MODIFIERS, rerollItemStat, rerollCost } from './game/Forge';
+import { BOSS_RUSH_MIN_LEVEL, BOSS_RUSH_STAGES_PER_CYCLE, buildBossRushStage, cycleClearReward } from './game/BossRush';
 import {
   getCurrentTournamentChallenge,
   getCurrentTournamentWeekKey,
@@ -2174,6 +2175,12 @@ export const App: React.FC = () => {
   const [spireCurrentFloor, setSpireCurrentFloor] = useState<number>(1);
   const [spireShards, setSpireShards] = useState<number>(0);
   const [spireRunActive, setSpireRunActive] = useState<boolean>(false);
+  // --- BOSS RUSH (10 bosses back-to-back, infinite cycles) ---
+  // Active state is transient (lost on reload) — only the best cycle is persisted.
+  const [bossRushActive, setBossRushActive] = useState<boolean>(false);
+  const [bossRushCycle, setBossRushCycle] = useState<number>(1);
+  const [bossRushStageIndex, setBossRushStageIndex] = useState<number>(1);
+  const [bossRushBestCycle, setBossRushBestCycle] = useState<number>(0);
   // --- PROFESSION PRESTIGE (each gathering / crafting skill can prestige independently) ---
   const [professionPrestige, setProfessionPrestige] = useState<Record<string, number>>({});
   // --- SPELL VARIANTS (post-max-level spell forks) + Spell Shards currency ---
@@ -3238,6 +3245,8 @@ export const App: React.FC = () => {
       setSpireBestFloor((char.friends as any).spireBestFloor || 0);
       setSpireCurrentFloor((char.friends as any).spireCurrentFloor || 1);
       setSpireShards((char.friends as any).spireShards || 0);
+      // Boss Rush (only the best cycle persists; active runs reset on reload)
+      setBossRushBestCycle((char.friends as any).bossRushBestCycle || 0);
       // Polish/retention systems (#12-#16)
       setProfessionPrestige((char.friends as any).professionPrestige || {});
       setSpellShards((char.friends as any).spellShards || 0);
@@ -3419,6 +3428,7 @@ export const App: React.FC = () => {
       setSpireBestFloor(0);
       setSpireCurrentFloor(1);
       setSpireShards(0);
+      setBossRushBestCycle(0);
       setProfessionPrestige({});
       setSpellShards(0);
       setSpellVariants({});
@@ -3805,6 +3815,7 @@ export const App: React.FC = () => {
         cosmicUpgrades,
         // Eternal Spire (infinite tower)
         spireBestFloor,
+        bossRushBestCycle,
         spireCurrentFloor,
         spireShards,
         // Polish/retention systems (#12-#16)
@@ -3872,7 +3883,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4630,8 +4641,8 @@ export const App: React.FC = () => {
 
   // Initialize monster on zone change or startup
   useEffect(() => {
-    // Skip auto-spawn when an Eternal Spire run is active — Spire victories spawn the next-floor boss explicitly.
-    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive) {
+    // Skip auto-spawn when an Eternal Spire or Boss Rush run is active — those modes spawn their own next-stage boss explicitly.
+    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive) {
       let active = true;
       const trySpawn = () => {
         if (!active) return;
@@ -4644,7 +4655,7 @@ export const App: React.FC = () => {
       trySpawn();
       return () => { active = false; };
     }
-  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive]);
+  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive]);
 
   // Zone selection handler
   const handleZoneSelect = (index: number) => {
@@ -5074,7 +5085,8 @@ export const App: React.FC = () => {
     // Grant the boss's signature dofus reward. Previously the data declared
     // a `topRewardItemId` (grozilla_dofus, light_dofus, etc.) but the claim
     // flow ignored it entirely — players just got kamas. Now top-10 ranked
-    // contributors with at least Tier-3 damage (100k+) get the equipment.
+    // contributors with at least Tier-3 damage (100k+) get the equipment +
+    // a small bundle of forge stones for the Reroll Forge.
     const rewardItemId = (worldBossServer as any).topRewardItemId as string | undefined;
     if (rewardItemId && damageContributed >= 100000 && (myRank === -1 ? false : myRank < 10)) {
       const eqItem = getEquipmentItemFromId(rewardItemId);
@@ -5086,6 +5098,12 @@ export const App: React.FC = () => {
         addLog(`💎 Top-10 reward! You received a ${eqItem.name} for slaying ${worldBossServer.name}!`, 'success');
         addFloatingText(`+1 ${eqItem.name}! 💎`, '#fbbf24', 'player', true);
       }
+      const forgeStonesGranted = myRank === 0 ? 5 : myRank < 3 ? 3 : 2;
+      setInventory(prev => ({
+        ...prev,
+        forge_stone: (prev.forge_stone || 0) + forgeStonesGranted
+      }));
+      addLog(`⚒️ +${forgeStonesGranted} Forge Stone${forgeStonesGranted > 1 ? 's' : ''} earned for top-10 contribution.`, 'success');
     }
 
     addLog(`👿 Claimed rewards for defeating ${worldBossServer.name}: +${kamasReward.toLocaleString()} Kamas, +${almatokensReward} Almatokens! (${rewardTier})`, 'success');
@@ -6296,7 +6314,7 @@ export const App: React.FC = () => {
       addLog(`🗼 Unlocked Title: « ${TITLES_DATABASE.spire_conqueror?.name} »! 🏆`, 'success');
       return;
     }
-    if (itemId === 'sparkling_pebble' || itemId === 'crimson_pebble' || itemId === 'mythic_essence') {
+    if (itemId === 'sparkling_pebble' || itemId === 'crimson_pebble' || itemId === 'mythic_essence' || itemId === 'forge_stone') {
       setSpireShards(s => s - cost);
       setInventory(prev => ({ ...prev, [itemId]: (prev[itemId] || 0) + 1 }));
       const itemName = ITEMS_DATABASE[itemId]?.name || itemId.replace('_', ' ');
@@ -7885,6 +7903,13 @@ export const App: React.FC = () => {
       const clearedFloor: number = (monster as any).spireFloor || spireCurrentFloor;
       handleSpireVictory(clearedFloor);
     }
+
+    // Boss Rush progression check
+    if (bossRushActive && (monster as any).isBossRush) {
+      const cycle: number = (monster as any).bossRushCycle || bossRushCycle;
+      const stage: number = (monster as any).bossRushStageIndex || bossRushStageIndex;
+      handleBossRushVictory(cycle, stage);
+    }
   };
 
   const handleDungeonCompleted = (dungeon: any) => {
@@ -7969,6 +7994,9 @@ export const App: React.FC = () => {
     }
     if (spireRunActive) {
       handleSpireDefeat();
+    }
+    if (bossRushActive) {
+      handleBossRushDefeat();
     }
     if (activeDungeonId) {
       setActiveDungeonId(null);
@@ -8880,6 +8908,108 @@ export const App: React.FC = () => {
     activeMonsterRef.current = null;
     resetCombatProgress();
     addLog(`🗼 You retreat from the Eternal Spire (Floor ${spireCurrentFloor}). Best: F${spireBestFloor}.`, 'info');
+  };
+
+  // ===================== BOSS RUSH =====================
+  // 10 bosses back-to-back (BOSS_RUSH_ROSTER); each cycle scales harder. Cycle
+  // clear grants kamas + xp; milestone cycles (5, 10) drop bonus currencies.
+  const buildBossRushMonster = (cycle: number, stageIndex: number) => {
+    const stage = buildBossRushStage(stageIndex, cycle);
+    if (!stage) return null;
+    const m: any = { ...stage.monster, isBossRush: true, bossRushStageIndex: stageIndex, bossRushCycle: cycle, hp: stage.monster.maxHp };
+    return m;
+  };
+  const handleEnterBossRush = () => {
+    if (level < BOSS_RUSH_MIN_LEVEL) {
+      alert(`Boss Rush requires Level ${BOSS_RUSH_MIN_LEVEL} or higher to enter.`);
+      return;
+    }
+    if (activeDungeonId) { alert("Finish your current dungeon run first!"); return; }
+    if (spireRunActive) { alert("Finish or leave your Spire run first!"); return; }
+    if (activeColosseumMatch && activeColosseumMatch.status === 'active') {
+      alert("Finish your Kolossium match first!");
+      return;
+    }
+    if (isRecovering) { alert("You're recovering from defeat. Wait a moment."); return; }
+
+    setBossRushActive(true);
+    setBossRushCycle(1);
+    setBossRushStageIndex(1);
+    setAdventurePaused(false);
+    const monster = buildBossRushMonster(1, 1);
+    if (!monster) {
+      addLog(`⚠️ Could not start Boss Rush — roster monster missing.`, 'damage');
+      setBossRushActive(false);
+      return;
+    }
+    setActiveMonster(monster);
+    activeMonsterRef.current = monster;
+    resetCombatProgress();
+    addLog(`👑 Boss Rush begins! Cycle 1 — Stage 1/${BOSS_RUSH_STAGES_PER_CYCLE}: ${monster.name} appears!`, 'success');
+  };
+  const handleBossRushDefeat = () => {
+    if (!bossRushActive) return;
+    const lostCycle = bossRushCycle;
+    const lostStage = bossRushStageIndex;
+    setBossRushActive(false);
+    addLog(`💀 Boss Rush ended on Cycle ${lostCycle}, Stage ${lostStage}. (Best: C${bossRushBestCycle})`, 'defeat');
+  };
+  const handleBossRushVictory = (clearedCycle: number, clearedStage: number) => {
+    const isCycleEnd = clearedStage >= BOSS_RUSH_STAGES_PER_CYCLE;
+    if (!isCycleEnd) {
+      const nextStage = clearedStage + 1;
+      setBossRushStageIndex(nextStage);
+      addLog(`👑 Stage ${clearedStage}/${BOSS_RUSH_STAGES_PER_CYCLE} cleared! Next boss inbound...`, 'success');
+      setTimeout(() => {
+        if (!bossRushActive) return;
+        const monster = buildBossRushMonster(clearedCycle, nextStage);
+        if (!monster) return;
+        setActiveMonster(monster);
+        activeMonsterRef.current = monster;
+        resetCombatProgress();
+        addLog(`👑 Cycle ${clearedCycle} — Stage ${nextStage}/${BOSS_RUSH_STAGES_PER_CYCLE}: ${monster.name} appears!`, 'info');
+      }, 1500);
+      return;
+    }
+    // Cycle clear: grant rewards.
+    const reward = cycleClearReward(clearedCycle);
+    setGold(prev => prev + reward.kamas);
+    checkLevelUp(xp + reward.xp);
+    setBossRushBestCycle(prev => Math.max(prev, clearedCycle));
+    let bonusMsg = '';
+    if (clearedCycle >= 5 && clearedCycle < 10) {
+      setStatPoints(prev => prev + 1);
+      setInventory(prev => ({ ...prev, mythic_essence: (prev.mythic_essence || 0) + 3 }));
+      bonusMsg = ` Bonus: +1 Stat Point, +3 Mythic Essence!`;
+    } else if (clearedCycle >= 10) {
+      setStatPoints(prev => prev + 2);
+      setInventory(prev => ({ ...prev, mythic_essence: (prev.mythic_essence || 0) + 5 }));
+      setPrestigeTokens(prev => prev + 1);
+      bonusMsg = ` Bonus: +2 Stat Points, +5 Mythic Essence, +1 Prestige Token!`;
+    }
+    addLog(`🏆 BOSS RUSH CYCLE ${clearedCycle} CLEARED! +${reward.kamas.toLocaleString()} Kamas, +${reward.xp.toLocaleString()} XP.${bonusMsg}`, 'success');
+    addFloatingText(`CYCLE ${clearedCycle} CLEAR! 🏆`, '#fbbf24', 'player', true);
+    // Advance to next cycle, stage 1.
+    const nextCycle = clearedCycle + 1;
+    setBossRushCycle(nextCycle);
+    setBossRushStageIndex(1);
+    setTimeout(() => {
+      if (!bossRushActive) return;
+      const monster = buildBossRushMonster(nextCycle, 1);
+      if (!monster) return;
+      setActiveMonster(monster);
+      activeMonsterRef.current = monster;
+      resetCombatProgress();
+      addLog(`👑 Cycle ${nextCycle} begins! Stage 1/${BOSS_RUSH_STAGES_PER_CYCLE}: ${monster.name} appears!`, 'info');
+    }, 2000);
+  };
+  const handleLeaveBossRush = () => {
+    if (!bossRushActive) return;
+    setBossRushActive(false);
+    setActiveMonster(null);
+    activeMonsterRef.current = null;
+    resetCombatProgress();
+    addLog(`👑 You retreat from Boss Rush at Cycle ${bossRushCycle}, Stage ${bossRushStageIndex}. (Best: C${bossRushBestCycle})`, 'info');
   };
 
   const handleSellItem = (item: EquipmentItem) => {
@@ -11685,6 +11815,105 @@ export const App: React.FC = () => {
                                   ))}
                                 </div>
                               </>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {/* ===== REROLL FORGE ===== */}
+                      {/* Spend forge_stones to re-roll a single stat on any equipment.
+                          Common items cost 1 stone; mythics cost 25. The reroll uses
+                          the existing rerollItemStat helper from game/Forge.ts. */}
+                      {(() => {
+                        const rawActiveItem = craftedInventory.find(i => i.id === selectedMageItemInstanceId);
+                        const activeItem = rawActiveItem && !isInventoryCraftSlot(rawActiveItem.slot) && rawActiveItem.slot !== 'dofus' ? rawActiveItem : undefined;
+                        if (!activeItem) return null;
+                        const cost = rerollCost(activeItem);
+                        const stoneQty = (inventory as any).forge_stone || 0;
+                        const canPay = stoneQty >= cost;
+                        const rerollableStats = Object.entries(activeItem.stats || {})
+                          .filter(([, v]) => typeof v === 'number' && (v as number) !== 0)
+                          .map(([k]) => k as keyof NonNullable<typeof activeItem.stats>);
+                        return (
+                          <div style={{
+                            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.10) 0%, rgba(0,0,0,0.4) 100%)',
+                            padding: '14px 16px',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
+                            marginBottom: '20px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                              <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                ⚒️ Reroll Forge
+                              </h4>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                Forge stones: <strong style={{ color: canPay ? '#22c55e' : '#fff' }}>{stoneQty}</strong>
+                                {' · '}Cost per reroll: <strong style={{ color: '#f59e0b' }}>{cost}</strong>
+                                {' · '}Rarity: <strong style={{ textTransform: 'capitalize' }}>{activeItem.rarity}</strong>
+                              </span>
+                            </div>
+                            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--c-text-muted)' }}>
+                              Re-roll a single stat on this item. The new value can be lower or higher than the current one — it's a true gamble. Stats already near the cap roll smaller deltas. AP and MP slots only roll upward (safe).
+                            </p>
+                            {rerollableStats.length === 0 ? (
+                              <div style={{ fontSize: '0.78rem', color: '#ef4444' }}>
+                                This item has no rerollable stats.
+                              </div>
+                            ) : (
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
+                                {rerollableStats.map(statKey => {
+                                  const cur = (activeItem.stats as any)?.[statKey] || 0;
+                                  const display = statKey === 'critChance' ? `${(cur * 100).toFixed(1)}%` : String(cur);
+                                  const label = String(statKey).toUpperCase();
+                                  return (
+                                    <button
+                                      key={String(statKey)}
+                                      className="btn"
+                                      disabled={!canPay}
+                                      onClick={async () => {
+                                        const ok = await dialog.confirm(`Reroll ${label} on ${activeItem.name}? Cost: ${cost} Forge Stone${cost > 1 ? 's' : ''}. The new value could be higher or lower.`);
+                                        if (!ok) return;
+                                        if (((inventory as any).forge_stone || 0) < cost) return;
+                                        const { item: rerolled, delta } = rerollItemStat(activeItem, statKey as any);
+                                        setInventory(prev => ({ ...prev, forge_stone: Math.max(0, (prev.forge_stone || 0) - cost) }));
+                                        setCraftedInventory(prev => prev.map(inst =>
+                                          inst.id === selectedMageItemInstanceId
+                                            ? { ...rerolled, id: inst.id, forgeCount: ((inst as any).forgeCount || 0) + 1 }
+                                            : inst));
+                                        const sign = delta > 0 ? '+' : '';
+                                        const deltaTxt = statKey === 'critChance' ? `${sign}${(delta * 100).toFixed(1)}%` : `${sign}${Math.round(delta)}`;
+                                        if (delta > 0) {
+                                          addLog(`⚒️ Reroll SUCCESS! ${label} on ${activeItem.name} changed by ${deltaTxt}.`, 'success');
+                                          addFloatingText(`${deltaTxt} ${label}!`, '#22c55e', 'player', true);
+                                        } else if (delta < 0) {
+                                          addLog(`⚒️ Reroll DOWN. ${label} on ${activeItem.name} changed by ${deltaTxt}.`, 'damage');
+                                          addFloatingText(`${deltaTxt} ${label}`, '#ef4444', 'player', false);
+                                        } else {
+                                          addLog(`⚒️ Reroll: ${label} unchanged on ${activeItem.name}.`, 'info');
+                                        }
+                                      }}
+                                      style={{
+                                        padding: '8px 10px',
+                                        fontSize: '0.75rem',
+                                        background: canPay ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255,255,255,0.04)',
+                                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                                        borderRadius: '6px',
+                                        color: canPay ? '#fff' : 'var(--c-text-muted)',
+                                        cursor: canPay ? 'pointer' : 'not-allowed',
+                                        textAlign: 'left',
+                                        opacity: canPay ? 1 : 0.6
+                                      }}
+                                      title={`Reroll ${label} (current: ${display})`}
+                                    >
+                                      <div style={{ fontWeight: 'bold', color: '#f59e0b' }}>🎲 {label}</div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>Current: {display}</div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             )}
                           </div>
                         );
@@ -17436,6 +17665,75 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* ===== BOSS RUSH PANEL ===== */}
+                  {/* Sequential 10-boss gauntlet with cycle scaling. Cycle 5/10
+                      milestones grant permanent stat points, mythic essence,
+                      and prestige tokens — true endgame progression that
+                      complements the Spire's vertical scaling. */}
+                  <div className="glass-panel" style={{
+                    padding: '20px',
+                    background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.10) 0%, rgba(0,0,0,0.55) 100%)',
+                    border: '1px solid rgba(251, 191, 36, 0.35)',
+                    borderRadius: '12px',
+                    marginTop: '16px'
+                  }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1.15rem', color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                      👑 Boss Rush
+                    </h3>
+                    <p style={{ margin: '0 0 12px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>
+                      Defeat 10 bosses back-to-back ({BOSS_RUSH_STAGES_PER_CYCLE} per cycle). Each cycle scales <strong>+40% HP</strong> and <strong>+25% damage</strong>. Cycle clears reward kamas + xp, with milestone bonuses at <strong>Cycle 5</strong> (+1 stat point, +3 mythic essence) and <strong>Cycle 10</strong> (+2 stat points, +5 mythic essence, +1 prestige token). Death ends the run; only your <em>best cycle</em> persists.
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                      <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.2)', color: '#fde68a', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        👑 Cycle: C{bossRushCycle}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.2)', color: '#fde68a', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        Stage: {bossRushStageIndex} / {BOSS_RUSH_STAGES_PER_CYCLE}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.2)', color: '#fde68a', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        🏆 Best Cycle: C{bossRushBestCycle}
+                      </span>
+                      <span className="badge" style={{ background: bossRushActive ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255,255,255,0.08)', color: bossRushActive ? '#86efac' : 'var(--c-text-muted)', padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                        {bossRushActive ? '⚔️ Run Active' : '🛌 Idle'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                      <button
+                        onClick={handleEnterBossRush}
+                        disabled={level < BOSS_RUSH_MIN_LEVEL || bossRushActive || spireRunActive}
+                        className="btn btn-primary"
+                        style={{
+                          padding: '10px 16px',
+                          fontWeight: 'bold',
+                          background: (level >= BOSS_RUSH_MIN_LEVEL && !bossRushActive && !spireRunActive) ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'rgba(255,255,255,0.05)',
+                          border: (level >= BOSS_RUSH_MIN_LEVEL && !bossRushActive && !spireRunActive) ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.1)',
+                          color: (level >= BOSS_RUSH_MIN_LEVEL && !bossRushActive && !spireRunActive) ? '#fff' : 'var(--c-text-muted)',
+                          cursor: (level < BOSS_RUSH_MIN_LEVEL || bossRushActive || spireRunActive) ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        {level < BOSS_RUSH_MIN_LEVEL
+                          ? `Requires Lvl ${BOSS_RUSH_MIN_LEVEL}`
+                          : spireRunActive
+                            ? 'Finish Spire run first'
+                            : bossRushActive
+                              ? `Cycle ${bossRushCycle} — Stage ${bossRushStageIndex}…`
+                              : '👑 Begin Boss Rush'}
+                      </button>
+                      {bossRushActive && (
+                        <button
+                          onClick={handleLeaveBossRush}
+                          className="btn btn-secondary"
+                          style={{
+                            padding: '10px 16px',
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          Retreat
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   {/* ===== SPIRE SHARD SHOP ===== */}
                   <div className="glass-panel" style={{
                     padding: '20px',
@@ -17463,6 +17761,7 @@ export const App: React.FC = () => {
                         { id: 'spell_shards',         kind: 'currency', label: '✨ Spell Shards (+5)',         desc: 'Spend in the Spell Variants tab to unlock spell variants', cost: 200,  oneTime: false },
                         { id: 'anomaly_tokens',       kind: 'currency', label: '🌀 Anomaly Tokens (+1)',       desc: 'Spend on Prestige & Rebirth permanent upgrades',          cost: 300,  oneTime: false },
                         { id: 'mythic_essence',       kind: 'resource', label: '💠 Mythic Essence (x1)',       desc: 'Promote a battle-hardened legendary item to mythic rarity in the Forge (5 essences + 10 forge attempts).', cost: 500,  oneTime: false },
+                        { id: 'forge_stone',          kind: 'resource', label: '⚒️ Forge Stone (x1)',          desc: 'Spent at the Reroll Forge to re-roll a single stat on any piece of equipment.', cost: 80,   oneTime: false },
                       ] as const).map(item => {
                         const owned = item.oneTime && (purchasedTitles.includes('spire_conqueror') || completedAchievements.includes('spire_conqueror'));
                         const canBuy = spireShards >= item.cost && !owned;

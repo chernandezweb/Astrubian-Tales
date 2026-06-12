@@ -301,8 +301,11 @@ export const MONSTERS: MonsterTemplate[] = [
     color: '#b45309',
     damageMin: 320,
     damageMax: 450,
-    xpReward: 60000,
-    goldReward: 6000,
+    // Buffed from 60k/6k → 200k/18k. Lvl 180 boss was returning the same XP
+    // as a Lvl 100 dungeon stage which made it actively unrewarding to farm.
+    // New ratio (~11 xp/HP) lines up with the Lvl 130–165 elite curve.
+    xpReward: 200000,
+    goldReward: 18000,
     drops: [
       { item: 'soft_oak_bark', chance: 0.40, qty: [1, 2] },
       { item: 'ochre_dofus', chance: 0.002, qty: [1, 1] }
@@ -318,8 +321,13 @@ export const MONSTERS: MonsterTemplate[] = [
     color: '#475569',
     damageMin: 400,
     damageMax: 550,
-    xpReward: 100000,
-    goldReward: 10000,
+    // Buffed from 100k/10k → 350k/35k. As the highest-level mob in the game
+    // Kimbo was paradoxically rewarding *less* than Lvl 95 frigost_warden
+    // (110k xp). New ratio (~14 xp/HP) puts it slightly above the celestial
+    // elite curve, fitting an "Ultimate Boss" tier and giving lvl 199 → 200
+    // characters a meaningful final push (~47 kills / level).
+    xpReward: 350000,
+    goldReward: 35000,
     drops: [
       { item: 'kimbo_fur', chance: 0.35, qty: [1, 2] },
       { item: 'ochre_dofus', chance: 0.0025, qty: [1, 1] }
