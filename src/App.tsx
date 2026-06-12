@@ -3611,8 +3611,8 @@ export const App: React.FC = () => {
           const offlinePrestigeGatherSpeedMult = 1 - ((offlinePrestigeUpgrades.gathering || 0) * 0.05);
           const offlineHasteLvl = Math.min(10, offlinePrestigeUpgrades.haste || 0);
           const offlinePrestigeHasteSpeedMult = 1 - offlineHasteLvl * 0.05;
-          const offlineProfessionPrestige = (char.friends as any)?.professionPrestige || {};
-          const offlineProfSum = Object.values(offlineProfessionPrestige).reduce((s: any, n: any) => s + (n || 0), 0);
+          const offlineProfessionPrestige = ((char.friends as any)?.professionPrestige || {}) as Record<string, number>;
+          const offlineProfSum = Object.values(offlineProfessionPrestige).reduce((s: number, n: number) => s + (n || 0), 0);
           const offlineProfSpeedMult = 1 - Math.min(0.5, offlineProfSum * 0.05);
           const gatherInterval = Math.max(0.1, getGatherDurationSeconds(baseDuration, toolLvl) * offlineMasterySpeedMult * offlinePrestigeGatherSpeedMult * offlinePrestigeHasteSpeedMult * offlineProfSpeedMult);
 
