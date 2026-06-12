@@ -10416,30 +10416,6 @@ export const App: React.FC = () => {
                                   </div>
                                   <span className="monster-card-level-new">Lvl {mob.level}+</span>
                                 </div>
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); setDropsModalMobIdx(zoneIdx); }}
-                                  style={{
-                                    marginTop: '6px',
-                                    width: '100%',
-                                    padding: '6px 10px',
-                                    background: 'rgba(59, 130, 246, 0.1)',
-                                    border: '1px solid rgba(59, 130, 246, 0.3)',
-                                    borderRadius: '6px',
-                                    color: '#93c5fd',
-                                    fontSize: '0.72rem',
-                                    fontWeight: 'bold',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '6px'
-                                  }}
-                                  title="View full drop table"
-                                >
-                                  🎁 View Drops ({mob.drops.length})
-                                </button>
                               </div>
                             );
                           });
@@ -10618,7 +10594,29 @@ export const App: React.FC = () => {
                             </tbody>
                           </table>
 
-                          <div style={{ marginTop: '16px' }}>
+                          <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setDropsModalMobIdx(selectedZone)}
+                              style={{
+                                width: '100%',
+                                padding: '8px',
+                                background: 'rgba(59, 130, 246, 0.12)',
+                                border: '1px solid rgba(59, 130, 246, 0.4)',
+                                borderRadius: '8px',
+                                color: '#93c5fd',
+                                fontSize: '0.8rem',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '6px'
+                              }}
+                              title="View full drop table"
+                            >
+                              🎁 View Drops ({activeSelectedMob.drops.length})
+                            </button>
                             <button
                               onClick={() => {
                                 if (!activeMonster || activeMonster.type !== activeSelectedMob.type) {
