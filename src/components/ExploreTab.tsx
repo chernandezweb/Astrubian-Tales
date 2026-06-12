@@ -996,19 +996,20 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         <div style={{ width: '100%', maxWidth: '570px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           
           {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(0, 0, 0, 0.25)', padding: '12px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>❤️ Character HP</span>
-              <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#f87171' }}>{currentHp} / {maxHp} HP</span>
-            </div>
-            <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-              <div style={{
-                height: '100%',
-                width: `${Math.min(100, Math.max(0, (currentHp / maxHp) * 100))}%`,
-                background: 'var(--c-red)',
-                boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)',
-                transition: 'width 0.3s ease'
-              }} />
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.25)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
+            {/* HP Bar */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 180px' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>
+              <div style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', minWidth: '60px' }}>
+                <div style={{
+                  height: '100%',
+                  width: `${Math.min(100, Math.max(0, (currentHp / maxHp) * 100))}%`,
+                  background: 'var(--c-red)',
+                  boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)',
+                  transition: 'width 0.3s ease'
+                }} />
+              </div>
+              <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: '#f87171', whiteSpace: 'nowrap' }}>{currentHp}/{maxHp}</span>
             </div>
 
             {/* Quick Heal Foods */}
@@ -1023,14 +1024,14 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
               if (foods.length === 0) {
                 return (
-                  <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic', marginTop: '4px' }}>
-                    ⚠️ No food in inventory. Craft food to quick heal! (Regenerates +2 HP/s when still)
+                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                    No food (heals +2 HP/s when still)
                   </div>
                 );
               }
 
               return (
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                   {foods.map(food => {
                     const count = inventory[food.id] || 0;
                     const isStew = food.id === 'prespic_bristle_stew';
@@ -1043,16 +1044,16 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '6px',
-                          padding: '4px 10px',
+                          gap: '4px',
+                          padding: '3px 8px',
                           background: fullHpBlock ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.1)' : 'rgba(16, 185, 129, 0.1)',
                           border: fullHpBlock ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
                           color: fullHpBlock ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80',
-                          borderRadius: '6px',
-                          fontSize: '0.7rem',
+                          borderRadius: '5px',
+                          fontSize: '0.68rem',
                           fontWeight: 'bold',
                           cursor: fullHpBlock ? 'not-allowed' : 'pointer',
-                          transition: 'all 0.2s'
+                          transition: 'all 0.15s'
                         }}
                       >
                         <span>{food.emoji}</span>
