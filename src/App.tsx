@@ -9,6 +9,7 @@ import {
   Shield,
   User,
   Sparkles,
+  Compass,
   ChevronRight,
   ChevronUp,
   ChevronDown,
@@ -38,6 +39,7 @@ import { RecipeCard } from './components/RecipeCard';
 import { Pagination } from './components/Pagination';
 import { QuestCard } from './components/QuestCard';
 import { EncyclopediaTab } from './components/EncyclopediaTab';
+import { ExploreTab } from './components/ExploreTab';
 
 // Import Supabase configuration and database persistence
 import { isSupabaseConfigured } from './supabaseConfig';
@@ -1750,7 +1752,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'explore'>('adventure');
 
 
 
@@ -4189,7 +4191,7 @@ export const App: React.FC = () => {
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'explore') => {
     if (screen === 'game') {
       void saveGameRef.current();
     }
@@ -9898,6 +9900,7 @@ export const App: React.FC = () => {
                     {activeTab === 'social' && '🏆 Social & Rank'}
                     {activeTab === 'colosseum' && '🏟️ Colosseum'}
                     {activeTab === 'encyclopedia' && '📖 Encyclopedia'}
+                    {activeTab === 'explore' && '🎮 Explorer'}
                   </span>
                   <span>{isMobileMenuOpen ? '▴' : '▾'}</span>
                 </button>
@@ -9918,6 +9921,7 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
                     <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
                     <button onClick={() => { handleTabChange('encyclopedia'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'encyclopedia' ? 'active' : ''}`}>📖 Encyclopedia</button>
+                    <button onClick={() => { handleTabChange('explore'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'explore' ? 'active' : ''}`}>🎮 Explorer</button>
                   </div>
                 )}
               </div>
@@ -9957,6 +9961,13 @@ export const App: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <BookOpen size={16} />
                     <span>Encyclopedia 📖</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'explore' ? 'active' : ''}`} onClick={() => handleTabChange('explore')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Compass size={16} />
+                    <span>Explore 🎮</span>
                   </div>
                 </button>
 
@@ -18057,6 +18068,18 @@ export const App: React.FC = () => {
                       const recipe = RECIPES.find(r => r.id === recipeId);
                       setCraftingSearch(recipe?.name || '');
                     }}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'explore' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                  <ExploreTab
+                    charClass={selectedClassId}
+                    charLevel={level}
+                    addLog={addLog}
+                    gainGold={(g) => setGold(prev => prev + g)}
+                    gainResource={(resId, qty) => setInventory(prev => ({ ...prev, [resId]: (prev[resId] || 0) + qty }))}
                   />
                 </div>
               )}
