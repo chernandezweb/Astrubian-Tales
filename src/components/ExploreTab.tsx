@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CLASSES } from '../game/Classes';
-import mapBackground from '../assets/explore_map.jpg';
+import mapBackground from '../assets/explore_map.png';
 import tofuImg from '../assets/tofu.png';
 import gobballImg from '../assets/gobball.png';
 import sunflowerImg from '../assets/sunflower.png';
