@@ -13701,49 +13701,71 @@ export const App: React.FC = () => {
                                   </div>
 
                                   {/* Mega Evolution Action Section */}
-                                  {pet.level >= 50 && !pet.isMega && mega && (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(251, 191, 36, 0.08)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-gold)', marginTop: '8px' }}>
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <div style={{ fontWeight: 'bold', fontSize: '0.8rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                          <span>🧬 Evolve to Mega</span>
+                                  {pet.level >= 50 && !pet.isMega && mega && (() => {
+                                    const { eligible, missing } = canEvolveMega(pet.id, pet.level, inventory);
+                                    const tooltip = !eligible && missing && missing.length > 0
+                                      ? `Need ${missing.map(m => `${m.needed - m.have}x ${ITEMS_DATABASE[m.itemId]?.name || m.itemId}`).join(', ')}`
+                                      : !eligible
+                                        ? 'Cannot evolve right now'
+                                        : 'Evolve to Mega form';
+                                    return (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(251, 191, 36, 0.08)', padding: '10px', borderRadius: '6px', border: '1px solid var(--c-gold)', marginTop: '8px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                          <div style={{ fontWeight: 'bold', fontSize: '0.8rem', color: 'var(--c-gold)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                            <span>🧬 Evolve to Mega</span>
+                                          </div>
+                                          <button
+                                            onClick={() => evolvePetMega(pet.id)}
+                                            disabled={!eligible}
+                                            title={tooltip}
+                                            className="btn"
+                                            style={{
+                                              padding: '4px 10px',
+                                              fontSize: '0.75rem',
+                                              fontWeight: 'bold',
+                                              background: eligible ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                              color: eligible ? '#000' : 'var(--c-text-muted)',
+                                              border: 'none',
+                                              borderRadius: '4px',
+                                              cursor: eligible ? 'pointer' : 'not-allowed',
+                                              opacity: eligible ? 1 : 0.55
+                                            }}
+                                          >
+                                            🧬 Evolve
+                                          </button>
                                         </div>
-                                        <button
-                                          onClick={() => evolvePetMega(pet.id)}
-                                          className="btn"
-                                          style={{
-                                            padding: '4px 10px',
-                                            fontSize: '0.75rem',
-                                            fontWeight: 'bold',
-                                            background: 'var(--c-gold)',
-                                            color: '#000',
-                                            border: 'none',
-                                            borderRadius: '4px',
-                                            cursor: 'pointer'
-                                          }}
-                                        >
-                                          🧬 Evolve
-                                        </button>
+                                        <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
+                                          {mega.megaDescription}
+                                        </p>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.65rem' }}>
+                                          <span style={{ color: 'var(--c-text-muted)' }}>Cost:</span>
+                                          {mega.evolveCost.map(cost => {
+                                            const itemDef = ITEMS_DATABASE[cost.itemId];
+                                            const have = inventory[cost.itemId] || 0;
+                                            const meets = have >= cost.qty;
+                                            return (
+                                              <span key={cost.itemId} style={{ color: meets ? 'var(--c-green)' : 'var(--c-red)', fontWeight: 'bold' }}>
+                                                {itemDef ? itemDef.name : cost.itemId} ({have}/{cost.qty})
+                                              </span>
+                                            );
+                                          })}
+                                        </div>
+                                        {!eligible && missing && missing.length > 0 && (
+                                          <div style={{ fontSize: '0.65rem', color: '#f87171', fontWeight: 'bold' }}>
+                                            ⚠️ Missing {missing.map(m => `${m.needed - m.have}x ${ITEMS_DATABASE[m.itemId]?.name || m.itemId}`).join(', ')}
+                                          </div>
+                                        )}
                                       </div>
-                                      <p style={{ margin: '0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
-                                        {mega.megaDescription}
-                                      </p>
-                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.65rem' }}>
-                                        <span style={{ color: 'var(--c-text-muted)' }}>Cost:</span>
-                                        {mega.evolveCost.map(cost => {
-                                          const itemDef = ITEMS_DATABASE[cost.itemId];
-                                          const have = inventory[cost.itemId] || 0;
-                                          const meets = have >= cost.qty;
-                                          return (
-                                            <span key={cost.itemId} style={{ color: meets ? 'var(--c-green)' : 'var(--c-red)', fontWeight: 'bold' }}>
-                                              {itemDef ? itemDef.name : cost.itemId} ({have}/{cost.qty})
-                                            </span>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
-                                  )}
+                                    );
+                                  })()}
                                   {pet.level >= 100 && pet.isMega && !pet.isMythic && MYTHIC_PETS[pet.id] && (() => {
                                     const mythic = MYTHIC_PETS[pet.id];
+                                    const { eligible, missing } = canEvolveMythic(pet.id, pet.level, !!pet.isMega, inventory);
+                                    const tooltip = !eligible && missing && missing.length > 0
+                                      ? `Need ${missing.map(m => `${m.needed - m.have}x ${ITEMS_DATABASE[m.itemId]?.name || m.itemId}`).join(', ')}`
+                                      : !eligible
+                                        ? 'Cannot ascend right now'
+                                        : 'Ascend to Mythic form';
                                     return (
                                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(168, 85, 247, 0.10)', padding: '10px', borderRadius: '6px', border: '1px solid #a855f7', marginTop: '8px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -13752,8 +13774,20 @@ export const App: React.FC = () => {
                                           </div>
                                           <button
                                             onClick={() => evolvePetMythic(pet.id)}
+                                            disabled={!eligible}
+                                            title={tooltip}
                                             className="btn"
-                                            style={{ padding: '4px 10px', fontSize: '0.75rem', fontWeight: 'bold', background: '#a855f7', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                            style={{
+                                              padding: '4px 10px',
+                                              fontSize: '0.75rem',
+                                              fontWeight: 'bold',
+                                              background: eligible ? '#a855f7' : 'rgba(255,255,255,0.05)',
+                                              color: eligible ? '#fff' : 'var(--c-text-muted)',
+                                              border: 'none',
+                                              borderRadius: '4px',
+                                              cursor: eligible ? 'pointer' : 'not-allowed',
+                                              opacity: eligible ? 1 : 0.55
+                                            }}
                                           >
                                             ✨ Ascend
                                           </button>
@@ -13774,6 +13808,11 @@ export const App: React.FC = () => {
                                             );
                                           })}
                                         </div>
+                                        {!eligible && missing && missing.length > 0 && (
+                                          <div style={{ fontSize: '0.65rem', color: '#f87171', fontWeight: 'bold' }}>
+                                            ⚠️ Missing {missing.map(m => `${m.needed - m.have}x ${ITEMS_DATABASE[m.itemId]?.name || m.itemId}`).join(', ')}
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   })()}
