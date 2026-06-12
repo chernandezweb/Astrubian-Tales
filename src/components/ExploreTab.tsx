@@ -559,16 +559,16 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   };
 
   const triggerChest = (x: number, y: number) => {
-    const goldGained = Math.floor(Math.random() * 800) + 500;
+    const goldGained = Math.floor(Math.random() * 2000) + 1000; // 1000 - 3000 Kamas (up from 500-1300)
     gainGold(goldGained);
 
-    const shardsGained = Math.floor(Math.random() * 2) + 1;
+    const shardsGained = Math.floor(Math.random() * 3) + 2; // 2 - 5 shards (up from 1-3)
     if (addSpellShards) {
       addSpellShards(shardsGained);
     }
 
     let keyName = '';
-    if (Math.random() < 0.3) {
+    if (Math.random() < 0.4) { // 40% chance (up from 30%)
       const keys = [
         { id: 'tofu_dungeon_key', name: 'Tofu Dungeon Key' },
         { id: 'gobball_dungeon_key', name: 'Gobball Dungeon Key' },
@@ -581,7 +581,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     }
 
     let equipText = '';
-    if (Math.random() < 0.05) {
+    if (Math.random() < 0.15) { // 15% chance (up from 5%)
       const equips = ['bouftou_hat', 'bouftou_cloak', 'tofu_ring', 'tofu_boots', 'prespic_hat', 'prespic_cloak'];
       const eq = equips[Math.floor(Math.random() * equips.length)];
       addEquipmentLoot(eq);
@@ -609,7 +609,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     x: number,
     y: number
   ) => {
-    const qty = Math.floor(Math.random() * 3) + 2;
+    const qty = Math.floor(Math.random() * 7) + 4; // 4 - 10 resources (up from 2-4)
     let resId = '';
     let masteryId = '';
     let name = '';
@@ -639,9 +639,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     if (resId) {
       gainResource(resId, qty);
       if (gainProfessionXp) {
-        gainProfessionXp(masteryId, 15);
+        gainProfessionXp(masteryId, 50); // +50 XP (up from +15)
       }
-      addLog(`🌾 Explorer: Gathered ${qty}x ${name}! (+15 Profession XP)`, 'success');
+      addLog(`🌾 Explorer: Gathered ${qty}x ${name}! (+50 Profession XP)`, 'success');
       setDialogue(`Gathered some fresh ${name}! (+${qty} ${name})`);
     }
 
@@ -1089,10 +1089,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 🎁 Why Explore Mode?
               </h3>
               <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.6' }}>
-                <li>🗺️ <strong>+30% Combat XP & Drops</strong> on all fights.</li>
-                <li>👑 <strong>15% Archmonster Chance</strong> (3x XP, drops & Kamas!).</li>
-                <li>🎁 <strong>Golden Chests</strong> containing Kamas, dungeon keys, and items.</li>
-                <li>🌾 <strong>Immediate Profession nodes</strong> yielding items + profession XP.</li>
+                <li>🗺️ <strong>Double Combat XP & Drops (+100%) & +50% Gold</strong> on all fights.</li>
+                <li>👑 <strong>15% Archmonster Chance</strong> (5x XP, drops & Kamas!).</li>
+                <li>🎁 <strong>Golden Chests</strong> containing 1,000-3,000 Kamas, keys, and 15% gear chance.</li>
+                <li>🌾 <strong>Immediate Profession nodes</strong> yielding 4-10 items + 50 profession XP.</li>
               </ul>
             </div>
 

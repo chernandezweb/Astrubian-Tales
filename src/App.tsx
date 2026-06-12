@@ -7564,8 +7564,8 @@ export const App: React.FC = () => {
     const combatZoneId = activePrismZone || getZoneIdForCombat(selectedZone);
     const isFactionCombatZoneControlled = (alignment === 'bonta' && (zoneControl[combatZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[combatZoneId] || 50) < 50);
     
-    // Exploration Mode drop multiplier: +30% for explore, 3x for Archmonsters
-    const exploreDropsMult = 1.0 + (monster.isExplore ? 0.30 : 0) + (monster.isArchmonster ? 2.0 : 0);
+    // Exploration Mode drop multiplier: Double Drops (+100%) for explore, 5x for Archmonsters
+    const exploreDropsMult = 1.0 + (monster.isExplore ? 1.00 : 0) + (monster.isArchmonster ? 3.0 : 0);
     const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) * exploreDropsMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
@@ -7712,18 +7712,19 @@ export const App: React.FC = () => {
     const talentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult;
     
-    // Exploration Mode multipliers: +30% XP for explore, 3x XP/Kamas for Archmonsters
+    // Exploration Mode multipliers: Double XP/Drops, +50% Gold for explore, 5x total for Archmonsters
     let exploreBonusText = '';
     let exploreXpMult = 1.0;
     let exploreGoldMult = 1.0;
     if (monster.isExplore) {
-      exploreXpMult += 0.30;
-      exploreBonusText += ' 🗺️ Exploration Bonus (+30% XP & Drops)';
+      exploreXpMult += 1.0; // Double XP (+100%)
+      exploreGoldMult += 0.5; // +50% Gold
+      exploreBonusText += ' 🗺️ Exploration Bonus (Double XP/Drops, +50% Gold)';
     }
     if (monster.isArchmonster) {
-      exploreXpMult += 2.0; // 3x total
-      exploreGoldMult += 2.0; // 3x total
-      exploreBonusText += ' 👑 Archmonster (3x Rewards)';
+      exploreXpMult = 5.0; // 5x total XP
+      exploreGoldMult = 5.0; // 5x total Gold
+      exploreBonusText += ' 👑 Archmonster (5x Rewards)';
     }
 
     const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult);
