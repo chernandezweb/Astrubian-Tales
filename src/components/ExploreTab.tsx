@@ -513,8 +513,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [tileSize, setTileSize] = useState<number>(48);
   useEffect(() => {
     const update = () => {
-      const availH = window.innerHeight - 56 - 84 - 16; // top bar + bottom hotbar + breathing
-      const availW = window.innerWidth - 32;            // left/right gutters
+      const availH = window.innerHeight - 48 - 64 - 8; // top bar + bottom hotbar + breathing
+      const availW = window.innerWidth - 24;           // left/right gutters
       const size = Math.max(28, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
     };
@@ -938,13 +938,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {/* ===================== TOP BAR ===================== */}
       <div
         style={{
-          height: '56px',
+          height: '48px',
           width: '100%',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '12px',
-          padding: '0 18px',
+          padding: '0 16px',
           background: 'rgba(15, 23, 42, 0.65)',
           borderBottom: '1px solid var(--c-border)',
           backdropFilter: 'blur(6px)',
@@ -1182,12 +1182,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
       <div
         style={{
-          height: '84px',
+          height: '64px',
           width: '100%',
           display: 'flex',
           alignItems: 'center',
-          gap: '14px',
-          padding: '8px 18px',
+          gap: '12px',
+          padding: '6px 14px',
           background: 'rgba(15, 23, 42, 0.75)',
           borderTop: '1px solid var(--c-border)',
           backdropFilter: 'blur(6px)',
@@ -1292,15 +1292,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             })()}
           </div>
 
-          {/* COMPACT HORIZONTAL D-PAD — fits inside the slim 76px hotbar without overflow */}
+          {/* COMPACT HORIZONTAL D-PAD — 4 buttons in a single row, fits in 64px hotbar */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'row',
               alignItems: 'center',
-              gap: '6px',
+              gap: '4px',
               flexShrink: 0,
-              padding: '4px 6px',
+              padding: '3px 5px',
               background: 'rgba(0,0,0,0.35)',
               border: '1px solid rgba(255,255,255,0.05)',
               borderRadius: '8px',
@@ -1318,20 +1318,16 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 className="explore-dpad-btn"
                 title={b.label}
                 style={{
-                  width: '40px',
-                  height: '40px',
-                  padding: 0,
+                  width: '36px',
+                  height: '36px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: 'rgba(15, 23, 42, 0.85)',
-                  border: '1px solid var(--c-border)',
-                  color: 'var(--c-gold)',
                   borderRadius: '6px',
-                  fontSize: '1rem',
+                  fontSize: '0.95rem',
                   fontWeight: 'bold',
-                  cursor: 'pointer',
                   lineHeight: 1,
+                  flexShrink: 0,
                 }}
               >
                 {b.dir}
@@ -1613,53 +1609,34 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         .map-corner-bl { bottom: -4px; left: -4px; border-right: none; border-top: none; border-bottom-left-radius: 6px; }
         .map-corner-br { bottom: -4px; right: -4px; border-left: none; border-top: none; border-bottom-right-radius: 6px; }
 
-        /* Sleek Stone D-Pad Button styling */
+        /* New compact d-pad styling — used by the horizontal hotbar row.
+           Replaces the older .explore-dpad-btn (which forced 46×46 fixed size
+           and fought the inline layout in the new fullscreen view). */
         .explore-dpad-btn {
-          width: 46px;
-          height: 46px;
+          padding: 0;
           background: linear-gradient(135deg, #475569 0%, #1e293b 100%);
-          border: 2px solid #0f172a;
-          border-radius: 8px;
-          color: #94a3b8;
-          font-size: 1.1rem;
+          border: 1px solid #0f172a;
+          color: #fbbf24;
           cursor: pointer;
-          box-shadow: inset 0 2px 3px rgba(255,255,255,0.1), 0 4px 6px rgba(0,0,0,0.4);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.1s ease;
+          box-shadow: inset 0 2px 3px rgba(255,255,255,0.08), 0 2px 4px rgba(0,0,0,0.35);
+          transition: transform 0.08s ease, background 0.15s ease;
+        }
+        .explore-dpad-btn:hover {
+          background: linear-gradient(135deg, #64748b 0%, #1e293b 100%);
         }
         .explore-dpad-btn:active {
-          transform: translateY(2px);
-          box-shadow: inset 0 2px 5px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.2);
+          transform: translateY(1px);
           background: #0f172a;
           color: #fbbf24;
           border-color: #fbbf24;
         }
 
-        /* Mobile responsiveness using CSS scaling */
-        @media (max-width: 620px) {
-          .map-viewport {
-            transform: scale(0.65);
-            transform-origin: top left;
-          }
-          .map-border-wrapper {
-            width: calc(570px * 0.65 + 4px);
-            height: calc(570px * 0.65 + 4px);
-            overflow: hidden;
-          }
-        }
-        @media (max-width: 420px) {
-          .map-viewport {
-            transform: scale(0.5);
-            transform-origin: top left;
-          }
-          .map-border-wrapper {
-            width: calc(570px * 0.5 + 4px);
-            height: calc(570px * 0.5 + 4px);
-            overflow: hidden;
-          }
-        }
+        /* NOTE: legacy mobile @media rules that scaled .map-viewport via
+           transform:scale(0.65) and forced .map-border-wrapper to a hard
+           570px x scale were removed on purpose. They assumed the old 38px
+           fixed-tile map and would visually break the new fullscreen layout
+           on narrow windows. Tiles now size dynamically — see the tileSize
+           state at the top of this component. */
 
         @keyframes pulse {
           from { box-shadow: 0 0 6px rgba(234, 179, 8, 0.35); }
