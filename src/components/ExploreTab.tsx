@@ -1406,7 +1406,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               const isCooling = inCombat && foodCooldownRemainingMs > 0;
               const isCapReached = inCombat && foodUsesThisCombat >= maxFoodPerFight;
               return (
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="explore-food-list" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                   {foods.map(food => {
                     const count = inventory[food.id] || 0;
                     const isStew = food.id === 'prespic_bristle_stew';

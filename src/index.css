@@ -3709,41 +3709,72 @@ body, html, #root {
   }
 }
 
-/* Mobile responsive cross D-pad */
+/* Mobile responsive console-style hotbar & D-pad */
 @media (max-width: 768px) {
   .explore-hotbar {
-    height: auto !important;
-    flex-direction: column !important;
-    padding-right: 14px !important;
-    gap: 10px !important;
-    overflow: visible !important;
+    height: 136px !important;
+    flex-direction: row !important;
+    padding: 6px 10px !important;
+    padding-right: 10px !important;
+    gap: 12px !important;
+    overflow: hidden !important;
+    align-items: center !important;
   }
   
   .explore-hotbar-stats {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    background: rgba(0, 0, 0, 0.25) !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    justify-content: center !important;
+    height: 116px !important;
+    box-sizing: border-box !important;
+  }
+
+  .explore-food-list {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
     width: 100% !important;
+    gap: 6px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .explore-food-list::-webkit-scrollbar {
+    height: 3px;
+  }
+  .explore-food-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
   }
 
   .explore-dpad-container {
     display: grid !important;
-    grid-template-columns: repeat(3, 40px) !important;
-    grid-template-rows: repeat(3, 40px) !important;
+    grid-template-columns: repeat(3, 34px) !important;
+    grid-template-rows: repeat(3, 34px) !important;
     gap: 4px !important;
     background: rgba(15, 23, 42, 0.95) !important;
     border: 2px solid rgba(251, 191, 36, 0.3) !important;
     border-radius: 50% !important; /* circular D-pad backing */
-    padding: 8px !important;
-    width: 136px !important;
-    height: 136px !important;
+    padding: 6px !important;
+    width: 116px !important;
+    height: 116px !important;
     box-sizing: border-box !important;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5) !important;
-    margin: 10px auto !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
   }
 
   .explore-dpad-btn {
-    width: 40px !important;
-    height: 40px !important;
-    border-radius: 8px !important;
-    font-size: 1.2rem !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 6px !important;
+    font-size: 1rem !important;
     background: #1e293b !important;
     border: 1px solid #475569 !important;
     box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 2px 4px rgba(0,0,0,0.4) !important;
@@ -3797,11 +3828,11 @@ body, html, #root {
     gap: 8px !important;
   }
 
-  /* Absolute position close and info buttons so they are always accessible in top right */
+  /* Shift actions left so they don't overlap with top-right fixed MusicWidget */
   .explore-header-actions {
     position: absolute !important;
     top: 8px !important;
-    right: 12px !important;
+    right: 56px !important;
     z-index: 1000 !important;
   }
 
