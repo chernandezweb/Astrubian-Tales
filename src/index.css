@@ -3807,38 +3807,31 @@ body, html, #root {
 @media (max-width: 768px) {
   .explore-header {
     height: auto !important;
-    padding: 8px 12px !important;
-    gap: 8px !important;
+    padding: 4px 8px !important;
+    gap: 4px !important;
   }
 
   .explore-header-row1 {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 8px !important;
+    display: none !important; /* Hide name/class/XP/stats to save vertical space on mobile */
   }
 
-  .explore-header-row1 .explore-xp-bar {
-    width: 100% !important;
-  }
-
-  .explore-header-row1 .explore-stat-pills {
-    justify-content: flex-start !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
+  .explore-wasd-label {
+    display: none !important; /* Hide WASD helper on mobile since D-pad exists */
   }
 
   .explore-header-row2 {
     flex-direction: column !important;
     align-items: stretch !important;
     height: auto !important;
-    gap: 8px !important;
+    gap: 4px !important;
+    padding-right: 80px !important;
   }
 
   /* Shift actions left so they don't overlap with top-right fixed MusicWidget */
   .explore-header-actions {
     position: absolute !important;
-    top: 8px !important;
-    right: 56px !important;
+    top: 4px !important;
+    right: 52px !important;
     z-index: 1000 !important;
   }
 

@@ -535,11 +535,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   useEffect(() => {
     const update = () => {
       const isMobile = window.innerWidth <= 768;
-      const headerH = isMobile ? 250 : 80;
+      const headerH = isMobile ? 80 : 80;
       const hotbarH = isMobile ? 128 : 64;
       const logH = isMobile ? 100 : 0;
-      const availH = window.innerHeight - headerH - hotbarH - logH - 36; // top char-bar + bottom hotbar + log + breathing
-      const availW = window.innerWidth - 36;           // left/right gutters
+      const availH = window.innerHeight - headerH - hotbarH - logH - 20; // top char-bar + bottom hotbar + log + breathing
+      const availW = window.innerWidth - 20;           // left/right gutters
       const size = Math.max(16, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
     };
@@ -1130,7 +1130,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 X:{playerPos.x} Y:{playerPos.y}
               </span>
             </div>
-            <span style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
+            <span className="explore-wasd-label" style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
 
             <div style={{ flex: 1 }} />
 
