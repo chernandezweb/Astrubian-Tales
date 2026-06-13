@@ -955,9 +955,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       }}
     >
       {/* ===================== TOP CHARACTER BAR =====================
-          Two rows of compact info that mirrors the home-page header pills:
-          Row 1 = identity (avatar · name · title · prestige · class · level · XP bar)
-                  + stat pills (HP · Gold · AP/MP · Stats).
+          Cleaner two-row layout:
+          Row 1 = identity block (avatar + name/class/level + chips below) | XP bar (readable, with label ABOVE the bar) | stat pills.
           Row 2 = explore controls (zone selector · position · info · exit). */}
       {(() => {
         const classKey = (charClass || '').toLowerCase();
@@ -966,6 +965,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         const className = classTemplate?.name || charClass || 'Adventurer';
         const classImg = classTemplate?.img;
         const xpPct = xpNeeded > 0 ? Math.min(100, (xp / xpNeeded) * 100) : 0;
+        const xpPctLabel = xpPct.toFixed(1).replace(/\.0$/, '');
         const formatGold = (g: number) =>
           g >= 1_000_000 ? `${(g / 1_000_000).toFixed(1)}M`
           : g >= 10_000  ? `${(g / 1000).toFixed(1)}K`
@@ -973,15 +973,16 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         const pill = (
           bg: string, border: string, fg: string,
           icon: string, label: string, value: string,
+          titleText?: string,
         ) => (
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 6,
+          <div title={titleText} style={{
+            display: 'flex', alignItems: 'center', gap: 5,
             background: bg, border: `1px solid ${border}`,
-            borderRadius: 8, padding: '3px 9px', height: 30,
-            fontSize: '0.72rem', whiteSpace: 'nowrap', color: fg,
+            borderRadius: 8, padding: '2px 8px', height: 28,
+            fontSize: '0.7rem', whiteSpace: 'nowrap', color: fg,
           }}>
-            <span style={{ fontSize: '0.95rem', lineHeight: 1 }}>{icon}</span>
-            <span style={{ color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.6rem', fontWeight: 'bold' }}>{label}</span>
+            <span style={{ fontSize: '0.9rem', lineHeight: 1 }}>{icon}</span>
+            <span style={{ color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.58rem', fontWeight: 'bold' }}>{label}</span>
             <span style={{ color: '#fff', fontWeight: 'bold' }}>{value}</span>
           </div>
         );
@@ -994,81 +995,106 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             flexDirection: 'column',
             gap: 4,
             padding: '6px 14px',
-            background: 'rgba(15, 23, 42, 0.7)',
+            background: 'rgba(15, 23, 42, 0.72)',
             borderBottom: '1px solid var(--c-border)',
             backdropFilter: 'blur(6px)',
             boxSizing: 'border-box',
             flexShrink: 0,
           }}
         >
-          {/* ----- Row 1: character identity + stat pills ----- */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
+          {/* ----- Row 1: identity | XP bar | stat pills ----- */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 42 }}>
             {/* Avatar */}
             <div style={{
-              width: 36, height: 36, borderRadius: '50%',
+              width: 40, height: 40, borderRadius: '50%',
               border: `2px solid ${classColor}`,
               background: '#0f172a',
               overflow: 'hidden',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
+              boxShadow: `0 0 8px ${classColor}40`,
             }}>
               {classImg ? (
                 <img src={classImg} alt={className} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <span style={{ fontSize: '1.1rem' }}>🛡️</span>
+                <span style={{ fontSize: '1.2rem' }}>🛡️</span>
               )}
             </div>
 
-            {/* Name + title + prestige + class + level + XP bar */}
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden' }}>
-                <span style={{ fontSize: '0.92rem', fontWeight: 'bold', color: '#f1f5f9', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+            {/* Identity block: name + Lv on top, class + title + prestige under */}
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flexShrink: 0, gap: 2 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f1f5f9', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
                   {charName || 'Hero'}
-                </span>
-                {activeTitleLabel && (
-                  <span style={{ fontSize: '0.62rem', background: 'rgba(251, 191, 36, 0.12)', color: 'var(--c-gold)', padding: '1px 6px', borderRadius: 4, border: '1px solid rgba(251, 191, 36, 0.25)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                    « {activeTitleLabel} »
-                  </span>
-                )}
-                {prestigeLevel > 0 && (
-                  <span style={{ fontSize: '0.6rem', background: 'rgba(168, 85, 247, 0.15)', color: '#c4b5fd', padding: '1px 6px', borderRadius: 4, border: '1px solid rgba(168, 85, 247, 0.35)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                    ⭐ PRESTIGE {prestigeLevel}
-                  </span>
-                )}
-                <span style={{ fontSize: '0.68rem', color: classColor, textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-                  {className}
                 </span>
                 <span style={{
                   fontSize: '0.62rem', fontWeight: 'bold',
                   background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
                   color: '#0f172a',
-                  padding: '1px 7px', borderRadius: 6, whiteSpace: 'nowrap',
+                  padding: '1px 7px', borderRadius: 5, whiteSpace: 'nowrap',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
                 }}>
                   Lv {charLevel}
                 </span>
               </div>
-              {/* XP bar */}
-              <div style={{ position: 'relative', height: 8, marginTop: 3, background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
-                <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #34d399)', boxShadow: '0 0 6px rgba(16, 185, 129, 0.4)' }} />
-                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.55rem', color: '#fff', fontFamily: 'monospace', textShadow: '0 0 2px rgba(0,0,0,0.9)' }}>
-                  XP: {xp.toLocaleString()} / {xpNeeded.toLocaleString()}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap' }}>
+                <span style={{ fontSize: '0.62rem', color: classColor, textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+                  {className}
                 </span>
+                {activeTitleLabel && (
+                  <span
+                    title={`Title: ${activeTitleLabel}`}
+                    style={{
+                      fontSize: '0.56rem', background: 'rgba(251, 191, 36, 0.12)', color: 'var(--c-gold)',
+                      padding: '1px 5px', borderRadius: 3, border: '1px solid rgba(251, 191, 36, 0.25)',
+                      fontWeight: 'bold', whiteSpace: 'nowrap',
+                      maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {activeTitleLabel}
+                  </span>
+                )}
+                {prestigeLevel > 0 && (
+                  <span
+                    title={`Prestige ${prestigeLevel}`}
+                    style={{
+                      fontSize: '0.56rem', background: 'rgba(168, 85, 247, 0.15)', color: '#c4b5fd',
+                      padding: '1px 5px', borderRadius: 3, border: '1px solid rgba(168, 85, 247, 0.35)',
+                      fontWeight: 'bold', whiteSpace: 'nowrap',
+                    }}
+                  >
+                    ★ P{prestigeLevel}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* XP bar: takes remaining horizontal space with readable text ABOVE the bar */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 auto', minWidth: 120 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.62rem', color: 'var(--c-text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+                <span style={{ textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 'bold' }}>XP</span>
+                <span style={{ color: '#e2e8f0', fontFamily: 'monospace' }}>
+                  {xp.toLocaleString()} / {xpNeeded.toLocaleString()}
+                  <span style={{ color: '#10b981', marginLeft: 6 }}>({xpPctLabel}%)</span>
+                </span>
+              </div>
+              <div style={{ position: 'relative', height: 10, background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 5, overflow: 'hidden' }}>
+                <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #059669, #34d399)', boxShadow: '0 0 6px rgba(16, 185, 129, 0.45)', transition: 'width 0.3s ease' }} />
               </div>
             </div>
 
             {/* Stat pills */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
               {pill('rgba(239, 68, 68, 0.12)', 'rgba(239, 68, 68, 0.35)', '#fecaca', '❤️', 'HP', `${currentHp}/${maxHp}`)}
-              {pill('rgba(251, 191, 36, 0.10)', 'rgba(251, 191, 36, 0.35)', '#fde68a', '🪙', 'Gold', formatGold(gold))}
+              {pill('rgba(251, 191, 36, 0.10)', 'rgba(251, 191, 36, 0.35)', '#fde68a', '🪙', 'Gold', formatGold(gold), `${gold.toLocaleString()} gold`)}
               {pill('rgba(96, 165, 250, 0.10)', 'rgba(96, 165, 250, 0.35)', '#bfdbfe', '⚡', 'AP/MP', `${ap}/${mp}`)}
-              {pill('rgba(168, 85, 247, 0.10)', 'rgba(168, 85, 247, 0.35)', '#ddd6fe', '🎖️', 'Stats', `${statPoints} Pts`)}
+              {pill('rgba(168, 85, 247, 0.10)', 'rgba(168, 85, 247, 0.35)', '#ddd6fe', '🎖️', 'Pts', `${statPoints}`)}
             </div>
           </div>
 
           {/* ----- Row 2: zone selector + position + info + exit ----- */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 30 }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif', whiteSpace: 'nowrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26 }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif', whiteSpace: 'nowrap' }}>
               🗺️ Explore
             </span>
             <select
@@ -1078,9 +1104,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 background: '#1e293b',
                 border: '1px solid var(--c-border)',
                 color: '#fff',
-                padding: '4px 10px',
-                borderRadius: 6,
-                fontSize: '0.7rem',
+                padding: '3px 9px',
+                borderRadius: 5,
+                fontSize: '0.68rem',
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 outline: 'none',
@@ -1092,12 +1118,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
               <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
             </select>
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '3px 9px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ fontSize: '0.68rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
+            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(255,255,255,0.05)' }}>
+              <span style={{ fontSize: '0.66rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
                 X:{playerPos.x} Y:{playerPos.y}
               </span>
             </div>
-            <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
+            <span style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
 
             <div style={{ flex: 1 }} />
 
@@ -1107,10 +1133,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 background: 'rgba(251, 191, 36, 0.15)',
                 border: '1px solid var(--c-gold)',
                 color: 'var(--c-gold)',
-                width: 28,
-                height: 28,
-                borderRadius: 6,
-                fontSize: '0.85rem',
+                width: 26,
+                height: 26,
+                borderRadius: 5,
+                fontSize: '0.8rem',
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 display: 'flex',
@@ -1127,10 +1153,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 background: 'rgba(239, 68, 68, 0.18)',
                 border: '1px solid rgba(239, 68, 68, 0.55)',
                 color: '#fca5a5',
-                width: 28,
-                height: 28,
-                borderRadius: 6,
-                fontSize: '1rem',
+                width: 26,
+                height: 26,
+                borderRadius: 5,
+                fontSize: '0.95rem',
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 display: 'flex',
