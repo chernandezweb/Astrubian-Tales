@@ -6323,6 +6323,11 @@ export const App: React.FC = () => {
   };
 
   // Colosseum Match Ticker
+  const colosseumStatsRef = useRef({ level, computedStats, colosseumRating, gladiator: prestigeUpgrades?.gladiator });
+  useEffect(() => {
+    colosseumStatsRef.current = { level, computedStats, colosseumRating, gladiator: prestigeUpgrades?.gladiator };
+  }, [level, computedStats, colosseumRating, prestigeUpgrades?.gladiator]);
+
   useEffect(() => {
     if (!activeColosseumMatch) return;
     const interval = setInterval(() => {
@@ -6336,11 +6341,12 @@ export const App: React.FC = () => {
         const newLogs = [...prev.logs];
         let pActiveHp = prev.playerHp;
         let oActiveHp = prev.opponentHp;
+        const currentStats = colosseumStatsRef.current;
 
         // Randomly determine who attacks
         const playerTurn = Math.random() < 0.55; // Player slightly favored
         if (playerTurn) {
-          const dmg = Math.round((20 + level * 3) * (1 + (computedStats.strength + computedStats.intelligence + computedStats.agility + computedStats.chance) * 0.005));
+          const dmg = Math.round((20 + currentStats.level * 3) * (1 + (currentStats.computedStats.strength + currentStats.computedStats.intelligence + currentStats.computedStats.agility + currentStats.computedStats.chance) * 0.005));
           oActiveHp = Math.max(0, oActiveHp - dmg);
           newLogs.unshift(`🗡️ You cast spell and deal ${dmg} damage to ${prev.opponentName}!`);
         } else {
@@ -6355,8 +6361,8 @@ export const App: React.FC = () => {
           matchStatus = 'win';
           const ratingChange = Math.floor(Math.random() * 10) + 15; // +15 to +25
           // Gladiator's Might: +15% Kolossokens per level
-          const gladiatorMult = 1 + ((prestigeUpgrades?.gladiator || 0) * 0.15);
-          const tokensGained = Math.round((10 + level * 0.5) * gladiatorMult);
+          const gladiatorMult = 1 + ((currentStats.gladiator || 0) * 0.15);
+          const tokensGained = Math.round((10 + currentStats.level * 0.5) * gladiatorMult);
           setColosseumRating(r => r + ratingChange);
           setKolossokens(k => k + tokensGained);
           gainSeasonXp(10);
@@ -6364,7 +6370,7 @@ export const App: React.FC = () => {
           newLogs.unshift(`🏆 VICTORY! You defeated ${prev.opponentName}! (+${ratingChange} Rating, +${tokensGained} Kolossokens)`);
         } else if (pActiveHp <= 0) {
           matchStatus = 'loss';
-          const ratingChange = colosseumRating <= 1000 ? 0 : Math.floor(Math.random() * 5) + 10; // -10 to -15
+          const ratingChange = currentStats.colosseumRating <= 1000 ? 0 : Math.floor(Math.random() * 5) + 10; // -10 to -15
           setColosseumRating(r => Math.max(1000, r - ratingChange));
           setKolossokens(k => k + 2); // Consolation prize
           newLogs.unshift(`💀 DEFEAT! You were defeated by ${prev.opponentName}! (-${ratingChange} Rating, +2 Kolossokens)`);
@@ -6381,7 +6387,7 @@ export const App: React.FC = () => {
     }, 1500);
 
     return () => clearInterval(interval);
-  }, [activeColosseumMatch, level, computedStats, colosseumRating, prestigeUpgrades?.gladiator]);
+  }, [!!activeColosseumMatch]);
 
   const handleStartColosseumMatch = () => {
     if (activeColosseumMatch && activeColosseumMatch.status === 'active') {
@@ -12631,8 +12637,16 @@ export const App: React.FC = () => {
               )}
 
               {/* TAB 5: INVENTORY & BAG */}
-              {activeTab === 'inventory' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {activeTab === 'inventory' && (() => {
+                const getSkinIcon = (slot: string, fallback: string) => {
+                  const equippedSkin = equippedCosmeticSkins[slot];
+                  if (!equippedSkin) return fallback;
+                  if (!unlockedCosmeticSkins.includes(equippedSkin)) return fallback;
+                  const skin = COSMETIC_SKINS.find(s => s.id === equippedSkin);
+                  return skin?.icon || fallback;
+                };
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
                   {/* Recently looted strip (transient, last 8 drops). */}
                   {recentlyLooted.length > 0 && (
@@ -12717,7 +12731,7 @@ export const App: React.FC = () => {
                                 onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'hat')}
                                 title={tooltip}
                               >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>🎩</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>HAT</span>}
+                                {item ? <span style={{ fontSize: '1.5rem' }}>{getSkinIcon('hat', '🎩')}</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>HAT</span>}
                               </div>
                             );
                           })()}
@@ -12736,7 +12750,7 @@ export const App: React.FC = () => {
                                 onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'cloak')}
                                 title={tooltip}
                               >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>🧥</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>CLOAK</span>}
+                                {item ? <span style={{ fontSize: '1.5rem' }}>{getSkinIcon('cape', '🧥')}</span> : <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>CLOAK</span>}
                               </div>
                             );
                           })()}
@@ -12803,7 +12817,7 @@ export const App: React.FC = () => {
                                 onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'weapon')}
                                 title={tooltip}
                               >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>⚔️</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WEAP</span>}
+                                {item ? <span style={{ fontSize: '1.5rem' }}>{getSkinIcon('weapon', '⚔️')}</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WEAP</span>}
                               </div>
                             );
                           })()}
@@ -12822,7 +12836,7 @@ export const App: React.FC = () => {
                                 onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'amulet')}
                                 title={tooltip}
                               >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>📿</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>AMUL</span>}
+                                {item ? <span style={{ fontSize: '1.5rem' }}>{getSkinIcon('amulet', '📿')}</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>AMUL</span>}
                               </div>
                             );
                           })()}
@@ -12879,7 +12893,7 @@ export const App: React.FC = () => {
                                 onClick={() => item && setSelectedEquipSlot(isSelected ? null : 'boots')}
                                 title={tooltip}
                               >
-                                {item ? <span style={{ fontSize: '1.5rem' }}>🥾</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>BOOT</span>}
+                                {item ? <span style={{ fontSize: '1.5rem' }}>{getSkinIcon('boots', '🥾')}</span> : <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>BOOT</span>}
                               </div>
                             );
                           })()}
@@ -13665,8 +13679,125 @@ export const App: React.FC = () => {
                       );
                     })()}
                   </div>
+
+                  {/* SKINS & COSMETICS PANEL */}
+                  <div className="glass-panel" style={{ padding: '20px' }}>
+                    <h3 style={{ margin: '0 0 4px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔮 Skins & Cosmetics</h3>
+                    <p style={{ margin: '0 0 16px 0', fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                      Override the visual appearance of your equipped gear. Stats remain unaffected.
+                    </p>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                      {COSMETIC_SKINS.map(skin => {
+                        const isUnlocked = unlockedCosmeticSkins.includes(skin.id);
+                        const isEquipped = equippedCosmeticSkins[skin.slot] === skin.id;
+                        const rarityColors = {
+                          common: '#cbd5e1',
+                          rare: '#60a5fa',
+                          epic: '#c084fc',
+                          legendary: '#fbbf24',
+                          mythic: '#ec4899'
+                        };
+                        const rarityLabel = skin.rarity.toUpperCase();
+                        
+                        return (
+                          <div
+                            key={skin.id}
+                            style={{
+                              padding: '12px',
+                              background: isEquipped ? 'rgba(251, 191, 36, 0.06)' : 'rgba(0,0,0,0.25)',
+                              border: isEquipped ? '1px solid var(--c-gold)' : isUnlocked ? '1px solid rgba(148,163,184,0.3)' : '1px solid rgba(239, 68, 68, 0.2)',
+                              borderRadius: '8px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              gap: '10px',
+                              opacity: isUnlocked ? 1 : 0.65
+                            }}
+                          >
+                            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                              <span style={{ fontSize: '2rem', filter: isUnlocked ? 'none' : 'grayscale(100%) blur(1px)' }}>{skin.icon}</span>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: isUnlocked ? '#fff' : 'var(--c-text-muted)' }}>
+                                  {skin.name} {!isUnlocked && '🔒'}
+                                </div>
+                                <div style={{ fontSize: '0.65rem', color: rarityColors[skin.rarity], fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                                  {rarityLabel} • {skin.slot.toUpperCase()}
+                                </div>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', lineHeight: '1.2' }}>
+                                  {skin.description}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
+                                {skin.unlock === 'shop' && skin.costKamas ? `Cost: ${skin.costKamas.toLocaleString()} Kamas` : `Unlock: ${skin.unlock.replace('_', ' ')}`}
+                              </span>
+
+                              {isUnlocked ? (
+                                <button
+                                  onClick={() => {
+                                    setEquippedCosmeticSkins(prev => {
+                                      const next = { ...prev };
+                                      if (prev[skin.slot] === skin.id) {
+                                        delete next[skin.slot];
+                                        addLog(`✨ Style updated: Removed ${skin.name} visual override.`, 'info');
+                                      } else {
+                                        next[skin.slot] = skin.id;
+                                        addLog(`✨ Style updated: Equipped ${skin.name} visual overlay!`, 'success');
+                                      }
+                                      return next;
+                                    });
+                                  }}
+                                  style={{
+                                    padding: '5px 10px',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    background: isEquipped ? 'var(--c-red)' : 'var(--c-gold)',
+                                    color: isEquipped ? '#fff' : '#000',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {isEquipped ? 'Remove' : 'Apply'}
+                                </button>
+                              ) : skin.unlock === 'shop' && skin.costKamas ? (
+                                <button
+                                  onClick={() => {
+                                    if (gold < skin.costKamas!) {
+                                      addLog(`❌ Not enough Kamas to buy ${skin.name}!`, 'danger');
+                                      return;
+                                    }
+                                    setGold(prev => prev - skin.costKamas!);
+                                    setUnlockedCosmeticSkins(prev => [...prev, skin.id]);
+                                    addLog(`🛍️ Purchased ${skin.name} cosmetic overlay!`, 'success');
+                                  }}
+                                  style={{
+                                    padding: '5px 10px',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    background: 'rgba(255,255,255,0.1)',
+                                    color: '#fff',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    cursor: gold >= skin.costKamas ? 'pointer' : 'not-allowed'
+                                  }}
+                                >
+                                  Buy
+                                </button>
+                              ) : (
+                                <span style={{ fontSize: '0.7rem', color: 'var(--c-red)', fontWeight: 'bold' }}>Locked</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              )}
+              )})()}
 
               {activeTab === 'social' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -14860,6 +14991,7 @@ export const App: React.FC = () => {
                                           {mount.id === 'crimson_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Strength`}
                                           {mount.id === 'ebony_dragoturkey' && `, +${Math.floor(mount.level * 0.8)} Agility`}
                                           {mount.id === 'plum_dragoturkey' && `, +${Math.floor(mount.level * 0.3)} Damage, +1 Range`}
+                                          {mount.id.startsWith('drago_season_') && `, +${15 + Math.floor(mount.level * 1.0)} Wisdom, +${(Math.min(20, mount.level * 0.2)).toFixed(1)}% Gather Speed`}
                                         </span>
                                       );
                                     })()}

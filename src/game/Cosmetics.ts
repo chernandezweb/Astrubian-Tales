@@ -22,6 +22,16 @@ export interface CosmeticSkin {
 
 export const COSMETIC_SKINS: CosmeticSkin[] = [
   // ===== Hats =====
+  { id: 'skin_seasonal_hat_1', name: 'Laurel of Season 1', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 1 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_2', name: 'Laurel of Season 2', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 2 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_3', name: 'Laurel of Season 3', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 3 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_4', name: 'Laurel of Season 4', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 4 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_5', name: 'Laurel of Season 5', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 5 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_6', name: 'Laurel of Season 6', rarity: 'legendary', slot: 'hat', icon: '🍃', description: 'Awarded to Season 6 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_7', name: 'Laurel of Season 7', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 7 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_8', name: 'Laurel of Season 8', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 8 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_9', name: 'Laurel of Season 9', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 9 champions.', unlock: 'season_pass' },
+  { id: 'skin_seasonal_hat_10', name: 'Laurel of Season 10', rarity: 'legendary', slot: 'hat', icon: '👑', description: 'Awarded to Season 10 champions.', unlock: 'season_pass' },
   { id: 'skin_top_hat', name: 'Top Hat', rarity: 'rare', slot: 'hat', icon: '🎩',
     description: 'A formal top hat for the discerning adventurer.', unlock: 'shop', costKamas: 50000 },
   { id: 'skin_witch_hat', name: 'Witch Hat', rarity: 'epic', slot: 'hat', icon: '🧙',
