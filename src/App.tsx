@@ -2077,9 +2077,9 @@ export const App: React.FC = () => {
   // Quest tab filter: 'all' | 'active' | 'available' | 'completed'.
   // Lets the player focus on quests in progress vs. quests already cleared.
   const [questsFilter, setQuestsFilter] = useState<'all' | 'active' | 'available' | 'completed'>('all');
-  // Dofus bad-luck protection: counts failed roll attempts per *_dofus item id.
-  // Each miss adds +1% multiplicative bonus (capped at +400%). Resets on drop.
   const [dofusPity, setDofusPity] = useState<Record<string, number>>({});
+  // Streak counter for manual exploration fights. Every 10 consecutive wins guarantees a Gilded Chest.
+  const [manualFightStreak, setManualFightStreak] = useState<number>(0);
   // Inventory materials filter (D1)
   const [inventorySearch, setInventorySearch] = useState('');
   // Inventory materials category filter: 'all' | 'consumables' | 'scrolls' | 'keys' | 'runes' | 'materials'
@@ -3421,6 +3421,7 @@ export const App: React.FC = () => {
       setPerceptors(char.friends.perceptors || []);
       setRosesOfSands(char.friends.rosesOfSands || 0);
       setDofusPity(char.friends.dofusPity || {});
+      setManualFightStreak(char.friends.manualFightStreak || 0);
       setAutoPauseHpThreshold(typeof char.friends.autoPauseHpThreshold === 'number' ? char.friends.autoPauseHpThreshold : 0);
       setHirelings(Array.isArray(char.friends.hirelings) ? char.friends.hirelings : []);
       setHirelingLastTickAt(typeof char.friends.hirelingLastTickAt === 'number' ? char.friends.hirelingLastTickAt : Date.now());
@@ -3517,6 +3518,7 @@ export const App: React.FC = () => {
       setPerceptors([]);
       setRosesOfSands(0);
       setDofusPity({});
+      setManualFightStreak(0);
       setAutoPauseHpThreshold(0);
       setHirelings([]);
       setHirelingLastTickAt(Date.now());
@@ -3924,6 +3926,7 @@ export const App: React.FC = () => {
         completedHarvestSouls,
         runeSockets,
         dofusPity,
+        manualFightStreak,
         autoPauseHpThreshold,
         hirelings,
         hirelingLastTickAt,
@@ -3949,7 +3952,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, manualFightStreak, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -8097,6 +8100,25 @@ export const App: React.FC = () => {
       const stage: number = (monster as any).bossRushStageIndex || bossRushStageIndex;
       handleBossRushVictory(cycle, stage);
     }
+
+    // Explore Mode Pity / Streak Bonus progression
+    if (monster.isExplore) {
+      setManualFightStreak(prev => {
+        const next = prev + 1;
+        if (next >= 10) {
+          setInventory(inv => ({
+            ...inv,
+            gilded_chest: (inv.gilded_chest || 0) + 1
+          }));
+          setTimeout(() => {
+            addFloatingText('Streak Complete! 📦⭐', '#fbbf24', 'player', true);
+            addLog('🎁 Explore Streak Bonus! 10 consecutive manual fights won! Gained 1x Gilded Chest!', 'success');
+          }, 350);
+          return 0;
+        }
+        return next;
+      });
+    }
   };
 
   const handleDungeonCompleted = (dungeon: any) => {
@@ -8178,6 +8200,10 @@ export const App: React.FC = () => {
     setActiveChallenge(null);
     setCombatKillStreak(0);
     setIsRecovering(true);
+    if (monster?.isExplore) {
+      setManualFightStreak(0);
+      addLog(`💔 Explore Streak Broken! Defeated in manual fight.`, 'danger');
+    }
     if (exploreModeActive) {
       setActiveMonster(null);
       activeMonsterRef.current = null;
@@ -10426,6 +10452,7 @@ export const App: React.FC = () => {
                         statPoints={statPoints}
                         prestigeLevel={prestigeLevel}
                         activeTitleLabel={activeTitle ? (TITLES_DATABASE[activeTitle]?.name ?? null) : null}
+                        manualFightStreak={manualFightStreak}
                       />
                     </div>
                   )}

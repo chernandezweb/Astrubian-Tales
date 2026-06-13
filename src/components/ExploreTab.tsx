@@ -56,6 +56,7 @@ interface ExploreTabProps {
   statPoints: number;
   prestigeLevel: number;
   activeTitleLabel: string | null; // Pre-resolved title display string (e.g. "Monster Archivist") or null
+  manualFightStreak: number;
 }
 
 type TileType =
@@ -513,6 +514,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   statPoints,
   prestigeLevel,
   activeTitleLabel,
+  manualFightStreak,
 }) => {
   const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
   const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });
@@ -1125,6 +1127,29 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             <span style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
 
             <div style={{ flex: 1 }} />
+
+            {/* Streak Pity progress bar */}
+            <div 
+              style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: 8, 
+                background: 'rgba(0,0,0,0.3)', 
+                padding: '2px 8px', 
+                borderRadius: 5, 
+                border: '1px solid rgba(251,191,36,0.15)',
+                maxWidth: '180px',
+                flex: '1 1 auto'
+              }}
+              title="Win 10 consecutive manual fights in Explore mode to guarantee a Gilded Chest! Resets on defeat."
+            >
+              <span style={{ fontSize: '0.6rem', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap', textTransform: 'uppercase' }}>
+                Streak: {manualFightStreak}/10
+              </span>
+              <div style={{ flex: 1, position: 'relative', height: 6, background: 'rgba(255, 255, 255, 0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min(100, (manualFightStreak / 10) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #f59e0b, #fbbf24)', transition: 'width 0.3s ease' }} />
+              </div>
+            </div>
 
             <button
               onClick={() => setShowInfo(true)}
