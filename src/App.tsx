@@ -1637,6 +1637,12 @@ export const App: React.FC = () => {
     unlockedSpells: any[];
   } | null>(null);
 
+  const [streakRewardOverlay, setStreakRewardOverlay] = useState<{
+    rewardName: string;
+    rewardEmoji: string;
+    rewardDescription: string;
+  } | null>(null);
+
   // In-app Custom Dialog Modals
   interface CustomConfirmConfig {
     isOpen: boolean;
@@ -8110,6 +8116,11 @@ export const App: React.FC = () => {
             ...inv,
             gilded_chest: (inv.gilded_chest || 0) + 1
           }));
+          setStreakRewardOverlay({
+            rewardName: 'Gilded Chest',
+            rewardEmoji: '🎁⭐',
+            rewardDescription: 'A premium chest containing high-rarity equipment, valuable materials, resources, or runes! You can open it under the Inventory tab.'
+          });
           setTimeout(() => {
             addFloatingText('Streak Complete! 📦⭐', '#fbbf24', 'player', true);
             addLog('🎁 Explore Streak Bonus! 10 consecutive manual fights won! Gained 1x Gilded Chest!', 'success');
@@ -19122,6 +19133,66 @@ export const App: React.FC = () => {
 
             <button
               onClick={() => setLevelUpOverlay(null)}
+              style={{
+                position: 'relative', zIndex: 1,
+                marginTop: '12px',
+                width: '100%',
+                padding: '12px',
+                background: 'linear-gradient(135deg, #fbbf24, #d97706)',
+                border: 'none',
+                borderRadius: '8px',
+                color: '#1a1a00',
+                fontWeight: 800,
+                fontSize: '1rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 15px rgba(251,191,36,0.4)',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.filter = 'brightness(1.15)';
+                e.currentTarget.style.transform = 'scale(1.02)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.filter = 'brightness(1)';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Explore Streak Reward Overlay Modal ─────────────────────────── */}
+      {streakRewardOverlay && (
+        <div className="level-up-modal">
+          <div className="level-up-box">
+            <div className="level-up-glow" />
+
+            {/* Glowing Reward Badge Icon */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
+              <span style={{ fontSize: '3.5rem', filter: 'drop-shadow(0 0 12px rgba(251, 191, 36, 0.8))', animation: 'scaleIn 0.5s ease-out' }}>
+                🎁
+              </span>
+            </div>
+
+            <h2 className="level-up-title" style={{ position: 'relative', zIndex: 1 }}>
+              Streak Reward!
+            </h2>
+            <div className="level-up-subtitle" style={{ position: 'relative', zIndex: 1, marginTop: '4px' }}>
+              Explore Streak Complete!
+            </div>
+
+            <div className="level-up-section" style={{ position: 'relative', zIndex: 1, padding: '16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', border: '1px solid rgba(251,191,36,0.15)', margin: '16px 0', textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                <span style={{ fontSize: '2rem' }}>{streakRewardOverlay.rewardEmoji}</span>
+                <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: '#fbbf24' }}>{streakRewardOverlay.rewardName}</span>
+              </div>
+              <p style={{ fontSize: '0.85rem', color: '#cbd5e1', margin: 0, lineHeight: 1.4 }}>
+                {streakRewardOverlay.rewardDescription}
+              </p>
+            </div>
+
+            <button
+              onClick={() => setStreakRewardOverlay(null)}
               style={{
                 position: 'relative', zIndex: 1,
                 marginTop: '12px',
