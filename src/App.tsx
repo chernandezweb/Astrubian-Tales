@@ -13664,6 +13664,10 @@ export const App: React.FC = () => {
                             const rarityColor = item.rarity === 'mythic' ? '#ec4899' : item.rarity === 'legendary' ? '#f59e0b' : item.rarity === 'epic' ? '#a855f7' : item.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
                             const baseId = item.id.split('-')[0];
                             const isLocked = lockedItems.has(baseId);
+                            const statsSig = statsSignature(item);
+                            const isAnyEquipped = Object.values(equipped).some(eq =>
+                              eq && eq.id.split('-')[0] === baseId && statsSignature(eq) === statsSig
+                            );
                             return (
                               <div
                                 key={instances[0].id}
@@ -13721,6 +13725,11 @@ export const App: React.FC = () => {
                                         </div>
                                       ) : null;
                                     })()}
+                                    {isAnyEquipped && (
+                                      <div style={{ fontSize: '0.65rem', color: '#f59e0b', fontWeight: 'bold', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                                        ⚠️ Already Equipped
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                                 <div>
