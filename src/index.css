@@ -3846,3 +3846,54 @@ body, html, #root {
     width: 100% !important;
   }
 }
+
+/* Explore Main Stage & Log Responsive Layout */
+.explore-main-stage {
+  flex: 1 1 auto;
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.explore-log-container {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: min(320px, 28vw);
+  max-height: 160px;
+  background: rgba(2, 6, 23, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .explore-main-stage {
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    overflow-y: auto !important;
+    padding: 10px 0 !important;
+    gap: 8px !important;
+  }
+
+  .explore-log-container {
+    position: static !important; /* Statically placed below map */
+    width: calc(100% - 24px) !important;
+    max-height: 100px !important;
+    margin: 6px auto !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    flex-shrink: 0 !important;
+  }
+}
