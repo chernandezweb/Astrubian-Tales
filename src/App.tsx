@@ -2389,6 +2389,18 @@ export const App: React.FC = () => {
   // Gathering
   const [activeGatherId, setActiveGatherId] = useState<string | null>(null);
   const [selectedInventoryItem, setSelectedInventoryItem] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selectedInventoryItem) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('.inv-action-panel') || target.closest('.inv-cell')) {
+        return;
+      }
+      setSelectedInventoryItem(null);
+    };
+    document.addEventListener('click', handleOutsideClick, true);
+    return () => document.removeEventListener('click', handleOutsideClick, true);
+  }, [selectedInventoryItem]);
   const [selectedMageItemInstanceId, setSelectedMageItemInstanceId] = useState<string | null>(null);
   const [selectedRuneKey, setSelectedRuneKey] = useState<string | null>(null);
   const [craftingSubTab, setCraftingSubTab] = useState<'equipment' | 'consumables' | 'forgemagic'>('equipment');
@@ -13315,9 +13327,9 @@ export const App: React.FC = () => {
                               </span>
                               <button
                                 onClick={() => setSelectedInventoryItem(null)}
-                                style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', fontSize: '0.75rem', cursor: 'pointer' }}
+                                style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.95rem', fontWeight: 'bold', cursor: 'pointer' }}
                               >
-                                Close ✕
+                                ✕
                               </button>
                             </div>
 

@@ -3983,7 +3983,7 @@ body, html, #root {
   position: fixed !important;
   bottom: 24px !important;
   right: 80px !important; /* Move left to clear bottom-right fixed volume icon */
-  width: 300px !important;
+  width: 360px !important;
   background: rgba(15, 23, 42, 0.96) !important;
   border: 2px solid var(--c-gold) !important;
   border-radius: 10px !important;
