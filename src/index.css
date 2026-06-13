@@ -3807,42 +3807,119 @@ body, html, #root {
 @media (max-width: 768px) {
   .explore-header {
     height: auto !important;
-    padding: 4px 8px !important;
+    padding: 6px 10px !important;
     gap: 4px !important;
   }
 
   .explore-header-row1 {
-    display: none !important; /* Hide name/class/XP/stats to save vertical space on mobile */
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-height: 20px !important;
+    padding-right: 90px !important; /* Leave room for actions in top right */
+  }
+
+  .explore-avatar {
+    display: flex !important;
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  .explore-avatar img {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  .explore-char-class {
+    display: flex !important;
+    font-size: 0.55rem !important;
+    gap: 3px !important;
+  }
+
+  .explore-char-class span {
+    font-size: 0.55rem !important;
+    padding: 0px 3px !important;
+  }
+
+  .explore-xp-bar {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    margin-top: 2px !important;
+  }
+
+  .explore-xp-progress {
+    display: block !important;
+    height: 4px !important;
+  }
+
+  .explore-stat-pills {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 4px !important;
+  }
+
+  .explore-stat-pill {
+    background: none !important;
+    border: none !important;
+    padding: 0 !important;
+    height: auto !important;
+    font-size: 0.65rem !important;
+    gap: 2px !important;
+  }
+
+  .explore-pill-label {
+    display: none !important; /* Hide labels (Gold, AP/MP, etc) on mobile */
   }
 
   .explore-wasd-label {
-    display: none !important; /* Hide WASD helper on mobile since D-pad exists */
+    display: none !important; /* Hide WASD instructions */
   }
 
   .explore-header-row2 {
-    flex-direction: column !important;
-    align-items: stretch !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     height: auto !important;
     gap: 4px !important;
-    padding-right: 80px !important;
+  }
+
+  .explore-header-row2 > span:first-child {
+    order: 1 !important;
+  }
+
+  .explore-header-row2 > div:first-of-type {
+    order: 1 !important;
+    background: rgba(0, 0, 0, 0.4) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .explore-header-row2 > div:nth-of-type(2) {
+    display: none !important; /* Hide flex spacer on mobile */
+  }
+
+  .explore-zone-select {
+    order: 2 !important;
+    width: 100% !important;
+  }
+
+  .explore-streak-bar {
+    order: 3 !important;
+    max-width: none !important;
+    width: 100% !important;
   }
 
   /* Shift actions left so they don't overlap with top-right fixed MusicWidget */
   .explore-header-actions {
     position: absolute !important;
-    top: 4px !important;
+    top: 6px !important;
     right: 52px !important;
     z-index: 1000 !important;
-  }
-
-  /* Adjust spacing for other elements */
-  .explore-zone-select {
-    width: 100% !important;
-  }
-
-  .explore-streak-bar {
-    max-width: none !important;
-    width: 100% !important;
   }
 }
 

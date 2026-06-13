@@ -535,7 +535,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   useEffect(() => {
     const update = () => {
       const isMobile = window.innerWidth <= 768;
-      const headerH = isMobile ? 80 : 80;
+      const headerH = isMobile ? 130 : 80;
       const hotbarH = isMobile ? 128 : 64;
       const logH = isMobile ? 100 : 0;
       const availH = window.innerHeight - headerH - hotbarH - logH - 20; // top char-bar + bottom hotbar + log + breathing
@@ -981,14 +981,14 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           icon: string, label: string, value: string,
           titleText?: string,
         ) => (
-          <div title={titleText} style={{
+          <div className="explore-stat-pill" title={titleText} style={{
             display: 'flex', alignItems: 'center', gap: 5,
             background: bg, border: `1px solid ${border}`,
             borderRadius: 8, padding: '2px 8px', height: 28,
             fontSize: '0.7rem', whiteSpace: 'nowrap', color: fg,
           }}>
             <span style={{ fontSize: '0.9rem', lineHeight: 1 }}>{icon}</span>
-            <span style={{ color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.58rem', fontWeight: 'bold' }}>{label}</span>
+            <span className="explore-pill-label" style={{ color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.58rem', fontWeight: 'bold' }}>{label}</span>
             <span style={{ color: '#fff', fontWeight: 'bold' }}>{value}</span>
           </div>
         );
@@ -1012,7 +1012,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           {/* ----- Row 1: identity | XP bar | stat pills ----- */}
           <div className="explore-header-row1" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 42 }}>
             {/* Avatar */}
-            <div style={{
+            <div className="explore-avatar" style={{
               width: 40, height: 40, borderRadius: '50%',
               border: `2px solid ${classColor}`,
               background: '#0f172a',
@@ -1044,7 +1044,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   Lv {charLevel}
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap' }}>
+              <div className="explore-char-class" style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap' }}>
                 <span style={{ fontSize: '0.62rem', color: classColor, textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
                   {className}
                 </span>
@@ -1085,7 +1085,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   <span style={{ color: '#10b981', marginLeft: 6 }}>({xpPctLabel}%)</span>
                 </span>
               </div>
-              <div style={{ position: 'relative', height: 10, background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: 5, overflow: 'hidden' }}>
+              <div className="explore-xp-progress" style={{ position: 'relative', height: 10, background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: 5, overflow: 'hidden' }}>
                 <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #059669, #34d399)', boxShadow: '0 0 6px rgba(16, 185, 129, 0.45)', transition: 'width 0.3s ease' }} />
               </div>
             </div>
