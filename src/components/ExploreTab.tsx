@@ -990,6 +990,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         );
         return (
         <div
+          className="explore-header"
           style={{
             height: '80px',
             width: '100%',
@@ -1005,7 +1006,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           }}
         >
           {/* ----- Row 1: identity | XP bar | stat pills ----- */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 42 }}>
+          <div className="explore-header-row1" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 42 }}>
             {/* Avatar */}
             <div style={{
               width: 40, height: 40, borderRadius: '50%',
@@ -1072,7 +1073,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             </div>
 
             {/* XP bar: takes remaining horizontal space with readable text ABOVE the bar */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 auto', minWidth: 120 }}>
+            <div className="explore-xp-bar" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 auto', minWidth: 120 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.62rem', color: 'var(--c-text-muted)', fontFamily: 'Outfit, sans-serif' }}>
                 <span style={{ textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 'bold' }}>XP</span>
                 <span style={{ color: '#e2e8f0', fontFamily: 'monospace' }}>
@@ -1086,7 +1087,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             </div>
 
             {/* Stat pills */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+            <div className="explore-stat-pills" style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
               {pill('rgba(251, 191, 36, 0.10)', 'rgba(251, 191, 36, 0.35)', '#fde68a', '🪙', 'Gold', formatGold(gold), `${gold.toLocaleString()} gold`)}
               {pill('rgba(96, 165, 250, 0.10)', 'rgba(96, 165, 250, 0.35)', '#bfdbfe', '⚡', 'AP/MP', `${ap}/${mp}`)}
               {pill('rgba(168, 85, 247, 0.10)', 'rgba(168, 85, 247, 0.35)', '#ddd6fe', '🎖️', 'Pts', `${statPoints}`)}
@@ -1094,11 +1095,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           </div>
 
           {/* ----- Row 2: zone selector + position + info + exit ----- */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26 }}>
+          <div className="explore-header-row2" style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26 }}>
             <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif', whiteSpace: 'nowrap' }}>
               🗺️ Explore
             </span>
             <select
+              className="explore-zone-select"
               value={levelRange}
               onChange={(e) => setLevelRange(e.target.value as any)}
               style={{
@@ -1130,6 +1132,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
             {/* Streak Pity progress bar */}
             <div 
+              className="explore-streak-bar"
               style={{ 
                 display: 'flex', 
                 alignItems: 'center', 
@@ -1151,47 +1154,49 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               </div>
             </div>
 
-            <button
-              onClick={() => setShowInfo(true)}
-              style={{
-                background: 'rgba(251, 191, 36, 0.15)',
-                border: '1px solid var(--c-gold)',
-                color: 'var(--c-gold)',
-                width: 26,
-                height: 26,
-                borderRadius: 5,
-                fontSize: '0.8rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              title="Show Legend & Exploration Info"
-            >
-              ℹ️
-            </button>
-            <button
-              onClick={onExitExploreMode}
-              style={{
-                background: 'rgba(239, 68, 68, 0.18)',
-                border: '1px solid rgba(239, 68, 68, 0.55)',
-                color: '#fca5a5',
-                width: 26,
-                height: 26,
-                borderRadius: 5,
-                fontSize: '0.95rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1,
-              }}
-              title="Exit fullscreen Explore Mode (back to List Mode)"
-            >
-              ✕
-            </button>
+            <div className="explore-header-actions">
+              <button
+                onClick={() => setShowInfo(true)}
+                style={{
+                  background: 'rgba(251, 191, 36, 0.15)',
+                  border: '1px solid var(--c-gold)',
+                  color: 'var(--c-gold)',
+                  width: 26,
+                  height: 26,
+                  borderRadius: 5,
+                  fontSize: '0.8rem',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Show Legend & Exploration Info"
+              >
+                ℹ️
+              </button>
+              <button
+                onClick={onExitExploreMode}
+                style={{
+                  background: 'rgba(239, 68, 68, 0.18)',
+                  border: '1px solid rgba(239, 68, 68, 0.55)',
+                  color: '#fca5a5',
+                  width: 26,
+                  height: 26,
+                  borderRadius: 5,
+                  fontSize: '0.95rem',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  lineHeight: 1,
+                }}
+                title="Exit fullscreen Explore Mode (back to List Mode)"
+              >
+                ✕
+              </button>
+            </div>
           </div>
         </div>
         );

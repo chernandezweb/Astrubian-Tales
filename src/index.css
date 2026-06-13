@@ -3755,3 +3755,63 @@ body, html, #root {
     transform: scale(0.95) !important;
   }
 }
+
+/* Explore Header Responsive Layout */
+.explore-header {
+  position: relative;
+}
+
+.explore-header-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .explore-header {
+    height: auto !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  .explore-header-row1 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .explore-header-row1 .explore-xp-bar {
+    width: 100% !important;
+  }
+
+  .explore-header-row1 .explore-stat-pills {
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .explore-header-row2 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    height: auto !important;
+    gap: 8px !important;
+  }
+
+  /* Absolute position close and info buttons so they are always accessible in top right */
+  .explore-header-actions {
+    position: absolute !important;
+    top: 8px !important;
+    right: 12px !important;
+    z-index: 1000 !important;
+  }
+
+  /* Adjust spacing for other elements */
+  .explore-zone-select {
+    width: 100% !important;
+  }
+
+  .explore-streak-bar {
+    max-width: none !important;
+    width: 100% !important;
+  }
+}
