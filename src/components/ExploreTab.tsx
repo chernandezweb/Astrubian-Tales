@@ -1078,14 +1078,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   <span style={{ color: '#10b981', marginLeft: 6 }}>({xpPctLabel}%)</span>
                 </span>
               </div>
-              <div style={{ position: 'relative', height: 10, background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 5, overflow: 'hidden' }}>
+              <div style={{ position: 'relative', height: 10, background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: 5, overflow: 'hidden' }}>
                 <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #059669, #34d399)', boxShadow: '0 0 6px rgba(16, 185, 129, 0.45)', transition: 'width 0.3s ease' }} />
               </div>
             </div>
 
             {/* Stat pills */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-              {pill('rgba(239, 68, 68, 0.12)', 'rgba(239, 68, 68, 0.35)', '#fecaca', '❤️', 'HP', `${currentHp}/${maxHp}`)}
               {pill('rgba(251, 191, 36, 0.10)', 'rgba(251, 191, 36, 0.35)', '#fde68a', '🪙', 'Gold', formatGold(gold), `${gold.toLocaleString()} gold`)}
               {pill('rgba(96, 165, 250, 0.10)', 'rgba(96, 165, 250, 0.35)', '#bfdbfe', '⚡', 'AP/MP', `${ap}/${mp}`)}
               {pill('rgba(168, 85, 247, 0.10)', 'rgba(168, 85, 247, 0.35)', '#ddd6fe', '🎖️', 'Pts', `${statPoints}`)}
