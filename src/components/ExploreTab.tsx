@@ -502,6 +502,24 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
   const [lastMoved, setLastMoved] = useState<number>(Date.now());
+  // Dynamic tile sizing so the 15×15 grid fills the available viewport (Dofus
+  // full-page feel) instead of being clamped to 38px. Resizes with the window;
+  // clamps tile size between 28px (small laptops) and 64px (large desktops).
+  const [tileSize, setTileSize] = useState<number>(48);
+  useEffect(() => {
+    const update = () => {
+      // Approximate non-map chrome:
+      //   Vertical:   ~70px top tab toolbar + ~120px (header + bottom hotbar + gaps + page padding) → ~280px reserved.
+      //   Horizontal: ~260px left activity sidebar + ~320px right log sidebar + ~80px margins → ~660px reserved.
+      const availH = window.innerHeight - 280;
+      const availW = window.innerWidth - 660;
+      const size = Math.max(28, Math.min(64, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
+      setTileSize(size);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   // Passive healing when still
   useEffect(() => {
@@ -822,12 +840,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
         if (x === playerPos.x && y === playerPos.y) {
           const classImage = CLASSES[charClass.toLowerCase()]?.img || '';
+          const avatarSize = Math.round(tileSize * 0.78);
           rowTiles.push(
             <div
               key={`${x}-${y}`}
               style={{
-                width: '38px',
-                height: '38px',
+                width: `${tileSize}px`,
+                height: `${tileSize}px`,
                 ...terrainStyle,
                 display: 'flex',
                 alignItems: 'center',
@@ -844,8 +863,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   src={classImage}
                   alt={charClass}
                   style={{
-                    width: '30px',
-                    height: '30px',
+                    width: `${avatarSize}px`,
+                    height: `${avatarSize}px`,
                     objectFit: 'contain',
                     borderRadius: '50%',
                     filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))',
@@ -861,13 +880,13 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             <div
               key={`${x}-${y}`}
               style={{
-                width: '38px',
-                height: '38px',
+                width: `${tileSize}px`,
+                height: `${tileSize}px`,
                 ...terrainStyle,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.25rem',
+                fontSize: `${Math.max(0.9, tileSize / 30)}rem`,
                 border: '1px solid rgba(255,255,255,0.015)',
                 boxSizing: 'border-box',
               }}
@@ -885,36 +904,36 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     }
   }
 
+  const mapPixelSize = tileSize * MAP_SIZE;
+
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        gap: '24px',
+        gap: '12px',
         width: '100%',
-        padding: '10px 0',
+        padding: '4px 0',
+        boxSizing: 'border-box',
       }}
     >
-      {/* MAIN CONTAINER: SINGLE CENTERED COLUMN */}
+      {/* HEADER STRIP — title, zone selector, position, info button */}
       <div
         className="glass-panel"
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          padding: '20px',
-          background: 'rgba(15, 23, 42, 0.35)',
-          border: '1px solid var(--c-border)',
-          borderRadius: '16px',
-          gap: '16px',
-          maxWidth: '620px',
-          boxSizing: 'border-box',
           width: '100%',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '10px',
+          flexWrap: 'wrap',
+          padding: '10px 16px',
+          background: 'rgba(15, 23, 42, 0.55)',
+          border: '1px solid var(--c-border)',
+          borderRadius: '12px',
+          boxSizing: 'border-box',
         }}
       >
-        {/* HEADER SECTION */}
-        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '1rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>🗺️ Explore Mode</span>
             <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
@@ -972,76 +991,188 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           </div>
         </div>
 
-        {/* ORNATE STONE MAP FRAME */}
-        <div className="map-border-wrapper">
-          {/* Gold ornate corners */}
-          <div className="map-corner map-corner-tl" />
-          <div className="map-corner map-corner-tr" />
-          <div className="map-corner map-corner-bl" />
-          <div className="map-corner map-corner-br" />
-
-          {/* Map rendering viewport */}
+        {/* ===================== BODY ROW: MAP + RIGHT SIDEBAR ===================== */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            gap: '12px',
+            width: '100%',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+          }}
+        >
+          {/* ----------- MAP COLUMN (Dofus-style large viewport, scales with screen) ----------- */}
           <div
-            className="map-viewport"
             style={{
-              width: '570px', // 15 * 38px
-              height: '570px',
-              backgroundColor: '#020617',
-              overflow: 'hidden',
+              flex: '1 1 auto',
+              minWidth: 0,
               display: 'flex',
-              flexDirection: 'column',
-              position: 'relative',
-              opacity: screenFlash ? 0.3 : 1,
-              transition: 'opacity 0.05s ease',
-              borderRadius: '4px',
+              justifyContent: 'center',
+              alignItems: 'flex-start',
             }}
           >
-            {renderRows}
+            <div className="map-border-wrapper" style={{ position: 'relative' }}>
+              {/* Gold ornate corners */}
+              <div className="map-corner map-corner-tl" />
+              <div className="map-corner map-corner-tr" />
+              <div className="map-corner map-corner-bl" />
+              <div className="map-corner map-corner-br" />
 
-            {/* KNOCKED OUT OVERLAY */}
-            {isRecovering && (
+              {/* Map rendering viewport — size driven by dynamic tileSize so it
+                  fills the available area while keeping the 15×15 grid intact. */}
               <div
+                className="map-viewport"
                 style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'rgba(2, 6, 23, 0.85)',
+                  width: `${mapPixelSize}px`,
+                  height: `${mapPixelSize}px`,
+                  backgroundColor: '#020617',
+                  overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 100,
-                  gap: '14px',
-                  borderRadius: '4px',
+                  position: 'relative',
+                  opacity: screenFlash ? 0.3 : 1,
+                  transition: 'opacity 0.05s ease, width 0.2s ease, height 0.2s ease',
+                  borderRadius: '6px',
+                  boxShadow: '0 8px 32px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(251, 191, 36, 0.15)',
                 }}
               >
-                <span style={{ fontSize: '2.5rem', animation: 'pulse 1.8s infinite alternate' }}>💀</span>
-                <span style={{ fontSize: '0.9rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
-                  KNOCKED OUT!
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
-                  Recovering health...
-                </span>
-                <div style={{ width: '120px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                {renderRows}
+
+                {/* KNOCKED OUT OVERLAY */}
+                {isRecovering && (
                   <div
                     style={{
-                      height: '100%',
-                      width: '100%',
-                      background: '#ef4444',
-                      boxShadow: '0 0 6px #ef4444',
-                      animation: 'recoveryFill 4s linear',
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'rgba(2, 6, 23, 0.85)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 100,
+                      gap: '14px',
+                      borderRadius: '4px',
                     }}
-                  />
-                </div>
+                  >
+                    <span style={{ fontSize: '2.5rem', animation: 'pulse 1.8s infinite alternate' }}>💀</span>
+                    <span style={{ fontSize: '0.9rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
+                      KNOCKED OUT!
+                    </span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                      Recovering health...
+                    </span>
+                    <div style={{ width: '120px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: '100%',
+                          background: '#ef4444',
+                          boxShadow: '0 0 6px #ef4444',
+                          animation: 'recoveryFill 4s linear',
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* ----------- RIGHT SIDEBAR (Dofus-style chat/log column) ----------- */}
+          <div
+            style={{
+              flex: '0 0 300px',
+              minWidth: '260px',
+              maxWidth: '340px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              alignSelf: 'stretch',
+            }}
+          >
+            {/* Exploration Log — styled like Dofus's chat panel */}
+            <div
+              className="glass-panel"
+              style={{
+                background: 'rgba(15, 23, 42, 0.55)',
+                border: '1px solid var(--c-border)',
+                borderRadius: '12px',
+                padding: '12px 14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                flex: '1 1 auto',
+                minHeight: '260px',
+                boxSizing: 'border-box',
+              }}
+            >
+              <h4 style={{ margin: 0, fontSize: '0.8rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                🗺️ Exploration Log
+              </h4>
+              <div
+                style={{
+                  flex: 1,
+                  background: '#090d16',
+                  border: '1px solid rgba(255,255,255,0.05)',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  color: '#86efac',
+                  fontFamily: 'monospace',
+                  fontSize: '0.85rem',
+                  lineHeight: '1.4',
+                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
+                  overflowY: 'auto',
+                  minHeight: '80px',
+                  maxHeight: `${mapPixelSize - 110}px`,
+                }}
+              >
+                {dialogue}
+              </div>
+            </div>
+
+            {/* ACTIVE BLESSING */}
+            {blessingActive && (
+              <div
+                style={{
+                  background: 'rgba(168, 85, 247, 0.08)',
+                  border: '1px solid rgba(168, 85, 247, 0.3)',
+                  borderRadius: '10px',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  animation: 'pulse 1.8s infinite alternate',
+                }}
+              >
+                <span style={{ fontSize: '1.1rem' }}>🔮</span>
+                <span style={{ fontSize: '0.72rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
+                  ELDER BLESSING (+15% dmg next fight)
+                </span>
               </div>
             )}
           </div>
         </div>
+        {/* =================== END BODY ROW =================== */}
 
-        {/* EXPLORATION LOG & ACTIVE BLESSINGS */}
-        <div style={{ width: '100%', maxWidth: '570px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          
+        {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
+        <div
+          className="glass-panel"
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            padding: '10px 14px',
+            background: 'rgba(15, 23, 42, 0.55)',
+            border: '1px solid var(--c-border)',
+            borderRadius: '12px',
+            flexWrap: 'wrap',
+            boxSizing: 'border-box',
+          }}
+        >
           {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.25)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.25)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
             {/* HP Bar */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 180px' }}>
               <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>
@@ -1136,82 +1267,39 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             })()}
           </div>
 
-          <div>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '0.8rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              🗺️ Exploration Log
-            </h4>
-            <div
-              style={{
-                background: '#090d16',
-                border: '1px solid rgba(255,255,255,0.05)',
-                borderRadius: '8px',
-                padding: '12px 16px',
-                color: '#86efac',
-                fontFamily: 'monospace',
-                fontSize: '0.85rem',
-                lineHeight: '1.4',
-                minHeight: '50px',
-                boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
-              }}
-            >
-              {dialogue}
-            </div>
-          </div>
-
-          {/* ACTIVE BLESSING */}
-          {blessingActive && (
-            <div
-              style={{
-                background: 'rgba(168, 85, 247, 0.08)',
-                border: '1px solid rgba(168, 85, 247, 0.3)',
-                borderRadius: '8px',
-                padding: '10px 14px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                animation: 'pulse 1.8s infinite alternate',
-              }}
-            >
-              <span style={{ fontSize: '1.1rem' }}>🔮</span>
-              <span style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-                ELDER BLESSING ACTIVE (+15% Damage next fight)
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* ON-SCREEN STONE D-PAD CONTROLS */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '6px',
-            marginTop: '8px',
-          }}
-        >
-          {/* UP */}
-          <button onClick={() => movePlayer(0, -1)} className="explore-dpad-btn">
-            ▲
-          </button>
-
-          {/* LEFT / CENTER / RIGHT */}
-          <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
-            <button onClick={() => movePlayer(-1, 0)} className="explore-dpad-btn">
-              ◀
+          {/* ON-SCREEN STONE D-PAD CONTROLS — compact, inline at the right of the hotbar */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '4px',
+              flexShrink: 0,
+            }}
+          >
+            {/* UP */}
+            <button onClick={() => movePlayer(0, -1)} className="explore-dpad-btn">
+              ▲
             </button>
-            <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(0,0,0,0.4)', border: '1px dashed rgba(255,255,255,0.1)' }} />
-            <button onClick={() => movePlayer(1, 0)} className="explore-dpad-btn">
-              ▶
+
+            {/* LEFT / CENTER / RIGHT */}
+            <div style={{ display: 'flex', gap: '18px', alignItems: 'center' }}>
+              <button onClick={() => movePlayer(-1, 0)} className="explore-dpad-btn">
+                ◀
+              </button>
+              <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'rgba(0,0,0,0.4)', border: '1px dashed rgba(255,255,255,0.1)' }} />
+              <button onClick={() => movePlayer(1, 0)} className="explore-dpad-btn">
+                ▶
+              </button>
+            </div>
+
+            {/* DOWN */}
+            <button onClick={() => movePlayer(0, 1)} className="explore-dpad-btn">
+              ▼
             </button>
           </div>
-
-          {/* DOWN */}
-          <button onClick={() => movePlayer(0, 1)} className="explore-dpad-btn">
-            ▼
-          </button>
         </div>
-      </div>
+        {/* =================== END BOTTOM HOTBAR =================== */}
 
       {/* INFO / GUIDE MODAL OVERLAY */}
       {showInfo && (
