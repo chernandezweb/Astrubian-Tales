@@ -13589,7 +13589,9 @@ export const App: React.FC = () => {
                             >
                               <option value="all">All Sets</option>
                               <option value="no_set">No Set</option>
-                              {SETS_DATABASE.map(s => (
+                              {SETS_DATABASE.filter(s =>
+                                craftedInventory.some(item => item.setName === s.id)
+                              ).map(s => (
                                 <option key={s.id} value={s.id}>{s.name}</option>
                               ))}
                             </select>
