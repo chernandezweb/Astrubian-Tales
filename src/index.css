@@ -3816,8 +3816,8 @@ body, html, #root {
     flex-direction: row !important;
     flex-wrap: wrap !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 6px !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
     min-height: 20px !important;
     padding-right: 90px !important; /* Leave room for actions in top right */
   }
@@ -3831,6 +3831,10 @@ body, html, #root {
   .explore-avatar img {
     width: 24px !important;
     height: 24px !important;
+  }
+
+  .explore-identity {
+    margin-right: auto !important;
   }
 
   .explore-char-class {

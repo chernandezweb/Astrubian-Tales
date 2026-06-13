@@ -1029,7 +1029,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             </div>
 
             {/* Identity block: name + Lv on top, class + title + prestige under */}
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flexShrink: 0, gap: 2 }}>
+            <div className="explore-identity" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flexShrink: 0, gap: 2 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f1f5f9', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
                   {charName || 'Hero'}
