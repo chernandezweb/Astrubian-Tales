@@ -43,6 +43,9 @@ interface ExploreTabProps {
   foodCooldownRemainingMs: number;
   foodUsesThisCombat: number;
   maxFoodPerFight: number;
+  // Called when the player clicks the ✕ in the top-right corner of the
+  // fullscreen explore view. Parent should turn off Explore Mode.
+  onExitExploreMode: () => void;
 }
 
 type TileType =
@@ -490,6 +493,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   foodCooldownRemainingMs,
   foodUsesThisCombat,
   maxFoodPerFight,
+  onExitExploreMode,
 }) => {
   const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
   const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });
@@ -502,18 +506,16 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
   const [lastMoved, setLastMoved] = useState<number>(Date.now());
-  // Dynamic tile sizing so the 15×15 grid fills the available viewport (Dofus
-  // full-page feel) instead of being clamped to 38px. Resizes with the window;
-  // clamps tile size between 28px (small laptops) and 64px (large desktops).
+  // Dynamic tile sizing for the fullscreen Dofus-style viewport. The component
+  // renders as a `position: fixed` overlay that owns the whole browser window,
+  // so we only reserve the top bar (~64px), bottom hotbar (~92px), and a small
+  // 24px outer margin — everything else is map.
   const [tileSize, setTileSize] = useState<number>(48);
   useEffect(() => {
     const update = () => {
-      // Approximate non-map chrome:
-      //   Vertical:   ~70px top tab toolbar + ~120px (header + bottom hotbar + gaps + page padding) → ~280px reserved.
-      //   Horizontal: ~260px left activity sidebar + ~320px right log sidebar + ~80px margins → ~660px reserved.
-      const availH = window.innerHeight - 280;
-      const availW = window.innerWidth - 660;
-      const size = Math.max(28, Math.min(64, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
+      const availH = window.innerHeight - 64 - 92 - 24; // top bar + bottom hotbar + breathing
+      const availW = window.innerWidth - 48;            // left/right gutters
+      const size = Math.max(28, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
     };
     update();
@@ -909,270 +911,280 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   return (
     <div
       style={{
+        // True fullscreen Dofus-style overlay: covers the entire browser window
+        // (including the activities sidebar) until the player clicks ✕.
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1000,
+        background:
+          'radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.92) 0%, rgba(2, 6, 23, 0.98) 65%), #020617',
         display: 'flex',
         flexDirection: 'column',
-        gap: '12px',
-        width: '100%',
-        padding: '4px 0',
         boxSizing: 'border-box',
       }}
     >
-      {/* HEADER STRIP — title, zone selector, position, info button */}
+      {/* ===================== TOP BAR ===================== */}
       <div
-        className="glass-panel"
         style={{
+          height: '56px',
           width: '100%',
           display: 'flex',
-          justifyContent: 'space-between',
           alignItems: 'center',
-          gap: '10px',
-          flexWrap: 'wrap',
-          padding: '10px 16px',
-          background: 'rgba(15, 23, 42, 0.55)',
-          border: '1px solid var(--c-border)',
-          borderRadius: '12px',
+          justifyContent: 'space-between',
+          gap: '12px',
+          padding: '0 18px',
+          background: 'rgba(15, 23, 42, 0.65)',
+          borderBottom: '1px solid var(--c-border)',
+          backdropFilter: 'blur(6px)',
           boxSizing: 'border-box',
+          flexShrink: 0,
         }}
       >
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '1rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>🗺️ Explore Mode</span>
-            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>Use WASD / Arrows / D-pad</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <select
-              value={levelRange}
-              onChange={(e) => setLevelRange(e.target.value as any)}
-              style={{
-                background: '#1e293b',
-                border: '1px solid var(--c-border)',
-                color: '#fff',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                outline: 'none',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-              }}
-            >
-              <option value="early">🌲 Astrub Outskirts (Lvl 1-20)</option>
-              <option value="mid">🗿 Cania Plains (Lvl 21-50)</option>
-              <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
-              <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
-            </select>
-            
-            {/* Info Trigger Button */}
-            <button
-              onClick={() => setShowInfo(true)}
-              style={{
-                background: 'rgba(251, 191, 36, 0.15)',
-                border: '1px solid var(--c-gold)',
-                color: 'var(--c-gold)',
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                fontSize: '0.95rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'all 0.2s',
-              }}
-              title="Show Legend & Exploration Info"
-            >
-              ℹ️
-            </button>
-          </div>
+        {/* LEFT: title */}
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <span style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>
+            🗺️ Explore Mode
+          </span>
+          <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
+        </div>
+
+        {/* CENTER: zone selector + position */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '0 1 auto' }}>
+          <select
+            value={levelRange}
+            onChange={(e) => setLevelRange(e.target.value as any)}
+            style={{
+              background: '#1e293b',
+              border: '1px solid var(--c-border)',
+              color: '#fff',
+              padding: '6px 12px',
+              borderRadius: '8px',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              outline: 'none',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+            }}
+          >
+            <option value="early">🌲 Astrub Outskirts (Lvl 1-20)</option>
+            <option value="mid">🗿 Cania Plains (Lvl 21-50)</option>
+            <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
+            <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
+          </select>
           <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
-              X: {playerPos.x} Y: {playerPos.y}
+            <span style={{ fontSize: '0.72rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
+              X:{playerPos.x} Y:{playerPos.y}
             </span>
           </div>
         </div>
 
-        {/* ===================== BODY ROW: MAP + RIGHT SIDEBAR ===================== */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            gap: '12px',
-            width: '100%',
-            alignItems: 'flex-start',
-            flexWrap: 'wrap',
-          }}
-        >
-          {/* ----------- MAP COLUMN (Dofus-style large viewport, scales with screen) ----------- */}
-          <div
+        {/* RIGHT: info + exit */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            onClick={() => setShowInfo(true)}
             style={{
-              flex: '1 1 auto',
-              minWidth: 0,
+              background: 'rgba(251, 191, 36, 0.15)',
+              border: '1px solid var(--c-gold)',
+              color: 'var(--c-gold)',
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              fontSize: '0.95rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
               display: 'flex',
+              alignItems: 'center',
               justifyContent: 'center',
-              alignItems: 'flex-start',
             }}
+            title="Show Legend & Exploration Info"
           >
-            <div className="map-border-wrapper" style={{ position: 'relative' }}>
-              {/* Gold ornate corners */}
-              <div className="map-corner map-corner-tl" />
-              <div className="map-corner map-corner-tr" />
-              <div className="map-corner map-corner-bl" />
-              <div className="map-corner map-corner-br" />
-
-              {/* Map rendering viewport — size driven by dynamic tileSize so it
-                  fills the available area while keeping the 15×15 grid intact. */}
-              <div
-                className="map-viewport"
-                style={{
-                  width: `${mapPixelSize}px`,
-                  height: `${mapPixelSize}px`,
-                  backgroundColor: '#020617',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  position: 'relative',
-                  opacity: screenFlash ? 0.3 : 1,
-                  transition: 'opacity 0.05s ease, width 0.2s ease, height 0.2s ease',
-                  borderRadius: '6px',
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(251, 191, 36, 0.15)',
-                }}
-              >
-                {renderRows}
-
-                {/* KNOCKED OUT OVERLAY */}
-                {isRecovering && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'rgba(2, 6, 23, 0.85)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      zIndex: 100,
-                      gap: '14px',
-                      borderRadius: '4px',
-                    }}
-                  >
-                    <span style={{ fontSize: '2.5rem', animation: 'pulse 1.8s infinite alternate' }}>💀</span>
-                    <span style={{ fontSize: '0.9rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
-                      KNOCKED OUT!
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
-                      Recovering health...
-                    </span>
-                    <div style={{ width: '120px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          height: '100%',
-                          width: '100%',
-                          background: '#ef4444',
-                          boxShadow: '0 0 6px #ef4444',
-                          animation: 'recoveryFill 4s linear',
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* ----------- RIGHT SIDEBAR (Dofus-style chat/log column) ----------- */}
-          <div
+            ℹ️
+          </button>
+          <button
+            onClick={onExitExploreMode}
             style={{
-              flex: '0 0 300px',
-              minWidth: '260px',
-              maxWidth: '340px',
+              background: 'rgba(239, 68, 68, 0.18)',
+              border: '1px solid rgba(239, 68, 68, 0.55)',
+              color: '#fca5a5',
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              fontSize: '1.1rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1,
+            }}
+            title="Exit fullscreen Explore Mode (back to List Mode)"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      {/* ===================== MAIN STAGE: centered map with floating log overlay ===================== */}
+      <div
+        style={{
+          flex: '1 1 auto',
+          position: 'relative',
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: 0,
+          overflow: 'hidden',
+        }}
+      >
+        {/* CENTERED MAP */}
+        <div className="map-border-wrapper" style={{ position: 'relative' }}>
+          {/* Gold ornate corners */}
+          <div className="map-corner map-corner-tl" />
+          <div className="map-corner map-corner-tr" />
+          <div className="map-corner map-corner-bl" />
+          <div className="map-corner map-corner-br" />
+
+          <div
+            className="map-viewport"
+            style={{
+              width: `${mapPixelSize}px`,
+              height: `${mapPixelSize}px`,
+              backgroundColor: '#020617',
+              overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
-              gap: '10px',
-              alignSelf: 'stretch',
+              position: 'relative',
+              opacity: screenFlash ? 0.3 : 1,
+              transition: 'opacity 0.05s ease, width 0.2s ease, height 0.2s ease',
+              borderRadius: '6px',
+              boxShadow: '0 12px 48px rgba(0,0,0,0.75), inset 0 0 0 2px rgba(251, 191, 36, 0.18)',
             }}
           >
-            {/* Exploration Log — styled like Dofus's chat panel */}
-            <div
-              className="glass-panel"
-              style={{
-                background: 'rgba(15, 23, 42, 0.55)',
-                border: '1px solid var(--c-border)',
-                borderRadius: '12px',
-                padding: '12px 14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                flex: '1 1 auto',
-                minHeight: '260px',
-                boxSizing: 'border-box',
-              }}
-            >
-              <h4 style={{ margin: 0, fontSize: '0.8rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                🗺️ Exploration Log
-              </h4>
-              <div
-                style={{
-                  flex: 1,
-                  background: '#090d16',
-                  border: '1px solid rgba(255,255,255,0.05)',
-                  borderRadius: '8px',
-                  padding: '12px 14px',
-                  color: '#86efac',
-                  fontFamily: 'monospace',
-                  fontSize: '0.85rem',
-                  lineHeight: '1.4',
-                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
-                  overflowY: 'auto',
-                  minHeight: '80px',
-                  maxHeight: `${mapPixelSize - 110}px`,
-                }}
-              >
-                {dialogue}
-              </div>
-            </div>
+            {renderRows}
 
-            {/* ACTIVE BLESSING */}
-            {blessingActive && (
+            {/* KNOCKED OUT OVERLAY */}
+            {isRecovering && (
               <div
                 style={{
-                  background: 'rgba(168, 85, 247, 0.08)',
-                  border: '1px solid rgba(168, 85, 247, 0.3)',
-                  borderRadius: '10px',
-                  padding: '10px 14px',
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'rgba(2, 6, 23, 0.85)',
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  gap: '8px',
-                  animation: 'pulse 1.8s infinite alternate',
+                  justifyContent: 'center',
+                  zIndex: 100,
+                  gap: '14px',
+                  borderRadius: '4px',
                 }}
               >
-                <span style={{ fontSize: '1.1rem' }}>🔮</span>
-                <span style={{ fontSize: '0.72rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-                  ELDER BLESSING (+15% dmg next fight)
+                <span style={{ fontSize: '2.5rem', animation: 'pulse 1.8s infinite alternate' }}>💀</span>
+                <span style={{ fontSize: '0.9rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
+                  KNOCKED OUT!
                 </span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                  Recovering health...
+                </span>
+                <div style={{ width: '120px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      width: '100%',
+                      background: '#ef4444',
+                      boxShadow: '0 0 6px #ef4444',
+                      animation: 'recoveryFill 4s linear',
+                    }}
+                  />
+                </div>
               </div>
             )}
           </div>
         </div>
-        {/* =================== END BODY ROW =================== */}
 
-        {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
+        {/* FLOATING EXPLORATION LOG — Dofus chat-style overlay (bottom-left) */}
         <div
-          className="glass-panel"
           style={{
-            width: '100%',
+            position: 'absolute',
+            left: '16px',
+            bottom: '16px',
+            width: 'min(320px, 28vw)',
+            maxHeight: '160px',
+            background: 'rgba(2, 6, 23, 0.75)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: '10px',
+            padding: '10px 12px',
             display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            padding: '10px 14px',
-            background: 'rgba(15, 23, 42, 0.55)',
-            border: '1px solid var(--c-border)',
-            borderRadius: '12px',
-            flexWrap: 'wrap',
-            boxSizing: 'border-box',
+            flexDirection: 'column',
+            gap: '6px',
+            backdropFilter: 'blur(6px)',
+            boxShadow: '0 6px 20px rgba(0,0,0,0.5)',
+            pointerEvents: 'auto',
           }}
         >
+          <span style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            🗺️ Exploration Log
+          </span>
+          <div
+            style={{
+              color: '#86efac',
+              fontFamily: 'monospace',
+              fontSize: '0.78rem',
+              lineHeight: '1.4',
+              overflowY: 'auto',
+              flex: 1,
+              minHeight: '40px',
+            }}
+          >
+            {dialogue}
+          </div>
+        </div>
+
+        {/* FLOATING ACTIVE BLESSING — top-right of the stage when active */}
+        {blessingActive && (
+          <div
+            style={{
+              position: 'absolute',
+              right: '16px',
+              top: '16px',
+              background: 'rgba(168, 85, 247, 0.18)',
+              border: '1px solid rgba(168, 85, 247, 0.45)',
+              borderRadius: '10px',
+              padding: '8px 12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              animation: 'pulse 1.8s infinite alternate',
+              backdropFilter: 'blur(4px)',
+            }}
+          >
+            <span style={{ fontSize: '1.1rem' }}>🔮</span>
+            <span style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
+              ELDER BLESSING (+15% dmg)
+            </span>
+          </div>
+        )}
+      </div>
+      {/* =================== END MAIN STAGE =================== */}
+
+      {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
+      <div
+        style={{
+          height: '92px',
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '14px',
+          padding: '10px 18px',
+          background: 'rgba(15, 23, 42, 0.75)',
+          borderTop: '1px solid var(--c-border)',
+          backdropFilter: 'blur(6px)',
+          flexShrink: 0,
+          boxSizing: 'border-box',
+        }}
+      >
           {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
-          <div style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.25)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.35)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
             {/* HP Bar */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 180px' }}>
               <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>

@@ -10410,6 +10410,7 @@ export const App: React.FC = () => {
                         foodCooldownRemainingMs={breadCooldownRemainingMs}
                         foodUsesThisCombat={foodUsesThisCombat}
                         maxFoodPerFight={MAX_FOOD_PER_FIGHT}
+                        onExitExploreMode={() => setExploreModeActive(false)}
                       />
                     </div>
                   )}
