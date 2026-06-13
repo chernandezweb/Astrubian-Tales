@@ -10417,6 +10417,15 @@ export const App: React.FC = () => {
                         foodUsesThisCombat={foodUsesThisCombat}
                         maxFoodPerFight={MAX_FOOD_PER_FIGHT}
                         onExitExploreMode={() => setExploreModeActive(false)}
+                        charName={charName}
+                        xp={xp}
+                        xpNeeded={xpNeeded}
+                        gold={gold}
+                        ap={computedStats.ap}
+                        mp={computedStats.mp}
+                        statPoints={statPoints}
+                        prestigeLevel={prestigeLevel}
+                        activeTitleLabel={activeTitle ? (TITLES_DATABASE[activeTitle]?.name ?? null) : null}
                       />
                     </div>
                   )}

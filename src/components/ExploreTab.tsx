@@ -46,6 +46,16 @@ interface ExploreTabProps {
   // Called when the player clicks the ✕ in the top-right corner of the
   // fullscreen explore view. Parent should turn off Explore Mode.
   onExitExploreMode: () => void;
+  // Character info bar (mirrors the home-page header pills).
+  charName: string;
+  xp: number;
+  xpNeeded: number;
+  gold: number;
+  ap: number;
+  mp: number;
+  statPoints: number;
+  prestigeLevel: number;
+  activeTitleLabel: string | null; // Pre-resolved title display string (e.g. "Monster Archivist") or null
 }
 
 type TileType =
@@ -494,6 +504,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   foodUsesThisCombat,
   maxFoodPerFight,
   onExitExploreMode,
+  charName,
+  xp,
+  xpNeeded,
+  gold,
+  ap,
+  mp,
+  statPoints,
+  prestigeLevel,
+  activeTitleLabel,
 }) => {
   const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
   const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });
@@ -508,12 +527,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [lastMoved, setLastMoved] = useState<number>(Date.now());
   // Dynamic tile sizing for the fullscreen Dofus-style viewport. The component
   // renders as a `position: fixed` overlay that owns the whole browser window,
-  // so we only reserve the top bar (~56px), bottom hotbar (~76px), and a small
-  // 16px outer margin — everything else is map.
+  // so we only reserve the top bar (~80px, two-row character header), bottom
+  // hotbar (~64px), and a small outer margin — everything else is map.
   const [tileSize, setTileSize] = useState<number>(48);
   useEffect(() => {
     const update = () => {
-      const availH = window.innerHeight - 48 - 64 - 8; // top bar + bottom hotbar + breathing
+      const availH = window.innerHeight - 80 - 64 - 8; // top char-bar + bottom hotbar + breathing
       const availW = window.innerWidth - 24;           // left/right gutters
       const size = Math.max(28, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
@@ -935,106 +954,198 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* ===================== TOP BAR ===================== */}
-      <div
-        style={{
-          height: '48px',
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          padding: '0 16px',
-          background: 'rgba(15, 23, 42, 0.65)',
-          borderBottom: '1px solid var(--c-border)',
-          backdropFilter: 'blur(6px)',
-          boxSizing: 'border-box',
-          flexShrink: 0,
-        }}
-      >
-        {/* LEFT: title */}
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif' }}>
-            🗺️ Explore Mode
-          </span>
-          <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
-        </div>
+      {/* ===================== TOP CHARACTER BAR =====================
+          Two rows of compact info that mirrors the home-page header pills:
+          Row 1 = identity (avatar · name · title · prestige · class · level · XP bar)
+                  + stat pills (HP · Gold · AP/MP · Stats).
+          Row 2 = explore controls (zone selector · position · info · exit). */}
+      {(() => {
+        const classKey = (charClass || '').toLowerCase();
+        const classTemplate = CLASSES[classKey];
+        const classColor = classTemplate?.color || '#86efac';
+        const className = classTemplate?.name || charClass || 'Adventurer';
+        const classImg = classTemplate?.img;
+        const xpPct = xpNeeded > 0 ? Math.min(100, (xp / xpNeeded) * 100) : 0;
+        const formatGold = (g: number) =>
+          g >= 1_000_000 ? `${(g / 1_000_000).toFixed(1)}M`
+          : g >= 10_000  ? `${(g / 1000).toFixed(1)}K`
+          :                g.toLocaleString();
+        const pill = (
+          bg: string, border: string, fg: string,
+          icon: string, label: string, value: string,
+        ) => (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            background: bg, border: `1px solid ${border}`,
+            borderRadius: 8, padding: '3px 9px', height: 30,
+            fontSize: '0.72rem', whiteSpace: 'nowrap', color: fg,
+          }}>
+            <span style={{ fontSize: '0.95rem', lineHeight: 1 }}>{icon}</span>
+            <span style={{ color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.6rem', fontWeight: 'bold' }}>{label}</span>
+            <span style={{ color: '#fff', fontWeight: 'bold' }}>{value}</span>
+          </div>
+        );
+        return (
+        <div
+          style={{
+            height: '80px',
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            padding: '6px 14px',
+            background: 'rgba(15, 23, 42, 0.7)',
+            borderBottom: '1px solid var(--c-border)',
+            backdropFilter: 'blur(6px)',
+            boxSizing: 'border-box',
+            flexShrink: 0,
+          }}
+        >
+          {/* ----- Row 1: character identity + stat pills ----- */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
+            {/* Avatar */}
+            <div style={{
+              width: 36, height: 36, borderRadius: '50%',
+              border: `2px solid ${classColor}`,
+              background: '#0f172a',
+              overflow: 'hidden',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}>
+              {classImg ? (
+                <img src={classImg} alt={className} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <span style={{ fontSize: '1.1rem' }}>🛡️</span>
+              )}
+            </div>
 
-        {/* CENTER: zone selector + position */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '0 1 auto' }}>
-          <select
-            value={levelRange}
-            onChange={(e) => setLevelRange(e.target.value as any)}
-            style={{
-              background: '#1e293b',
-              border: '1px solid var(--c-border)',
-              color: '#fff',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              fontSize: '0.75rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              outline: 'none',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-            }}
-          >
-            <option value="early">🌲 Astrub Outskirts (Lvl 1-20)</option>
-            <option value="mid">🗿 Cania Plains (Lvl 21-50)</option>
-            <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
-            <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
-          </select>
-          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
-              X:{playerPos.x} Y:{playerPos.y}
+            {/* Name + title + prestige + class + level + XP bar */}
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 'bold', color: '#f1f5f9', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+                  {charName || 'Hero'}
+                </span>
+                {activeTitleLabel && (
+                  <span style={{ fontSize: '0.62rem', background: 'rgba(251, 191, 36, 0.12)', color: 'var(--c-gold)', padding: '1px 6px', borderRadius: 4, border: '1px solid rgba(251, 191, 36, 0.25)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                    « {activeTitleLabel} »
+                  </span>
+                )}
+                {prestigeLevel > 0 && (
+                  <span style={{ fontSize: '0.6rem', background: 'rgba(168, 85, 247, 0.15)', color: '#c4b5fd', padding: '1px 6px', borderRadius: 4, border: '1px solid rgba(168, 85, 247, 0.35)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                    ⭐ PRESTIGE {prestigeLevel}
+                  </span>
+                )}
+                <span style={{ fontSize: '0.68rem', color: classColor, textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+                  {className}
+                </span>
+                <span style={{
+                  fontSize: '0.62rem', fontWeight: 'bold',
+                  background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
+                  color: '#0f172a',
+                  padding: '1px 7px', borderRadius: 6, whiteSpace: 'nowrap',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                }}>
+                  Lv {charLevel}
+                </span>
+              </div>
+              {/* XP bar */}
+              <div style={{ position: 'relative', height: 8, marginTop: 3, background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #34d399)', boxShadow: '0 0 6px rgba(16, 185, 129, 0.4)' }} />
+                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.55rem', color: '#fff', fontFamily: 'monospace', textShadow: '0 0 2px rgba(0,0,0,0.9)' }}>
+                  XP: {xp.toLocaleString()} / {xpNeeded.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            {/* Stat pills */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              {pill('rgba(239, 68, 68, 0.12)', 'rgba(239, 68, 68, 0.35)', '#fecaca', '❤️', 'HP', `${currentHp}/${maxHp}`)}
+              {pill('rgba(251, 191, 36, 0.10)', 'rgba(251, 191, 36, 0.35)', '#fde68a', '🪙', 'Gold', formatGold(gold))}
+              {pill('rgba(96, 165, 250, 0.10)', 'rgba(96, 165, 250, 0.35)', '#bfdbfe', '⚡', 'AP/MP', `${ap}/${mp}`)}
+              {pill('rgba(168, 85, 247, 0.10)', 'rgba(168, 85, 247, 0.35)', '#ddd6fe', '🎖️', 'Stats', `${statPoints} Pts`)}
+            </div>
+          </div>
+
+          {/* ----- Row 2: zone selector + position + info + exit ----- */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 30 }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif', whiteSpace: 'nowrap' }}>
+              🗺️ Explore
             </span>
+            <select
+              value={levelRange}
+              onChange={(e) => setLevelRange(e.target.value as any)}
+              style={{
+                background: '#1e293b',
+                border: '1px solid var(--c-border)',
+                color: '#fff',
+                padding: '4px 10px',
+                borderRadius: 6,
+                fontSize: '0.7rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                outline: 'none',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+              }}
+            >
+              <option value="early">🌲 Astrub Outskirts (Lvl 1-20)</option>
+              <option value="mid">🗿 Cania Plains (Lvl 21-50)</option>
+              <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
+              <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
+            </select>
+            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '3px 9px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.05)' }}>
+              <span style={{ fontSize: '0.68rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
+                X:{playerPos.x} Y:{playerPos.y}
+              </span>
+            </div>
+            <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
+
+            <div style={{ flex: 1 }} />
+
+            <button
+              onClick={() => setShowInfo(true)}
+              style={{
+                background: 'rgba(251, 191, 36, 0.15)',
+                border: '1px solid var(--c-gold)',
+                color: 'var(--c-gold)',
+                width: 28,
+                height: 28,
+                borderRadius: 6,
+                fontSize: '0.85rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              title="Show Legend & Exploration Info"
+            >
+              ℹ️
+            </button>
+            <button
+              onClick={onExitExploreMode}
+              style={{
+                background: 'rgba(239, 68, 68, 0.18)',
+                border: '1px solid rgba(239, 68, 68, 0.55)',
+                color: '#fca5a5',
+                width: 28,
+                height: 28,
+                borderRadius: 6,
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+              }}
+              title="Exit fullscreen Explore Mode (back to List Mode)"
+            >
+              ✕
+            </button>
           </div>
         </div>
-
-        {/* RIGHT: info + exit */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            onClick={() => setShowInfo(true)}
-            style={{
-              background: 'rgba(251, 191, 36, 0.15)',
-              border: '1px solid var(--c-gold)',
-              color: 'var(--c-gold)',
-              width: '34px',
-              height: '34px',
-              borderRadius: '8px',
-              fontSize: '0.95rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            title="Show Legend & Exploration Info"
-          >
-            ℹ️
-          </button>
-          <button
-            onClick={onExitExploreMode}
-            style={{
-              background: 'rgba(239, 68, 68, 0.18)',
-              border: '1px solid rgba(239, 68, 68, 0.55)',
-              color: '#fca5a5',
-              width: '34px',
-              height: '34px',
-              borderRadius: '8px',
-              fontSize: '1.1rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1,
-            }}
-            title="Exit fullscreen Explore Mode (back to List Mode)"
-          >
-            ✕
-          </button>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* ===================== MAIN STAGE: centered map with floating log overlay ===================== */}
       <div
@@ -1179,7 +1290,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       </div>
       {/* =================== END MAIN STAGE =================== */}
 
-      {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
+      {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD =====================
+          Right-padded by ~76px so the d-pad never sits underneath the global
+          MusicWidget (which is `position: fixed; bottom: 16; right: 16` at
+          z-index 10000, above this overlay). */}
       <div
         style={{
           height: '64px',
@@ -1187,7 +1301,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: '12px',
-          padding: '6px 14px',
+          padding: '6px 14px 6px 14px',
+          paddingRight: '88px',
           background: 'rgba(15, 23, 42, 0.75)',
           borderTop: '1px solid var(--c-border)',
           backdropFilter: 'blur(6px)',
