@@ -3873,7 +3873,8 @@ export const App: React.FC = () => {
   // Unified save game handler (Supabase + localStorage fallback)
   const saveGame = useCallback(async (
     overrideGuild?: any,
-    overridePerceptors?: any[]
+    overridePerceptors?: any[],
+    force = false
   ) => {
     if (screen !== 'game') return;
     if (offlineReport) return;
@@ -3975,7 +3976,7 @@ export const App: React.FC = () => {
       }
     };
 
-    const savedId = await saveIdleCharacter(charData);
+    const savedId = await saveIdleCharacter(charData, force);
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
@@ -3994,7 +3995,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (saveGameRef.current) {
-        void saveGameRef.current();
+        void saveGameRef.current(undefined, undefined, true);
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
@@ -4481,7 +4482,7 @@ export const App: React.FC = () => {
           e.preventDefault();
           // saveGameRef is set further down; guard against being called before mount.
           if (saveGameRef.current) {
-            void saveGameRef.current();
+            void saveGameRef.current(undefined, undefined, true);
             addLog('💾 Saved game (keybind).', 'info');
           }
           break;
@@ -9021,7 +9022,7 @@ export const App: React.FC = () => {
       setSpellLevels({});
 
       setTimeout(async () => {
-        await saveGameRef.current();
+        await saveGameRef.current(undefined, undefined, true);
         addLog(`⭐ REBIRTH SUCCESSFUL! You are now Prestige ${nextPrestige} and earned +${tokensEarned} Anomaly Tokens!`, 'success');
       }, 500);
     });
@@ -9102,7 +9103,7 @@ export const App: React.FC = () => {
       setSpireRunActive(false);
       setSpireCurrentFloor(1);
       setTimeout(async () => {
-        await saveGameRef.current();
+        await saveGameRef.current(undefined, undefined, true);
         addLog(`🌌✨ COSMIC REBIRTH! You ascended into the Cosmos and earned +${shardsEarned} Cosmic Shard${shardsEarned > 1 ? 's' : ''}! (Cosmic Level: ${cosmicLevel + 1})`, 'success');
       }, 500);
     });

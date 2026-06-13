@@ -300,23 +300,40 @@ export interface IdleCharacterData {
   };
 }
 
+// Keep track of the last database save timestamp per character ID
+let lastDbSaveTime: Record<string, number> = {};
+
 // Save Idle character to Supabase
-export async function saveIdleCharacter(data: IdleCharacterData): Promise<string | null> {
+export async function saveIdleCharacter(data: IdleCharacterData, force = false): Promise<string | null> {
   const xpNeeded = Math.round(50 * Math.pow(data.level, 1.5));
+  const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
   const fullData = {
     ...data,
-    xp_needed: xpNeeded
+    id: charId,
+    xp_needed: xpNeeded,
+    updated_at: new Date().toISOString()
   };
 
+  // Always write to localStorage immediately to keep local copy fresh
+  try {
+    localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(fullData));
+    localStorage.setItem(`dofus_idle_char_by_id_${charId}`, JSON.stringify(fullData));
+  } catch (err) {
+    log.error('CharacterPersistence', 'Failed to save to localStorage', err);
+  }
+
   if (!isSupabaseConfigured()) {
-    try {
-      const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
-      const toSave = { ...fullData, id: charId, updated_at: new Date().toISOString() };
-      localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(toSave));
-      return charId;
-    } catch {
-      return null;
-    }
+    return charId;
+  }
+
+  // Throttle database saves unless force is true
+  const lastSave = lastDbSaveTime[charId] || 0;
+  const now = Date.now();
+  const THROTTLE_MS = 60000; // 60 seconds
+
+  if (!force && (now - lastSave < THROTTLE_MS)) {
+    // Throttled: return charId immediately and bypass DB write
+    return charId;
   }
 
   try {
@@ -325,7 +342,7 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<string
 
     const { id, ...rest } = fullData;
 
-    if (id) {
+    if (id && !id.startsWith('local_')) {
       const { error } = await client
         .from('characters')
         .update(rest)
@@ -334,18 +351,31 @@ export async function saveIdleCharacter(data: IdleCharacterData): Promise<string
         log.error('CharacterPersistence', 'Save idle character error', error);
         return null;
       }
+      lastDbSaveTime[charId] = Date.now();
       return id;
     } else {
+      // If it's a local ID, strip it before insert so DB assigns a real UUID
+      const insertPayload = { ...rest };
       const { data: inserted, error } = await client
         .from('characters')
-        .insert(rest)
+        .insert(insertPayload)
         .select('id')
         .single();
       if (error) {
         log.error('CharacterPersistence', 'Create idle character error', error);
         return null;
       }
-      return inserted?.id || null;
+      const newId = inserted?.id || null;
+      if (newId) {
+        lastDbSaveTime[newId] = Date.now();
+        // Update local storage with the new DB ID as well
+        const updatedLocalData = { ...fullData, id: newId };
+        try {
+          localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(updatedLocalData));
+          localStorage.setItem(`dofus_idle_char_by_id_${newId}`, JSON.stringify(updatedLocalData));
+        } catch {}
+      }
+      return newId;
     }
   } catch (err) {
     log.error('CharacterPersistence', 'Save idle character exception', err);
@@ -523,7 +553,7 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         } catch {}
       }
 
-      return {
+      const dbChar: IdleCharacterData = {
         id: row.id,
         user_id: row.user_id,
         name: row.name,
@@ -540,6 +570,27 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
         friends: parsedFriends,
         updated_at: row.updated_at
       };
+
+      try {
+        const localStored = localStorage.getItem(`dofus_idle_char_by_id_${dbChar.id}`);
+        if (localStored) {
+          const localChar = JSON.parse(localStored) as IdleCharacterData;
+          if (localChar && localChar.updated_at && dbChar.updated_at) {
+            const localTime = new Date(localChar.updated_at).getTime();
+            const dbTime = new Date(dbChar.updated_at).getTime();
+            if (localTime > dbTime) {
+              log.info('CharacterPersistence', `Loading newer local copy for character ${dbChar.id} (${localChar.name})`);
+              // Sync local copy to Supabase in background
+              void saveIdleCharacter(localChar, true);
+              return localChar;
+            }
+          }
+        }
+      } catch (err) {
+        log.error('CharacterPersistence', 'Error checking local storage for newer version', err);
+      }
+
+      return dbChar;
     });
   } catch (err) {
     log.error('CharacterPersistence', 'Load idle characters exception', err);
