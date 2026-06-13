@@ -2098,6 +2098,8 @@ export const App: React.FC = () => {
   const [craftedSlotFilter, setCraftedSlotFilter] = useState<CraftedSlotFilter>('all');
   const [craftedRarityFilter, setCraftedRarityFilter] = useState<CraftedRarityFilter>('all');
   const [craftedFmOnly, setCraftedFmOnly] = useState<boolean>(false);
+  const [craftedSetFilter, setCraftedSetFilter] = useState<string>('all');
+  const [craftedSearchQuery, setCraftedSearchQuery] = useState<string>('');
   const [forgemagicSearch, setForgemagicSearch] = useState('');
   const [forgemagicSlotFilter, setForgemagicSlotFilter] = useState<'all' | 'hat' | 'cloak' | 'weapon' | 'shield' | 'ring' | 'amulet' | 'boots' | 'belt'>('all');
   // Achievements filters: by category and by completion status. Kept UI-only (not persisted).
@@ -13476,11 +13478,10 @@ export const App: React.FC = () => {
                         if (craftedSearchQuery.trim()) {
                           const query = craftedSearchQuery.toLowerCase();
                           const nameMatch = group.item.name.toLowerCase().includes(query);
-                          const descMatch = group.item.description && group.item.description.toLowerCase().includes(query);
                           const statsMatch = Object.entries(group.item.stats || {}).some(([statName, val]) =>
                             statName.toLowerCase().includes(query)
                           );
-                          if (!nameMatch && !descMatch && !statsMatch) return false;
+                          if (!nameMatch && !statsMatch) return false;
                         }
                         return true;
                       };
