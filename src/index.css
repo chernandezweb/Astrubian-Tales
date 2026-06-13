@@ -3886,7 +3886,7 @@ body, html, #root {
 @media (max-width: 768px) {
   .explore-main-stage {
     flex-direction: column !important;
-    justify-content: center !important;
+    justify-content: flex-start !important; /* Start flush below header to prevent top clipping */
     align-items: center !important;
     overflow: hidden !important; /* Lock page scroll entirely on mobile */
     padding: 6px 0 !important;
