@@ -508,19 +508,30 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [lastMoved, setLastMoved] = useState<number>(Date.now());
   // Dynamic tile sizing for the fullscreen Dofus-style viewport. The component
   // renders as a `position: fixed` overlay that owns the whole browser window,
-  // so we only reserve the top bar (~64px), bottom hotbar (~92px), and a small
-  // 24px outer margin — everything else is map.
+  // so we only reserve the top bar (~56px), bottom hotbar (~76px), and a small
+  // 16px outer margin — everything else is map.
   const [tileSize, setTileSize] = useState<number>(48);
   useEffect(() => {
     const update = () => {
-      const availH = window.innerHeight - 64 - 92 - 24; // top bar + bottom hotbar + breathing
-      const availW = window.innerWidth - 48;            // left/right gutters
+      const availH = window.innerHeight - 56 - 84 - 16; // top bar + bottom hotbar + breathing
+      const availW = window.innerWidth - 32;            // left/right gutters
       const size = Math.max(28, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
     };
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
+  }, []);
+
+  // Lock the page's body scroll while the fullscreen Explore overlay is mounted
+  // so the browser doesn't show a phantom scrollbar from the underlying app
+  // content. Restores the previous overflow on unmount (i.e. on exit).
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, []);
 
   // Passive healing when still
@@ -921,6 +932,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         display: 'flex',
         flexDirection: 'column',
         boxSizing: 'border-box',
+        overflow: 'hidden',
       }}
     >
       {/* ===================== TOP BAR ===================== */}
@@ -1170,17 +1182,18 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
       <div
         style={{
-          height: '92px',
+          height: '84px',
           width: '100%',
           display: 'flex',
           alignItems: 'center',
           gap: '14px',
-          padding: '10px 18px',
+          padding: '8px 18px',
           background: 'rgba(15, 23, 42, 0.75)',
           borderTop: '1px solid var(--c-border)',
           backdropFilter: 'blur(6px)',
           flexShrink: 0,
           boxSizing: 'border-box',
+          overflow: 'hidden',
         }}
       >
           {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
@@ -1279,36 +1292,51 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             })()}
           </div>
 
-          {/* ON-SCREEN STONE D-PAD CONTROLS — compact, inline at the right of the hotbar */}
+          {/* COMPACT HORIZONTAL D-PAD — fits inside the slim 76px hotbar without overflow */}
           <div
             style={{
               display: 'flex',
-              flexDirection: 'column',
+              flexDirection: 'row',
               alignItems: 'center',
-              gap: '4px',
+              gap: '6px',
               flexShrink: 0,
+              padding: '4px 6px',
+              background: 'rgba(0,0,0,0.35)',
+              border: '1px solid rgba(255,255,255,0.05)',
+              borderRadius: '8px',
             }}
           >
-            {/* UP */}
-            <button onClick={() => movePlayer(0, -1)} className="explore-dpad-btn">
-              ▲
-            </button>
-
-            {/* LEFT / CENTER / RIGHT */}
-            <div style={{ display: 'flex', gap: '18px', alignItems: 'center' }}>
-              <button onClick={() => movePlayer(-1, 0)} className="explore-dpad-btn">
-                ◀
+            {[
+              { dir: '◀', dx: -1, dy: 0, label: 'Move left' },
+              { dir: '▲', dx: 0, dy: -1, label: 'Move up' },
+              { dir: '▼', dx: 0, dy: 1, label: 'Move down' },
+              { dir: '▶', dx: 1, dy: 0, label: 'Move right' },
+            ].map(b => (
+              <button
+                key={b.dir}
+                onClick={() => movePlayer(b.dx, b.dy)}
+                className="explore-dpad-btn"
+                title={b.label}
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(15, 23, 42, 0.85)',
+                  border: '1px solid var(--c-border)',
+                  color: 'var(--c-gold)',
+                  borderRadius: '6px',
+                  fontSize: '1rem',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  lineHeight: 1,
+                }}
+              >
+                {b.dir}
               </button>
-              <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'rgba(0,0,0,0.4)', border: '1px dashed rgba(255,255,255,0.1)' }} />
-              <button onClick={() => movePlayer(1, 0)} className="explore-dpad-btn">
-                ▶
-              </button>
-            </div>
-
-            {/* DOWN */}
-            <button onClick={() => movePlayer(0, 1)} className="explore-dpad-btn">
-              ▼
-            </button>
+            ))}
           </div>
         </div>
         {/* =================== END BOTTOM HOTBAR =================== */}
