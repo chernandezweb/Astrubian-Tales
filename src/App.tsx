@@ -13306,12 +13306,7 @@ export const App: React.FC = () => {
                         const isFightFoodCapReached = isFoodMat && isInCombatPanel && foodUsesThisCombat >= MAX_FOOD_PER_FIGHT;
 
                         return (
-                          <div style={{
-                            marginTop: '12px',
-                            background: 'rgba(251, 191, 36, 0.05)',
-                            border: '1px solid var(--c-gold)',
-                            borderRadius: '8px',
-                            padding: '12px',
+                          <div className="inv-action-panel" style={{
                             animation: 'fadeIn 0.2s ease-out'
                           }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
