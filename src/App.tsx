@@ -13455,6 +13455,22 @@ export const App: React.FC = () => {
                         if (craftedSlotFilter !== 'all' && group.item.slot !== craftedSlotFilter) return false;
                         if (craftedRarityFilter !== 'all' && group.item.rarity !== craftedRarityFilter) return false;
                         if (craftedFmOnly && !group.isMaged) return false;
+                        if (craftedSetFilter !== 'all') {
+                          if (craftedSetFilter === 'no_set') {
+                            if (group.item.setName) return false;
+                          } else {
+                            if (group.item.setName !== craftedSetFilter) return false;
+                          }
+                        }
+                        if (craftedSearchQuery.trim()) {
+                          const query = craftedSearchQuery.toLowerCase();
+                          const nameMatch = group.item.name.toLowerCase().includes(query);
+                          const descMatch = group.item.description && group.item.description.toLowerCase().includes(query);
+                          const statsMatch = Object.entries(group.item.stats || {}).some(([statName, val]) =>
+                            statName.toLowerCase().includes(query)
+                          );
+                          if (!nameMatch && !descMatch && !statsMatch) return false;
+                        }
                         return true;
                       };
                       const filteredBag = stackedBag.filter(groupMatchesFilters);
@@ -13489,7 +13505,7 @@ export const App: React.FC = () => {
                         { key: 'legendary', label: 'Legendary' },
                         { key: 'mythic',    label: 'Mythic' },
                       ];
-                      const filtersActive = craftedSlotFilter !== 'all' || craftedRarityFilter !== 'all' || craftedFmOnly;
+                      const filtersActive = craftedSlotFilter !== 'all' || craftedRarityFilter !== 'all' || craftedFmOnly || craftedSetFilter !== 'all' || craftedSearchQuery.trim() !== '';
                       const selectStyle: React.CSSProperties = {
                         background: 'rgba(0,0,0,0.3)',
                         border: '1px solid var(--c-border)',
@@ -13523,6 +13539,33 @@ export const App: React.FC = () => {
                                 <option key={o.key} value={o.key}>{o.label} ({rarityCounts[o.key]})</option>
                               ))}
                             </select>
+                            <select
+                              value={craftedSetFilter}
+                              onChange={e => setCraftedSetFilter(e.target.value)}
+                              style={selectStyle}
+                            >
+                              <option value="all">All Sets</option>
+                              <option value="no_set">No Set</option>
+                              {SETS_DATABASE.map(s => (
+                                <option key={s.id} value={s.id}>{s.name}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="text"
+                              value={craftedSearchQuery}
+                              onChange={e => setCraftedSearchQuery(e.target.value)}
+                              placeholder="Search bag..."
+                              style={{
+                                background: 'rgba(0,0,0,0.3)',
+                                border: '1px solid var(--c-border)',
+                                borderRadius: '6px',
+                                color: 'var(--c-text)',
+                                padding: '6px 10px',
+                                fontSize: '0.75rem',
+                                outline: 'none',
+                                width: '140px',
+                              }}
+                            />
                             <button
                               onClick={() => setCraftedFmOnly(v => !v)}
                               title="Show only forgemaged items"
@@ -13547,7 +13590,13 @@ export const App: React.FC = () => {
                             </span>
                             {filtersActive && (
                               <button
-                                onClick={() => { setCraftedSlotFilter('all'); setCraftedRarityFilter('all'); setCraftedFmOnly(false); }}
+                                onClick={() => {
+                                  setCraftedSlotFilter('all');
+                                  setCraftedRarityFilter('all');
+                                  setCraftedFmOnly(false);
+                                  setCraftedSetFilter('all');
+                                  setCraftedSearchQuery('');
+                                }}
                                 style={{
                                   padding: '6px 10px',
                                   fontSize: '0.7rem',
