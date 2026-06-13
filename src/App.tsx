@@ -4002,6 +4002,27 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
+  // Periodic update checker to hot-reload clients on new deployments
+  useEffect(() => {
+    const checkVersion = async () => {
+      try {
+        const response = await fetch('/version.json?t=' + Date.now());
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.version && data.version !== 'astrubian_tales_v4') {
+            console.log('New version detected. Reloading page...');
+            window.location.reload();
+          }
+        }
+      } catch (err) {
+        // Ignore fetch errors (e.g. offline)
+      }
+    };
+
+    const timer = setInterval(checkVersion, 60000); // Check every 60 seconds
+    return () => clearInterval(timer);
+  }, []);
+
   // ===== HIRELING ACCRUAL TICK =====
   // Each hireling produces 1 unit per HIRELING_SECONDS_PER_UNIT seconds, both online
   // and (on first tick after a fresh load) offline via the same delta calculation.
@@ -4328,6 +4349,9 @@ export const App: React.FC = () => {
         if (event === 'duplicate_login_kick') {
           alert('You have been disconnected because your account was logged in from another device/tab.');
           handleLogout();
+        }
+        if (event === 'system_update_reload') {
+          window.location.reload();
         }
         if (event === 'chat' && payload?.text) {
           setChatMessages(prev => [...prev.slice(-99), {

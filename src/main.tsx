@@ -1,4 +1,4 @@
-const CURRENT_VERSION = 'astrubian_tales_v3';
+const CURRENT_VERSION = 'astrubian_tales_v4';
 try {
   if (localStorage.getItem('app_version') !== CURRENT_VERSION) {
     if ('caches' in window) {
