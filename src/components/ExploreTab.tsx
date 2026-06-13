@@ -37,6 +37,12 @@ interface ExploreTabProps {
   handleUseFood: (foodId: 'bread' | 'gudgeon_soup' | 'fried_gudgeon' | 'tofu_omelette' | 'prespic_bristle_stew') => void;
   setCurrentHp: React.Dispatch<React.SetStateAction<number>>;
   enterDungeon: (dungeonId: string) => void;
+  // Quick-heal anti-spam: parent passes the live cooldown remaining (ms), how
+  // many foods the player has eaten this fight, and the cap so the explore
+  // pills can be greyed out and labelled correctly.
+  foodCooldownRemainingMs: number;
+  foodUsesThisCombat: number;
+  maxFoodPerFight: number;
 }
 
 type TileType =
@@ -481,6 +487,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   handleUseFood,
   setCurrentHp,
   enterDungeon,
+  foodCooldownRemainingMs,
+  foodUsesThisCombat,
+  maxFoodPerFight,
 }) => {
   const [levelRange, setLevelRange] = useState<'early' | 'mid' | 'late' | 'endgame'>('early');
   const [playerPos, setPlayerPos] = useState({ x: 7, y: 7 });
@@ -1066,37 +1075,62 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 );
               }
 
+              const inCombat = activeMonster !== null;
+              const isCooling = inCombat && foodCooldownRemainingMs > 0;
+              const isCapReached = inCombat && foodUsesThisCombat >= maxFoodPerFight;
               return (
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                   {foods.map(food => {
                     const count = inventory[food.id] || 0;
                     const isStew = food.id === 'prespic_bristle_stew';
                     const fullHpBlock = !isStew && currentHp >= maxHp;
+                    const isDisabled = fullHpBlock || isCooling || isCapReached;
+                    const baseColor = isDisabled ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80';
                     return (
                       <button
                         key={food.id}
-                        disabled={fullHpBlock}
+                        disabled={isDisabled}
                         onClick={() => handleUseFood(food.id as any)}
+                        title={
+                          isCapReached
+                            ? `You've already eaten ${maxFoodPerFight} foods this fight.`
+                            : isCooling
+                              ? `Cooldown: ${Math.ceil(foodCooldownRemainingMs / 1000)}s before you can eat again.`
+                              : undefined
+                        }
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: '4px',
                           padding: '3px 8px',
-                          background: fullHpBlock ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-                          border: fullHpBlock ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
-                          color: fullHpBlock ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80',
+                          background: isDisabled ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                          border: isDisabled ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
+                          color: baseColor,
                           borderRadius: '5px',
                           fontSize: '0.68rem',
                           fontWeight: 'bold',
-                          cursor: fullHpBlock ? 'not-allowed' : 'pointer',
+                          cursor: isDisabled ? 'not-allowed' : 'pointer',
                           transition: 'all 0.15s'
                         }}
                       >
                         <span>{food.emoji}</span>
                         <span>{food.name} (x{count})</span>
+                        {isCooling && (
+                          <span style={{ color: 'var(--c-gold)' }}>
+                            {Math.ceil(foodCooldownRemainingMs / 1000)}s
+                          </span>
+                        )}
+                        {!isCooling && isCapReached && (
+                          <span style={{ color: '#f87171' }}>max</span>
+                        )}
                       </button>
                     );
                   })}
+                  {inCombat && !isCapReached && !isCooling && (
+                    <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)' }}>
+                      {foodUsesThisCombat}/{maxFoodPerFight} this fight
+                    </span>
+                  )}
                 </div>
               );
             })()}

@@ -1047,7 +1047,15 @@ const formatDropQty = (qty: [number, number]) => {
   return qty[0] === qty[1] ? `x${qty[0]}` : `x${qty[0]}-${qty[1]}`;
 };
 
-export const BREAD_COOLDOWN_MS = 0;
+// Global cooldown between any food-eat action while in combat. Out of combat
+// the cooldown is bypassed so the player can freely heal between fights.
+// Named BREAD_* historically; applies to every consumable food (bread, soups,
+// fried fish, omelette, stew).
+export const BREAD_COOLDOWN_MS = 4000;
+// Hard cap on how many foods the player can eat during a single combat
+// encounter. Combined with BREAD_COOLDOWN_MS this prevents spam-healing through
+// fights you couldn't otherwise win.
+export const MAX_FOOD_PER_FIGHT = 3;
 
 // Combat Challenges (module-scope so the array reference is stable across renders;
 // otherwise `spawnMonster` would be recreated every render and break any effect
@@ -2263,6 +2271,19 @@ export const App: React.FC = () => {
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
 
+  // Reset per-fight food-use counter every time a new combat begins (the
+  // monster ref transitions from null → non-null). HP-update re-renders within
+  // the same fight do not match this transition, so the counter is preserved
+  // for the full encounter.
+  useEffect(() => {
+    const wasNull = prevActiveMonsterForFoodRef.current === null;
+    const isNotNull = activeMonster !== null;
+    if (wasNull && isNotNull) {
+      setFoodUsesThisCombat(0);
+    }
+    prevActiveMonsterForFoodRef.current = activeMonster;
+  }, [activeMonster]);
+
   // Auto-scroll on combat start/end in Explore Mode
   useEffect(() => {
     if (exploreModeActive) {
@@ -2300,6 +2321,11 @@ export const App: React.FC = () => {
   const performCombatActionRef = useRef<() => void>(() => { });
   const nextBreadUseAtRef = useRef(0);
   const [breadCooldownRemainingMs, setBreadCooldownRemainingMs] = useState(0);
+  // Counts food consumed during the current combat encounter. Resets to 0 each
+  // time a new monster appears (see effect below). Out-of-combat eating does
+  // not increment this counter.
+  const [foodUsesThisCombat, setFoodUsesThisCombat] = useState(0);
+  const prevActiveMonsterForFoodRef = useRef<any>(null);
   const [combatLogs, setCombatLogs] = useState<(string | { text: string; color?: string })[]>([]);
   const [hideCombatLogs, setHideCombatLogs] = useState(false);
   const combatProgressRef = useRef(0);
@@ -8508,6 +8534,22 @@ export const App: React.FC = () => {
       return;
     }
 
+    // Combat-only anti-spam: enforce a global food cooldown AND a per-fight
+    // usage cap so the player can't click their way through a fight they
+    // shouldn't be able to win. Outside of combat (no active monster) eating
+    // is unrestricted.
+    const inCombat = activeMonster !== null;
+    if (inCombat) {
+      if (breadCooldownRemainingMs > 0) {
+        addLog(`⏳ Still chewing — wait ${Math.ceil(breadCooldownRemainingMs / 1000)}s before eating again.`, 'info');
+        return;
+      }
+      if (foodUsesThisCombat >= MAX_FOOD_PER_FIGHT) {
+        addLog(`🍽️ You've already eaten ${MAX_FOOD_PER_FIGHT} foods this fight — finish the enemy or take the hit!`, 'danger');
+        return;
+      }
+    }
+
     if (activeChallenge?.name === 'Barbarian') {
       setActiveChallenge((prev: any) => prev ? { ...prev, status: 'failed' } : null);
     }
@@ -8521,7 +8563,14 @@ export const App: React.FC = () => {
     const healQty = Math.round(computedStats.maxHp * percent);
     setCurrentHp(prev => Math.min(computedStats.maxHp, prev + healQty));
     setInventory(prev => ({ ...prev, [foodId]: Math.max(0, (prev[foodId] || 0) - 1) }));
-    addLog(`${emoji} Consumed 1 ${name} and healed ${healQty} HP!${isStew ? ' Next fight: +5% damage.' : ''}`, 'success');
+
+    if (inCombat) {
+      setFoodUsesThisCombat(prev => prev + 1);
+      startBreadCooldown();
+    }
+
+    const usesLabel = inCombat ? ` (${foodUsesThisCombat + 1}/${MAX_FOOD_PER_FIGHT} this fight)` : '';
+    addLog(`${emoji} Consumed 1 ${name} and healed ${healQty} HP!${isStew ? ' Next fight: +5% damage.' : ''}${usesLabel}`, 'success');
     addFloatingText(`+${healQty} HP ${emoji}`, '#10b981', 'player', true);
   };
 
@@ -10358,6 +10407,9 @@ export const App: React.FC = () => {
                         handleUseFood={handleUseFood}
                         setCurrentHp={setCurrentHp}
                         enterDungeon={enterDungeonFromExplore}
+                        foodCooldownRemainingMs={breadCooldownRemainingMs}
+                        foodUsesThisCombat={foodUsesThisCombat}
+                        maxFoodPerFight={MAX_FOOD_PER_FIGHT}
                       />
                     </div>
                   )}
@@ -10722,10 +10774,12 @@ export const App: React.FC = () => {
                         <div className="quick-heal-pills">
                           {foods.map(food => {
                             const count = inventory[food.id] || 0;
-                            const isCooling = false;
+                            const inCombat = activeMonster !== null;
+                            const isCooling = inCombat && breadCooldownRemainingMs > 0;
+                            const isCapReached = inCombat && foodUsesThisCombat >= MAX_FOOD_PER_FIGHT;
                             const isStew = food.id === 'prespic_bristle_stew';
                             const fullHpBlock = !isStew && currentHp >= computedStats.maxHp;
-                            const isDisabled = isCooling || fullHpBlock;
+                            const isDisabled = isCooling || isCapReached || fullHpBlock;
 
                             return (
                               <button
@@ -10765,6 +10819,16 @@ export const App: React.FC = () => {
                                 {isCooling && (
                                   <span style={{ fontSize: '0.62rem', color: 'var(--c-gold)', marginLeft: '2px' }}>
                                     ({Math.ceil(breadCooldownRemainingMs / 1000)}s)
+                                  </span>
+                                )}
+                                {!isCooling && isCapReached && (
+                                  <span style={{ fontSize: '0.62rem', color: '#f87171', marginLeft: '2px' }}>
+                                    (max {MAX_FOOD_PER_FIGHT})
+                                  </span>
+                                )}
+                                {!isCooling && !isCapReached && inCombat && (
+                                  <span style={{ fontSize: '0.6rem', color: 'var(--c-text-muted)', marginLeft: '2px' }}>
+                                    ({foodUsesThisCombat}/{MAX_FOOD_PER_FIGHT})
                                   </span>
                                 )}
                               </button>
@@ -13091,7 +13155,8 @@ export const App: React.FC = () => {
                           .map(mat => {
                             const isConsumable = (['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew', 'sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(mat.id) || mat.id.startsWith('scroll_')) && (inventory[mat.id] || 0) > 0;
                             const isSelected = selectedInventoryItem === mat.id;
-                            const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
+                            const isFoodConsumable = ['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(mat.id);
+                            const isBreadCoolingDown = isFoodConsumable && breadCooldownRemainingMs > 0;
                             const breadCooldownPct = Math.min(100, (breadCooldownRemainingMs / BREAD_COOLDOWN_MS) * 100);
                             return (
                               <div
@@ -13146,8 +13211,11 @@ export const App: React.FC = () => {
                         const mat = getInventoryItemDetails(selectedInventoryItem);
                         if (!mat) return null;
                         const count = inventory[mat.id] || 0;
-                        const isBreadCoolingDown = mat.id === 'bread' && breadCooldownRemainingMs > 0;
+                        const isFoodMat = ['bread', 'gudgeon_soup', 'fried_gudgeon', 'tofu_omelette', 'prespic_bristle_stew'].includes(mat.id);
+                        const isInCombatPanel = activeMonster !== null;
+                        const isBreadCoolingDown = isFoodMat && breadCooldownRemainingMs > 0;
                         const isFoodCoolingDown = isBreadCoolingDown;
+                        const isFightFoodCapReached = isFoodMat && isInCombatPanel && foodUsesThisCombat >= MAX_FOOD_PER_FIGHT;
 
                         return (
                           <div style={{
@@ -13175,7 +13243,7 @@ export const App: React.FC = () => {
                                 const isStew = mat.id === 'prespic_bristle_stew';
                                 const isAtFullHp = currentHp >= computedStats.maxHp;
                                 const disabledNoEffect = !isStew && isAtFullHp;
-                                const disabled = isFoodCoolingDown || disabledNoEffect;
+                                const disabled = isFoodCoolingDown || isFightFoodCapReached || disabledNoEffect;
                                 const healLabel =
                                   mat.id === 'gudgeon_soup' ? '+45% HP'
                                     : mat.id === 'fried_gudgeon' ? '+25% HP'
@@ -13184,9 +13252,11 @@ export const App: React.FC = () => {
                                           : '+35% HP';
                                 const label = isFoodCoolingDown
                                   ? `Cooldown ${Math.ceil(breadCooldownRemainingMs / 1000)}s`
-                                  : disabledNoEffect
-                                    ? 'Already at full HP'
-                                    : `Eat (${healLabel})`;
+                                  : isFightFoodCapReached
+                                    ? `Fight Limit (${foodUsesThisCombat}/${MAX_FOOD_PER_FIGHT})`
+                                    : disabledNoEffect
+                                      ? 'Already at full HP'
+                                      : `Eat (${healLabel})${isInCombatPanel ? ` — ${foodUsesThisCombat}/${MAX_FOOD_PER_FIGHT}` : ''}`;
                                 return (
                                   <button
                                     disabled={disabled}
