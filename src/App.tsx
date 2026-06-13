@@ -1643,6 +1643,13 @@ export const App: React.FC = () => {
     rewardDescription: string;
   } | null>(null);
 
+  const [chestLootOverlay, setChestLootOverlay] = useState<{
+    chestName: string;
+    chestEmoji: string;
+    goldGained: number;
+    itemsGained: { name: string; emoji: string; qty: number; rarity?: string }[];
+  } | null>(null);
+
   // In-app Custom Dialog Modals
   interface CustomConfirmConfig {
     isOpen: boolean;
@@ -5939,6 +5946,23 @@ export const App: React.FC = () => {
       .join(', ');
 
     addLog(`🎁 Opened 1x ${ITEMS_DATABASE[chestId]?.name || chestId.replace('_', ' ')} and found: +${goldGained} Gold, and: ${rewardsStr}!`, 'success');
+
+    const itemsGainedList = Object.entries(addedItems).map(([id, qty]) => {
+      const dbItem = ITEMS_DATABASE[id];
+      return {
+        name: dbItem?.name || id.replace(/_/g, ' '),
+        emoji: dbItem?.icon || '🎁',
+        qty,
+        rarity: dbItem?.rarity || 'common'
+      };
+    });
+
+    setChestLootOverlay({
+      chestName: ITEMS_DATABASE[chestId]?.name || chestId.replace(/_/g, ' '),
+      chestEmoji: chestId === 'gilded_chest' ? '🎁⭐' : chestId === 'legendary_dragon_chest' ? '🐉📦' : '📦',
+      goldGained,
+      itemsGained: itemsGainedList
+    });
   };
 
   const equipMount = (mountKey: string) => {
@@ -19194,21 +19218,134 @@ export const App: React.FC = () => {
               </p>
             </div>
 
+            <div style={{ display: 'flex', gap: '10px', marginTop: '12px', position: 'relative', zIndex: 1 }}>
+              <button
+                onClick={() => {
+                  setStreakRewardOverlay(null);
+                  handleOpenChest('gilded_chest');
+                }}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  background: 'linear-gradient(135deg, #10b981, #059669)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#fff',
+                  fontWeight: 800,
+                  fontSize: '0.9rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)',
+                  transition: 'all 0.2s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '4px'
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.filter = 'brightness(1.15)';
+                  e.currentTarget.style.transform = 'scale(1.02)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.filter = 'brightness(1)';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
+              >
+                ⚡ Open Now!
+              </button>
+
+              <button
+                onClick={() => setStreakRewardOverlay(null)}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  background: 'linear-gradient(135deg, #475569, #334155)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#f8fafc',
+                  fontWeight: 800,
+                  fontSize: '0.9rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 15px rgba(71, 85, 105, 0.4)',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.filter = 'brightness(1.15)';
+                  e.currentTarget.style.transform = 'scale(1.02)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.filter = 'brightness(1)';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
+              >
+                Keep in Bag
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Chest Loot Overlay Modal ─────────────────────────── */}
+      {chestLootOverlay && (
+        <div className="level-up-modal">
+          <div className="level-up-box" style={{ border: '3px solid #10b981', boxShadow: '0 0 35px rgba(16, 185, 129, 0.4)', background: 'linear-gradient(135deg, #022c22 0%, #064e3b 100%)' }}>
+            <div className="level-up-glow" style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.15) 0%, rgba(0,0,0,0) 60%)' }} />
+
+            {/* Glowing Chest Badge Icon */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
+              <span style={{ fontSize: '3.5rem', filter: 'drop-shadow(0 0 12px rgba(16, 185, 129, 0.8))', animation: 'scaleIn 0.5s ease-out' }}>
+                🎉✨
+              </span>
+            </div>
+
+            <h2 className="level-up-title" style={{ color: '#10b981', textShadow: '0 0 10px rgba(16, 185, 129, 0.6)', position: 'relative', zIndex: 1 }}>
+              Chest Loot!
+            </h2>
+            <div className="level-up-subtitle" style={{ position: 'relative', zIndex: 1, marginTop: '4px', fontSize: '0.95rem', color: '#a7f3d0' }}>
+              Successfully opened {chestLootOverlay.chestName}!
+            </div>
+
+            <div className="level-up-section" style={{ position: 'relative', zIndex: 1, maxHeight: '240px', overflowY: 'auto', paddingRight: '4px', margin: '16px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              
+              {/* Gold reward row */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(251, 191, 36, 0.08)', padding: '8px 10px', borderRadius: '6px', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
+                <span style={{ fontSize: '1.4rem' }}>🪙</span>
+                <span style={{ flex: 1, fontSize: '0.9rem', fontWeight: 'bold', color: '#fbbf24' }}>
+                  +{chestLootOverlay.goldGained.toLocaleString()} Kamas / Gold
+                </span>
+              </div>
+
+              {/* Items list */}
+              {chestLootOverlay.itemsGained.map((it, idx) => {
+                const rarityColor = it.rarity === 'mythic' ? '#ec4899' : it.rarity === 'legendary' ? '#f59e0b' : it.rarity === 'epic' ? '#a855f7' : it.rarity === 'rare' ? '#3b82f6' : '#94a3b8';
+                return (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.04)', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'left' }}>
+                    <span style={{ fontSize: '1.4rem' }}>{it.emoji}</span>
+                    <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: 'bold', color: '#f8fafc' }}>
+                      {it.name} <span style={{ color: 'var(--c-text-muted)', fontWeight: 'normal' }}>(x{it.qty})</span>
+                    </span>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', color: rarityColor }}>
+                      {it.rarity}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
             <button
-              onClick={() => setStreakRewardOverlay(null)}
+              onClick={() => setChestLootOverlay(null)}
               style={{
                 position: 'relative', zIndex: 1,
                 marginTop: '12px',
                 width: '100%',
                 padding: '12px',
-                background: 'linear-gradient(135deg, #fbbf24, #d97706)',
+                background: 'linear-gradient(135deg, #10b981, #059669)',
                 border: 'none',
                 borderRadius: '8px',
-                color: '#1a1a00',
+                color: '#fff',
                 fontWeight: 800,
                 fontSize: '1rem',
                 cursor: 'pointer',
-                boxShadow: '0 4px 15px rgba(251,191,36,0.4)',
+                boxShadow: '0 4px 15px rgba(16,185,129,0.4)',
                 transition: 'all 0.2s'
               }}
               onMouseEnter={e => {
@@ -19220,7 +19357,7 @@ export const App: React.FC = () => {
                 e.currentTarget.style.transform = 'scale(1)';
               }}
             >
-              Awesome!
+              Collect Rewards
             </button>
           </div>
         </div>
