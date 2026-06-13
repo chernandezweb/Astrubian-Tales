@@ -1345,6 +1345,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           MusicWidget (which is `position: fixed; bottom: 16; right: 16` at
           z-index 10000, above this overlay). */}
       <div
+        className="explore-hotbar"
         style={{
           height: '64px',
           width: '100%',
@@ -1362,7 +1363,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         }}
       >
           {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
-          <div style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.35)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
+          <div className="explore-hotbar-stats" style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.35)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
             {/* HP Bar */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 180px' }}>
               <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>
@@ -1457,8 +1458,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             })()}
           </div>
 
-          {/* COMPACT HORIZONTAL D-PAD — 4 buttons in a single row, fits in 64px hotbar */}
+          {/* COMPACT D-PAD — Row layout on desktop, Grid Cross D-pad on mobile */}
           <div
+            className="explore-dpad-container"
             style={{
               display: 'flex',
               flexDirection: 'row',
@@ -1472,10 +1474,10 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             }}
           >
             {[
-              { dir: '◀', dx: -1, dy: 0, label: 'Move left' },
-              { dir: '▲', dx: 0, dy: -1, label: 'Move up' },
-              { dir: '▼', dx: 0, dy: 1, label: 'Move down' },
-              { dir: '▶', dx: 1, dy: 0, label: 'Move right' },
+              { dir: '◀', dx: -1, dy: 0, label: 'Move left', gridCol: 1, gridRow: 2 },
+              { dir: '▲', dx: 0, dy: -1, label: 'Move up', gridCol: 2, gridRow: 1 },
+              { dir: '▼', dx: 0, dy: 1, label: 'Move down', gridCol: 2, gridRow: 3 },
+              { dir: '▶', dx: 1, dy: 0, label: 'Move right', gridCol: 3, gridRow: 2 },
             ].map(b => (
               <button
                 key={b.dir}
@@ -1493,11 +1495,14 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                   fontWeight: 'bold',
                   lineHeight: 1,
                   flexShrink: 0,
+                  gridColumn: b.gridCol,
+                  gridRow: b.gridRow,
                 }}
               >
                 {b.dir}
               </button>
             ))}
+            <div className="explore-dpad-hub">✜</div>
           </div>
         </div>
         {/* =================== END BOTTOM HOTBAR =================== */}
