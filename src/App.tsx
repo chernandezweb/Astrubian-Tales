@@ -2095,6 +2095,12 @@ export const App: React.FC = () => {
   const [manualFightStreak, setManualFightStreak] = useState<number>(0);
   // Inventory materials filter (D1)
   const [inventorySearch, setInventorySearch] = useState('');
+  const [materialsSortMode, setMaterialsSortMode] = useState<'default' | 'qty'>('default');
+  const [equipmentSortMode, setEquipmentSortMode] = useState<'default' | 'qty'>('default');
+  const [brokeRunesOverlay, setBrokeRunesOverlay] = useState<{
+    itemName: string;
+    runesGained: { name: string; emoji: string; qty: number }[];
+  } | null>(null);
   // Inventory materials category filter: 'all' | 'consumables' | 'scrolls' | 'keys' | 'runes' | 'materials'
   // Mirrors the buckets returned by getItemCategoryValue() so filtering stays in lockstep with sorting.
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState<'all' | 'consumables' | 'scrolls' | 'keys' | 'runes' | 'materials'>('all');
@@ -2401,6 +2407,19 @@ export const App: React.FC = () => {
     document.addEventListener('click', handleOutsideClick, true);
     return () => document.removeEventListener('click', handleOutsideClick, true);
   }, [selectedInventoryItem]);
+
+  useEffect(() => {
+    if (!selectedEquipSlot) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('.inv-action-panel') || target.closest('.equip-slot')) {
+        return;
+      }
+      setSelectedEquipSlot(null);
+    };
+    document.addEventListener('click', handleOutsideClick, true);
+    return () => document.removeEventListener('click', handleOutsideClick, true);
+  }, [selectedEquipSlot]);
   const [selectedMageItemInstanceId, setSelectedMageItemInstanceId] = useState<string | null>(null);
   const [selectedRuneKey, setSelectedRuneKey] = useState<string | null>(null);
   const [craftingSubTab, setCraftingSubTab] = useState<'equipment' | 'consumables' | 'forgemagic'>('equipment');
@@ -6104,6 +6123,18 @@ export const App: React.FC = () => {
 
     const nameText = brokenNames.length > 1 ? `${brokenNames.length}x ${brokenNames[0]}` : brokenNames[0];
     addLog(`🔨 Broke ${nameText} and extracted: ${runeListText || 'nothing (poor stats)'}!`, 'success');
+
+    setBrokeRunesOverlay({
+      itemName: nameText,
+      runesGained: Object.entries(runesGained).map(([rKey, qty]) => {
+        const t = RUNE_TEMPLATES[rKey];
+        return {
+          name: t.name,
+          emoji: t.emoji,
+          qty
+        };
+      })
+    });
   };
 
   const applyRuneToItem = () => {
@@ -13089,18 +13120,10 @@ export const App: React.FC = () => {
                           mythic: '#ec4899'
                         };
                         return (
-                          <div style={{
-                            marginTop: '16px',
-                            background: 'rgba(251, 191, 36, 0.04)',
-                            border: '1px solid var(--c-gold)',
-                            borderRadius: '8px',
-                            padding: '12px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '8px',
+                          <div className="inv-action-panel" style={{
                             animation: 'fadeIn 0.2s ease-out'
                           }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                               <div>
                                 <h4 style={{ margin: '0', fontSize: '0.85rem', fontWeight: 'bold', color: rarityColors[item.rarity] || '#fff' }}>
                                   {item.name}
@@ -13112,31 +13135,50 @@ export const App: React.FC = () => {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleUnequip(selectedEquipSlot);
                                   setSelectedEquipSlot(null);
                                 }}
                                 style={{
-                                  padding: '5px 12px',
-                                  background: 'var(--c-red)',
-                                  color: '#fff',
+                                  background: 'none',
                                   border: 'none',
-                                  borderRadius: '6px',
-                                  fontSize: '0.75rem',
+                                  color: '#ef4444',
+                                  fontSize: '1.1rem',
                                   fontWeight: 'bold',
                                   cursor: 'pointer',
-                                  boxShadow: '0 2px 4px rgba(239, 68, 68, 0.2)'
+                                  padding: '0 4px',
+                                  lineHeight: 1
                                 }}
                               >
-                                Unequip
+                                ✕
                               </button>
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px 16px', background: 'rgba(0,0,0,0.15)', padding: '8px', borderRadius: '4px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px 16px', background: 'rgba(0,0,0,0.15)', padding: '8px', borderRadius: '4px', marginBottom: '8px' }}>
                               {Object.entries(item.stats).map(([stat, val]) => (
                                 <div key={stat} style={{ color: 'var(--c-green)', fontSize: '0.75rem', fontWeight: 'bold' }}>
                                   +{val} {stat.toUpperCase()}
                                 </div>
                               ))}
                             </div>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleUnequip(selectedEquipSlot);
+                                setSelectedEquipSlot(null);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '8px',
+                                background: 'var(--c-red)',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '6px',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 4px rgba(239, 68, 68, 0.2)'
+                              }}
+                            >
+                              Unequip Item
+                            </button>
                           </div>
                         );
                       })()}
@@ -13178,22 +13220,41 @@ export const App: React.FC = () => {
                     <div className="glass-panel" style={{ padding: '20px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                         <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Gathered Materials</h3>
-                        <input
-                          type="text"
-                          value={inventorySearch}
-                          onChange={(e) => setInventorySearch(e.target.value)}
-                          placeholder="🔍 Search…"
-                          style={{
-                            background: 'rgba(0,0,0,0.3)',
-                            border: '1px solid var(--c-border)',
-                            borderRadius: '6px',
-                            color: 'var(--c-text)',
-                            padding: '6px 10px',
-                            fontSize: '0.75rem',
-                            width: '160px',
-                            outline: 'none'
-                          }}
-                        />
+                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                          <select
+                            value={materialsSortMode}
+                            onChange={e => setMaterialsSortMode(e.target.value as 'default' | 'qty')}
+                            style={{
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid var(--c-border)',
+                              borderRadius: '6px',
+                              color: 'var(--c-text)',
+                              padding: '6px 10px',
+                              fontSize: '0.75rem',
+                              outline: 'none',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <option value="default">Sort: Default</option>
+                            <option value="qty">Sort: Qty</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={inventorySearch}
+                            onChange={(e) => setInventorySearch(e.target.value)}
+                            placeholder="🔍 Search…"
+                            style={{
+                              background: 'rgba(0,0,0,0.3)',
+                              border: '1px solid var(--c-border)',
+                              borderRadius: '6px',
+                              color: 'var(--c-text)',
+                              padding: '6px 10px',
+                              fontSize: '0.75rem',
+                              width: '120px',
+                              outline: 'none'
+                            }}
+                          />
+                        </div>
                       </div>
 
                       {/* Category filter chips — keep buckets in sync with getItemCategoryValue() */}
@@ -13272,6 +13333,11 @@ export const App: React.FC = () => {
                             return mat.name.toLowerCase().includes(q) || mat.id.toLowerCase().includes(q);
                           })
                           .sort((a, b) => {
+                            if (materialsSortMode === 'qty') {
+                              const qtyA = inventory[a.id] || 0;
+                              const qtyB = inventory[b.id] || 0;
+                              if (qtyB !== qtyA) return qtyB - qtyA;
+                            }
                             const catA = getItemCategoryValue(a.id);
                             const catB = getItemCategoryValue(b.id);
                             if (catA !== catB) return catA - catB;
@@ -13541,7 +13607,15 @@ export const App: React.FC = () => {
                         }
                         return true;
                       };
-                      const filteredBag = stackedBag.filter(groupMatchesFilters);
+                      const filteredBag = stackedBag.filter(groupMatchesFilters).sort((a, b) => {
+                        if (equipmentSortMode === 'qty') {
+                          if (b.count !== a.count) return b.count - a.count;
+                        }
+                        if (a.item.slot !== b.item.slot) {
+                          return a.item.slot.localeCompare(b.item.slot);
+                        }
+                        return a.item.name.localeCompare(b.item.name);
+                      });
 
                       // Chip counts: how many *groups* (item stacks) match each individual chip.
                       const slotCounts: Record<CraftedSlotFilter, number> = { all: stackedBag.length, hat: 0, cloak: 0, weapon: 0, shield: 0, ring: 0, amulet: 0, boots: 0, belt: 0, dofus: 0 };
@@ -13619,6 +13693,14 @@ export const App: React.FC = () => {
                               ).map(s => (
                                 <option key={s.id} value={s.id}>{s.name}</option>
                               ))}
+                            </select>
+                             <select
+                              value={equipmentSortMode}
+                              onChange={e => setEquipmentSortMode(e.target.value as 'default' | 'qty')}
+                              style={selectStyle}
+                            >
+                              <option value="default">Sort: Default</option>
+                              <option value="qty">Sort: Qty</option>
                             </select>
                             <input
                               type="text"
@@ -19401,6 +19483,80 @@ export const App: React.FC = () => {
               }}
             >
               Collect Rewards
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Broke Runes Overlay Modal ─────────────────────────── */}
+      {brokeRunesOverlay && (
+        <div className="level-up-modal">
+          <div className="level-up-box" style={{ border: '3px solid #a855f7', boxShadow: '0 0 35px rgba(168, 85, 247, 0.4)', background: 'linear-gradient(135deg, #2e1065 0%, #4c1d95 100%)' }}>
+            <div className="level-up-glow" style={{ background: 'radial-gradient(circle, rgba(168,85,247,0.15) 0%, rgba(0,0,0,0) 60%)' }} />
+
+            {/* Glowing Hammer Badge Icon */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', position: 'relative', zIndex: 1 }}>
+              <span style={{ fontSize: '3.5rem', filter: 'drop-shadow(0 0 12px rgba(168, 85, 247, 0.8))', animation: 'scaleIn 0.5s ease-out' }}>
+                🔨✨
+              </span>
+            </div>
+
+            <h2 className="level-up-title" style={{ color: '#c084fc', textShadow: '0 0 10px rgba(168, 85, 247, 0.6)', position: 'relative', zIndex: 1 }}>
+              Item Broken!
+            </h2>
+            <div className="level-up-subtitle" style={{ position: 'relative', zIndex: 1, marginTop: '4px', fontSize: '0.95rem', color: '#ddd6fe' }}>
+              Successfully broke {brokeRunesOverlay.itemName}!
+            </div>
+
+            <div className="level-up-section" style={{ position: 'relative', zIndex: 1, maxHeight: '240px', overflowY: 'auto', paddingRight: '4px', margin: '16px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              
+              {/* Extracted Runes List */}
+              {brokeRunesOverlay.runesGained.length > 0 ? (
+                brokeRunesOverlay.runesGained.map((it, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.04)', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'left' }}>
+                    <span style={{ fontSize: '1.4rem' }}>{it.emoji}</span>
+                    <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: 'bold', color: '#f8fafc' }}>
+                      {it.name} <span style={{ color: 'var(--c-text-muted)', fontWeight: 'normal' }}>(x{it.qty})</span>
+                    </span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#c084fc' }}>
+                      + {it.qty}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ textAlign: 'center', padding: '16px', fontSize: '0.85rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                  No runes extracted (poor item stats)
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => setBrokeRunesOverlay(null)}
+              style={{
+                position: 'relative', zIndex: 1,
+                marginTop: '12px',
+                width: '100%',
+                padding: '12px',
+                background: 'linear-gradient(135deg, #a855f7, #7e22ce)',
+                border: 'none',
+                borderRadius: '8px',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: '1rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 15px rgba(168,85,247,0.4)',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.filter = 'brightness(1.15)';
+                e.currentTarget.style.transform = 'scale(1.02)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.filter = 'brightness(1)';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+            >
+              Collect Runes
             </button>
           </div>
         </div>
