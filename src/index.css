@@ -3712,11 +3712,11 @@ body, html, #root {
 /* Mobile responsive console-style hotbar & D-pad */
 @media (max-width: 768px) {
   .explore-hotbar {
-    height: 136px !important;
+    height: 128px !important;
     flex-direction: row !important;
-    padding: 6px 10px !important;
-    padding-right: 10px !important;
-    gap: 12px !important;
+    padding: 4px 8px !important;
+    padding-right: 8px !important;
+    gap: 8px !important;
     overflow: hidden !important;
     align-items: center !important;
   }
@@ -3726,14 +3726,18 @@ body, html, #root {
     width: auto !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 8px !important;
+    gap: 6px !important;
     background: rgba(0, 0, 0, 0.25) !important;
     border: 1px solid rgba(255, 255, 255, 0.05) !important;
-    padding: 8px 10px !important;
+    padding: 6px 8px !important;
     border-radius: 8px !important;
     justify-content: center !important;
-    height: 116px !important;
+    height: 80px !important;
     box-sizing: border-box !important;
+  }
+
+  .explore-hp-progress-bar {
+    display: none !important;
   }
 
   .explore-food-list {
@@ -3880,10 +3884,10 @@ body, html, #root {
 @media (max-width: 768px) {
   .explore-main-stage {
     flex-direction: column !important;
-    justify-content: flex-start !important;
+    justify-content: center !important;
     align-items: center !important;
-    overflow-y: auto !important;
-    padding: 10px 0 !important;
+    overflow: hidden !important; /* Lock page scroll entirely on mobile */
+    padding: 6px 0 !important;
     gap: 8px !important;
   }
 

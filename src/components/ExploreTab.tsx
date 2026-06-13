@@ -536,9 +536,9 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     const update = () => {
       const isMobile = window.innerWidth <= 768;
       const headerH = isMobile ? 180 : 80;
-      const hotbarH = isMobile ? 136 : 64;
+      const hotbarH = isMobile ? 128 : 64;
       const logH = isMobile ? 100 : 0;
-      const availH = window.innerHeight - headerH - hotbarH - logH - 16; // top char-bar + bottom hotbar + log + breathing
+      const availH = window.innerHeight - headerH - hotbarH - logH - 28; // top char-bar + bottom hotbar + log + breathing
       const availW = window.innerWidth - 24;           // left/right gutters
       const size = Math.max(20, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
@@ -1378,7 +1378,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             {/* HP Bar */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 180px' }}>
               <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>
-              <div style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', minWidth: '60px' }}>
+              <div className="explore-hp-progress-bar" style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', minWidth: '60px' }}>
                 <div style={{
                   height: '100%',
                   width: `${Math.min(100, Math.max(0, (currentHp / maxHp) * 100))}%`,
