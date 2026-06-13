@@ -535,12 +535,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   useEffect(() => {
     const update = () => {
       const isMobile = window.innerWidth <= 768;
-      const headerH = isMobile ? 180 : 80;
+      const headerH = isMobile ? 220 : 80;
       const hotbarH = isMobile ? 128 : 64;
       const logH = isMobile ? 100 : 0;
-      const availH = window.innerHeight - headerH - hotbarH - logH - 28; // top char-bar + bottom hotbar + log + breathing
-      const availW = window.innerWidth - 24;           // left/right gutters
-      const size = Math.max(20, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
+      const availH = window.innerHeight - headerH - hotbarH - logH - 32; // top char-bar + bottom hotbar + log + breathing
+      const availW = window.innerWidth - 32;           // left/right gutters
+      const size = Math.max(18, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
       setTileSize(size);
     };
     update();
