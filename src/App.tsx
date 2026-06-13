@@ -7639,7 +7639,7 @@ export const App: React.FC = () => {
     const rawNextHp = currentHp - mitigatedDamage;
     let nextPlayerHp = Math.max(0, rawNextHp);
 
-    if (rawNextHp > 0 && shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3) {
+    if (rawNextHp > 0 && shopUpgrades.autoHealBread && nextPlayerHp <= computedStats.maxHp * 0.3 && foodUsesThisCombat < MAX_FOOD_PER_FIGHT) {
       const foodsList = [
         { id: 'fried_gudgeon' as const, percent: 0.25, name: 'Fried Gudgeon', emoji: '🍤' },
         { id: 'bread' as const, percent: 0.35, name: 'Astrubian Bread', emoji: '🍞' },
@@ -7653,7 +7653,9 @@ export const App: React.FC = () => {
         const healQty = Math.round(computedStats.maxHp * foodToUse.percent * healMult);
         nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
         setInventory(prev => ({ ...prev, [foodToUse.id]: Math.max(0, (prev[foodToUse.id] || 0) - 1) }));
-        addLog(`${foodToUse.emoji} Auto-consumed 1 ${foodToUse.name} to heal ${healQty} HP!`, 'success');
+        setFoodUsesThisCombat(prev => prev + 1);
+        const usesLabel = ` (${foodUsesThisCombat + 1}/${MAX_FOOD_PER_FIGHT} this fight)`;
+        addLog(`${foodToUse.emoji} Auto-consumed 1 ${foodToUse.name} to heal ${healQty} HP!${usesLabel}`, 'success');
         addFloatingText(`+${healQty} HP ${foodToUse.emoji}`, '#10b981', 'player', true);
 
         if (activeChallenge?.name === 'Barbarian') {
