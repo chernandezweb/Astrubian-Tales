@@ -1148,7 +1148,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 maxWidth: '180px',
                 flex: '1 1 auto'
               }}
-              title="Win 10 consecutive manual fights in Explore mode to guarantee 1x Legendary Dragon Chest and 2x Gilded Chests! Resets on defeat."
+              title="Win 10 consecutive manual fights in Explore mode to guarantee a Legendary Dragon Chest! Resets on defeat."
             >
               <span style={{ fontSize: '0.6rem', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap', textTransform: 'uppercase' }}>
                 Streak: {manualFightStreak}/10

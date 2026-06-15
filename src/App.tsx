@@ -1641,6 +1641,7 @@ export const App: React.FC = () => {
     rewardName: string;
     rewardEmoji: string;
     rewardDescription: string;
+    chestId: 'gilded_chest' | 'legendary_dragon_chest' | 'sand_chest';
   } | null>(null);
 
   const [chestLootOverlay, setChestLootOverlay] = useState<{
@@ -8215,17 +8216,17 @@ export const App: React.FC = () => {
         if (next >= 10) {
           setInventory(inv => ({
             ...inv,
-            gilded_chest: (inv.gilded_chest || 0) + 2,
             legendary_dragon_chest: (inv.legendary_dragon_chest || 0) + 1
           }));
           setStreakRewardOverlay({
-            rewardName: 'Legendary Dragon & Gilded Chests',
-            rewardEmoji: '🐉🎁⭐',
-            rewardDescription: 'A premium Legendary Dragon Chest and 2x Gilded Chests containing rare stat scrolls, AP/MP/damage runes, high-end materials, and premium equipment! You can open them under the Inventory tab.'
+            rewardName: 'Legendary Dragon Chest',
+            rewardEmoji: '🐉📦',
+            rewardDescription: 'A premium Legendary Dragon Chest containing massive gold, rare stat scrolls, AP/MP/damage runes, and end-game boss resources! You can open it under the Inventory tab.',
+            chestId: 'legendary_dragon_chest'
           });
           setTimeout(() => {
-            addFloatingText('Streak Complete! 🐉🎁⭐', '#fbbf24', 'player', true);
-            addLog('🎁 Explore Streak Bonus! 10 consecutive manual fights won! Gained 1x Legendary Dragon Chest & 2x Gilded Chests!', 'success');
+            addFloatingText('Streak Complete! 🐉📦', '#fbbf24', 'player', true);
+            addLog('🎁 Explore Streak Bonus! 10 consecutive manual fights won! Gained 1x Legendary Dragon Chest!', 'success');
           }, 350);
           return 0;
         }
@@ -19456,7 +19457,7 @@ export const App: React.FC = () => {
               <button
                 onClick={() => {
                   setStreakRewardOverlay(null);
-                  handleOpenChest('gilded_chest');
+                  handleOpenChest(streakRewardOverlay.chestId);
                 }}
                 style={{
                   flex: 1,
