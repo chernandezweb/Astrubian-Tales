@@ -158,9 +158,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = React.memo(({
           <span style={{ fontSize: '0.58rem', background: 'rgba(255,255,255,0.05)', padding: '1px 5px', borderRadius: '4px', textTransform: 'uppercase', color: 'var(--c-text-muted)', fontWeight: 600 }}>
             {CRAFT_SLOT_LABELS[recipe.slot] || recipe.slot}
           </span>
-          <span style={{ fontSize: '0.62rem', color: '#fbbf24', fontWeight: 'bold' }}>
-            Lv. {getOptimalLevel(recipe)}
-          </span>
           {recommendation.recommended && (
             <span style={{ fontSize: '0.55rem', background: 'rgba(251,191,36,0.15)', color: '#fbbf24', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid rgba(251,191,36,0.25)', display: 'inline-flex', alignItems: 'center', gap: '2px' }} title={recommendation.reason}>
               ★ Recommended
@@ -271,9 +268,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = React.memo(({
           >
             ⚡ Max ({maxQty})
           </button>
-        </div>
-        <div style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)', textAlign: 'center', marginTop: '4px', fontWeight: 600 }}>
-          Inventory: {bagCount}
         </div>
       </div>
     </div>

@@ -12018,9 +12018,6 @@ export const App: React.FC = () => {
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                       <h3 style={{ margin: '0', fontSize: '1.1rem', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         {cleanSetName}
-                                        <span style={{ fontSize: '0.68rem', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', padding: '1px 6px', borderRadius: '10px', fontWeight: 'bold', border: '1px solid rgba(251,191,36,0.2)' }}>
-                                          Lv. {SET_LEVELS[setDef.id] || 1}
-                                        </span>
                                       </h3>
 
                                       {/* Bonuses Row */}
