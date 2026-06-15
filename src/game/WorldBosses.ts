@@ -185,24 +185,43 @@ export const msUntilNextWorldBossEvent = (now: Date = new Date()): number => {
   return nextSpawn - now.getTime();
 };
 
-export async function fetchWorldBossServer(bossId: string): Promise<WorldBossServer | null> {
+export async function fetchWorldBossServer(bossId?: string): Promise<WorldBossServer | null> {
   const c = client();
   if (!c) return null;
   
-  // Try fetching the boss row
-  const { data, error } = await c.from('world_bosses').select('*').eq('id', bossId).maybeSingle();
+  // 1. Fetch all world bosses to find the active one
+  const { data: allBosses, error } = await c.from('world_bosses').select('*');
   if (error) return null;
-  
-  const slot = parseInt(bossId.replace('world_', ''), 10);
-  if (isNaN(slot)) return null;
-  const wb = currentWorldBoss(new Date(slot * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
-  
-  if (!data) {
-    // Deterministically initialize this boss in the database since it's the first query
-    // Billion-scale HP
+
+  // 2. Find the boss with the highest numeric slot ID
+  let latestBoss: any = null;
+  let maxSlot = -1;
+  if (allBosses && allBosses.length > 0) {
+    allBosses.forEach((b: any) => {
+      const match = b.id.match(/^world_(\d+)$/);
+      if (match) {
+        const slotNum = parseInt(match[1], 10);
+        if (slotNum > maxSlot) {
+          maxSlot = slotNum;
+          latestBoss = b;
+        }
+      }
+    });
+  }
+
+  // 3. Fallback if no boss exists in database
+  if (maxSlot === -1) {
+    maxSlot = Math.floor(Date.now() / (WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
+  }
+
+  const activeId = `world_${maxSlot}`;
+  const wb = currentWorldBoss(new Date(maxSlot * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
+
+  // 4. If latest boss doesn't exist, create it deterministically
+  if (!latestBoss) {
     const scaledHp = wb.totalHp * 200; // e.g. 5M base * 200 = 1 Billion HP
     const initBoss = {
-      id: bossId,
+      id: activeId,
       boss_name: wb.bossName,
       max_hp: scaledHp,
       current_hp: scaledHp,
@@ -216,6 +235,7 @@ export async function fetchWorldBossServer(bossId: string): Promise<WorldBossSer
     
     return {
       ...wb,
+      id: activeId,
       totalHp: scaledHp,
       remainingHp: scaledHp,
       name: wb.bossName,
@@ -225,16 +245,51 @@ export async function fetchWorldBossServer(bossId: string): Promise<WorldBossSer
       status: 'alive'
     };
   }
-  
+
+  // 5. If the latest boss is dead, spawn a brand new boss row for the next slot!
+  if (latestBoss.status === 'dead' || Number(latestBoss.current_hp) <= 0) {
+    const nextSlot = maxSlot + 1;
+    const nextId = `world_${nextSlot}`;
+    const nextWb = currentWorldBoss(new Date(nextSlot * WORLD_BOSS_INTERVAL_HOURS * 3600 * 1000));
+    const scaledHp = nextWb.totalHp * 200;
+    
+    const initBoss = {
+      id: nextId,
+      boss_name: nextWb.bossName,
+      max_hp: scaledHp,
+      current_hp: scaledHp,
+      contributions: {},
+      status: 'alive',
+      updated_at: new Date().toISOString()
+    };
+    
+    const { error: insertError } = await c.from('world_bosses').insert(initBoss);
+    if (insertError) return null;
+    
+    return {
+      ...nextWb,
+      id: nextId,
+      totalHp: scaledHp,
+      remainingHp: scaledHp,
+      name: nextWb.bossName,
+      hp: scaledHp,
+      max_hp: scaledHp,
+      contributors: {},
+      status: 'alive'
+    };
+  }
+
+  // 6. Otherwise, return the current alive boss
   return {
     ...wb,
-    totalHp: Number(data.max_hp),
-    remainingHp: Number(data.current_hp),
-    name: data.boss_name,
-    hp: Number(data.current_hp),
-    max_hp: Number(data.max_hp),
-    contributors: data.contributions || {},
-    status: data.status
+    id: latestBoss.id,
+    totalHp: Number(latestBoss.max_hp),
+    remainingHp: Number(latestBoss.current_hp),
+    name: latestBoss.boss_name,
+    hp: Number(latestBoss.current_hp),
+    max_hp: Number(latestBoss.max_hp),
+    contributors: latestBoss.contributions || {},
+    status: latestBoss.status
   };
 }
 
