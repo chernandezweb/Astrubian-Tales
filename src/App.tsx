@@ -12142,39 +12142,7 @@ export const App: React.FC = () => {
                             );
                           })}
 
-                          <div style={{ marginTop: '12px' }}>
-                            <h3 style={{ margin: '0 0 12px 0', fontSize: '0.95rem', color: 'var(--c-gold)', textTransform: 'uppercase', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
-                              ⚔️ Other Equipment & Items
-                            </h3>
-                            {(() => {
-                              const sorted = RECIPES.filter(recipe => {
-                                if (recipe.setName) return false;
-                                if (recipe.slot === 'dofus') return false;
-                                const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
-                                if (!isEquip) return false;
-                                const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                                const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                                const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
-                                return matchesSearch && matchesSlot && matchesStat;
-                              }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
-                              const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
-                              const safePage = Math.min(craftingEquipPage, pageCount - 1);
-                              const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
-                              return (
-                                <>
-                                  <div className="crafting-grid">
-                                    {visible.map(recipe => renderRecipeCard(recipe))}
-                                  </div>
-                                  <Pagination
-                                    page={safePage}
-                                    pageCount={pageCount}
-                                    onChange={setCraftingEquipPage}
-                                    totalLabel={`${sorted.length} item${sorted.length === 1 ? '' : 's'}`}
-                                  />
-                                </>
-                              );
-                            })()}
-                          </div>
+                          {/* Removed Other Equipment & Items under Group by Sets view as requested */}
                         </div>
                       ) : (
                         (() => {
