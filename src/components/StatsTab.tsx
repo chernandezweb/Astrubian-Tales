@@ -36,6 +36,8 @@ interface StatsTabProps {
   handleAssignStat: (stat: CharacterStatKey, amount?: number) => void;
   handleBuyStatPoint: () => void;
   handleBuyUpgrade: (type: 'wisdom' | 'prospecting' | 'autoHeal') => void;
+  classChangeScrollCount: number;
+  handleBuyClassChangeScroll: () => void;
 }
 
 export const StatsTab: React.FC<StatsTabProps> = React.memo(({
@@ -49,6 +51,8 @@ export const StatsTab: React.FC<StatsTabProps> = React.memo(({
   handleAssignStat,
   handleBuyStatPoint,
   handleBuyUpgrade,
+  classChangeScrollCount,
+  handleBuyClassChangeScroll,
 }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -311,6 +315,40 @@ export const StatsTab: React.FC<StatsTabProps> = React.memo(({
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* Tavern Class Services */}
+          <div className="glass-panel" style={{ padding: '20px' }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>🔄 Tavern Class Services</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(0,0,0,0.15)', padding: '10px 14px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.03)', marginBottom: '12px' }}>
+              <span style={{ fontSize: '2.5rem', flexShrink: 0 }}>📜</span>
+              <div style={{ textAlign: 'left' }}>
+                <h4 style={{ fontSize: '0.85rem', margin: 0, fontWeight: 'bold', color: '#f59e0b' }}>Class Change Scroll</h4>
+                <p style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', margin: '2px 0 0 0', lineHeight: 1.3 }}>
+                  Swap your character's class while retaining your level! Resets all stats and talents, and refunds your spell upgrades/variants.
+                </p>
+                <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '6px', color: '#22c55e' }}>
+                  Owned: {classChangeScrollCount}
+                </div>
+              </div>
+            </div>
+            <button
+              disabled={gold < 250000}
+              onClick={handleBuyClassChangeScroll}
+              style={{
+                width: '100%',
+                padding: '10px',
+                borderRadius: '6px',
+                border: 'none',
+                background: gold >= 250000 ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                color: gold >= 250000 ? '#020617' : 'var(--c-text-muted)',
+                fontWeight: 'bold',
+                cursor: gold >= 250000 ? 'pointer' : 'not-allowed',
+                fontSize: '0.8rem'
+              }}
+            >
+              Buy Class Change Scroll (250,000 Gold)
+            </button>
           </div>
         </div>
 

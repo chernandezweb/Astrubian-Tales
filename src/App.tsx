@@ -2221,6 +2221,8 @@ export const App: React.FC = () => {
   // --- SPELL VARIANTS (post-max-level spell forks) + Spell Shards currency ---
   const [spellShards, setSpellShards] = useState<number>(0);
   const [spellVariants, setSpellVariants] = useState<Record<string, 'A' | 'B'>>({});
+  const [lastClassChangeTime, setLastClassChangeTime] = useState<number>(0);
+  const [classChangeSelectorOpen, setClassChangeSelectorOpen] = useState<boolean>(false);
   // --- BESTIARY ZONE MASTERY (cached buff zones; recomputed from achievementStats) ---
   // (No persisted state needed; derived from monstersKilled — see masteredZones memo below.)
   // --- WEEKLY QUEST ROULETTE ---
@@ -3172,6 +3174,7 @@ export const App: React.FC = () => {
     setPrestigeUpgrades({ xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 });
     setGuild(null);
     setPerceptors([]);
+    setLastClassChangeTime(0);
   };
 
   const handleLogout = async () => {
@@ -3355,6 +3358,7 @@ export const App: React.FC = () => {
       setProfessionPrestige((char.friends as any).professionPrestige || {});
       setSpellShards((char.friends as any).spellShards || 0);
       setSpellVariants((char.friends as any).spellVariants || {});
+      setLastClassChangeTime((char.friends as any).lastClassChangeTime || 0);
       setWeeklyQuestState((char.friends as any).weeklyQuestState || { weekKey: '', progress: 0, claimed: false });
       setLifetimeXp(char.friends.lifetimeXp || 0);
       if (char.friends.mastery) {
@@ -3991,7 +3995,8 @@ export const App: React.FC = () => {
         lastSavedSeasonNumber: getSeasonInfo().seasonNumber,
         unlockedLoreCards,
         unlockedTalents: Array.from(unlockedTalents),
-        loginStreak: loginStreakState
+        loginStreak: loginStreakState,
+        lastClassChangeTime
       }
     };
 
@@ -3999,7 +4004,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, manualFightStreak, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, manualFightStreak, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge, lastClassChangeTime]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -8380,6 +8385,87 @@ export const App: React.FC = () => {
         addLog('🪙 Unlocked Auto-Bread Healing upgrade!', 'success');
       }
     }
+  };
+
+  const handleBuyClassChangeScroll = () => {
+    const cost = 250000;
+    if (gold >= cost) {
+      setGold(prev => prev - cost);
+      setInventory(prev => ({
+        ...prev,
+        class_change_scroll: (prev.class_change_scroll || 0) + 1
+      }));
+      addLog(`🪙 Purchased a Class Change Scroll for 250,000 Gold! Find it in your bag under the Inventory tab.`, 'success');
+      playSfx('craft');
+    } else {
+      pushToast('warning', 'Cannot purchase', `You need 250,000 Gold to buy a Class Change Scroll. You currently have ${gold.toLocaleString()} Gold.`);
+    }
+  };
+
+  const executeClassChange = (newClassId: 'iop' | 'cra' | 'eniripsa' | 'sacrier' | 'enutrof') => {
+    const allocatedPoints =
+      getCharacteristicInvestmentCost(baseStats.vitality) +
+      getCharacteristicInvestmentCost(baseStats.strength) +
+      getCharacteristicInvestmentCost(baseStats.intelligence) +
+      getCharacteristicInvestmentCost(baseStats.agility) +
+      getCharacteristicInvestmentCost(baseStats.chance) +
+      getCharacteristicInvestmentCost(baseStats.wisdom);
+    
+    setStatPoints(prev => prev + allocatedPoints);
+    setBaseStats(normalizeBaseStats());
+
+    setUnlockedTalents(new Set());
+
+    let goldRefunded = 0;
+    const oldClassSpells = CLASSES[selectedClassId]?.spells || [];
+    oldClassSpells.forEach(spell => {
+      const lvl = spellLevels[spell.name] || 1;
+      if (lvl > 1) {
+        goldRefunded += ((lvl - 1) * lvl / 2) * 1000;
+      }
+    });
+    if (goldRefunded > 0) {
+      setGold(prev => prev + goldRefunded);
+    }
+
+    let shardsRefunded = 0;
+    oldClassSpells.forEach(spell => {
+      if (spellVariants[spell.name]) {
+        const pair = SPELL_VARIANTS[spell.name];
+        if (pair) {
+          shardsRefunded += pair.shardCost || 0;
+        }
+      }
+    });
+    if (shardsRefunded > 0) {
+      setSpellShards(prev => prev + shardsRefunded);
+    }
+
+    setSpellLevels({});
+    setSpellVariants({});
+    setSpellPriorities({});
+
+    setInventory(prev => ({
+      ...prev,
+      class_change_scroll: Math.max(0, (prev.class_change_scroll || 0) - 1)
+    }));
+
+    const oldClassName = CLASSES[selectedClassId]?.name || selectedClassId;
+    const newClassName = CLASSES[newClassId]?.name || newClassId;
+
+    setSelectedClassId(newClassId);
+    setLastClassChangeTime(Date.now());
+    setClassChangeSelectorOpen(false);
+
+    addLog(`✨ Reincarnation Complete! Changed class from ${oldClassName} to ${newClassName}. Refunded attributes, talents, and spell resources!`, 'success');
+    pushToast('success', 'Class Reincarnated', `Became a ${newClassName}!`);
+    playSfx('prestige');
+
+    setTimeout(() => {
+      if (saveGameRef.current) {
+        void saveGameRef.current(undefined, undefined, true);
+      }
+    }, 200);
   };
 
   const handleToolUpgrade = (resourceId: string) => {
@@ -12776,6 +12862,8 @@ export const App: React.FC = () => {
                   handleAssignStat={handleAssignStat}
                   handleBuyStatPoint={handleBuyStatPoint}
                   handleBuyUpgrade={handleBuyUpgrade}
+                  classChangeScrollCount={inventory.class_change_scroll || 0}
+                  handleBuyClassChangeScroll={handleBuyClassChangeScroll}
                 />
               )}
 
@@ -13481,6 +13569,24 @@ export const App: React.FC = () => {
                                   }}
                                 >
                                   Use Scroll (+1 Stat Base)
+                                </button>
+                              )}
+                              {mat.id === 'class_change_scroll' && count > 0 && (
+                                <button
+                                  onClick={() => setClassChangeSelectorOpen(true)}
+                                  style={{
+                                    flex: 1,
+                                    padding: '8px',
+                                    background: 'var(--c-green)',
+                                    color: '#000',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Use Scroll 🔄
                                 </button>
                               )}
                               {['sand_chest', 'gilded_chest', 'legendary_dragon_chest'].includes(mat.id) && count > 0 && (
@@ -19563,6 +19669,119 @@ export const App: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ── Class Change Selector Modal ─────────────────────────── */}
+      {classChangeSelectorOpen && (() => {
+        const timePassed = Date.now() - lastClassChangeTime;
+        const cooldownActive = timePassed < 24 * 60 * 60 * 1000;
+        const msRemaining = 24 * 60 * 60 * 1000 - timePassed;
+        const hours = Math.max(0, Math.floor(msRemaining / (1000 * 60 * 60)));
+        const minutes = Math.max(0, Math.floor((msRemaining % (1000 * 60 * 60)) / (1000 * 60)));
+
+        const handleSelectClass = async (clsId: 'iop' | 'cra' | 'eniripsa' | 'sacrier' | 'enutrof') => {
+          if (cooldownActive) return;
+          const ok = await dialog.confirm(
+            `Are you sure you want to change your class to ${CLASSES[clsId].name}? This will consume 1x Class Change Scroll and reset all stats, talents, and spells (refunding 100% of invested gold/shards/points).`,
+            { title: `Reincarnate as ${CLASSES[clsId].name}`, confirmLabel: 'Confirm Reincarnation' }
+          );
+          if (ok) {
+            executeClassChange(clsId);
+          }
+        };
+
+        return (
+          <div className="level-up-modal" style={{ zIndex: 9400 }}>
+            <div className="level-up-box" style={{ 
+              width: '560px', 
+              maxWidth: '96vw', 
+              border: '3px solid var(--c-gold)', 
+              boxShadow: '0 0 35px rgba(251, 191, 36, 0.4)', 
+              background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+              padding: '24px'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <h2 className="level-up-title" style={{ color: 'var(--c-gold)', margin: 0, fontSize: '1.4rem', textShadow: '0 0 10px rgba(251, 191, 36, 0.4)' }}>
+                  🔄 Reincarnation Chamber
+                </h2>
+                <button 
+                  onClick={() => setClassChangeSelectorOpen(false)}
+                  style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.2rem', cursor: 'pointer' }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <p style={{ fontSize: '0.8rem', color: '#cbd5e1', margin: '0 0 16px 0', textAlign: 'center', lineHeight: 1.4 }}>
+                Choose a new class to reincarnate into. This process consumes <strong>1x Class Change Scroll</strong>.
+                All stats and talents are reset, and 100% of gold and shards spent on spells are refunded.
+              </p>
+
+              {cooldownActive && (
+                <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '0.8rem', color: '#f87171', textAlign: 'center' }}>
+                  ⏳ <strong>Cooldown Active:</strong> You reincarnated recently. You must wait another <strong>{hours}h {minutes}m</strong> before changing class again.
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '350px', overflowY: 'auto', paddingRight: '4px' }}>
+                {Object.values(CLASSES).map(cls => {
+                  const isCurrent = cls.id === selectedClassId;
+                  return (
+                    <div 
+                      key={cls.id} 
+                      style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'space-between', 
+                        gap: '12px', 
+                        padding: '12px', 
+                        background: isCurrent ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.25)', 
+                        borderRadius: '8px', 
+                        border: `1px solid ${isCurrent ? 'var(--c-gold)' : 'var(--c-border)'}`,
+                        opacity: isCurrent ? 0.75 : 1
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                        <span style={{ fontSize: '2rem', filter: `drop-shadow(0 0 6px ${cls.color})` }}>
+                          {cls.avatar}
+                        </span>
+                        <div style={{ textAlign: 'left' }}>
+                          <h4 style={{ margin: 0, fontSize: '0.9rem', color: cls.color, fontWeight: 'bold' }}>
+                            {cls.name} {isCurrent && <span style={{ fontSize: '0.7rem', color: 'var(--c-gold)', background: 'rgba(251,191,36,0.15)', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>Current</span>}
+                          </h4>
+                          <p style={{ margin: '2px 0 0 0', fontSize: '0.72rem', color: '#94a3b8', lineHeight: 1.3 }}>
+                            {cls.description}
+                          </p>
+                          <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', marginTop: '4px' }}>
+                            ⭐ Scales: {cls.scalingAttribute}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        disabled={isCurrent || cooldownActive}
+                        onClick={() => handleSelectClass(cls.id as any)}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          background: isCurrent ? '#475569' : cooldownActive ? 'rgba(255,255,255,0.05)' : cls.color,
+                          color: isCurrent || cooldownActive ? 'var(--c-text-muted)' : '#fff',
+                          fontWeight: 'bold',
+                          cursor: isCurrent || cooldownActive ? 'not-allowed' : 'pointer',
+                          fontSize: '0.75rem',
+                          minWidth: '90px'
+                        }}
+                      >
+                        {isCurrent ? 'Current' : 'Select'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ===== Round 4 global overlays ===== */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
