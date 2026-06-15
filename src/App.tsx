@@ -7733,8 +7733,8 @@ export const App: React.FC = () => {
     const combatZoneId = activePrismZone || getZoneIdForCombat(selectedZone);
     const isFactionCombatZoneControlled = (alignment === 'bonta' && (zoneControl[combatZoneId] || 50) > 50) || (alignment === 'brakmar' && (zoneControl[combatZoneId] || 50) < 50);
     
-    // Exploration Mode drop multiplier: Double Drops (+100%) for explore, 5x for Archmonsters
-    const exploreDropsMult = 1.0 + (monster.isExplore ? 1.00 : 0) + (monster.isArchmonster ? 3.0 : 0);
+    // Exploration Mode drop multiplier: Triple Drops (+200%) for explore, 8x for Archmonsters
+    const exploreDropsMult = 1.0 + (monster.isExplore ? 2.00 : 0) + (monster.isArchmonster ? 7.0 : 0);
     const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) * exploreDropsMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
@@ -7881,19 +7881,19 @@ export const App: React.FC = () => {
     const talentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
     const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult;
     
-    // Exploration Mode multipliers: Double XP/Drops, +50% Gold for explore, 5x total for Archmonsters
+    // Exploration Mode multipliers: Triple XP/Gold/Drops, 8x total for Archmonsters
     let exploreBonusText = '';
     let exploreXpMult = 1.0;
     let exploreGoldMult = 1.0;
     if (monster.isExplore) {
-      exploreXpMult += 1.0; // Double XP (+100%)
-      exploreGoldMult += 0.5; // +50% Gold
-      exploreBonusText += ' 🗺️ Exploration Bonus (Double XP/Drops, +50% Gold)';
+      exploreXpMult += 2.0; // Triple XP (+200%)
+      exploreGoldMult += 2.0; // Triple Gold (+200%)
+      exploreBonusText += ' 🗺️ Exploration Bonus (Triple XP/Gold/Drops)';
     }
     if (monster.isArchmonster) {
-      exploreXpMult = 5.0; // 5x total XP
-      exploreGoldMult = 5.0; // 5x total Gold
-      exploreBonusText += ' 👑 Archmonster (5x Rewards)';
+      exploreXpMult = 8.0; // 8x total XP
+      exploreGoldMult = 8.0; // 8x total Gold
+      exploreBonusText += ' 👑 Archmonster (8x Rewards)';
     }
 
     const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult);
@@ -8215,16 +8215,17 @@ export const App: React.FC = () => {
         if (next >= 10) {
           setInventory(inv => ({
             ...inv,
-            gilded_chest: (inv.gilded_chest || 0) + 1
+            gilded_chest: (inv.gilded_chest || 0) + 2,
+            legendary_dragon_chest: (inv.legendary_dragon_chest || 0) + 1
           }));
           setStreakRewardOverlay({
-            rewardName: 'Gilded Chest',
-            rewardEmoji: '🎁⭐',
-            rewardDescription: 'A premium chest containing high-rarity equipment, valuable materials, resources, or runes! You can open it under the Inventory tab.'
+            rewardName: 'Legendary Dragon & Gilded Chests',
+            rewardEmoji: '🐉🎁⭐',
+            rewardDescription: 'A premium Legendary Dragon Chest and 2x Gilded Chests containing rare stat scrolls, AP/MP/damage runes, high-end materials, and premium equipment! You can open them under the Inventory tab.'
           });
           setTimeout(() => {
-            addFloatingText('Streak Complete! 📦⭐', '#fbbf24', 'player', true);
-            addLog('🎁 Explore Streak Bonus! 10 consecutive manual fights won! Gained 1x Gilded Chest!', 'success');
+            addFloatingText('Streak Complete! 🐉🎁⭐', '#fbbf24', 'player', true);
+            addLog('🎁 Explore Streak Bonus! 10 consecutive manual fights won! Gained 1x Legendary Dragon Chest & 2x Gilded Chests!', 'success');
           }, 350);
           return 0;
         }
