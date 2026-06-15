@@ -101,7 +101,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'alpha_prespic',
-    name: 'Alpha Prespic (Boss)',
+    name: 'Alpha Prespic',
     level: 18,
     maxHp: 280,
     img: alphaPrespicImg,
@@ -118,7 +118,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'royal_gobball',
-    name: 'Royal Gobball (Boss)',
+    name: 'Royal Gobball',
     level: 20,
     maxHp: 320,
     img: royalGobballImg,
@@ -154,7 +154,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'royal_crackler',
-    name: 'Royal Crackler (Boss)',
+    name: 'Royal Crackler',
     level: 50,
     maxHp: 1200,
     img: royalCracklerImg,
@@ -223,7 +223,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'moon',
-    name: 'Moon (Boss)',
+    name: 'Moon',
     level: 90,
     maxHp: 4500,
     img: moonImg,
@@ -240,7 +240,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'dark_vlad',
-    name: 'Dark Vlad (Ultimate Boss)',
+    name: 'Dark Vlad',
     level: 100,
     maxHp: 5000,
     img: darkVladImg,
@@ -293,7 +293,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'soft_oak',
-    name: 'Soft Oak (Boss)',
+    name: 'Soft Oak',
     level: 180,
     maxHp: 18000,
     img: softOakImg,
@@ -313,7 +313,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'kimbo',
-    name: 'Kimbo (Ultimate Boss)',
+    name: 'Kimbo',
     level: 200,
     maxHp: 25000,
     img: kimboImg,
@@ -372,7 +372,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'royal_bouftou',
-    name: 'Royal Gobball (Boss)',
+    name: 'Royal Gobball',
     level: 22,
     maxHp: 360,
     img: royalBouftouImg,
@@ -448,7 +448,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'bwork_chief',
-    name: 'Bwork Chief (Boss)',
+    name: 'Bwork Chief',
     level: 50,
     maxHp: 1400,
     img: bworkChiefImg,
@@ -590,7 +590,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'kitsou_nakatomi',
-    name: 'Kitsou Nakatomi (Boss)',
+    name: 'Kitsou Nakatomi',
     level: 100,
     maxHp: 8500,
     img: darkVladImg,
@@ -627,7 +627,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'dragon_pig',
-    name: 'Dragon Pig (Ultimate Boss)',
+    name: 'Dragon Pig',
     level: 110,
     maxHp: 14000,
     img: grozillaImg,
@@ -900,7 +900,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'kralamoure',
-    name: 'Kralamoure (Boss)',
+    name: 'Kralamoure',
     level: 130,
     maxHp: 26000,
     img: kraloveImg,
@@ -1031,7 +1031,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'minotoror',
-    name: 'Minotoror (Boss)',
+    name: 'Minotoror',
     level: 115,
     maxHp: 18000,
     img: kraloveImg,
@@ -1376,7 +1376,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'karadek_eclipse',
-    name: 'Karadek the Eclipse (Boss)',
+    name: 'Karadek the Eclipse',
     level: 150,
     maxHp: 32000,
     img: darkVladImg,
@@ -1451,7 +1451,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'aurora_bright',
-    name: 'Aurora the Bright (Boss)',
+    name: 'Aurora the Bright',
     level: 130,
     maxHp: 24000,
     img: softOakImg,
@@ -1564,7 +1564,7 @@ export const MONSTERS: MonsterTemplate[] = [
   },
   {
     type: 'frigost_warden',
-    name: 'Frigost Warden (Boss)',
+    name: 'Frigost Warden',
     level: 95,
     maxHp: 14000,
     img: darkVladImg,
