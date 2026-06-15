@@ -4302,9 +4302,11 @@ export const App: React.FC = () => {
     };
 
     estimatedData.sort((a: any, b: any) => {
-      const totalXpA = computeTotalXp(a.level, a.xp, a.friends?.lifetimeXp || 0, a.friends?.prestige || 0);
-      const totalXpB = computeTotalXp(b.level, b.xp, b.friends?.lifetimeXp || 0, b.friends?.prestige || 0);
-      return totalXpB - totalXpA;
+      const prestigeA = a.friends?.prestige || 0;
+      const prestigeB = b.friends?.prestige || 0;
+      if (prestigeB !== prestigeA) return prestigeB - prestigeA;
+      if (b.level !== a.level) return b.level - a.level;
+      return b.xp - a.xp;
     });
 
     setAllCharactersList(estimatedData);
@@ -12845,65 +12847,6 @@ export const App: React.FC = () => {
                 };
                 return (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-                  {/* Recently looted strip (transient, last 8 drops). */}
-                  {recentlyLooted.length > 0 && (
-                    <div className="glass-panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                        🆕 Recently looted
-                      </span>
-                      {recentlyLooted.map((loot, idx) => {
-                        const isLocked = lockedItems.has(loot.itemId);
-                        const displayName = ITEMS_DATABASE[loot.itemId]?.name || (loot.itemId.charAt(0).toUpperCase() + loot.itemId.slice(1).replace(/_/g, ' '));
-                        return (
-                          <button
-                            key={`${loot.itemId}-${loot.ts}-${idx}`}
-                            onClick={(e) => {
-                              if (e.shiftKey) toggleItemLock(loot.itemId);
-                            }}
-                            title={`${displayName} ×${loot.qty}${isLocked ? ' (locked)' : ''}\nShift+click to ${isLocked ? 'unlock' : 'lock'}`}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: 4,
-                              border: '1px solid ' + (isLocked ? '#b45309' : 'rgba(148,163,184,0.3)'),
-                              background: isLocked ? 'rgba(120,53,15,0.25)' : 'rgba(30,41,59,0.4)',
-                              color: '#e2e8f0',
-                              fontSize: '0.75rem',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              minHeight: 'auto',
-                              textTransform: 'none',
-                              boxShadow: 'none',
-                            }}
-                          >
-                            {isLocked && '🔒 '}{displayName} <span style={{ opacity: 0.6 }}>×{loot.qty}</span>
-                          </button>
-                        );
-                      })}
-                      <button
-                        onClick={() => setRecentlyLooted([])}
-                        title="Clear recently looted"
-                        aria-label="Clear recently looted"
-                        style={{
-                          marginLeft: 'auto',
-                          padding: '4px 8px',
-                          borderRadius: 4,
-                          background: 'transparent',
-                          color: 'var(--c-text-muted)',
-                          border: '1px solid rgba(148,163,184,0.3)',
-                          cursor: 'pointer',
-                          fontSize: '0.7rem',
-                          minHeight: 'auto',
-                          textTransform: 'none',
-                          boxShadow: 'none',
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  )}
 
                   {/* Left Column: Equipment Slots representation | Right Column: Materials list */}
                   <div className="inventory-grid">

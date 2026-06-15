@@ -639,9 +639,11 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
       return total + xp;
     };
     const sorted = (data || []).sort((a: any, b: any) => {
-      const totalXpA = computeTotalXp(a.level, a.xp, a.friends?.lifetimeXp || 0, a.friends?.prestige || 0);
-      const totalXpB = computeTotalXp(b.level, b.xp, b.friends?.lifetimeXp || 0, b.friends?.prestige || 0);
-      return totalXpB - totalXpA;
+      const prestigeA = a.friends?.prestige || 0;
+      const prestigeB = b.friends?.prestige || 0;
+      if (prestigeB !== prestigeA) return prestigeB - prestigeA;
+      if (b.level !== a.level) return b.level - a.level;
+      return b.xp - a.xp;
     });
     return sorted;
   } catch (err) {
