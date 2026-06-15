@@ -18,15 +18,22 @@ import kraloveImg from '../assets/kralove.png';
 import softOakImg from '../assets/soft_oak.png';
 import kimboImg from '../assets/kimbo.png';
 
-// Bouftou & Bwork families currently reuse the closest-themed art until
-// dedicated assets are commissioned (woolly mob -> gobball art, orc-like -> kralove art).
-const bouftouImg = gobballImg;
-const blackBouftouImg = royalGobballImg;
-const royalBouftouImg = royalGobballImg;
-const bworkImg = kanigerImg;
-const bworkWarriorImg = kraloveImg;
-const bworkMageImg = blopImg;
-const bworkChiefImg = grozillaImg;
+import bouftouImg from '../assets/bouftou.png';
+import blackBouftouImg from '../assets/black_bouftou.png';
+import royalBouftouImg from '../assets/royal_bouftou.png';
+import bworkImg from '../assets/bwork.png';
+import bworkWarriorImg from '../assets/bwork_warrior.png';
+import bworkMageImg from '../assets/bwork_mage.png';
+import bworkChiefImg from '../assets/bwork_chief.png';
+
+import pandikazeImg from '../assets/pandikaze.png';
+import bambooBanditImg from '../assets/bamboo_bandit.png';
+import tanukiImg from '../assets/tanuki.png';
+import firefouxImg from '../assets/firefoux.png';
+import sunPandawaImg from '../assets/sun_pandawa.png';
+import moonPandawaImg from '../assets/moon_pandawa.png';
+import plainPandawaCubImg from '../assets/plain_pandawa_cub.png';
+import drunkenMasterImg from '../assets/drunken_master.png';
 
 export const MONSTERS: MonsterTemplate[] = [
   {
@@ -472,7 +479,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Pandikaze',
     level: 78,
     maxHp: 3400,
-    img: kokokoImg,
+    img: pandikazeImg,
     avatar: '🐼',
     color: '#94a3b8',
     damageMin: 100,
@@ -489,7 +496,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Bamboo Bandit',
     level: 82,
     maxHp: 3800,
-    img: kanigerImg,
+    img: bambooBanditImg,
     avatar: '🥷',
     color: '#10b981',
     damageMin: 115,
@@ -507,7 +514,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Tanuki',
     level: 85,
     maxHp: 4100,
-    img: kanigerImg,
+    img: tanukiImg,
     avatar: '🦝',
     color: '#a16207',
     damageMin: 125,
@@ -524,7 +531,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Firefoux',
     level: 88,
     maxHp: 4500,
-    img: darkVladImg,
+    img: firefouxImg,
     avatar: '🦊',
     color: '#f97316',
     damageMin: 140,
@@ -541,7 +548,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sun Pandawa',
     level: 92,
     maxHp: 5200,
-    img: kimboImg,
+    img: sunPandawaImg,
     avatar: '☀️🐼',
     color: '#fbbf24',
     damageMin: 160,
@@ -559,7 +566,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Moon Pandawa',
     level: 95,
     maxHp: 5800,
-    img: kimboImg,
+    img: moonPandawaImg,
     avatar: '🌙🐼',
     color: '#6366f1',
     damageMin: 175,
@@ -576,7 +583,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Plain Pandawa Cub',
     level: 80,
     maxHp: 3600,
-    img: kokokoImg,
+    img: plainPandawaCubImg,
     avatar: '🐼',
     color: '#cbd5e1',
     damageMin: 110,
@@ -593,7 +600,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Kitsou Nakatomi',
     level: 100,
     maxHp: 8500,
-    img: darkVladImg,
+    img: firefouxImg,
     avatar: '🔥🦊',
     color: '#dc2626',
     damageMin: 220,
@@ -612,7 +619,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Drunken Master',
     level: 105,
     maxHp: 9500,
-    img: kimboImg,
+    img: drunkenMasterImg,
     avatar: '🍶🐼',
     color: '#a855f7',
     damageMin: 240,
