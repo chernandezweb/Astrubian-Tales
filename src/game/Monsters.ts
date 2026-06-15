@@ -35,6 +35,59 @@ import moonPandawaImg from '../assets/moon_pandawa.png';
 import plainPandawaCubImg from '../assets/plain_pandawa_cub.png';
 import drunkenMasterImg from '../assets/drunken_master.png';
 
+import feralTofuImg from '../assets/feral_tofu.png';
+import snowTofuImg from '../assets/snow_tofu.png';
+import frostGobballImg from '../assets/frost_gobball.png';
+import mossyPrespicImg from '../assets/mossy_prespic.png';
+import glacialPrespicImg from '../assets/glacial_prespic.png';
+import frigostYetiImg from '../assets/frigost_yeti.png';
+import zinitSentinelImg from '../assets/zinit_sentinel.png';
+import sandstoneCracklerImg from '../assets/sandstone_crackler.png';
+import iceCracklerImg from '../assets/ice_crackler.png';
+import mushMushImg from '../assets/mush_mush.png';
+import oysterImg from '../assets/oyster.png';
+import mangroveJellyImg from '../assets/mangrove_jelly.png';
+import otomaiApprenticeImg from '../assets/otomai_apprentice.png';
+import tideBlopImg from '../assets/tide_blop.png';
+import twilightBlopImg from '../assets/twilight_blop.png';
+import cherubImg from '../assets/cherub.png';
+import ecaflipusLuckyPawImg from '../assets/ecaflipus_lucky_paw.png';
+import frigostTenguImg from '../assets/frigost_tengu.png';
+import frostmaneWolfImg from '../assets/frostmane_wolf.png';
+import venomtailSerpentImg from '../assets/venomtail_serpent.png';
+import wabbitWarriorImg from '../assets/wabbit_warrior.png';
+import shadowKanigerImg from '../assets/shadow_kaniger.png';
+import mangroveCrocodylImg from '../assets/mangrove_crocodyl.png';
+import snowfouxImg from '../assets/snowfoux.png';
+import wabbitImg from '../assets/wabbit.png';
+import reefKokokoImg from '../assets/reef_kokoko.png';
+import sramvaShadowImg from '../assets/sramva_shadow.png';
+import countHarebourgImg from '../assets/count_harebourg.png';
+import blackWabbitImg from '../assets/black_wabbit.png';
+import shadowImpImg from '../assets/shadow_imp.png';
+import brakmarianKnightImg from '../assets/brakmarian_knight.png';
+import karadekEclipseImg from '../assets/karadek_eclipse.png';
+import frigostWardenImg from '../assets/frigost_warden.png';
+import dragonPigImg from '../assets/dragon_pig.png';
+import brutasWarmasterImg from '../assets/brutas_warmaster.png';
+import frostbiteImpImg from '../assets/frostbite_imp.png';
+import enutrosorAvariceImg from '../assets/enutrosor_avarice.png';
+import sardineSchoolImg from '../assets/sardine_school.png';
+import minotororImg from '../assets/minotoror.png';
+import crowLordImg from '../assets/crow_lord.png';
+import kralamoureBroodImg from '../assets/kralamoure_brood.png';
+import ingloriumArchonImg from '../assets/inglorium_archon.png';
+import kelpStriderImg from '../assets/kelp_strider.png';
+import zinitSummitSageImg from '../assets/zinit_summit_sage.png';
+import waWabbitImg from '../assets/wa_wabbit.png';
+import skyKnightImg from '../assets/sky_knight.png';
+import sunPriestImg from '../assets/sun_priest.png';
+import auroraBrightImg from '../assets/aurora_bright.png';
+import xeloriumChronoseerImg from '../assets/xelorium_chronoseer.png';
+import zinitPilgrimImg from '../assets/zinit_pilgrim.png';
+import pandikazeWarriorImg from '../assets/pandikaze_warrior.png';
+import dragonPigAcolyteImg from '../assets/dragon_pig_acolyte.png';
+
 export const MONSTERS: MonsterTemplate[] = [
   {
     type: 'tofu',
@@ -637,7 +690,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Dragon Pig',
     level: 110,
     maxHp: 14000,
-    img: grozillaImg,
+    img: dragonPigImg,
     avatar: '🐲🐷',
     color: '#dc2626',
     damageMin: 320,
@@ -658,7 +711,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sramva of Srambad',
     level: 150,
     maxHp: 32000,
-    img: darkVladImg,
+    img: sramvaShadowImg,
     avatar: '🌑',
     color: '#1e1b4b',
     damageMin: 480,
@@ -675,7 +728,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Avarice of Enutrosor',
     level: 152,
     maxHp: 33000,
-    img: kraloveImg,
+    img: enutrosorAvariceImg,
     avatar: '💰',
     color: '#facc15',
     damageMin: 460,
@@ -692,7 +745,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Xelorium Chronoseer',
     level: 155,
     maxHp: 35000,
-    img: kimboImg,
+    img: xeloriumChronoseerImg,
     avatar: '⏳',
     color: '#0ea5e9',
     damageMin: 500,
@@ -709,7 +762,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Lucky Paw of Ecaflipus',
     level: 153,
     maxHp: 33500,
-    img: kanigerImg,
+    img: ecaflipusLuckyPawImg,
     avatar: '🐾',
     color: '#a855f7',
     damageMin: 480,
@@ -726,7 +779,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Archon of Inglorium',
     level: 158,
     maxHp: 36000,
-    img: softOakImg,
+    img: ingloriumArchonImg,
     avatar: '🌟',
     color: '#fde047',
     damageMin: 520,
@@ -743,7 +796,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Warmaster of Brutas',
     level: 160,
     maxHp: 38000,
-    img: grozillaImg,
+    img: brutasWarmasterImg,
     avatar: '👹',
     color: '#dc2626',
     damageMin: 560,
@@ -762,7 +815,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Frigost Yeti',
     level: 130,
     maxHp: 16000,
-    img: cracklerImg,
+    img: frigostYetiImg,
     avatar: '🦣',
     color: '#bae6fd',
     damageMin: 360,
@@ -779,7 +832,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Frigost Tengu',
     level: 138,
     maxHp: 18000,
-    img: kanigerImg,
+    img: frigostTenguImg,
     avatar: '👺',
     color: '#7dd3fc',
     damageMin: 400,
@@ -797,7 +850,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Mush-Mush Sprite',
     level: 145,
     maxHp: 20000,
-    img: blopImg,
+    img: mushMushImg,
     avatar: '🍄',
     color: '#a78bfa',
     damageMin: 440,
@@ -815,7 +868,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Frostmane Wolf',
     level: 152,
     maxHp: 22500,
-    img: kanigerImg,
+    img: frostmaneWolfImg,
     avatar: '🐺',
     color: '#0ea5e9',
     damageMin: 480,
@@ -832,7 +885,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Count Harebourg (Mythical Boss)',
     level: 165,
     maxHp: 45000,
-    img: darkVladImg,
+    img: countHarebourgImg,
     avatar: '❄️👑',
     color: '#38bdf8',
     damageMin: 700,
@@ -859,7 +912,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sardine School',
     level: 110,
     maxHp: 7000,
-    img: kraloveImg,
+    img: sardineSchoolImg,
     avatar: '🐟',
     color: '#06b6d4',
     damageMin: 200,
@@ -876,7 +929,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Oyster Warden',
     level: 118,
     maxHp: 9000,
-    img: blopImg,
+    img: oysterImg,
     avatar: '🦪',
     color: '#67e8f9',
     damageMin: 240,
@@ -893,7 +946,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Kelp Strider',
     level: 122,
     maxHp: 10000,
-    img: softOakImg,
+    img: kelpStriderImg,
     avatar: '🌿',
     color: '#10b981',
     damageMin: 260,
@@ -933,7 +986,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Zinit Pilgrim',
     level: 105,
     maxHp: 9500,
-    img: kimboImg,
+    img: zinitPilgrimImg,
     avatar: '🧗',
     color: '#94a3b8',
     damageMin: 240,
@@ -949,7 +1002,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Zinit Sentinel (Elite)',
     level: 130,
     maxHp: 19000,
-    img: cracklerImg,
+    img: zinitSentinelImg,
     avatar: '🗿',
     color: '#475569',
     damageMin: 420,
@@ -966,7 +1019,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sage of Zinit Summit (Elite)',
     level: 160,
     maxHp: 42000,
-    img: softOakImg,
+    img: zinitSummitSageImg,
     avatar: '🧙',
     color: '#fbbf24',
     damageMin: 640,
@@ -989,7 +1042,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Mangrove Jelly',
     level: 96,
     maxHp: 6200,
-    img: blopImg,
+    img: mangroveJellyImg,
     avatar: '🟢',
     color: '#84cc16',
     damageMin: 175,
@@ -1006,7 +1059,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Venomtail Serpent',
     level: 102,
     maxHp: 7400,
-    img: kanigerImg,
+    img: venomtailSerpentImg,
     avatar: '🐍',
     color: '#16a34a',
     damageMin: 200,
@@ -1023,7 +1076,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: "Otomaï's Apprentice",
     level: 108,
     maxHp: 8800,
-    img: blopImg,
+    img: otomaiApprenticeImg,
     avatar: '🧪',
     color: '#a3e635',
     damageMin: 230,
@@ -1041,7 +1094,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Minotoror',
     level: 115,
     maxHp: 18000,
-    img: kraloveImg,
+    img: minotororImg,
     avatar: '🐂',
     color: '#a16207',
     damageMin: 360,
@@ -1062,7 +1115,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Wabbit',
     level: 60,
     maxHp: 1800,
-    img: kokokoImg,
+    img: wabbitImg,
     avatar: '🐰',
     color: '#fda4af',
     damageMin: 80,
@@ -1079,7 +1132,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Wabbit Warrior',
     level: 68,
     maxHp: 2500,
-    img: kanigerImg,
+    img: wabbitWarriorImg,
     avatar: '⚔️🐰',
     color: '#f43f5e',
     damageMin: 100,
@@ -1096,7 +1149,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Black Wabbit',
     level: 72,
     maxHp: 2900,
-    img: darkVladImg,
+    img: blackWabbitImg,
     avatar: '🐇',
     color: '#1f2937',
     damageMin: 110,
@@ -1113,7 +1166,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Wa Wabbit (King Boss)',
     level: 80,
     maxHp: 5200,
-    img: softOakImg,
+    img: waWabbitImg,
     avatar: '👑🐰',
     color: '#fbbf24',
     damageMin: 175,
@@ -1135,7 +1188,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Feral Tofu',
     level: 4,
     maxHp: 38,
-    img: tofuImg,
+    img: feralTofuImg,
     avatar: '🐤',
     color: '#fde68a',
     damageMin: 5,
@@ -1151,7 +1204,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Mossy Prespic',
     level: 13,
     maxHp: 130,
-    img: wildPrespicImg,
+    img: mossyPrespicImg,
     avatar: '🌿🦔',
     color: '#65a30d',
     damageMin: 16,
@@ -1167,7 +1220,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sandstone Crackler',
     level: 32,
     maxHp: 1100,
-    img: cracklerImg,
+    img: sandstoneCracklerImg,
     avatar: '🟫',
     color: '#a16207',
     damageMin: 38,
@@ -1184,7 +1237,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Tide Blop',
     level: 48,
     maxHp: 1850,
-    img: blopImg,
+    img: tideBlopImg,
     avatar: '🌊🟢',
     color: '#0ea5e9',
     damageMin: 60,
@@ -1200,7 +1253,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Shadow Kaniger',
     level: 58,
     maxHp: 2400,
-    img: kanigerImg,
+    img: shadowKanigerImg,
     avatar: '🌑🐅',
     color: '#1f2937',
     damageMin: 92,
@@ -1216,7 +1269,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Reef Kokoko',
     level: 66,
     maxHp: 3100,
-    img: kokokoImg,
+    img: reefKokokoImg,
     avatar: '🌴🥥',
     color: '#22c55e',
     damageMin: 115,
@@ -1232,7 +1285,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Twilight Blop',
     level: 78,
     maxHp: 4200,
-    img: blopImg,
+    img: twilightBlopImg,
     avatar: '🌅🟢',
     color: '#a78bfa',
     damageMin: 142,
@@ -1249,7 +1302,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Pandikaze Warrior',
     level: 88,
     maxHp: 5500,
-    img: kimboImg,
+    img: pandikazeWarriorImg,
     avatar: '🥋🐼',
     color: '#dc2626',
     damageMin: 175,
@@ -1265,7 +1318,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Dragon Pig Acolyte',
     level: 105,
     maxHp: 8200,
-    img: kimboImg,
+    img: dragonPigAcolyteImg,
     avatar: '🐷🛐',
     color: '#f97316',
     damageMin: 230,
@@ -1282,7 +1335,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Frostbite Imp',
     level: 125,
     maxHp: 12000,
-    img: grozillaImg,
+    img: frostbiteImpImg,
     avatar: '👹❄️',
     color: '#38bdf8',
     damageMin: 285,
@@ -1298,7 +1351,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Kralamoure Brood',
     level: 135,
     maxHp: 14500,
-    img: kraloveImg,
+    img: kralamoureBroodImg,
     avatar: '🦑',
     color: '#9333ea',
     damageMin: 320,
@@ -1314,7 +1367,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Mangrove Crocodyl',
     level: 100,
     maxHp: 7600,
-    img: kanigerImg,
+    img: mangroveCrocodylImg,
     avatar: '🐊',
     color: '#16a34a',
     damageMin: 195,
@@ -1333,7 +1386,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Shadow Imp',
     level: 132,
     maxHp: 14000,
-    img: darkVladImg,
+    img: shadowImpImg,
     avatar: '😈',
     color: '#7c3aed',
     damageMin: 320,
@@ -1350,7 +1403,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Brakmarian Knight',
     level: 138,
     maxHp: 16500,
-    img: darkVladImg,
+    img: brakmarianKnightImg,
     avatar: '🛡️🦇',
     color: '#1e1b4b',
     damageMin: 360,
@@ -1368,7 +1421,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Crow Lord',
     level: 145,
     maxHp: 19000,
-    img: kraloveImg,
+    img: crowLordImg,
     avatar: '🐦‍⬛',
     color: '#0f172a',
     damageMin: 400,
@@ -1386,7 +1439,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Karadek the Eclipse',
     level: 150,
     maxHp: 32000,
-    img: darkVladImg,
+    img: karadekEclipseImg,
     avatar: '🌑👑',
     color: '#020617',
     damageMin: 580,
@@ -1408,7 +1461,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Cherub',
     level: 102,
     maxHp: 7800,
-    img: blopImg,
+    img: cherubImg,
     avatar: '👼',
     color: '#fde68a',
     damageMin: 215,
@@ -1425,7 +1478,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sky Knight',
     level: 110,
     maxHp: 9500,
-    img: softOakImg,
+    img: skyKnightImg,
     avatar: '🛡️☀️',
     color: '#fbbf24',
     damageMin: 250,
@@ -1443,7 +1496,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Sun Priest',
     level: 120,
     maxHp: 12000,
-    img: softOakImg,
+    img: sunPriestImg,
     avatar: '🌞🙏',
     color: '#fcd34d',
     damageMin: 290,
@@ -1461,7 +1514,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Aurora the Bright',
     level: 130,
     maxHp: 24000,
-    img: softOakImg,
+    img: auroraBrightImg,
     avatar: '🌟👑',
     color: '#facc15',
     damageMin: 460,
@@ -1486,7 +1539,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Snow Tofu',
     level: 60,
     maxHp: 1900,
-    img: tofuImg,
+    img: snowTofuImg,
     avatar: '🐤❄️',
     color: '#bae6fd',
     damageMin: 140,
@@ -1503,7 +1556,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Frost Gobball',
     level: 68,
     maxHp: 2600,
-    img: gobballImg,
+    img: frostGobballImg,
     avatar: '🐑❄️',
     color: '#7dd3fc',
     damageMin: 175,
@@ -1521,7 +1574,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Glacial Prespic',
     level: 74,
     maxHp: 3200,
-    img: wildPrespicImg,
+    img: glacialPrespicImg,
     avatar: '🦔❄️',
     color: '#67e8f9',
     damageMin: 210,
@@ -1539,7 +1592,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Ice Crackler',
     level: 82,
     maxHp: 4400,
-    img: cracklerImg,
+    img: iceCracklerImg,
     avatar: '🪨❄️',
     color: '#38bdf8',
     damageMin: 270,
@@ -1556,7 +1609,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Snowfoux Stalker',
     level: 88,
     maxHp: 5400,
-    img: kanigerImg,
+    img: snowfouxImg,
     avatar: '🐺❄️',
     color: '#0ea5e9',
     damageMin: 320,
@@ -1574,7 +1627,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Frigost Warden',
     level: 95,
     maxHp: 14000,
-    img: darkVladImg,
+    img: frigostWardenImg,
     avatar: '⚔️❄️',
     color: '#0284c7',
     damageMin: 420,
