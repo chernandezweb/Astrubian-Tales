@@ -14493,7 +14493,7 @@ export const App: React.FC = () => {
                                         👹 {worldBossServer.name}
                                       </h2>
                                       <p style={{ margin: 0, color: '#a78bfa', fontSize: '0.85rem' }}>
-                                        This boss is shared across all players in the realm! Chip at its massive HP pool to earn weekly rewards.
+                                        This boss is shared across all players in the realm! Chip at its massive HP pool to earn defeat rewards.
                                       </p>
                                     </div>
                                     <div className="glass-panel" style={{ padding: '8px 16px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(167,139,250,0.3)' }}>
@@ -14642,7 +14642,7 @@ export const App: React.FC = () => {
                                                   <td style={{ padding: '8px' }}>{medal || rank}</td>
                                                   <td style={{ padding: '8px', color: isPlayer ? 'var(--c-gold)' : '#fff' }}>
                                                     {c.name} {isPlayer && '(You)'}
-                                                    {rank === 1 && <span style={{ fontSize: '0.65rem', color: '#f59e0b', marginLeft: '6px' }}>👑 Weekly Leader</span>}
+                                                    {rank === 1 && <span style={{ fontSize: '0.65rem', color: '#f59e0b', marginLeft: '6px' }}>👑 Lead Contributor</span>}
                                                   </td>
                                                   <td style={{ padding: '8px', textAlign: 'right' }}>{c.damage.toLocaleString()}</td>
                                                   <td style={{ padding: '8px', textAlign: 'right', color: '#a78bfa' }}>{pct.toFixed(2)}%</td>
@@ -14666,8 +14666,8 @@ export const App: React.FC = () => {
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                       <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #f59e0b', borderRadius: '4px' }}>
-                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>👑 Weekly MVP (Top Contributor)</div>
-                                        <div style={{ fontSize: '0.75rem', color: '#f59e0b' }}>Exclusive Week Title: « World Slayer »</div>
+                                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}>👑 Realm MVP (Top Contributor)</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#f59e0b' }}>Exclusive Title: « World Slayer »</div>
                                       </div>
                                       <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderLeft: '3px solid #a78bfa', borderRadius: '4px' }}>
                                         <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#fff' }}> Tier 1 (10M+ Damage)</div>
