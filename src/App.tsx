@@ -14163,6 +14163,22 @@ export const App: React.FC = () => {
                     >
                       👿 World Boss
                     </button>
+                    <button
+                      onClick={() => setSocialSubTab('marketplace')}
+                      style={{
+                        padding: '8px 16px',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        borderRadius: '6px',
+                        background: socialSubTab === 'marketplace' ? 'linear-gradient(135deg, #10b981, #065f46)' : 'rgba(255,255,255,0.05)',
+                        border: socialSubTab === 'marketplace' ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      🛍️ HDV (Market)
+                    </button>
                   </div>
 
                   {socialSubTab === 'leaderboard' && (
