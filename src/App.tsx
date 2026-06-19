@@ -989,7 +989,7 @@ export const getEquipmentItemFromId = (itemId: string): EquipmentItem | null => 
     return {
       id: dbItem.id,
       name: dbItem.name,
-      slot: (baseId.endsWith('_dofus') || baseId.includes('dofus')) ? 'dofus' : (dbItem.type as any),
+      slot: (baseId.endsWith('_dofus') || baseId.includes('dofus')) ? 'dofus' : (dbItem.type === 'cape' ? 'cloak' : dbItem.type as any),
       rarity: (dbItem.rarity as any) || 'common',
       stats: dbItem.stats || {},
       cost: {},
@@ -3237,7 +3237,9 @@ export const App: React.FC = () => {
             resolvedEquipped[slot] = { ...eqItem, id: itemId };
           }
         } else if (typeof item === 'object' && (item as any).stats) {
-          resolvedEquipped[slot] = item as EquipmentItem;
+          const eq = item as EquipmentItem;
+          if ((eq.slot as string) === 'cape') eq.slot = 'cloak';
+          resolvedEquipped[slot] = eq;
         }
       });
     }
@@ -3277,7 +3279,9 @@ export const App: React.FC = () => {
             migratedBreadCount += 1;
             return;
           }
-          resolvedBag.push(item);
+          const loadedItem = item as EquipmentItem;
+          if ((loadedItem.slot as string) === 'cape') loadedItem.slot = 'cloak';
+          resolvedBag.push(loadedItem);
         }
       });
     }
@@ -8940,7 +8944,7 @@ export const App: React.FC = () => {
 
   // --- EQUIP/UNEQUIP GEAR ---
   const handleEquip = (item: EquipmentItem) => {
-    let slot: string = item.slot;
+    let slot: string = (item.slot as string) === 'cape' ? 'cloak' : item.slot;
     if (slot === 'ring') {
       if (selectedEquipSlot === 'ring' || selectedEquipSlot === 'ring2') {
         slot = selectedEquipSlot;
