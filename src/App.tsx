@@ -1738,6 +1738,8 @@ export const App: React.FC = () => {
   const [activeDungeonId, setActiveDungeonId] = useState<string | null>(null);
   const [dungeonStage, setDungeonStage] = useState<number>(0);
   const [autoRepeatDungeonId, setAutoRepeatDungeonId] = useState<string | null>(null);
+  const [marketSearchQuery, setMarketSearchQuery] = useState('');
+  const [marketCategoryFilter, setMarketCategoryFilter] = useState<'all' | 'raw' | 'drops' | 'keys'>('all');
   // Tracks whether the current dungeon run was launched from Explore Mode so we
   // can return the player to the explore map after completion / defeat instead
   // of leaving them in the regular zone-combat loop.
@@ -3906,7 +3908,9 @@ export const App: React.FC = () => {
     overrideExploreModeActive?: boolean,
     overrideAdventurePaused?: boolean,
     overrideActiveGatherId?: string | null,
-    overrideZone?: number
+    overrideZone?: number,
+    overrideGold?: number,
+    overrideInventory?: Record<string, number>
   ) => {
     if (screen !== 'game') return;
     if (offlineReport) return;
@@ -3917,7 +3921,7 @@ export const App: React.FC = () => {
       class_name: selectedClassId,
       level,
       xp,
-      gold,
+      gold: overrideGold !== undefined ? overrideGold : gold,
       stat_points: statPoints,
       base_stats: baseStats,
       equipment: equipped,
@@ -3925,7 +3929,7 @@ export const App: React.FC = () => {
       map_x: overrideZone !== undefined ? overrideZone : selectedZone,
       friends: {
         exploreModeActive: overrideExploreModeActive !== undefined ? overrideExploreModeActive : exploreModeActive,
-        inventory,
+        inventory: overrideInventory !== undefined ? overrideInventory : inventory,
         shopUpgrades,
         toolsUpgrade,
         purchasedStatsCount,
@@ -4347,6 +4351,23 @@ export const App: React.FC = () => {
     }
     if (saveGameRef.current) {
       void saveGameRef.current(undefined, undefined, false, undefined, undefined, resourceId);
+    }
+  };
+
+  // Helper to buy resources in the Marketplace and save immediately
+  const handleBuyMarketResource = (itemId: string, qty: number, priceEach: number) => {
+    const totalPrice = priceEach * qty;
+    if (gold < totalPrice) {
+      addLog(`❌ Not enough Kamas to buy ${qty}x ${ITEMS_DATABASE[itemId]?.name || itemId}!`, 'damage');
+      return;
+    }
+    const nextGold = gold - totalPrice;
+    setGold(nextGold);
+    const nextInv = { ...inventory, [itemId]: (inventory[itemId] || 0) + qty };
+    setInventory(nextInv);
+    addLog(`🛍️ Purchased ${qty}x ${ITEMS_DATABASE[itemId]?.name || itemId} for ${totalPrice.toLocaleString()} Kamas.`, 'success');
+    if (saveGameRef.current) {
+      void saveGameRef.current(undefined, undefined, false, undefined, undefined, undefined, undefined, nextGold, nextInv);
     }
   };
 
@@ -14750,6 +14771,161 @@ export const App: React.FC = () => {
                           )}
                         </>
                       )}
+                    </div>
+                  )}
+
+                  {socialSubTab === 'marketplace' && (
+                    <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease-out', textAlign: 'left' }}>
+                      <div>
+                        <h3 style={{ margin: '0 0 4px 0', fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                          🛍️ Hôtel des Ventes (HDV) — Resource Market
+                        </h3>
+                        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--c-text-muted)', lineHeight: '1.4' }}>
+                          Buy resources at fixed prices. Prices scale dynamically with your level (+5% per level) and prestige level (+50% per prestige level) to maintain game progression and difficulty.
+                        </p>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
+                          <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.9rem' }}>🔍</span>
+                          <input
+                            type="text"
+                            placeholder="Search resources by name..."
+                            value={marketSearchQuery}
+                            onChange={e => setMarketSearchQuery(e.target.value)}
+                            style={{
+                              width: '100%',
+                              padding: '8px 12px 8px 32px',
+                              background: 'rgba(0, 0, 0, 0.3)',
+                              border: '1px solid rgba(255, 255, 255, 0.1)',
+                              borderRadius: '6px',
+                              color: '#fff',
+                              fontSize: '0.85rem'
+                            }}
+                          />
+                        </div>
+                        
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          {(['all', 'raw', 'drops', 'keys'] as const).map(cat => (
+                            <button
+                              key={cat}
+                              onClick={() => setMarketCategoryFilter(cat)}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: '4px',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                background: marketCategoryFilter === cat ? 'var(--c-gold)' : 'rgba(255, 255, 255, 0.05)',
+                                border: marketCategoryFilter === cat ? '1px solid var(--c-gold)' : '1px solid rgba(255, 255, 255, 0.1)',
+                                color: marketCategoryFilter === cat ? '#000' : '#fff',
+                                cursor: 'pointer',
+                                textTransform: 'uppercase'
+                              }}
+                            >
+                              {cat === 'all' ? 'All' : cat === 'raw' ? 'Harvested' : cat === 'drops' ? 'Monster Drops' : 'Dungeon Keys'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {(() => {
+                        const priceMultiplier = 1 + (level - 1) * 0.05 + (prestigeLevel || 0) * 0.5;
+
+                        const resourcesToRender = Object.values(ITEMS_DATABASE).filter(item => {
+                          if (item.type !== 'resource') return false;
+                          
+                          // category filter
+                          if (marketCategoryFilter === 'raw') {
+                            const rawList = ['wheat', 'wood', 'iron', 'fish', 'sunflower_seed'];
+                            if (!rawList.includes(item.id)) return false;
+                          } else if (marketCategoryFilter === 'keys') {
+                            if (!item.id.endsWith('_key')) return false;
+                          } else if (marketCategoryFilter === 'drops') {
+                            const rawList = ['wheat', 'wood', 'iron', 'fish', 'sunflower_seed'];
+                            if (rawList.includes(item.id) || item.id.endsWith('_key')) return false;
+                          }
+
+                          // search filter
+                          if (marketSearchQuery.trim()) {
+                            const q = marketSearchQuery.toLowerCase();
+                            return item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q);
+                          }
+                          
+                          return true;
+                        });
+
+                        return (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '15px', maxHeight: '500px', overflowY: 'auto', paddingRight: '6px' }}>
+                            {resourcesToRender.map(item => {
+                              const baseBuyPrice = Math.max(10, Math.round(item.price * 8));
+                              const finalBuyPrice = Math.round(baseBuyPrice * priceMultiplier);
+                              const playerQty = inventory[item.id] || 0;
+                              
+                              return (
+                                <div key={item.id} className="glass-panel" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px', background: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                    <span style={{ fontSize: '2rem' }}>{item.icon || '📦'}</span>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                      <div style={{ fontWeight: 'bold', color: 'var(--c-gold)', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {item.name}
+                                      </div>
+                                      <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
+                                        Owned: <span style={{ color: '#fff', fontWeight: 'bold' }}>{playerQty}</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  
+                                  <div style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)', minHeight: '32px', lineHeight: '1.3' }}>
+                                    {item.description}
+                                  </div>
+                                  
+                                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px', marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                    <div style={{ minWidth: 0 }}>
+                                      <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>Price each</div>
+                                      <div style={{ fontSize: '0.85rem', color: 'var(--c-gold)', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {finalBuyPrice.toLocaleString()}g
+                                      </div>
+                                    </div>
+                                    
+                                    <div style={{ display: 'flex', gap: '4px' }}>
+                                      {[1, 10, 100].map(qty => {
+                                        const totalCost = finalBuyPrice * qty;
+                                        const canAfford = gold >= totalCost;
+                                        return (
+                                          <button
+                                            key={qty}
+                                            disabled={!canAfford}
+                                            onClick={() => handleBuyMarketResource(item.id, qty, finalBuyPrice)}
+                                            style={{
+                                              padding: '4px 6px',
+                                              fontSize: '0.7rem',
+                                              fontWeight: 'bold',
+                                              borderRadius: '4px',
+                                              background: canAfford ? 'var(--c-green)' : 'rgba(255,255,255,0.02)',
+                                              border: 'none',
+                                              color: canAfford ? '#000' : 'var(--c-text-muted)',
+                                              cursor: canAfford ? 'pointer' : 'not-allowed',
+                                              transition: 'all 0.1s'
+                                            }}
+                                            title={`Buy ${qty} for ${(totalCost).toLocaleString()} Kamas`}
+                                          >
+                                            +{qty}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            {resourcesToRender.length === 0 && (
+                              <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--c-text-muted)' }}>
+                                No matching resources found.
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>
