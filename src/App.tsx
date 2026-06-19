@@ -3898,7 +3898,11 @@ export const App: React.FC = () => {
   const saveGame = useCallback(async (
     overrideGuild?: any,
     overridePerceptors?: any[],
-    force = false
+    force = false,
+    overrideExploreModeActive?: boolean,
+    overrideAdventurePaused?: boolean,
+    overrideActiveGatherId?: string | null,
+    overrideZone?: number
   ) => {
     if (screen !== 'game') return;
     if (offlineReport) return;
@@ -3914,9 +3918,9 @@ export const App: React.FC = () => {
       base_stats: baseStats,
       equipment: equipped,
       bag: craftedInventory,
-      map_x: selectedZone,
+      map_x: overrideZone !== undefined ? overrideZone : selectedZone,
       friends: {
-        exploreModeActive,
+        exploreModeActive: overrideExploreModeActive !== undefined ? overrideExploreModeActive : exploreModeActive,
         inventory,
         shopUpgrades,
         toolsUpgrade,
@@ -3944,8 +3948,8 @@ export const App: React.FC = () => {
         spellVariants,
         weeklyQuestState,
         lifetimeXp,
-        activeGatherId,
-        adventurePaused,
+        activeGatherId: overrideActiveGatherId !== undefined ? overrideActiveGatherId : activeGatherId,
+        adventurePaused: overrideAdventurePaused !== undefined ? overrideAdventurePaused : adventurePaused,
         mastery,
         pets,
         petEggs,
@@ -4320,6 +4324,28 @@ export const App: React.FC = () => {
     saveGameRef.current = saveGame;
   }, [saveGame]);
 
+  // Helper to toggle adventure pause state and save immediately
+  const toggleAdventurePaused = (overrideVal?: boolean) => {
+    const nextVal = overrideVal !== undefined ? overrideVal : !adventurePaused;
+    setAdventurePaused(nextVal);
+    if (saveGameRef.current) {
+      void saveGameRef.current(undefined, undefined, false, undefined, nextVal);
+    }
+  };
+
+  // Helper to start gathering a resource and save immediately
+  const handleStartGathering = (resourceId: string | null) => {
+    setActiveGatherId(resourceId);
+    if (resourceId) {
+      setActiveMonster(null);
+      activeMonsterRef.current = null;
+      resetCombatProgress();
+    }
+    if (saveGameRef.current) {
+      void saveGameRef.current(undefined, undefined, false, undefined, undefined, resourceId);
+    }
+  };
+
   // Load daily Almanax offering on mount
   useEffect(() => {
     const idx = getDailyAlmanaxIndex();
@@ -4539,7 +4565,7 @@ export const App: React.FC = () => {
           break;
         case 'togglePause':
           e.preventDefault();
-          setAdventurePaused(prev => !prev);
+          toggleAdventurePaused();
           break;
       }
     };
@@ -4903,6 +4929,9 @@ export const App: React.FC = () => {
       activeMonsterRef.current = null;
       resetCombatProgress();
       setAdventurePaused(true);
+      if (saveGameRef.current) {
+        void saveGameRef.current(undefined, undefined, false, undefined, true, undefined, index);
+      }
     }
   };
 
@@ -7685,7 +7714,7 @@ export const App: React.FC = () => {
     if (autoPauseHpThreshold > 0 && nextPlayerHp > 0 && !adventurePaused) {
       const hpFraction = nextPlayerHp / Math.max(1, computedStats.maxHp);
       if (hpFraction <= autoPauseHpThreshold) {
-        setAdventurePaused(true);
+        toggleAdventurePaused(true);
         addLog(`🛡️ Auto-pause triggered (HP at ${Math.round(hpFraction * 100)}% — below ${Math.round(autoPauseHpThreshold * 100)}% threshold).`, 'info');
       }
     }
@@ -10577,6 +10606,9 @@ export const App: React.FC = () => {
                       <button
                         onClick={() => {
                           setExploreModeActive(false);
+                          if (saveGameRef.current) {
+                            void saveGameRef.current(undefined, undefined, false, false);
+                          }
                         }}
                         style={{
                           padding: '6px 16px',
@@ -10597,6 +10629,9 @@ export const App: React.FC = () => {
                           setExploreModeActive(true);
                           setActiveMonster(null);
                           activeMonsterRef.current = null;
+                          if (saveGameRef.current) {
+                            void saveGameRef.current(undefined, undefined, false, true);
+                          }
                         }}
                         style={{
                           padding: '6px 16px',
@@ -10639,7 +10674,12 @@ export const App: React.FC = () => {
                         foodCooldownRemainingMs={breadCooldownRemainingMs}
                         foodUsesThisCombat={foodUsesThisCombat}
                         maxFoodPerFight={MAX_FOOD_PER_FIGHT}
-                        onExitExploreMode={() => setExploreModeActive(false)}
+                        onExitExploreMode={() => {
+                          setExploreModeActive(false);
+                          if (saveGameRef.current) {
+                            void saveGameRef.current(undefined, undefined, false, false);
+                          }
+                        }}
                         charName={charName}
                         xp={xp}
                         xpNeeded={xpNeeded}
@@ -10899,7 +10939,7 @@ export const App: React.FC = () => {
 
                           <div className="arena-control-row" style={{ justifyContent: 'center' }}>
                             <button
-                              onClick={() => setAdventurePaused(!adventurePaused)}
+                              onClick={() => toggleAdventurePaused()}
                               className="arena-play-pause-btn"
                             >
                               {adventurePaused ? <Play size={16} color="var(--c-green)" /> : <Pause size={16} color="var(--c-gold)" />}
@@ -11445,10 +11485,10 @@ export const App: React.FC = () => {
                                   setActiveMonster(null);
                                   activeMonsterRef.current = null;
                                   resetCombatProgress();
-                                  setAdventurePaused(false);
+                                  toggleAdventurePaused(false);
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
                                 } else {
-                                  setAdventurePaused(!adventurePaused);
+                                  toggleAdventurePaused();
                                 }
                               }}
                               className="start-fight-btn"
@@ -11672,7 +11712,7 @@ export const App: React.FC = () => {
 
                               {!isLocked && (
                                 <button
-                                  onClick={() => setActiveGatherId(isActive ? null : res.id)}
+                                  onClick={() => handleStartGathering(isActive ? null : res.id)}
                                   className={`wood-action-button ${isActive ? 'stop-btn' : ''}`}
                                 >
                                   {isActive ? 'STOP' : 'HARVEST'}
