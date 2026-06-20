@@ -15,6 +15,7 @@ import moonImg from '../assets/moon.png';
 import darkVladImg from '../assets/dark_vlad.png';
 import grozillaImg from '../assets/grozilla.png';
 import kraloveImg from '../assets/kralove.png';
+import kralamoureImg from '../assets/kralamoure.png';
 import softOakImg from '../assets/soft_oak.png';
 import kimboImg from '../assets/kimbo.png';
 
@@ -30,6 +31,7 @@ import pandikazeImg from '../assets/pandikaze.png';
 import bambooBanditImg from '../assets/bamboo_bandit.png';
 import tanukiImg from '../assets/tanuki.png';
 import firefouxImg from '../assets/firefoux.png';
+import kitsouImg from '../assets/kitsou.png';
 import sunPandawaImg from '../assets/sun_pandawa.png';
 import moonPandawaImg from '../assets/moon_pandawa.png';
 import plainPandawaCubImg from '../assets/plain_pandawa_cub.png';
@@ -653,7 +655,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Kitsou Nakatomi',
     level: 100,
     maxHp: 8500,
-    img: firefouxImg,
+    img: kitsouImg,
     avatar: '🔥🦊',
     color: '#dc2626',
     damageMin: 220,
@@ -963,7 +965,7 @@ export const MONSTERS: MonsterTemplate[] = [
     name: 'Kralamoure',
     level: 130,
     maxHp: 26000,
-    img: kraloveImg,
+    img: kralamoureImg,
     avatar: '🐙',
     color: '#7c3aed',
     damageMin: 420,
