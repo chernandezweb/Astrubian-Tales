@@ -2878,20 +2878,21 @@ body, html, #root {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 130px;
+  min-width: 170px;
+  max-width: 210px;
   z-index: 10;
 }
 
 .arena-vs-icon-box {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(251, 191, 36, 0.2) 0%, rgba(20, 26, 44, 0.9) 100%);
   border: 1px solid rgba(251, 191, 36, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   box-shadow: 0 0 16px rgba(251, 191, 36, 0.25), 0 4px 12px rgba(0, 0, 0, 0.5);
   transition: all 0.2s ease;
 }
@@ -2899,46 +2900,74 @@ body, html, #root {
 .arena-control-row {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
 }
 
 .arena-play-pause-btn {
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 50%;
-  cursor: pointer;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  width: 30px;
-  height: 30px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 5px 12px !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  border-radius: 20px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  letter-spacing: 0.4px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  border: 1px solid rgba(251, 191, 36, 0.4) !important;
 }
 
-.arena-play-pause-btn:hover {
-  transform: scale(1.1);
-  border-color: var(--c-gold);
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+.arena-play-pause-btn.playing {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(180, 83, 9, 0.4) 100%) !important;
+  color: #fde047 !important;
+  border-color: rgba(251, 191, 36, 0.5) !important;
+}
+
+.arena-play-pause-btn.playing:hover {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.4) 0%, rgba(180, 83, 9, 0.6) 100%) !important;
+  border-color: #facc15 !important;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.4) !important;
+  transform: translateY(-1px) !important;
+}
+
+.arena-play-pause-btn.paused {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.4) 100%) !important;
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  color: #6ee7b7 !important;
+}
+
+.arena-play-pause-btn.paused:hover {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.4) 0%, rgba(5, 150, 105, 0.6) 100%) !important;
+  border-color: #34d399 !important;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.4) !important;
+  transform: translateY(-1px) !important;
 }
 
 .arena-pause-select {
   background: rgba(10, 15, 28, 0.85);
   color: var(--c-gold);
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  border: 1px solid rgba(251, 191, 36, 0.35);
   border-radius: 6px;
   font-size: 0.68rem;
-  padding: 4px 6px;
+  padding: 4px 8px;
+  height: 28px;
   cursor: pointer;
   font-weight: 800;
   outline: none;
-  transition: border-color 0.2s;
+  transition: all 0.2s;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .arena-pause-select:hover, .arena-pause-select:focus {
   border-color: var(--c-gold);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.3);
 }
 
 .arena-progress-fill-combat {

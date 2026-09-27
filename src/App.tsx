@@ -10934,6 +10934,10 @@ export const App: React.FC = () => {
                       </div>
                       <h3 className="arena-entity-name">{charName}</h3>
                       <div className="arena-entity-desc" style={{ color: classTemplate.color }}>Lvl {level} {classTemplate.name}</div>
+                      <div style={{ display: 'flex', gap: '8px', fontSize: '0.68rem', fontWeight: 'bold', color: 'var(--c-text-muted)', marginBottom: '6px' }}>
+                        <span style={{ color: '#38bdf8' }}>⚡ {computedStats.ap} AP</span>
+                        <span style={{ color: '#4ade80' }}>👟 {computedStats.mp} MP</span>
+                      </div>
 
                       <div className="arena-entity-hp-row">
                         <span>HP:</span>
@@ -10947,7 +10951,7 @@ export const App: React.FC = () => {
                     {/* Middle: Turn Progress & VS icon */}
                     <div className="arena-vs-panel">
                       {isRecovering ? (
-                        <div style={{ width: '120px', textAlign: 'center' }}>
+                        <div style={{ width: '130px', textAlign: 'center' }}>
                           <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
                           <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
                           <div className="arena-progress-container" style={{ marginTop: '8px' }}>
@@ -10955,17 +10959,19 @@ export const App: React.FC = () => {
                           </div>
                         </div>
                       ) : (
-                        <div style={{ width: '120px', textAlign: 'center' }}>
+                        <div style={{ width: '100%', textAlign: 'center' }}>
                           <div className="arena-vs-icon-box" style={{ margin: '0 auto 8px auto' }}>
                             <Swords size={20} color="var(--c-gold)" />
                           </div>
 
-                          <div className="arena-control-row" style={{ justifyContent: 'center' }}>
+                          <div className="arena-control-row">
                             <button
                               onClick={() => toggleAdventurePaused()}
-                              className="arena-play-pause-btn"
+                              className={`arena-play-pause-btn ${adventurePaused ? 'paused' : 'playing'}`}
+                              title={adventurePaused ? "Resume auto-combat" : "Pause auto-combat"}
                             >
-                              {adventurePaused ? <Play size={16} color="var(--c-green)" /> : <Pause size={16} color="var(--c-gold)" />}
+                              {adventurePaused ? <Play size={12} fill="currentColor" /> : <Pause size={12} fill="currentColor" />}
+                              <span>{adventurePaused ? 'Resume' : 'Pause'}</span>
                             </button>
                             <select
                               value={autoPauseHpThreshold}
@@ -10974,15 +10980,20 @@ export const App: React.FC = () => {
                               className="arena-pause-select"
                             >
                               <option value={0}>🛡️ Off</option>
-                              <option value={0.15}>🛡️ 15%</option>
-                              <option value={0.25}>🛡️ 25%</option>
-                              <option value={0.4}>🛡️ 40%</option>
-                              <option value={0.6}>🛡️ 60%</option>
+                              <option value={0.15}>🛡️ 15% HP</option>
+                              <option value={0.25}>🛡️ 25% HP</option>
+                              <option value={0.4}>🛡️ 40% HP</option>
+                              <option value={0.6}>🛡️ 60% HP</option>
                             </select>
                           </div>
 
-                          <div className="arena-progress-container">
-                            <div id="combat-progress-bar" className="arena-progress-fill-combat" style={{ width: `${combatProgressRef.current}%` }} />
+                          <div style={{ width: '100%', marginTop: '4px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'center', fontSize: '0.6rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>
+                              <span>Turn Charge</span>
+                            </div>
+                            <div className="arena-progress-container">
+                              <div id="combat-progress-bar" className="arena-progress-fill-combat" style={{ width: `${combatProgressRef.current}%` }} />
+                            </div>
                           </div>
                         </div>
                       )}
@@ -11009,7 +11020,12 @@ export const App: React.FC = () => {
                         <h3 className="arena-entity-name" style={{ color: activeMonster.isArchmonster ? '#fbbf24' : activeMonster.color, textShadow: activeMonster.isArchmonster ? '0 0 10px rgba(251, 191, 36, 0.4)' : undefined }}>
                           {activeMonster.isArchmonster ? '👑 ' : ''}{activeMonster.name}
                         </h3>
-                        <div className="arena-entity-desc">Lvl {activeMonster.level} Monster</div>
+                        <div className="arena-entity-desc">
+                          <span style={{ background: 'rgba(255,255,255,0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)', fontWeight: 'bold' }}>
+                            Lvl {activeMonster.level}
+                          </span>
+                          {' '}{activeMonster.type ? activeMonster.type.toUpperCase().replace('_', ' ') : 'Monster'}
+                        </div>
 
                         <div className="arena-entity-hp-row">
                           <span>HP:</span>

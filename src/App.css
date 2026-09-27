@@ -962,7 +962,7 @@ body.theme-dofus-day .text-muted {
 }
 
 /* Global button enhancements: bigger, clear, well-spaced, styled like Farming page buttons */
-.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn) {
+.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):not(.arena-play-pause-btn) {
   min-height: 44px;
   padding: 12px 18px;
   font-family: var(--font-display);
@@ -975,13 +975,13 @@ body.theme-dofus-day .text-muted {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):hover:not(:disabled) {
+.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):not(.arena-play-pause-btn):hover:not(:disabled) {
   filter: brightness(1.15);
   transform: translateY(-1.5px);
   box-shadow: 0 6px 14px rgba(0,0,0,0.4);
 }
 
-.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):active:not(:disabled) {
+.glass-panel button:not(.sidebar-nav-btn):not(.mobile-nav-trigger):not(.mobile-nav-opt):not(.event-card-close-btn):not(.console-caret-btn):not(.equip-slot):not(.bag-slot):not(.quick-heal-btn):not(.premium-char-settings-btn):not(.arena-play-pause-btn):active:not(:disabled) {
   transform: translateY(0.5px);
   box-shadow: 0 2px 6px rgba(0,0,0,0.2);
 }
