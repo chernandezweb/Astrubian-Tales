@@ -11043,7 +11043,6 @@ export const App: React.FC = () => {
                     <div className="arena-entity-card">
                       <div className="arena-entity-image-box">
                         <img src={classTemplate.img} alt={charName} className="arena-entity-image ankama-player-alive" />
-                        <div className="arena-pedestal-ring" />
                       </div>
                       <h3 className="arena-entity-name">{charName}</h3>
                       <div className="arena-entity-desc" style={{ color: classTemplate.color }}>Lvl {level} {classTemplate.name}</div>
@@ -11128,7 +11127,6 @@ export const App: React.FC = () => {
                           ) : (
                             <span className="arena-entity-emoji">{activeMonster.img || '👾'}</span>
                           )}
-                          <div className="arena-pedestal-ring" />
                         </div>
                         <h3 className="arena-entity-name" style={{ color: activeMonster.isArchmonster ? '#fbbf24' : activeMonster.color, textShadow: activeMonster.isArchmonster ? '0 0 10px rgba(251, 191, 36, 0.4)' : undefined }}>
                           {activeMonster.isArchmonster ? '👑 ' : ''}{activeMonster.name}

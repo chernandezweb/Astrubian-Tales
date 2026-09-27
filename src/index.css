@@ -2791,15 +2791,12 @@ body, html, #root {
 }
 
 .arena-entity-image-box {
-  width: 88px;
-  height: 88px;
+  width: 100px;
+  height: 100px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 70%, rgba(251, 191, 36, 0.15) 0%, rgba(0, 0, 0, 0.5) 70%, transparent 100%);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+  margin-bottom: 8px;
   position: relative;
 }
 
@@ -4340,21 +4337,6 @@ body.tab-hidden * {
 .ankama-monster-alive {
   animation: ankamaMonsterBreathe 3.2s ease-in-out infinite;
   transform-origin: bottom center;
-}
-
-/* 3. Arena Pedestal Ground Rings */
-.arena-pedestal-ring {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 105px;
-  height: 24px;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7) 0%, rgba(251, 191, 36, 0.15) 50%, transparent 80%);
-  border-radius: 50%;
-  border: 1px dashed rgba(251, 191, 36, 0.25);
-  pointer-events: none;
-  z-index: 1;
 }
 
 /* 4. Comic Action Onomatopoeia Bursts (SLASH! CRIT! BAM!) */
