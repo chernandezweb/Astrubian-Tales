@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CLASSES } from '../game/Classes';
 import { DUNGEONS } from '../game/Dungeons';
 import tofuImg from '../assets/tofu.png';
@@ -527,37 +527,138 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [hadMonster, setHadMonster] = useState(false);
   const [respawnQueue, setRespawnQueue] = useState<RespawnEntity[]>([]);
   const [lastMoved, setLastMoved] = useState<number>(Date.now());
-  // Dynamic tile sizing for the fullscreen Dofus-style viewport. The component
-  // renders as a `position: fixed` overlay that owns the whole browser window,
-  // so we only reserve the top bar (~80px, two-row character header), bottom
-  // hotbar (~64px), and a small outer margin — everything else is map.
-  const [tileSize, setTileSize] = useState<number>(48);
+  // Responsive container measurement for crisp, in-tab adventure board sizing
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(540);
+
   useEffect(() => {
-    const update = () => {
-      const isMobile = window.innerWidth <= 768;
-      const headerH = isMobile ? 130 : 80;
-      const hotbarH = isMobile ? 128 : 64;
-      const logH = isMobile ? 100 : 0;
-      const availH = window.innerHeight - headerH - hotbarH - logH - 20; // top char-bar + bottom hotbar + log + breathing
-      const availW = window.innerWidth - 20;           // left/right gutters
-      const size = Math.max(16, Math.min(96, Math.floor(Math.min(availH, availW) / MAP_SIZE)));
-      setTileSize(size);
+    const updateSize = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.clientWidth);
+      } else {
+        setContainerWidth(Math.min(window.innerWidth - 32, 540));
+      }
     };
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Lock the page's body scroll while the fullscreen Explore overlay is mounted
-  // so the browser doesn't show a phantom scrollbar from the underlying app
-  // content. Restores the previous overflow on unmount (i.e. on exit).
+  // Compute tile size: clamped between 22px (mobile) and 36px (desktop)
+  const isMobile = containerWidth < 768;
+  const availableMapWidth = isMobile
+    ? Math.min(containerWidth - 24, 500)
+    : Math.min(500, Math.floor(containerWidth * 0.58));
+  const tileSize = Math.max(22, Math.min(36, Math.floor(availableMapWidth / MAP_SIZE)));
+
+  // Discovery / Fog-of-War tracking per zone
+  const [discoveredTiles, setDiscoveredTiles] = useState<Record<string, Set<string>>>({
+    early: new Set(['7,7']),
+    mid: new Set(['7,7']),
+    late: new Set(['7,7']),
+    endgame: new Set(['7,7']),
+  });
+  const [zoneRewardsClaimed, setZoneRewardsClaimed] = useState<Record<string, boolean>>({});
+
+  // Helper to reveal tiles around a coordinate (3x3 radius)
+  const revealAround = (cx: number, cy: number, zoneKey: string) => {
+    setDiscoveredTiles(prev => {
+      const currentSet = new Set(prev[zoneKey] || ['7,7']);
+      let changed = false;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
+            const key = `${nx},${ny}`;
+            if (!currentSet.has(key)) {
+              currentSet.add(key);
+              changed = true;
+            }
+          }
+        }
+      }
+      if (!changed) return prev;
+      return { ...prev, [zoneKey]: currentSet };
+    });
+  };
+
+  // Reveal around starting tile on mount or zone change
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, []);
+    revealAround(7, 7, levelRange);
+  }, [levelRange]);
+
+  // Grand Explorer Reward when zone is 100% surveyed
+  useEffect(() => {
+    const currentCount = discoveredTiles[levelRange]?.size || 0;
+    const totalTiles = MAP_SIZE * MAP_SIZE;
+    if (currentCount >= totalTiles && !zoneRewardsClaimed[levelRange]) {
+      setZoneRewardsClaimed(prev => ({ ...prev, [levelRange]: true }));
+      gainGold(10000);
+      if (addSpellShards) addSpellShards(5);
+      setCurrentHp(maxHp);
+      addLog(`🏆 100% SURVEY COMPLETE! You fully mapped this realm! Awarded 10,000 Kamas, 5 Spell Shards, and full HP!`, 'success');
+      setDialogue(`🏆 100% Survey Complete! Claimed Grand Explorer Bonus (+10k Gold, +5 Spell Shards, Full HP)!`);
+      setScreenFlash(true);
+      setTimeout(() => setScreenFlash(false), 300);
+    }
+  }, [discoveredTiles, levelRange, zoneRewardsClaimed, gainGold, addSpellShards, setCurrentHp, maxHp, addLog]);
+
+  // Field Camp Rest (25% max HP recovery with 20s cooldown)
+  const [restCooldown, setRestCooldown] = useState(0);
+  useEffect(() => {
+    if (restCooldown <= 0) return;
+    const timer = setInterval(() => setRestCooldown(prev => Math.max(0, prev - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [restCooldown]);
+
+  const handleRest = () => {
+    if (activeMonster || isRecovering || restCooldown > 0 || currentHp >= maxHp) return;
+    const healAmount = Math.max(20, Math.floor(maxHp * 0.25));
+    setCurrentHp(prev => Math.min(maxHp, prev + healAmount));
+    setRestCooldown(20);
+    setDialogue(`🏕️ You took a short rest at camp and recovered +${healAmount} HP!`);
+    addLog(`🏕️ Explorer Rest: Recovered +${healAmount} HP!`, 'success');
+  };
+
+  // Scouting Radar / Nearby Sensor within 2 tiles
+  const nearbySensors = useMemo(() => {
+    if (!mapData.length) return [];
+    const found: { name: string; icon: string; dist: number; dir: string; type: 'danger' | 'gold' | 'special' | 'resource' | 'npc' }[] = [];
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = playerPos.x + dx;
+        const ny = playerPos.y + dy;
+        if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) continue;
+        const tile = mapData[ny][nx];
+        if (!tile || tile.collected) continue;
+        const dist = Math.abs(dx) + Math.abs(dy);
+        const dir = dy < 0 ? (dx < 0 ? 'NW' : dx > 0 ? 'NE' : 'N') : dy > 0 ? (dx < 0 ? 'SW' : dx > 0 ? 'SE' : 'S') : (dx < 0 ? 'W' : 'E');
+
+        if (tile.type === 'monster') {
+          found.push({ name: 'Hostile Monster', icon: '👾', dist, dir, type: 'danger' });
+        } else if (tile.type === 'chest') {
+          found.push({ name: 'Golden Chest', icon: '🎁', dist, dir, type: 'gold' });
+        } else if (tile.type === 'dungeon') {
+          found.push({ name: 'Dungeon Gate', icon: '🏛️', dist, dir, type: 'special' });
+        } else if (tile.type === 'npc') {
+          found.push({ name: 'Elder Sage', icon: '🧙', dist, dir, type: 'npc' });
+        } else if (tile.type === 'ore_node') {
+          found.push({ name: 'Iron Vein', icon: '⛏️', dist, dir, type: 'resource' });
+        } else if (tile.type === 'wood_node') {
+          found.push({ name: 'Ash Tree', icon: '🪓', dist, dir, type: 'resource' });
+        } else if (tile.type === 'wheat') {
+          found.push({ name: 'Golden Wheat', icon: '🌾', dist, dir, type: 'resource' });
+        } else if (tile.type === 'fish_node') {
+          found.push({ name: 'Fishing Pool', icon: '🐟', dist, dir, type: 'resource' });
+        } else if (tile.type === 'sunflower_node') {
+          found.push({ name: 'Wild Sunflower', icon: '🌻', dist, dir, type: 'resource' });
+        }
+      }
+    }
+    return found.sort((a, b) => a.dist - b.dist).slice(0, 4);
+  }, [mapData, playerPos]);
 
   // Passive healing when still
   useEffect(() => {
@@ -647,6 +748,57 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     return () => clearInterval(timer);
   }, [respawnQueue, playerPos, addLog]);
 
+  const canWalkOn = (x: number, y: number) => {
+    if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE) return false;
+    const t = mapData[y]?.[x];
+    if (!t) return false;
+    return t.type !== 'tree' && t.type !== 'rock' && t.type !== 'water';
+  };
+
+  const handleTileClick = (targetX: number, targetY: number) => {
+    if (activeMonster || isRecovering) return;
+    if (targetX === playerPos.x && targetY === playerPos.y) return;
+
+    const dx = targetX - playerPos.x;
+    const dy = targetY - playerPos.y;
+
+    // Adjacent tile: direct step
+    if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+      if (dx !== 0 && dy !== 0) {
+        if (canWalkOn(playerPos.x + Math.sign(dx), playerPos.y)) {
+          movePlayer(Math.sign(dx), 0);
+        } else {
+          movePlayer(0, Math.sign(dy));
+        }
+      } else {
+        movePlayer(dx, dy);
+      }
+      return;
+    }
+
+    // Step 1 tile towards clicked tile
+    const stepX = Math.sign(dx);
+    const stepY = Math.sign(dy);
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (canWalkOn(playerPos.x + stepX, playerPos.y)) {
+        movePlayer(stepX, 0);
+      } else if (dy !== 0 && canWalkOn(playerPos.x, playerPos.y + stepY)) {
+        movePlayer(0, stepY);
+      } else {
+        movePlayer(stepX, 0);
+      }
+    } else {
+      if (canWalkOn(playerPos.x, playerPos.y + stepY)) {
+        movePlayer(0, stepY);
+      } else if (dx !== 0 && canWalkOn(playerPos.x + stepX, playerPos.y)) {
+        movePlayer(stepX, 0);
+      } else {
+        movePlayer(0, stepY);
+      }
+    }
+  };
+
   const movePlayer = (dx: number, dy: number) => {
     if (activeMonster || isRecovering) return;
 
@@ -666,6 +818,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
     setPlayerPos({ x: nextX, y: nextY });
     setLastMoved(Date.now());
+    revealAround(nextX, nextY, levelRange);
     setDialogue('Exploring the lands...');
 
     // Trigger actions only if not already collected
@@ -866,8 +1019,15 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [playerPos, mapData, activeMonster, isRecovering]);
 
+  const mapPixelSize = tileSize * MAP_SIZE;
+  const discoveredCount = discoveredTiles[levelRange]?.size || 1;
+  const totalTiles = MAP_SIZE * MAP_SIZE;
+  const discoveryPct = Math.min(100, Math.round((discoveredCount / totalTiles) * 100));
+  const isZoneRewardClaimed = !!zoneRewardsClaimed[levelRange];
+
   const renderRows = [];
   if (mapData.length > 0) {
+    const currentDiscovered = discoveredTiles[levelRange] || new Set(['7,7']);
     for (let y = 0; y < MAP_SIZE; y++) {
       const rowTiles = [];
       for (let x = 0; x < MAP_SIZE; x++) {
@@ -875,25 +1035,24 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         const terrain = getTileTerrain(tile?.type || 'grass', x, y);
         const terrainStyle = getTerrainStyle(terrain);
         const isCollected = tile?.collected;
+        const key = `${x},${y}`;
+        const isDiscovered = currentDiscovered.has(key);
+        const isPlayer = x === playerPos.x && y === playerPos.y;
 
-        if (x === playerPos.x && y === playerPos.y) {
+        if (isPlayer) {
           const classImage = CLASSES[charClass.toLowerCase()]?.img || '';
           const avatarSize = Math.round(tileSize * 0.78);
           rowTiles.push(
             <div
-              key={`${x}-${y}`}
+              key={key}
+              className="explore-tile-cell explore-player-token"
               style={{
                 width: `${tileSize}px`,
                 height: `${tileSize}px`,
                 ...terrainStyle,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 zIndex: 10,
                 border: '2px solid var(--c-gold)',
-                boxSizing: 'border-box',
-                boxShadow: 'inset 0 0 8px rgba(234, 179, 8, 0.65)',
-                position: 'relative',
+                cursor: 'default',
               }}
             >
               {classImage ? (
@@ -916,20 +1075,35 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         } else {
           rowTiles.push(
             <div
-              key={`${x}-${y}`}
+              key={key}
+              className={`explore-tile-cell ${!isDiscovered ? 'fogged' : ''}`}
+              onClick={() => handleTileClick(x, y)}
+              title={isDiscovered ? `Tile [${x}, ${y}] - Click to walk here` : `Uncharted Territory [${x}, ${y}] - Click to explore`}
               style={{
                 width: `${tileSize}px`,
                 height: `${tileSize}px`,
                 ...terrainStyle,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: `${Math.max(0.9, tileSize / 30)}rem`,
-                border: '1px solid rgba(255,255,255,0.015)',
-                boxSizing: 'border-box',
+                fontSize: `${Math.max(0.85, tileSize / 32)}rem`,
               }}
             >
               {!isCollected && renderTileContent(tile.type, x, y, levelRange)}
+              {!isDiscovered && !tile.collected && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'rgba(2, 6, 23, 0.45)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    pointerEvents: 'none',
+                    fontSize: '0.6rem',
+                    opacity: 0.6,
+                  }}
+                >
+                  ·
+                </div>
+              )}
             </div>
           );
         }
@@ -942,286 +1116,146 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     }
   }
 
-  const mapPixelSize = tileSize * MAP_SIZE;
-
   return (
     <div
-      style={{
-        // True fullscreen Dofus-style overlay: covers the entire browser window
-        // (including the activities sidebar) until the player clicks ✕.
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background:
-          'radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.92) 0%, rgba(2, 6, 23, 0.98) 65%), #020617',
-        display: 'flex',
-        flexDirection: 'column',
-        boxSizing: 'border-box',
-        overflow: 'hidden',
-      }}
+      ref={containerRef}
+      className="explore-container"
     >
-      {/* ===================== TOP CHARACTER BAR =====================
-          Cleaner two-row layout:
-          Row 1 = identity block (avatar + name/class/level + chips below) | XP bar (readable, with label ABOVE the bar) | stat pills.
-          Row 2 = explore controls (zone selector · position · info · exit). */}
-      {(() => {
-        const classKey = (charClass || '').toLowerCase();
-        const classTemplate = CLASSES[classKey];
-        const classColor = classTemplate?.color || '#86efac';
-        const className = classTemplate?.name || charClass || 'Adventurer';
-        const classImg = classTemplate?.img;
-        const xpPct = xpNeeded > 0 ? Math.min(100, (xp / xpNeeded) * 100) : 0;
-        const xpPctLabel = xpPct.toFixed(1).replace(/\.0$/, '');
-        const formatGold = (g: number) =>
-          g >= 1_000_000 ? `${(g / 1_000_000).toFixed(1)}M`
-          : g >= 10_000  ? `${(g / 1000).toFixed(1)}K`
-          :                g.toLocaleString();
-        const pill = (
-          bg: string, border: string, fg: string,
-          icon: string, label: string, value: string,
-          titleText?: string,
-        ) => (
-          <div className="explore-stat-pill" title={titleText} style={{
-            display: 'flex', alignItems: 'center', gap: 5,
-            background: bg, border: `1px solid ${border}`,
-            borderRadius: 8, padding: '2px 8px', height: 28,
-            fontSize: '0.7rem', whiteSpace: 'nowrap', color: fg,
-          }}>
-            <span style={{ fontSize: '0.9rem', lineHeight: 1 }}>{icon}</span>
-            <span className="explore-pill-label" style={{ color: 'var(--c-text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.58rem', fontWeight: 'bold' }}>{label}</span>
-            <span style={{ color: '#fff', fontWeight: 'bold' }}>{value}</span>
-          </div>
-        );
-        return (
-        <div
-          className="explore-header"
-          style={{
-            height: '80px',
-            width: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-            padding: '6px 14px',
-            background: 'rgba(15, 23, 42, 0.72)',
-            borderBottom: '1px solid var(--c-border)',
-            backdropFilter: 'blur(6px)',
-            boxSizing: 'border-box',
-            flexShrink: 0,
-          }}
-        >
-          {/* ----- Row 1: identity | XP bar | stat pills ----- */}
-          <div className="explore-header-row1" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 42 }}>
-            {/* Avatar */}
-            <div className="explore-avatar" style={{
-              width: 40, height: 40, borderRadius: '50%',
-              border: `2px solid ${classColor}`,
-              background: '#0f172a',
-              overflow: 'hidden',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-              boxShadow: `0 0 8px ${classColor}40`,
-            }}>
-              {classImg ? (
-                <img src={classImg} alt={className} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                <span style={{ fontSize: '1.2rem' }}>🛡️</span>
-              )}
-            </div>
+      {/* ===================== WORLD EXPLORATION NAV BAR ===================== */}
+      <div className="explore-header">
+        {/* Left: Zone Selector + Coordinates */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <select
+            className="explore-zone-select"
+            value={levelRange}
+            onChange={(e) => setLevelRange(e.target.value as any)}
+          >
+            <option value="early">🌲 Astrub Outskirts (Lv 1-20)</option>
+            <option value="mid">🗿 Cania Plains (Lv 21-50)</option>
+            <option value="late">🌴 Pandala Island (Lv 51-80)</option>
+            <option value="endgame">🌋 Mount Zinit (Lv 81+)</option>
+          </select>
 
-            {/* Identity block: name + Lv on top, class + title + prestige under */}
-            <div className="explore-identity" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flexShrink: 0, gap: 2 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f1f5f9', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-                  {charName || 'Hero'}
-                </span>
-                <span style={{
-                  fontSize: '0.62rem', fontWeight: 'bold',
-                  background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                  color: '#0f172a',
-                  padding: '1px 7px', borderRadius: 5, whiteSpace: 'nowrap',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
-                }}>
-                  Lv {charLevel}
-                </span>
-              </div>
-              <div className="explore-char-class" style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap' }}>
-                <span style={{ fontSize: '0.62rem', color: classColor, textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-                  {className}
-                </span>
-                {activeTitleLabel && (
-                  <span
-                    title={`Title: ${activeTitleLabel}`}
-                    style={{
-                      fontSize: '0.56rem', background: 'rgba(251, 191, 36, 0.12)', color: 'var(--c-gold)',
-                      padding: '1px 5px', borderRadius: 3, border: '1px solid rgba(251, 191, 36, 0.25)',
-                      fontWeight: 'bold', whiteSpace: 'nowrap',
-                      maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {activeTitleLabel}
-                  </span>
-                )}
-                {prestigeLevel > 0 && (
-                  <span
-                    title={`Prestige ${prestigeLevel}`}
-                    style={{
-                      fontSize: '0.56rem', background: 'rgba(168, 85, 247, 0.15)', color: '#c4b5fd',
-                      padding: '1px 5px', borderRadius: 3, border: '1px solid rgba(168, 85, 247, 0.35)',
-                      fontWeight: 'bold', whiteSpace: 'nowrap',
-                    }}
-                  >
-                    ★ P{prestigeLevel}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* XP bar: takes remaining horizontal space with readable text ABOVE the bar */}
-            <div className="explore-xp-bar" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 auto', minWidth: 120 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.62rem', color: 'var(--c-text-muted)', fontFamily: 'Outfit, sans-serif' }}>
-                <span style={{ textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 'bold' }}>XP</span>
-                <span style={{ color: '#e2e8f0', fontFamily: 'monospace' }}>
-                  {xp.toLocaleString()} / {xpNeeded.toLocaleString()}
-                  <span style={{ color: '#10b981', marginLeft: 6 }}>({xpPctLabel}%)</span>
-                </span>
-              </div>
-              <div className="explore-xp-progress" style={{ position: 'relative', height: 10, background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: 5, overflow: 'hidden' }}>
-                <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #059669, #34d399)', boxShadow: '0 0 6px rgba(16, 185, 129, 0.45)', transition: 'width 0.3s ease' }} />
-              </div>
-            </div>
-
-            {/* Stat pills */}
-            <div className="explore-stat-pills" style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-              {pill('rgba(251, 191, 36, 0.10)', 'rgba(251, 191, 36, 0.35)', '#fde68a', '🪙', 'Gold', formatGold(gold), `${gold.toLocaleString()} gold`)}
-              {pill('rgba(96, 165, 250, 0.10)', 'rgba(96, 165, 250, 0.35)', '#bfdbfe', '⚡', 'AP/MP', `${ap}/${mp}`)}
-              {pill('rgba(168, 85, 247, 0.10)', 'rgba(168, 85, 247, 0.35)', '#ddd6fe', '🎖️', 'Pts', `${statPoints}`)}
-            </div>
+          <div className="explore-coord-badge" title="Current Coordinates [X, Y]">
+            <span>🧭</span>
+            <span>[{playerPos.x}, {playerPos.y}]</span>
           </div>
 
-          {/* ----- Row 2: zone selector + position + info + exit ----- */}
-          <div className="explore-header-row2" style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26 }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#86efac', fontFamily: 'Outfit, sans-serif', whiteSpace: 'nowrap' }}>
-              🗺️ Explore
+          <div
+            className="explore-discovery-gauge"
+            title="Survey 100% of this zone to claim the Grand Explorer Reward (10,000 Kamas, 5 Spell Shards, and full HP heal)!"
+          >
+            <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: '#86efac', whiteSpace: 'nowrap' }}>
+              🗺️ Survey: {discoveredCount}/{totalTiles} ({discoveryPct}%)
             </span>
-            <select
-              className="explore-zone-select"
-              value={levelRange}
-              onChange={(e) => setLevelRange(e.target.value as any)}
-              style={{
-                background: '#1e293b',
-                border: '1px solid var(--c-border)',
-                color: '#fff',
-                padding: '3px 9px',
-                borderRadius: 5,
-                fontSize: '0.68rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                outline: 'none',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-              }}
-            >
-              <option value="early">🌲 Astrub Outskirts (Lvl 1-20)</option>
-              <option value="mid">🗿 Cania Plains (Lvl 21-50)</option>
-              <option value="late">🌴 Pandala Island (Lvl 51-80)</option>
-              <option value="endgame">🌋 Mount Zinit (Lvl 81+)</option>
-            </select>
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '2px 8px', borderRadius: 5, border: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ fontSize: '0.66rem', color: 'var(--c-gold)', fontFamily: 'monospace' }}>
-                X:{playerPos.x} Y:{playerPos.y}
-              </span>
-            </div>
-            <span className="explore-wasd-label" style={{ fontSize: '0.58rem', color: 'var(--c-text-muted)' }}>WASD / Arrows / D-pad</span>
-
-            <div style={{ flex: 1 }} />
-
-            {/* Streak Pity progress bar */}
-            <div 
-              className="explore-streak-bar"
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 8, 
-                background: 'rgba(0,0,0,0.3)', 
-                padding: '2px 8px', 
-                borderRadius: 5, 
-                border: '1px solid rgba(251,191,36,0.15)',
-                maxWidth: '180px',
-                flex: '1 1 auto'
-              }}
-              title="Win 10 consecutive manual fights in Explore mode to guarantee a Legendary Dragon Chest! Resets on defeat."
-            >
-              <span style={{ fontSize: '0.6rem', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap', textTransform: 'uppercase' }}>
-                Streak: {manualFightStreak}/10
-              </span>
-              <div style={{ flex: 1, position: 'relative', height: 6, background: 'rgba(255, 255, 255, 0.08)', borderRadius: 3, overflow: 'hidden' }}>
-                <div style={{ width: `${Math.min(100, (manualFightStreak / 10) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #f59e0b, #fbbf24)', transition: 'width 0.3s ease' }} />
-              </div>
-            </div>
-
-            <div className="explore-header-actions">
-              <button
-                onClick={() => setShowInfo(true)}
+            <div style={{ width: '60px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+              <div
                 style={{
-                  background: 'rgba(251, 191, 36, 0.15)',
-                  border: '1px solid var(--c-gold)',
-                  color: 'var(--c-gold)',
-                  width: 26,
-                  height: 26,
-                  borderRadius: 5,
-                  fontSize: '0.8rem',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  width: `${discoveryPct}%`,
+                  height: '100%',
+                  background: isZoneRewardClaimed ? '#10b981' : 'linear-gradient(90deg, #10b981, #34d399)',
+                  boxShadow: '0 0 6px rgba(16, 185, 129, 0.4)',
+                  transition: 'width 0.3s ease',
                 }}
-                title="Show Legend & Exploration Info"
-              >
-                ℹ️
-              </button>
-              <button
-                onClick={onExitExploreMode}
+              />
+            </div>
+            {isZoneRewardClaimed ? (
+              <span style={{ fontSize: '0.68rem', color: 'var(--c-gold)', fontWeight: 'bold' }}>⭐ Mapped</span>
+            ) : (
+              <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>🎁 10k Kamas</span>
+            )}
+          </div>
+        </div>
+
+        {/* Center: Perks & Streak */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="explore-perk-pill" title="Double Combat XP and Drops in Explore Mode">
+            <span>⭐</span>
+            <span>+100% XP & Drops</span>
+          </div>
+          <div className="explore-perk-pill" style={{ background: 'rgba(168, 85, 247, 0.12)', borderColor: 'rgba(168, 85, 247, 0.35)', color: '#d8b4fe' }} title="15% chance to encounter rare Archmonsters with 5x XP & drops">
+            <span>👑</span>
+            <span>15% Archmonster</span>
+          </div>
+
+          {/* Dragon Streak Tracker */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: 'rgba(0, 0, 0, 0.4)',
+              border: '1px solid rgba(251, 191, 36, 0.25)',
+              padding: '4px 10px',
+              borderRadius: '8px',
+            }}
+            title="Win 10 manual fights in Explore Mode to guarantee a Legendary Dragon Chest! Defeat resets streak."
+          >
+            <span style={{ fontSize: '0.68rem', color: 'var(--c-gold)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+              🔥 Streak: {manualFightStreak || 0}/10
+            </span>
+            <div style={{ width: '48px', height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'hidden' }}>
+              <div
                 style={{
-                  background: 'rgba(239, 68, 68, 0.18)',
-                  border: '1px solid rgba(239, 68, 68, 0.55)',
-                  color: '#fca5a5',
-                  width: 26,
-                  height: 26,
-                  borderRadius: 5,
-                  fontSize: '0.95rem',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  lineHeight: 1,
+                  width: `${Math.min(100, ((manualFightStreak || 0) / 10) * 100)}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, #f59e0b, #fbbf24)',
+                  transition: 'width 0.3s ease',
                 }}
-                title="Exit fullscreen Explore Mode (back to List Mode)"
-              >
-                ✕
-              </button>
+              />
             </div>
           </div>
         </div>
-        );
-      })()}
 
-      {/* ===================== MAIN STAGE: centered map with floating log overlay ===================== */}
-      <div
-        className="explore-main-stage"
-        style={{
-          flex: '1 1 auto',
-          position: 'relative',
-          width: '100%',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: 0,
-          overflow: 'hidden',
-        }}
-      >
-        {/* CENTERED MAP */}
-        <div className="map-border-wrapper" style={{ position: 'relative' }}>
+        {/* Right: Actions */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            onClick={() => setShowInfo(true)}
+            style={{
+              background: 'rgba(251, 191, 36, 0.15)',
+              border: '1px solid var(--c-gold)',
+              color: 'var(--c-gold)',
+              padding: '5px 10px',
+              borderRadius: '6px',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+            title="Show Guide & Legend"
+          >
+            <span>ℹ️</span>
+            <span>Guide</span>
+          </button>
+          <button
+            onClick={onExitExploreMode}
+            style={{
+              background: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              color: '#fca5a5',
+              padding: '5px 12px',
+              borderRadius: '6px',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+            title="Exit Explore Mode (Back to List Mode)"
+          >
+            <span>✕</span>
+            <span>List Mode</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ===================== ADVENTURE MAIN STAGE ===================== */}
+      <div className="explore-main-stage">
+        {/* LEFT / CENTER: THE 15x15 MAP VIEWPORT */}
+        <div className="map-border-wrapper">
           {/* Gold ornate corners */}
           <div className="map-corner map-corner-tl" />
           <div className="map-corner map-corner-tr" />
@@ -1233,15 +1267,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             style={{
               width: `${mapPixelSize}px`,
               height: `${mapPixelSize}px`,
-              backgroundColor: '#020617',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              position: 'relative',
               opacity: screenFlash ? 0.3 : 1,
-              transition: 'opacity 0.05s ease, width 0.2s ease, height 0.2s ease',
-              borderRadius: '6px',
-              boxShadow: '0 12px 48px rgba(0,0,0,0.75), inset 0 0 0 2px rgba(251, 191, 36, 0.18)',
             }}
           >
             {renderRows}
@@ -1252,24 +1278,24 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  background: 'rgba(2, 6, 23, 0.85)',
+                  background: 'rgba(2, 6, 23, 0.88)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
                   zIndex: 100,
-                  gap: '14px',
-                  borderRadius: '4px',
+                  gap: '12px',
+                  borderRadius: '6px',
                 }}
               >
                 <span style={{ fontSize: '2.5rem', animation: 'pulse 1.8s infinite alternate' }}>💀</span>
-                <span style={{ fontSize: '0.9rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
+                <span style={{ fontSize: '1rem', color: '#f87171', fontWeight: 'bold', letterSpacing: '1px' }}>
                   KNOCKED OUT!
                 </span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--c-text-muted)' }}>
-                  Recovering health...
+                  Resting and recovering health...
                 </span>
-                <div style={{ width: '120px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                <div style={{ width: '130px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                   <div
                     style={{
                       height: '100%',
@@ -1285,238 +1311,237 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           </div>
         </div>
 
-        {/* FLOATING EXPLORATION LOG — Dofus chat-style overlay (bottom-left) */}
-        <div
-          className="explore-log-container"
-          style={{
-            position: 'absolute',
-            left: '16px',
-            bottom: '16px',
-            width: 'min(320px, 28vw)',
-            maxHeight: '160px',
-            background: 'rgba(2, 6, 23, 0.75)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '10px',
-            padding: '10px 12px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            backdropFilter: 'blur(6px)',
-            boxShadow: '0 6px 20px rgba(0,0,0,0.5)',
-            pointerEvents: 'auto',
-          }}
-        >
-          <span style={{ fontSize: '0.65rem', color: 'var(--c-gold)', fontFamily: 'Outfit, sans-serif', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            🗺️ Exploration Log
-          </span>
-          <div
-            style={{
-              color: '#86efac',
-              fontFamily: 'monospace',
-              fontSize: '0.78rem',
-              lineHeight: '1.4',
-              overflowY: 'auto',
-              flex: 1,
-              minHeight: '40px',
-            }}
-          >
-            {dialogue}
-          </div>
-        </div>
-
-        {/* FLOATING ACTIVE BLESSING — top-right of the stage when active */}
-        {blessingActive && (
-          <div
-            style={{
-              position: 'absolute',
-              right: '16px',
-              top: '16px',
-              background: 'rgba(168, 85, 247, 0.18)',
-              border: '1px solid rgba(168, 85, 247, 0.45)',
-              borderRadius: '10px',
-              padding: '8px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              animation: 'pulse 1.8s infinite alternate',
-              backdropFilter: 'blur(4px)',
-            }}
-          >
-            <span style={{ fontSize: '1.1rem' }}>🔮</span>
-            <span style={{ fontSize: '0.7rem', color: '#c084fc', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-              ELDER BLESSING (+15% dmg)
-            </span>
-          </div>
-        )}
-      </div>
-      {/* =================== END MAIN STAGE =================== */}
-
-      {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD =====================
-          Right-padded by ~76px so the d-pad never sits underneath the global
-          MusicWidget (which is `position: fixed; bottom: 16; right: 16` at
-          z-index 10000, above this overlay). */}
-      <div
-        className="explore-hotbar"
-        style={{
-          height: '64px',
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          padding: '6px 14px 6px 14px',
-          paddingRight: '88px',
-          background: 'rgba(15, 23, 42, 0.75)',
-          borderTop: '1px solid var(--c-border)',
-          backdropFilter: 'blur(6px)',
-          flexShrink: 0,
-          boxSizing: 'border-box',
-          overflow: 'hidden',
-        }}
-      >
-          {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
-          <div className="explore-hotbar-stats" style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(0, 0, 0, 0.35)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', boxSizing: 'border-box', flexWrap: 'wrap' }}>
-            {/* HP Bar */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 180px' }}>
-              <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>
-              <div className="explore-hp-progress-bar" style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', minWidth: '60px' }}>
-                <div style={{
-                  height: '100%',
-                  width: `${Math.min(100, Math.max(0, (currentHp / maxHp) * 100))}%`,
-                  background: 'var(--c-red)',
-                  boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)',
-                  transition: 'width 0.3s ease'
-                }} />
-              </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: '#f87171', whiteSpace: 'nowrap' }}>{currentHp}/{maxHp}</span>
+        {/* RIGHT / SIDE: SCOUTING COMPANION & ADVENTURE LEDGER */}
+        <div className="explore-scouting-panel">
+          {/* Section 1: Scouting Sensor / Radar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span>📡</span> Scouting Radar
+              </span>
+              <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)' }}>2-tile radius</span>
             </div>
 
-            {/* Quick Heal Foods */}
-            {(() => {
-              const foods = [
-                { id: 'bread', name: 'Bread', emoji: '🍞', heal: '35%' },
-                { id: 'gudgeon_soup', name: 'Soup', emoji: '🥣', heal: '45%' },
-                { id: 'fried_gudgeon', name: 'Fish', emoji: '🍤', heal: '25%' },
-                { id: 'tofu_omelette', name: 'Omelette', emoji: '🍳', heal: '55%' },
-                { id: 'prespic_bristle_stew', name: 'Stew', emoji: '🍲', heal: '65%' }
-              ].filter(f => (inventory[f.id] || 0) > 0);
-
-              if (foods.length === 0) {
-                return (
-                  <div style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
-                    No food (heals +2 HP/s when still)
-                  </div>
-                );
-              }
-
-              const inCombat = activeMonster !== null;
-              const isCooling = inCombat && foodCooldownRemainingMs > 0;
-              const isCapReached = inCombat && foodUsesThisCombat >= maxFoodPerFight;
-              return (
-                <div className="explore-food-list" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {foods.map(food => {
-                    const count = inventory[food.id] || 0;
-                    const isStew = food.id === 'prespic_bristle_stew';
-                    const fullHpBlock = !isStew && currentHp >= maxHp;
-                    const isDisabled = fullHpBlock || isCooling || isCapReached;
-                    const baseColor = isDisabled ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80';
-                    return (
-                      <button
-                        key={food.id}
-                        disabled={isDisabled}
-                        onClick={() => handleUseFood(food.id as any)}
-                        title={
-                          isCapReached
-                            ? `You've already eaten ${maxFoodPerFight} foods this fight.`
-                            : isCooling
-                              ? `Cooldown: ${Math.ceil(foodCooldownRemainingMs / 1000)}s before you can eat again.`
-                              : undefined
-                        }
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 8px',
-                          background: isDisabled ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-                          border: isDisabled ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
-                          color: baseColor,
-                          borderRadius: '5px',
-                          fontSize: '0.68rem',
-                          fontWeight: 'bold',
-                          cursor: isDisabled ? 'not-allowed' : 'pointer',
-                          transition: 'all 0.15s'
-                        }}
-                      >
-                        <span>{food.emoji}</span>
-                        <span>{food.name} (x{count})</span>
-                        {isCooling && (
-                          <span style={{ color: 'var(--c-gold)' }}>
-                            {Math.ceil(foodCooldownRemainingMs / 1000)}s
-                          </span>
-                        )}
-                        {!isCooling && isCapReached && (
-                          <span style={{ color: '#f87171' }}>max</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                  {inCombat && !isCapReached && !isCooling && (
-                    <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)' }}>
-                      {foodUsesThisCombat}/{maxFoodPerFight} this fight
+            {nearbySensors.length === 0 ? (
+              <div style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', fontStyle: 'italic', padding: '6px 8px', background: 'rgba(0,0,0,0.25)', borderRadius: '6px' }}>
+                Paths are clear ahead. Move around to discover points of interest!
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {nearbySensors.map((sensor, idx) => (
+                  <div key={idx} className="explore-radar-chip">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ fontSize: '0.9rem' }}>{sensor.icon}</span>
+                      <span style={{ fontWeight: 'bold', color: sensor.type === 'danger' ? '#fca5a5' : sensor.type === 'gold' ? '#fef08a' : sensor.type === 'special' ? '#c4b5fd' : '#86efac' }}>
+                        {sensor.name}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--c-text-muted)', fontFamily: 'monospace' }}>
+                      {sensor.dist} {sensor.dist === 1 ? 'step' : 'steps'} {sensor.dir}
                     </span>
-                  )}
-                </div>
-              );
-            })()}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* COMPACT D-PAD — Row layout on desktop, Grid Cross D-pad on mobile */}
-          <div
-            className="explore-dpad-container"
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: '4px',
-              flexShrink: 0,
-              padding: '3px 5px',
-              background: 'rgba(0,0,0,0.35)',
-              border: '1px solid rgba(255,255,255,0.05)',
-              borderRadius: '8px',
-            }}
-          >
-            {[
-              { dir: '◀', dx: -1, dy: 0, label: 'Move left', gridCol: 1, gridRow: 2 },
-              { dir: '▲', dx: 0, dy: -1, label: 'Move up', gridCol: 2, gridRow: 1 },
-              { dir: '▼', dx: 0, dy: 1, label: 'Move down', gridCol: 2, gridRow: 3 },
-              { dir: '▶', dx: 1, dy: 0, label: 'Move right', gridCol: 3, gridRow: 2 },
-            ].map(b => (
-              <button
-                key={b.dir}
-                onClick={() => movePlayer(b.dx, b.dy)}
-                className="explore-dpad-btn"
-                title={b.label}
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '6px',
-                  fontSize: '0.95rem',
-                  fontWeight: 'bold',
-                  lineHeight: 1,
-                  flexShrink: 0,
-                  gridColumn: b.gridCol,
-                  gridRow: b.gridRow,
-                }}
-              >
-                {b.dir}
-              </button>
-            ))}
-            <div className="explore-dpad-hub">✜</div>
+          {/* Section 2: Active Blessings / Buffs */}
+          {blessingActive && (
+            <div
+              style={{
+                background: 'rgba(168, 85, 247, 0.15)',
+                border: '1px solid rgba(168, 85, 247, 0.45)',
+                borderRadius: '8px',
+                padding: '6px 10px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                animation: 'pulse 1.8s infinite alternate',
+              }}
+            >
+              <span style={{ fontSize: '1.1rem' }}>🔮</span>
+              <div>
+                <div style={{ fontSize: '0.72rem', color: '#c084fc', fontWeight: 'bold' }}>
+                  ELDER SAGE BLESSING
+                </div>
+                <div style={{ fontSize: '0.62rem', color: '#e9d5ff' }}>
+                  +15% Damage on next encounter!
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 3: Exploration Log (Chronicle) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minHeight: '120px' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--c-gold)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span>📜</span> Adventure Chronicle
+            </span>
+            <div className="explore-log-box">
+              <div style={{ color: '#f8fafc', marginBottom: '4px' }}>{dialogue}</div>
+              <div style={{ fontSize: '0.68rem', color: 'var(--c-text-muted)', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '4px' }}>
+                💡 Tip: Click any tile or use WASD/Arrows to walk!
+              </div>
+            </div>
+          </div>
+
+          {/* Section 4: Camp Rest & Field Recover */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              onClick={handleRest}
+              disabled={activeMonster !== null || isRecovering || restCooldown > 0 || currentHp >= maxHp}
+              style={{
+                flex: 1,
+                padding: '6px 10px',
+                borderRadius: '8px',
+                background: restCooldown > 0 || currentHp >= maxHp || activeMonster !== null ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.4))',
+                border: restCooldown > 0 || currentHp >= maxHp || activeMonster !== null ? '1px solid rgba(255,255,255,0.1)' : '1px solid #10b981',
+                color: restCooldown > 0 || currentHp >= maxHp || activeMonster !== null ? 'var(--c-text-muted)' : '#86efac',
+                fontSize: '0.72rem',
+                fontWeight: 'bold',
+                cursor: restCooldown > 0 || currentHp >= maxHp || activeMonster !== null ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                transition: 'all 0.15s ease',
+              }}
+              title="Rest at camp to restore 25% Max HP (out of combat only)"
+            >
+              <span>🏕️</span>
+              <span>
+                {restCooldown > 0
+                  ? `Resting... (${restCooldown}s)`
+                  : currentHp >= maxHp
+                  ? 'HP Full'
+                  : 'Camp Rest (+25% HP)'}
+              </span>
+            </button>
           </div>
         </div>
-        {/* =================== END BOTTOM HOTBAR =================== */}
+      </div>
+
+      {/* ===================== BOTTOM HOTBAR: HP + FOOD + D-PAD ===================== */}
+      <div className="explore-hotbar">
+        {/* CHARACTER HP BAR & QUICK HEAL BUTTONS */}
+        <div style={{ flex: '1 1 360px', display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          {/* HP Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '180px' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>❤️ HP:</span>
+            <div style={{ flex: 1, height: '8px', background: 'rgba(255,255,255,0.08)', borderRadius: '4px', overflow: 'hidden', minWidth: '80px' }}>
+              <div
+                style={{
+                  height: '100%',
+                  width: `${Math.min(100, Math.max(0, (currentHp / maxHp) * 100))}%`,
+                  background: 'linear-gradient(90deg, #ef4444, #f87171)',
+                  boxShadow: '0 0 6px rgba(239, 68, 68, 0.4)',
+                  transition: 'width 0.3s ease',
+                }}
+              />
+            </div>
+            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#f87171', whiteSpace: 'nowrap', fontFamily: 'monospace' }}>
+              {currentHp}/{maxHp}
+            </span>
+          </div>
+
+          {/* Quick Heal Foods */}
+          {(() => {
+            const foods = [
+              { id: 'bread', name: 'Bread', emoji: '🍞', heal: '35%' },
+              { id: 'gudgeon_soup', name: 'Soup', emoji: '🥣', heal: '45%' },
+              { id: 'fried_gudgeon', name: 'Fish', emoji: '🍤', heal: '25%' },
+              { id: 'tofu_omelette', name: 'Omelette', emoji: '🍳', heal: '55%' },
+              { id: 'prespic_bristle_stew', name: 'Stew', emoji: '🍲', heal: '65%' }
+            ].filter(f => (inventory[f.id] || 0) > 0);
+
+            if (foods.length === 0) {
+              return (
+                <div style={{ fontSize: '0.68rem', color: 'var(--c-text-muted)', fontStyle: 'italic' }}>
+                  No food in bag (passive heals +2 HP/s when still)
+                </div>
+              );
+            }
+
+            const inCombat = activeMonster !== null;
+            const isCooling = inCombat && foodCooldownRemainingMs > 0;
+            const isCapReached = inCombat && foodUsesThisCombat >= maxFoodPerFight;
+            return (
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {foods.map(food => {
+                  const count = inventory[food.id] || 0;
+                  const isStew = food.id === 'prespic_bristle_stew';
+                  const fullHpBlock = !isStew && currentHp >= maxHp;
+                  const isDisabled = fullHpBlock || isCooling || isCapReached;
+                  const baseColor = isDisabled ? 'var(--c-text-muted)' : isStew ? '#c084fc' : '#4ade80';
+                  return (
+                    <button
+                      key={food.id}
+                      disabled={isDisabled}
+                      onClick={() => handleUseFood(food.id as any)}
+                      title={
+                        isCapReached
+                          ? `You've already eaten ${maxFoodPerFight} foods this fight.`
+                          : isCooling
+                            ? `Cooldown: ${Math.ceil(foodCooldownRemainingMs / 1000)}s before you can eat again.`
+                            : undefined
+                      }
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 8px',
+                        background: isDisabled ? 'rgba(0,0,0,0.2)' : isStew ? 'rgba(168, 85, 247, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                        border: isDisabled ? '1px solid var(--c-border)' : isStew ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid rgba(16, 185, 129, 0.4)',
+                        color: baseColor,
+                        borderRadius: '6px',
+                        fontSize: '0.7rem',
+                        fontWeight: 'bold',
+                        cursor: isDisabled ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span>{food.emoji}</span>
+                      <span>{food.name} (x{count})</span>
+                      {isCooling && (
+                        <span style={{ color: 'var(--c-gold)' }}>
+                          {Math.ceil(foodCooldownRemainingMs / 1000)}s
+                        </span>
+                      )}
+                      {!isCooling && isCapReached && (
+                        <span style={{ color: '#f87171' }}>max</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+
+        {/* ERGONOMIC D-PAD */}
+        <div className="explore-dpad-container">
+          {[
+            { dir: '◀', dx: -1, dy: 0, label: 'Move left (A)', gridCol: 1, gridRow: 2 },
+            { dir: '▲', dx: 0, dy: -1, label: 'Move up (W)', gridCol: 2, gridRow: 1 },
+            { dir: '▼', dx: 0, dy: 1, label: 'Move down (S)', gridCol: 2, gridRow: 3 },
+            { dir: '▶', dx: 1, dy: 0, label: 'Move right (D)', gridCol: 3, gridRow: 2 },
+          ].map(b => (
+            <button
+              key={b.dir}
+              onClick={() => movePlayer(b.dx, b.dy)}
+              className="explore-dpad-btn"
+              title={b.label}
+              style={{
+                gridColumn: b.gridCol,
+                gridRow: b.gridRow,
+              }}
+            >
+              {b.dir}
+            </button>
+          ))}
+          <div className="explore-dpad-hub">✜</div>
+        </div>
+      </div>
+      {/* =================== END BOTTOM HOTBAR =================== */}
 
       {/* INFO / GUIDE MODAL OVERLAY */}
       {showInfo && (
