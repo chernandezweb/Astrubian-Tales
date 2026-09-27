@@ -9800,19 +9800,7 @@ export const App: React.FC = () => {
                       type="button"
                       onClick={handleSignUp}
                       disabled={authLoading}
-                      style={{
-                        padding: '12px',
-                        background: '#3b82f6',
-                        border: 'none',
-                        color: '#fff',
-                        borderRadius: '8px',
-                        fontSize: '0.85rem',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        transition: 'background 0.2s'
-                      }}
-                      onMouseOver={e => e.currentTarget.style.background = '#2563eb'}
-                      onMouseOut={e => e.currentTarget.style.background = '#3b82f6'}
+                      className="premium-action-btn-blue"
                     >
                       Create Account
                     </button>
@@ -9826,19 +9814,7 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={handlePlayAsGuest}
-                      style={{
-                        padding: '12px',
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        color: '#fff',
-                        borderRadius: '8px',
-                        fontSize: '0.85rem',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        transition: 'background 0.2s'
-                      }}
-                      onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-                      onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+                      className="premium-action-btn-guest"
                     >
                       Play as Guest (Local Save)
                     </button>
@@ -9931,22 +9907,7 @@ export const App: React.FC = () => {
                 {savedCharacters.length > 0 && !showCreateForm ? (
                   <button
                     onClick={() => setShowCreateForm(true)}
-                    style={{
-                      width: '100%',
-                      padding: '12px',
-                      marginTop: '8px',
-                      borderRadius: '8px',
-                      border: '1px dashed rgba(255,255,255,0.15)',
-                      background: 'rgba(255,255,255,0.03)',
-                      color: 'var(--c-gold)',
-                      fontSize: '0.85rem',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      letterSpacing: '0.5px',
-                      transition: 'all 0.2s',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.08)'; e.currentTarget.style.borderColor = 'rgba(245,158,11,0.35)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; }}
+                    className="premium-create-char-toggle-btn"
                   >
                     ＋ Create New Character
                   </button>
