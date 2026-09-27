@@ -55,7 +55,7 @@ import { ITEMS_DATABASE } from './game/Items';
 import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio';
 import type { MusicId } from './game/Audio';
 import { calculateAscensionTokens, calculateOfflineDrops } from './game/AdvancedSystems';
-import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent } from './game/Multiplayer';
+import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent, trackPlayerPresence } from './game/Multiplayer';
 import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
 import { BOUNTIES_DATABASE, QUESTS_DATABASE } from './game/Quests';
 import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTreasureHunt } from './game/TreasureHunt';
@@ -2247,6 +2247,28 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Background Tab Power-Saver & Visibility Throttling
+  const isDocumentHiddenRef = useRef<boolean>(typeof document !== 'undefined' ? document.hidden : false);
+  const [isTabVisible, setIsTabVisible] = useState<boolean>(typeof document !== 'undefined' ? !document.hidden : true);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      const hidden = typeof document !== 'undefined' && document.hidden;
+      isDocumentHiddenRef.current = hidden;
+      setIsTabVisible(!hidden);
+      if (hidden) {
+        document.body.classList.add('tab-hidden');
+      } else {
+        document.body.classList.remove('tab-hidden');
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      document.body.classList.remove('tab-hidden');
+    };
+  }, []);
+
   // User Session Lock (Anti-Dual Login)
   useEffect(() => {
     if (!sessionUser) return;
@@ -2458,12 +2480,17 @@ export const App: React.FC = () => {
     autoHealBread: false // Auto-bread heal active
   });
 
-  // Visual combat state flags for animations
-  const [playerHitShake, setPlayerHitShake] = useState(false);
-  const [monsterHitShake, setMonsterHitShake] = useState(false);
-  const [playerFlashDamage, setPlayerFlashDamage] = useState(false);
-  const [monsterFlashDamage, setMonsterFlashDamage] = useState(false);
-  const [playerFlashHeal, setPlayerFlashHeal] = useState(false);
+  // Visual combat arena ref for zero-rerender CSS animation triggers
+  const combatArenaRef = useRef<HTMLDivElement>(null);
+  const triggerArenaEffect = useCallback((effectClass: string, durationMs = 350) => {
+    if (isDocumentHiddenRef.current) return;
+    const el = combatArenaRef.current;
+    if (!el) return;
+    el.classList.add(effectClass);
+    setTimeout(() => {
+      el.classList.remove(effectClass);
+    }, durationMs);
+  }, []);
 
   // Stats computation memo
   const classTemplate = CLASSES[selectedClassId] || CLASSES.iop;
@@ -4470,6 +4497,25 @@ export const App: React.FC = () => {
     return () => {
       unsubscribeMultiplayer();
     };
+  }, [screen, activeCharId, charName, selectedClassId]);
+
+  // Update presence in-place without destroying and reconnecting the WebSocket channel
+  useEffect(() => {
+    if (screen !== 'game' || !charName) return;
+    void trackPlayerPresence({
+      id: activeCharId || 'guest-active',
+      name: charName,
+      className: selectedClassId,
+      avatar: CLASSES[selectedClassId]?.avatar || '👤',
+      color: CLASSES[selectedClassId]?.color || '#fff',
+      mapX: selectedZone,
+      mapY: 0,
+      x: 0,
+      y: 0,
+      level,
+      isFarming: !adventurePaused && !isRecovering,
+      onlineAt: new Date().toISOString()
+    });
   }, [screen, activeCharId, charName, selectedClassId, selectedZone, level, adventurePaused, isRecovering]);
 
   // Persist friends list to localStorage so it survives reload.
@@ -4752,17 +4798,17 @@ export const App: React.FC = () => {
     setCombatLogs(prev => [{ text: formatted, color }, ...prev].slice(0, 50));
   };
 
-  // Helper: Trigger floating combat text
+  // Helper: Trigger floating combat text (throttled & suppressed when tab is in background)
   const addFloatingText = (text: string, color: string, side: 'player' | 'monster', isCrit = false) => {
-    if (isScrollingRef.current) return;
+    if (isScrollingRef.current || isDocumentHiddenRef.current) return;
     const id = Math.random().toString(36).substring(2, 9);
     const offsetX = Math.floor(Math.random() * 40) - 20; // Random offset
     const offsetY = Math.floor(Math.random() * 30) - 15;
     const newText: FloatingText = { id, text, color, isCrit, side, offsetY, offsetX };
-    setFloatingTexts(prev => [...prev.slice(-7), newText]);
+    setFloatingTexts(prev => [...prev.slice(-4), newText]);
     setTimeout(() => {
       setFloatingTexts(prev => prev.filter(t => t.id !== id));
-    }, 1200);
+    }, 1000);
   };
 
   // Spawn monster in active zone
@@ -7214,8 +7260,15 @@ export const App: React.FC = () => {
       return;
     }
 
-    const intervalTime = 100; // Tick every 100ms
+    const isHidden = isDocumentHiddenRef.current;
+    const intervalTime = isHidden ? 1000 : 100;
+    let lastTick = Date.now();
+
     const timer = setInterval(() => {
+      const now = Date.now();
+      const deltaMs = Math.min(2000, Math.max(50, now - lastTick));
+      lastTick = now;
+
       const toolLvl = toolsUpgrade[activeGatherId] || 1;
       const masteryLvl = mastery[activeGatherId]?.level || 1;
       const prestigeGatherSpeedMult = 1 - ((prestigeUpgrades?.gathering || 0) * 0.05);
@@ -7237,20 +7290,25 @@ export const App: React.FC = () => {
       const almanaxGatherSpeedMult = almanaxBuff?.type === 'gather_speed' ? 0.75 : 1.0;
       const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult * profSpeedMult * mountSpeedMult * eventGatherSpeedMult * almanaxGatherSpeedMult;
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
-      const increment = (intervalTime / totalDurationMs) * 100;
+      const increment = (deltaMs / totalDurationMs) * 100;
 
       const nextProg = (gatherProgressRef.current[activeGatherId] || 0) + increment;
       gatherProgressRef.current[activeGatherId] = nextProg;
 
-      const el = document.getElementById(`gather-progress-${activeGatherId}`);
-      if (el) {
-        el.style.width = `${Math.min(100, nextProg)}%`;
+      if (!isDocumentHiddenRef.current) {
+        const el = document.getElementById(`gather-progress-${activeGatherId}`);
+        if (el) {
+          el.style.width = `${Math.min(100, nextProg)}%`;
+        }
       }
 
       if (nextProg >= 100) {
         gatherProgressRef.current[activeGatherId] = 0;
-        if (el) {
-          el.style.width = '0%';
+        if (!isDocumentHiddenRef.current) {
+          const el = document.getElementById(`gather-progress-${activeGatherId}`);
+          if (el) {
+            el.style.width = '0%';
+          }
         }
         const yieldLvl = toolsUpgrade[activeGatherId] || 1;
         const baseQty = Math.floor(Math.random() * 2) + 1; // 1 to 2
@@ -7320,6 +7378,7 @@ export const App: React.FC = () => {
               extraLootMsg += ` Also found 1x ${keyDropped.replace(/_/g, ' ')}! 🔑`;
             }
           }
+
           return nextInv;
         });
 
@@ -7335,53 +7394,72 @@ export const App: React.FC = () => {
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield, professionPrestige]);
+  }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield, professionPrestige, isTabVisible]);
 
   // --- BACKGROUND ADVENTURE / AUTO-COMBAT LOOP ---
   useEffect(() => {
     if (!characterCreated || adventurePaused || isRecovering) return;
 
-    const intervalTime = 100; // Tick every 100ms
+    // Background power-saving: when tab is hidden, tick at 1000ms instead of 100ms
+    // and advance progress by timestamp delta. Drops timer interrupts by 90%
+    // while keeping combat timing mathematically identical!
+    const isHidden = isDocumentHiddenRef.current;
+    const intervalTime = isHidden ? 1000 : 100;
+    let lastTick = Date.now();
+
     const timer = setInterval(() => {
       if (!activeMonsterRef.current) return;
+
+      const now = Date.now();
+      const deltaMs = Math.min(2000, Math.max(50, now - lastTick));
+      lastTick = now;
 
       // Haste of the Anomaly: -5% combat cycle time per level (max 10 levels => -50%)
       const hasteLvl = Math.min(10, prestigeUpgrades?.haste || 0);
       const hasteSpeedMult = 1 / Math.max(0.5, 1 - hasteLvl * 0.05);
-      combatProgressRef.current += 5 * hasteSpeedMult; // baseline: 2.0s full turn cycle (20 ticks of 100ms)
-      const el = document.getElementById('combat-progress-bar');
-      if (el) {
-        el.style.width = `${combatProgressRef.current}%`;
+      const progressDelta = (deltaMs / 2000) * 100 * hasteSpeedMult;
+      combatProgressRef.current += progressDelta;
+
+      if (!isDocumentHiddenRef.current) {
+        const el = document.getElementById('combat-progress-bar');
+        if (el) {
+          el.style.width = `${Math.min(100, combatProgressRef.current)}%`;
+        }
+        const elMini = document.getElementById('combat-progress-bar-mini');
+        if (elMini) {
+          elMini.style.width = `${Math.min(100, combatProgressRef.current)}%`;
+        }
       }
-      const elMini = document.getElementById('combat-progress-bar-mini');
-      if (elMini) {
-        elMini.style.width = `${combatProgressRef.current}%`;
-      }
+
       if (combatProgressRef.current >= 100) {
         // Action tick! Both deal damage
         performCombatActionRef.current();
         combatProgressRef.current = 0;
-        if (el) {
-          el.style.width = '0%';
-        }
-        if (elMini) {
-          elMini.style.width = '0%';
+        if (!isDocumentHiddenRef.current) {
+          const el = document.getElementById('combat-progress-bar');
+          if (el) el.style.width = '0%';
+          const elMini = document.getElementById('combat-progress-bar-mini');
+          if (elMini) elMini.style.width = '0%';
         }
       }
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [characterCreated, adventurePaused, isRecovering, prestigeUpgrades?.haste]);
+  }, [characterCreated, adventurePaused, isRecovering, prestigeUpgrades?.haste, isTabVisible]);
 
   useEffect(() => {
     if (breadCooldownRemainingMs <= 0) return;
 
     const timer = setInterval(() => {
-      setBreadCooldownRemainingMs(Math.max(0, nextBreadUseAtRef.current - Date.now()));
+      const remaining = Math.max(0, nextBreadUseAtRef.current - Date.now());
+      setBreadCooldownRemainingMs(remaining);
+      if (remaining <= 0) {
+        clearInterval(timer);
+      }
     }, 250);
 
     return () => clearInterval(timer);
-  }, [breadCooldownRemainingMs]);
+  }, [breadCooldownRemainingMs > 0]);
 
   // --- RECOVERY TICK LOOP ---
   // Use refs for maxHp/spawnMonster so the effect only depends on `isRecovering`.
@@ -7397,12 +7475,24 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!isRecovering) return;
 
-    const intervalTime = 100;
+    const isHidden = isDocumentHiddenRef.current;
+    const intervalTime = isHidden ? 1000 : 100;
+    let lastTick = Date.now();
+
     const timer = setInterval(() => {
-      recoveryProgressRef.current += 2.5; // 4 seconds total recovery time
-      const el = document.getElementById('recovery-progress-bar');
-      if (el) {
-        el.style.width = `${recoveryProgressRef.current}%`;
+      const now = Date.now();
+      const deltaMs = Math.min(2000, Math.max(50, now - lastTick));
+      lastTick = now;
+
+      // 4000ms total recovery time = 25% per second
+      const progressDelta = (deltaMs / 4000) * 100;
+      recoveryProgressRef.current += progressDelta;
+
+      if (!isDocumentHiddenRef.current) {
+        const el = document.getElementById('recovery-progress-bar');
+        if (el) {
+          el.style.width = `${Math.min(100, recoveryProgressRef.current)}%`;
+        }
       }
       if (recoveryProgressRef.current >= 100) {
         setIsRecovering(false);
@@ -7415,14 +7505,15 @@ export const App: React.FC = () => {
           addLog('💖 Fully recovered! Ready to explore again.', 'success');
         }
         recoveryProgressRef.current = 0;
-        if (el) {
-          el.style.width = '0%';
+        if (!isDocumentHiddenRef.current) {
+          const el = document.getElementById('recovery-progress-bar');
+          if (el) el.style.width = '0%';
         }
       }
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [isRecovering]);
+  }, [isRecovering, isTabVisible]);
 
   // Perform combat attack calculations
   const performCombatAction = () => {
@@ -7574,8 +7665,7 @@ export const App: React.FC = () => {
         const finalHeal = Math.round(baseHeal * (1 + healStat / 100) * spellLevelMult * talentHealMult);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
         addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
-        setPlayerFlashHeal(true);
-        setTimeout(() => setPlayerFlashHeal(false), 300);
+        triggerArenaEffect('flash-heal', 300);
         healText = ` and healed ${finalHeal} HP`;
       }
 
@@ -7586,8 +7676,7 @@ export const App: React.FC = () => {
         const stealAmt = Math.max(1, Math.round(finalDamage * totalLifesteal * talentHealMult));
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
         addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
-        setPlayerFlashHeal(true);
-        setTimeout(() => setPlayerFlashHeal(false), 300);
+        triggerArenaEffect('flash-heal', 300);
         healText = healText ? `${healText} (+${stealAmt} 🩸)` : ` and stole ${stealAmt} HP`;
       }
       // Spell Variant AoE splash: deals an extra fraction of damage. With no real multi-target
@@ -7602,8 +7691,7 @@ export const App: React.FC = () => {
         const stealAmt = Math.round(finalDamage * 0.20);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
         addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
-        setPlayerFlashHeal(true);
-        setTimeout(() => setPlayerFlashHeal(false), 300);
+        triggerArenaEffect('flash-heal', 300);
         healText = ` and stole ${stealAmt} HP`;
       }
 
@@ -7612,18 +7700,13 @@ export const App: React.FC = () => {
         const stealAmt = Math.round(finalDamage * 0.10);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + stealAmt));
         addFloatingText(`+${stealAmt} HP 🩸`, '#10b981', 'player');
-        setPlayerFlashHeal(true);
-        setTimeout(() => setPlayerFlashHeal(false), 300);
+        triggerArenaEffect('flash-heal', 300);
         healText = ` and stole ${stealAmt} HP`;
       }
 
-      // Trigger hit animation
-      setMonsterHitShake(true);
-      setMonsterFlashDamage(true);
-      setTimeout(() => {
-        setMonsterHitShake(false);
-        setMonsterFlashDamage(false);
-      }, 350);
+      // Trigger hit animation via DOM ref (0 react re-renders!)
+      triggerArenaEffect('shake', 350);
+      triggerArenaEffect('flash-damage', 350);
 
       const doubleText = isDouble ? '⚡ Double Cast: ' : '';
       const empoweredText = isEmpoweredPunishment ? ' (🩸 EMPOWERED PUNISHMENT!)' : isEmpoweredFury ? ' (🔥 EMPOWERED FURY!)' : '';
@@ -7754,13 +7837,9 @@ export const App: React.FC = () => {
       }
     }
 
-    // Trigger player hit animation
-    setPlayerHitShake(true);
-    setPlayerFlashDamage(true);
-    setTimeout(() => {
-      setPlayerHitShake(false);
-      setPlayerFlashDamage(false);
-    }, 350);
+    // Trigger player hit animation (zero re-render)
+    triggerArenaEffect('shake', 350);
+    triggerArenaEffect('flash-damage', 350);
 
     setCurrentHp(nextPlayerHp);
     // Auto-pause adventure if HP drops below the configured safety threshold (D5)
@@ -10908,7 +10987,8 @@ export const App: React.FC = () => {
 
                   {/* Active Fight Arena Container */}
                   <div
-                    className={`fight-arena-new ${playerHitShake || monsterHitShake ? 'shake' : ''} ${monsterFlashDamage ? 'flash-damage' : ''} ${playerFlashDamage ? 'flash-damage' : ''} ${playerFlashHeal ? 'flash-heal' : ''}`}
+                    ref={combatArenaRef}
+                    className="fight-arena-new"
                   >
 
                     {/* Render Combat Floating Text */}

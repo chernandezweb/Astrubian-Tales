@@ -4275,3 +4275,22 @@ body, html, #root {
     width: auto !important;
   }
 }
+
+/* ============================================================
+   BACKGROUND TAB POWER-SAVER (PREVENTS GPU CONTENTION / VIDEO STUTTER)
+   ============================================================ */
+body.tab-hidden * {
+  animation-play-state: paused !important;
+}
+
+body.tab-hidden .glass-panel,
+body.tab-hidden .tab-display-panel,
+body.tab-hidden .fight-arena-new,
+body.tab-hidden .explore-container,
+body.tab-hidden .explore-header,
+body.tab-hidden .explore-hotbar,
+body.tab-hidden .inv-action-panel {
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
