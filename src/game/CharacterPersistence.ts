@@ -199,8 +199,9 @@ export async function deleteCharacter(charId: string): Promise<boolean> {
   return true;
 }
 
-// Hard reset / wipe all characters so player can start completely fresh from 0
-export async function hardResetAllCharacters(userId?: string): Promise<boolean> {
+// Hard reset / wipe characters so players can start completely fresh from 0
+// When wipeAllServerCharacters is true, wipes all character records across all profiles from Supabase
+export async function hardResetAllCharacters(userId?: string, wipeAllServerCharacters: boolean = false): Promise<{ success: boolean; deletedCount?: number; error?: string }> {
   try {
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -226,7 +227,18 @@ export async function hardResetAllCharacters(userId?: string): Promise<boolean> 
     try {
       const client = getSupabase();
       if (client) {
-        if (userId) {
+        if (wipeAllServerCharacters) {
+          // Delete all characters across all user profiles
+          const { error, count } = await client
+            .from('characters')
+            .delete({ count: 'exact' })
+            .neq('name', '___NON_EXISTENT_ALL_WIPE___');
+          if (error) {
+            log.error('CharacterPersistence', 'Error wiping all characters from Supabase', error);
+            return { success: false, error: error.message };
+          }
+          return { success: true, deletedCount: count ?? undefined };
+        } else if (userId) {
           await client.from('characters').delete().eq('user_id', userId);
         } else {
           const { data: { user } } = await client.auth.getUser();
@@ -235,12 +247,13 @@ export async function hardResetAllCharacters(userId?: string): Promise<boolean> 
           }
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       log.error('CharacterPersistence', 'Error wiping Supabase characters during hard reset', err);
+      return { success: false, error: err?.message || String(err) };
     }
   }
 
-  return true;
+  return { success: true };
 }
 
 export interface IdleCharacterData {

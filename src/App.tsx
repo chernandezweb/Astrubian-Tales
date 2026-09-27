@@ -3979,9 +3979,9 @@ export const App: React.FC = () => {
       alert('Access denied: Hard reset is restricted to superadmin (chernandezweb@gmail.com).');
       return;
     }
-    showConfirm('⚠️ HARD RESET: Are you sure you want to completely wipe all characters and start fresh from 0? This cannot be undone!', async () => {
+    showConfirm('⚠️ SERVER HARD RESET: Are you sure you want to completely wipe ALL characters from ALL players/profiles in the database and restart from 0? This cannot be undone!', async () => {
       const userId = getUserId();
-      await hardResetAllCharacters(userId);
+      const result = await hardResetAllCharacters(userId, true);
 
       // Clean local React state back to level 1 fresh start
       setSavedCharacters([]);
@@ -4015,7 +4015,11 @@ export const App: React.FC = () => {
       setActiveTitle(null);
       setScreen('creation');
       setShowCreateForm(true);
-      addLog('🔄 Hard reset completed. Ready to start fresh from Level 1!', 'defeat');
+      if (result && !result.success) {
+        alert('Server wipe note: ' + result.error + '\n\nTo wipe all rows directly in Supabase, you can run in SQL Editor:\nTRUNCATE TABLE characters;');
+      } else {
+        addLog('🔄 Hard reset completed. Ready to start fresh from Level 1!', 'defeat');
+      }
     });
   };
 
@@ -10103,20 +10107,6 @@ export const App: React.FC = () => {
                     >
                       ＋ Create New Character
                     </button>
-                    {isSuperAdmin && (
-                      <button
-                        type="button"
-                        onClick={handleHardReset}
-                        className="premium-create-char-toggle-btn"
-                        style={{
-                          background: 'rgba(239, 68, 68, 0.08)',
-                          borderColor: 'rgba(239, 68, 68, 0.3)',
-                          color: '#f87171'
-                        }}
-                      >
-                        ⚠️ [Superadmin] Wipe All Characters & Start Fresh from 0
-                      </button>
-                    )}
                   </div>
                 ) : (
                   <form onSubmit={handleCreateCharacter}>
@@ -10179,6 +10169,32 @@ export const App: React.FC = () => {
                       🔑 Begin Adventure
                     </button>
                   </form>
+                )}
+
+                {/* Discreet Superadmin Tools Footer */}
+                {isSuperAdmin && (
+                  <div style={{ marginTop: '32px', paddingTop: '14px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={handleHardReset}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'rgba(239, 68, 68, 0.45)',
+                        fontSize: '0.72rem',
+                        cursor: 'pointer',
+                        padding: '4px 8px',
+                        textDecoration: 'underline',
+                        letterSpacing: '0.3px',
+                        transition: 'color 0.2s',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(239, 68, 68, 0.45)')}
+                      title="Superadmin: Wipe all character data across the database and reset to 0"
+                    >
+                      ⚙️ Superadmin: Wipe All Server Profiles (Reset DB to 0)
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -10579,11 +10595,17 @@ export const App: React.FC = () => {
               {isSuperAdmin && (
                 <button
                   className="switch-char-btn"
-                  style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                  style={{
+                    background: 'transparent',
+                    color: 'rgba(239, 68, 68, 0.55)',
+                    border: '1px dashed rgba(239, 68, 68, 0.25)',
+                    fontSize: '0.72rem',
+                    padding: '3px 8px'
+                  }}
                   onClick={handleHardReset}
-                  title="Wipe and start fresh from Level 1 (Superadmin only)"
+                  title="Superadmin: Wipe all character data across the database and reset to 0"
                 >
-                  ⚠️ Reset to 0
+                  ⚙️ Wipe DB
                 </button>
               )}
             </div>
