@@ -153,6 +153,9 @@ import { getWeeklyQuest, getWeekKey, getWeeklyResetIn, type WeeklyQuest } from '
 import { getSeasonInfo, getSeasonalObjectives, getSeasonRewards, type SeasonalObjective, type SeasonReward } from './game/SeasonalLadder';
 import { currentWorldBoss, isWorldBossActive, fetchWorldBossServer, submitWorldBossDamage, type WorldBossServer } from './game/WorldBosses';
 import { COSMETIC_SKINS, type CosmeticSkin } from './game/Cosmetics';
+export const SUPERADMIN_EMAILS = ['chernandezweb@gmail.com'];
+export const SUPERADMIN_IDS = ['a8e2c434-1687-4c88-9e07-40c5d19f10c2'];
+
 // Interfaces
 interface MasteryData {
   level: number;
@@ -3965,7 +3968,17 @@ export const App: React.FC = () => {
     });
   };
 
+  const isSuperAdmin = Boolean(
+    (sessionUser?.email && SUPERADMIN_EMAILS.includes(sessionUser.email.toLowerCase())) ||
+    (sessionUser?.id && SUPERADMIN_IDS.includes(sessionUser.id)) ||
+    (getUserId && SUPERADMIN_IDS.includes(getUserId()))
+  );
+
   const handleHardReset = async () => {
+    if (!isSuperAdmin) {
+      alert('Access denied: Hard reset is restricted to superadmin (chernandezweb@gmail.com).');
+      return;
+    }
     showConfirm('⚠️ HARD RESET: Are you sure you want to completely wipe all characters and start fresh from 0? This cannot be undone!', async () => {
       const userId = getUserId();
       await hardResetAllCharacters(userId);
@@ -10090,18 +10103,20 @@ export const App: React.FC = () => {
                     >
                       ＋ Create New Character
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleHardReset}
-                      className="premium-create-char-toggle-btn"
-                      style={{
-                        background: 'rgba(239, 68, 68, 0.08)',
-                        borderColor: 'rgba(239, 68, 68, 0.3)',
-                        color: '#f87171'
-                      }}
-                    >
-                      ⚠️ Wipe All Characters & Start Fresh from 0
-                    </button>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={handleHardReset}
+                        className="premium-create-char-toggle-btn"
+                        style={{
+                          background: 'rgba(239, 68, 68, 0.08)',
+                          borderColor: 'rgba(239, 68, 68, 0.3)',
+                          color: '#f87171'
+                        }}
+                      >
+                        ⚠️ [Superadmin] Wipe All Characters & Start Fresh from 0
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <form onSubmit={handleCreateCharacter}>
@@ -10561,14 +10576,16 @@ export const App: React.FC = () => {
                 🔄 Switch Character
               </button>
 
-              <button
-                className="switch-char-btn"
-                style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}
-                onClick={handleHardReset}
-                title="Wipe and start fresh from Level 1"
-              >
-                ⚠️ Reset to 0
-              </button>
+              {isSuperAdmin && (
+                <button
+                  className="switch-char-btn"
+                  style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                  onClick={handleHardReset}
+                  title="Wipe and start fresh from Level 1 (Superadmin only)"
+                >
+                  ⚠️ Reset to 0
+                </button>
+              )}
             </div>
           </div>
 
