@@ -164,23 +164,83 @@ export async function loadCharacters(userId: string): Promise<CharacterData[]> {
   }
 }
 
-// Delete a character
+// Delete a character (cleans both Supabase and localStorage copies)
 export async function deleteCharacter(charId: string): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
-
+  // 1. Purge all localStorage entries for this character
   try {
-    const client = getSupabase();
-    if (!client) return false;
-
-    const { error } = await client
-      .from('characters')
-      .delete()
-      .eq('id', charId);
-
-    return !error;
-  } catch {
-    return false;
+    localStorage.removeItem(`dofus_idle_char_by_id_${charId}`);
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.includes(charId)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+  } catch (err) {
+    log.error('CharacterPersistence', 'Error removing character from localStorage', err);
   }
+
+  // 2. If Supabase is configured, delete from DB
+  if (isSupabaseConfigured()) {
+    try {
+      const client = getSupabase();
+      if (client) {
+        await client
+          .from('characters')
+          .delete()
+          .eq('id', charId);
+      }
+    } catch (err) {
+      log.error('CharacterPersistence', 'Delete character from Supabase error', err);
+    }
+  }
+
+  return true;
+}
+
+// Hard reset / wipe all characters so player can start completely fresh from 0
+export async function hardResetAllCharacters(userId?: string): Promise<boolean> {
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (
+        k.startsWith('dofus_') ||
+        k.includes('char') ||
+        k.includes('save') ||
+        k.includes('loadout') ||
+        (userId && k.includes(userId))
+      )) {
+        // preserve auth session tokens
+        if (k.includes('sb-') || k.includes('auth-token')) continue;
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+  } catch (err) {
+    log.error('CharacterPersistence', 'Error wiping localStorage during hard reset', err);
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const client = getSupabase();
+      if (client) {
+        if (userId) {
+          await client.from('characters').delete().eq('user_id', userId);
+        } else {
+          const { data: { user } } = await client.auth.getUser();
+          if (user) {
+            await client.from('characters').delete().eq('user_id', user.id);
+          }
+        }
+      }
+    } catch (err) {
+      log.error('CharacterPersistence', 'Error wiping Supabase characters during hard reset', err);
+    }
+  }
+
+  return true;
 }
 
 export interface IdleCharacterData {

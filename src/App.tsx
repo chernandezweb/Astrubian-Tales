@@ -56,7 +56,7 @@ import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio
 import type { MusicId } from './game/Audio';
 import { calculateAscensionTokens, calculateOfflineDrops } from './game/AdvancedSystems';
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent, trackPlayerPresence } from './game/Multiplayer';
-import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
+import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, hardResetAllCharacters, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
 import { BOUNTIES_DATABASE, QUESTS_DATABASE } from './game/Quests';
 import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTreasureHunt } from './game/TreasureHunt';
 import { CLASSES } from './game/Classes';
@@ -3948,14 +3948,67 @@ export const App: React.FC = () => {
       const success = await deleteCharacter(charId);
       if (success) {
         addLog('🗑️ Character deleted successfully.', 'defeat');
+        if (activeCharId === charId) {
+          setActiveCharId(null);
+          setCharName('');
+          setLevel(1);
+        }
         const userId = getUserId();
         const chars = await loadIdleCharacters(userId);
         setSavedCharacters(chars);
+        if (chars.length === 0) {
+          setShowCreateForm(true);
+        }
       } else {
         alert('Failed to delete character.');
       }
     });
   };
+
+  const handleHardReset = async () => {
+    showConfirm('⚠️ HARD RESET: Are you sure you want to completely wipe all characters and start fresh from 0? This cannot be undone!', async () => {
+      const userId = getUserId();
+      await hardResetAllCharacters(userId);
+
+      // Clean local React state back to level 1 fresh start
+      setSavedCharacters([]);
+      setActiveCharId(null);
+      setCharName('');
+      setLevel(1);
+      setXp(0);
+      setGold(100);
+      setStatPoints(0);
+      setBaseStats(normalizeBaseStats());
+      setEquipped({ hat: null, cloak: null, weapon: null, ring: null, ring2: null, shield: null, amulet: null, boots: null, belt: null, dofus1: null, dofus2: null, dofus3: null, dofus4: null, dofus5: null, dofus6: null });
+      setInventory({ wheat: 0, bread: 0, fish: 0, gudgeon_soup: 0, fried_gudgeon: 0, tofu_omelette: 0, prespic_bristle_stew: 0, wood: 0, iron: 0, sunflower_seed: 0, tofu_feather: 0, gobball_leather: 0, royal_horn: 0, tofu_key: 0, gobball_key: 0, tofu_dungeon_key: 0, prespic_dungeon_key: 0, blop_petal: 0, kaniger_fur: 0, coconut: 0, moon_comb: 0, grozilla_scale: 0, kralove_tentacle: 0, soft_oak_bark: 0, kimbo_fur: 0, prespic_bristle: 0 });
+      setCraftedInventory([]);
+      setToolsUpgrade({ wheat: 1, fish: 1, wood: 1, iron: 1, sunflower_seed: 1 });
+      setShopUpgrades({ wisdomMultiplier: 0, prospectingMultiplier: 0, autoHealBread: false });
+      setPurchasedStatsCount(0);
+      setMastery(getInitialMasteryState());
+      setActiveGatherId(null);
+      setActiveMonster(null);
+      activeMonsterRef.current = null;
+      setCombatLogs([]);
+      setIsRecovering(false);
+      setSpellLevels({});
+      setMounts({});
+      setEquippedMount(null);
+      setPets({});
+      setPetEggs({});
+      setUnlockedTalents([]);
+      setUnlockedCosmeticSkins([]);
+      setPurchasedTitles([]);
+      setActiveTitle(null);
+      setScreen('creation');
+      setShowCreateForm(true);
+      addLog('🔄 Hard reset completed. Ready to start fresh from Level 1!', 'defeat');
+    });
+  };
+
+  if (typeof window !== 'undefined') {
+    (window as any).hardResetGame = handleHardReset;
+  }
 
   // Unified save game handler (Supabase + localStorage fallback)
   const saveGame = useCallback(async (
@@ -10030,12 +10083,26 @@ export const App: React.FC = () => {
 
                 {/* Create New Character — collapsible when characters exist */}
                 {savedCharacters.length > 0 && !showCreateForm ? (
-                  <button
-                    onClick={() => setShowCreateForm(true)}
-                    className="premium-create-char-toggle-btn"
-                  >
-                    ＋ Create New Character
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                    <button
+                      onClick={() => setShowCreateForm(true)}
+                      className="premium-create-char-toggle-btn"
+                    >
+                      ＋ Create New Character
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleHardReset}
+                      className="premium-create-char-toggle-btn"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.08)',
+                        borderColor: 'rgba(239, 68, 68, 0.3)',
+                        color: '#f87171'
+                      }}
+                    >
+                      ⚠️ Wipe All Characters & Start Fresh from 0
+                    </button>
+                  </div>
                 ) : (
                   <form onSubmit={handleCreateCharacter}>
                     <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0 12px' }}>
@@ -10492,6 +10559,15 @@ export const App: React.FC = () => {
                 }}
               >
                 🔄 Switch Character
+              </button>
+
+              <button
+                className="switch-char-btn"
+                style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                onClick={handleHardReset}
+                title="Wipe and start fresh from Level 1"
+              >
+                ⚠️ Reset to 0
               </button>
             </div>
           </div>
