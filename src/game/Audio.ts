@@ -29,16 +29,10 @@ if (typeof document !== 'undefined') {
         bgAudio.pause();
         wasPlayingBeforeHidden = true;
       }
-      stopBiomeAmbience();
     } else {
       if (wasPlayingBeforeHidden && !muted) {
         wasPlayingBeforeHidden = false;
         tryPlay();
-      }
-      if (!muted && currentBiome) {
-        const savedBiome = currentBiome;
-        currentBiome = null;
-        setBiomeAmbience(savedBiome);
       }
     }
   });
@@ -116,14 +110,8 @@ export function setGlobalMuted(m: boolean): void {
   }
   if (m) {
     stopMusic();
-    stopBiomeAmbience();
   } else {
     playMusic();
-    if (currentBiome) {
-      const b = currentBiome;
-      currentBiome = null;
-      setBiomeAmbience(b);
-    }
   }
 }
 
@@ -143,16 +131,10 @@ export function refreshAudioVolumes(
   // If sound was just enabled, start music.
   if (wasMuted && !muted) {
     playMusic();
-    if (currentBiome) {
-      const b = currentBiome;
-      currentBiome = null;
-      setBiomeAmbience(b);
-    }
   }
   // If sound was just disabled, stop music.
   if (!wasMuted && muted) {
     stopMusic();
-    stopBiomeAmbience();
   }
 }
 
@@ -176,6 +158,10 @@ function getSfxContext(): AudioContext | null {
 /** Plays stylized procedural Ankama sound effects (swords, crits, kamas, magic, fanfare). */
 export function playSfx(id: SoundId): void {
   if (muted || musicVolume <= 0) return;
+  // Repetitive combat sounds silenced to avoid cheap 8-bit bleeps over background music
+  if (id === 'attack' || id === 'sword' || id === 'crit' || id === 'hit' || id === 'damage' || id === 'heal') {
+    return;
+  }
   const ctx = getSfxContext();
   if (!ctx || ctx.state !== 'running') return;
 
@@ -374,232 +360,6 @@ export function isMusicPlaying(): boolean {
   return !!bgAudio && !bgAudio.paused;
 }
 
-// ── Web Audio Procedural Biome Ambience Generator (Ankama Worldscapes) ──────
-let currentBiome: string | null = null;
-let ambientMasterGain: GainNode | null = null;
-let ambientNodes: { stop: () => void } | null = null;
-let accentTimer: ReturnType<typeof setInterval> | null = null;
-let noiseBufferCache: AudioBuffer | null = null;
+export function stopBiomeAmbience(): void {}
+export function setBiomeAmbience(_biomeId: string | null): void {}
 
-function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
-    return noiseBufferCache;
-  }
-  const bufferSize = ctx.sampleRate * 2;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  noiseBufferCache = buffer;
-  return buffer;
-}
-
-export function stopBiomeAmbience(): void {
-  if (accentTimer) {
-    clearInterval(accentTimer);
-    accentTimer = null;
-  }
-  if (ambientNodes) {
-    ambientNodes.stop();
-    ambientNodes = null;
-  }
-  if (ambientMasterGain) {
-    try {
-      ambientMasterGain.disconnect();
-    } catch {}
-    ambientMasterGain = null;
-  }
-}
-
-export function setBiomeAmbience(biomeId: string | null): void {
-  if (currentBiome === biomeId && ambientNodes) {
-    return;
-  }
-  currentBiome = biomeId;
-  stopBiomeAmbience();
-
-  if (!biomeId || muted || musicVolume <= 0) return;
-
-  const ctx = getSfxContext();
-  if (!ctx || ctx.state !== 'running') return;
-
-  const now = ctx.currentTime;
-  const targetGain = Math.min(0.06, musicVolume * 0.35);
-
-  const masterGain = ctx.createGain();
-  masterGain.gain.setValueAtTime(0, now);
-  masterGain.gain.linearRampToValueAtTime(targetGain, now + 1.2);
-  masterGain.connect(ctx.destination);
-  ambientMasterGain = masterGain;
-
-  const cleanups: Array<() => void> = [];
-
-  try {
-    if (biomeId === 'astrub_forest' || biomeId === 'astrub_fields') {
-      // Gentle wind breeze through foliage/wheat
-      const noise = ctx.createBufferSource();
-      noise.buffer = getNoiseBuffer(ctx);
-      noise.loop = true;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = biomeId === 'astrub_forest' ? 'bandpass' : 'lowpass';
-      filter.frequency.setValueAtTime(biomeId === 'astrub_forest' ? 420 : 340, now);
-      filter.Q.setValueAtTime(1.2, now);
-
-      noise.connect(filter);
-      filter.connect(masterGain);
-      noise.start(now);
-      cleanups.push(() => {
-        try { noise.stop(); noise.disconnect(); filter.disconnect(); } catch {}
-      });
-
-      // Periodic nature accents (birdsong or cicada flutter)
-      accentTimer = setInterval(() => {
-        if (muted || !ambientMasterGain || ctx.state !== 'running') return;
-        try {
-          const t = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(2400, t);
-          osc.frequency.exponentialRampToValueAtTime(2800, t + 0.08);
-          osc.frequency.exponentialRampToValueAtTime(2200, t + 0.16);
-          g.gain.setValueAtTime(0.02, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-          osc.connect(g);
-          g.connect(masterGain);
-          osc.start(t);
-          osc.stop(t + 0.22);
-        } catch {}
-      }, 7000);
-
-    } else if (biomeId === 'frozen_peaks') {
-      // Crisp icy mountain wind
-      const noise = ctx.createBufferSource();
-      noise.buffer = getNoiseBuffer(ctx);
-      noise.loop = true;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(680, now);
-      filter.Q.setValueAtTime(2.2, now);
-
-      // Low frequency oscillator for wind gust modulation
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.setValueAtTime(0.18, now);
-      lfoGain.gain.setValueAtTime(220, now);
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
-
-      noise.connect(filter);
-      filter.connect(masterGain);
-      noise.start(now);
-      lfo.start(now);
-      cleanups.push(() => {
-        try { noise.stop(); lfo.stop(); noise.disconnect(); lfo.disconnect(); filter.disconnect(); } catch {}
-      });
-
-      // Periodic crystalline frost ping
-      accentTimer = setInterval(() => {
-        if (muted || !ambientMasterGain || ctx.state !== 'running') return;
-        try {
-          const t = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(3200, t);
-          g.gain.setValueAtTime(0.025, t);
-          g.gain.exponentialRampToValueAtTime(0.0005, t + 0.6);
-          osc.connect(g);
-          g.connect(masterGain);
-          osc.start(t);
-          osc.stop(t + 0.6);
-        } catch {}
-      }, 8500);
-
-    } else if (biomeId === 'astrub_mines') {
-      // Subterranean resonance drone
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const droneGain = ctx.createGain();
-      droneGain.gain.setValueAtTime(0.03, now);
-
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(55, now);
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(82.4, now);
-
-      osc1.connect(droneGain);
-      osc2.connect(droneGain);
-      droneGain.connect(masterGain);
-      osc1.start(now);
-      osc2.start(now);
-      cleanups.push(() => {
-        try { osc1.stop(); osc2.stop(); osc1.disconnect(); osc2.disconnect(); droneGain.disconnect(); } catch {}
-      });
-
-      // Echoing water droplet drip
-      accentTimer = setInterval(() => {
-        if (muted || !ambientMasterGain || ctx.state !== 'running') return;
-        try {
-          const t = ctx.currentTime;
-          const drop = ctx.createOscillator();
-          const dropG = ctx.createGain();
-          drop.type = 'sine';
-          drop.frequency.setValueAtTime(1600, t);
-          drop.frequency.exponentialRampToValueAtTime(950, t + 0.1);
-          dropG.gain.setValueAtTime(0.03, t);
-          dropG.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-          drop.connect(dropG);
-          dropG.connect(masterGain);
-          drop.start(t);
-          drop.stop(t + 0.25);
-        } catch {}
-      }, 5500);
-
-    } else if (biomeId === 'jelly_peninsula') {
-      // Warm tidal shore breeze
-      const noise = ctx.createBufferSource();
-      noise.buffer = getNoiseBuffer(ctx);
-      noise.loop = true;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(450, now);
-
-      noise.connect(filter);
-      filter.connect(masterGain);
-      noise.start(now);
-      cleanups.push(() => {
-        try { noise.stop(); noise.disconnect(); filter.disconnect(); } catch {}
-      });
-
-      // Soft gelatin bubble pop
-      accentTimer = setInterval(() => {
-        if (muted || !ambientMasterGain || ctx.state !== 'running') return;
-        try {
-          const t = ctx.currentTime;
-          const pop = ctx.createOscillator();
-          const popG = ctx.createGain();
-          pop.type = 'sine';
-          pop.frequency.setValueAtTime(320, t);
-          pop.frequency.exponentialRampToValueAtTime(680, t + 0.08);
-          popG.gain.setValueAtTime(0.03, t);
-          popG.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-          pop.connect(popG);
-          popG.connect(masterGain);
-          pop.start(t);
-          pop.stop(t + 0.1);
-        } catch {}
-      }, 5000);
-    }
-  } catch {}
-
-  ambientNodes = {
-    stop: () => {
-      cleanups.forEach(fn => fn());
-    }
-  };
-}

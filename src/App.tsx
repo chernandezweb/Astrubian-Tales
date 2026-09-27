@@ -52,7 +52,7 @@ import craImg from './assets/cra.png';
 import eniripsaImg from './assets/eniripsa.png';
 import enutrofImg from './assets/enutrof.png';
 import { ITEMS_DATABASE } from './game/Items';
-import { playMusic, stopMusic, playSfx, refreshAudioVolumes, setBiomeAmbience, stopBiomeAmbience } from './game/Audio';
+import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio';
 import type { MusicId } from './game/Audio';
 import { calculateAscensionTokens, calculateOfflineDrops } from './game/AdvancedSystems';
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent, trackPlayerPresence } from './game/Multiplayer';
@@ -5044,13 +5044,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // Procedural Biome Ambience: synchronizes atmospheric soundscape with current combat zone
-  useEffect(() => {
-    if (!characterCreated) return;
-    const biome = activePrismZone || getZoneIdForCombat(selectedZone);
-    setBiomeAmbience(biome);
-  }, [characterCreated, selectedZone, activePrismZone]);
-
   // Paragon XP curve: paragon level N → XP needed = 200_000 * 1.08^N (capped reasonable at very high levels).
   const getParagonXpForNext = (lvl: number) => {
     return Math.round(200000 * Math.pow(1.08, Math.min(lvl, 500)));
@@ -7709,7 +7702,6 @@ export const App: React.FC = () => {
         const finalHeal = Math.round(baseHeal * (1 + healStat / 100) * spellLevelMult * talentHealMult);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
         addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
-        playSfx('heal');
         triggerArenaEffect('flash-heal', 300);
         healText = ` and healed ${finalHeal} HP`;
       }
@@ -7786,7 +7778,6 @@ export const App: React.FC = () => {
 
       addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText}${luckyText} on ${currentMonster.name} for ${finalDamage} [${elementText}] damage${healText}!`, 'damage', elementColor);
       addFloatingText(`-${finalDamage} HP ${elementSymbol}`, elementColor, 'monster', isCrit);
-      playSfx(isCrit ? 'crit' : 'sword');
       triggerArenaEffect(isCrit ? 'comic-fx-crit' : 'comic-fx-slash', 280);
 
       return finalDamage;
@@ -7909,7 +7900,6 @@ export const App: React.FC = () => {
 
     addLog(`💥 ${currentMonster.name} hits you for ${mitigatedDamage} damage.`, 'damage');
     addFloatingText(`-${mitigatedDamage} HP`, '#ef4444', 'player');
-    playSfx('hit');
     triggerArenaEffect('comic-fx-hit', 280);
 
     // Increment turns and check Blitzkrieg
@@ -11050,18 +11040,6 @@ export const App: React.FC = () => {
                     ref={combatArenaRef}
                     className="fight-arena-new"
                   >
-
-                    {/* Living World Biome Weather FX Overlay */}
-                    <div className={`arena-weather-overlay weather-${activePrismZone || getZoneIdForCombat(selectedZone)}`} aria-hidden="true">
-                      <span className="weather-particle p1" />
-                      <span className="weather-particle p2" />
-                      <span className="weather-particle p3" />
-                      <span className="weather-particle p4" />
-                      <span className="weather-particle p5" />
-                      <span className="weather-particle p6" />
-                      <span className="weather-particle p7" />
-                      <span className="weather-particle p8" />
-                    </div>
 
                     {/* Atmospheric Comic Impact Overlay */}
                     <div className="ankama-comic-burst-container">
