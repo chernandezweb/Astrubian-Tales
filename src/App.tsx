@@ -52,7 +52,7 @@ import craImg from './assets/cra.png';
 import eniripsaImg from './assets/eniripsa.png';
 import enutrofImg from './assets/enutrof.png';
 import { ITEMS_DATABASE } from './game/Items';
-import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio';
+import { playMusic, stopMusic, playSfx, refreshAudioVolumes, setBiomeAmbience, stopBiomeAmbience } from './game/Audio';
 import type { MusicId } from './game/Audio';
 import { calculateAscensionTokens, calculateOfflineDrops } from './game/AdvancedSystems';
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent, trackPlayerPresence } from './game/Multiplayer';
@@ -5044,6 +5044,13 @@ export const App: React.FC = () => {
     }
   };
 
+  // Procedural Biome Ambience: synchronizes atmospheric soundscape with current combat zone
+  useEffect(() => {
+    if (!characterCreated) return;
+    const biome = activePrismZone || getZoneIdForCombat(selectedZone);
+    setBiomeAmbience(biome);
+  }, [characterCreated, selectedZone, activePrismZone]);
+
   // Paragon XP curve: paragon level N → XP needed = 200_000 * 1.08^N (capped reasonable at very high levels).
   const getParagonXpForNext = (lvl: number) => {
     return Math.round(200000 * Math.pow(1.08, Math.min(lvl, 500)));
@@ -5284,7 +5291,7 @@ export const App: React.FC = () => {
             name: rName,
             level: 1,
             xp: 0,
-            energy: 10000,
+            energy: 1000,
             generation: 1
           }
         };
@@ -5875,6 +5882,10 @@ export const App: React.FC = () => {
   const buyDragoturkey = (templateId: string) => {
     const template = ITEMS_DATABASE[templateId];
     if (!template) return;
+    if (Object.values(mounts).some(m => m.id === templateId)) {
+      addLog(`❌ You already own a ${template.name} in your stable!`, 'damage');
+      return;
+    }
     if (gold < template.price) {
       alert("Not enough gold to buy this mount!");
       return;
@@ -6175,6 +6186,24 @@ export const App: React.FC = () => {
   const unequipMount = () => {
     setEquippedMount(null);
     addLog(`🐴 Unequipped mount.`, 'info');
+  };
+
+  const releaseMount = (mountKey: string) => {
+    const mount = mounts[mountKey];
+    if (!mount) return;
+    if (equippedMount === mountKey) {
+      unequipMount();
+    }
+    const tpl = ITEMS_DATABASE[mount.id];
+    const refund = tpl?.price ? Math.floor(tpl.price * 0.5) : 1000;
+    setGold((prev: any) => prev + refund);
+    setMounts(prev => {
+      const copy = { ...prev };
+      delete copy[mountKey];
+      return copy;
+    });
+    playSfx('kamas');
+    addLog(`👋 Released ${mount.name} to the wild. Received ${refund}g refund!`, 'info');
   };
 
   const feedMount = (mountKey: string, foodType: 'wheat' | 'fish') => {
@@ -8751,8 +8780,14 @@ export const App: React.FC = () => {
         addLog('❌ Not enough Almatokens to buy Cawwot Pet Egg!', 'damage');
       }
     } else if (itemId === 'title') {
+      const isSovereignOwned = purchasedTitles.includes('title_sovereign') || activeTitle === 'Sovereign';
+      if (isSovereignOwned) {
+        addLog('❌ You already own the Sovereign Title!', 'damage');
+        return;
+      }
       if (almatokens >= 15) {
         setAlmatokens(prev => prev - 15);
+        setPurchasedTitles(prev => prev.includes('title_sovereign') ? prev : [...prev, 'title_sovereign']);
         setActiveTitle('Sovereign');
         addLog('🪙 Purchased and unlocked the "Sovereign" title for 15 Almatokens!', 'success');
         addFloatingText('Title Unlocked! 👑', '#fbbf24', 'player', false);
@@ -11015,6 +11050,18 @@ export const App: React.FC = () => {
                     ref={combatArenaRef}
                     className="fight-arena-new"
                   >
+
+                    {/* Living World Biome Weather FX Overlay */}
+                    <div className={`arena-weather-overlay weather-${activePrismZone || getZoneIdForCombat(selectedZone)}`} aria-hidden="true">
+                      <span className="weather-particle p1" />
+                      <span className="weather-particle p2" />
+                      <span className="weather-particle p3" />
+                      <span className="weather-particle p4" />
+                      <span className="weather-particle p5" />
+                      <span className="weather-particle p6" />
+                      <span className="weather-particle p7" />
+                      <span className="weather-particle p8" />
+                    </div>
 
                     {/* Atmospheric Comic Impact Overlay */}
                     <div className="ankama-comic-burst-container">
@@ -15494,14 +15541,20 @@ export const App: React.FC = () => {
                               { id: 'ebony_dragoturkey', name: 'Ebony Dragoturkey', price: 3000, reqLvl: 60, statsDesc: '+2 HP/lvl, +0.8 Agility/lvl', emoji: '🐴', color: '#a855f7' },
                               { id: 'plum_dragoturkey', name: 'Plum Dragoturkey', price: 6000, reqLvl: 80, statsDesc: '+2 HP/lvl, +0.3 Dmg/lvl, +1 Range', emoji: '🐴', color: '#ec4899' },
                             ].map(item => {
+                              const isOwned = Object.values(mounts).some(m => m.id === item.id);
                               const isLevelMet = level >= item.reqLvl;
-                              const canBuy = gold >= item.price && isLevelMet;
+                              const canBuy = !isOwned && gold >= item.price && isLevelMet;
                               return (
                                 <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'rgba(0,0,0,0.15)', borderRadius: '6px', border: '1px solid var(--c-border)' }}>
                                   <div style={{ textAlign: 'left', maxWidth: '70%' }}>
                                     <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: item.color, display: 'flex', alignItems: 'center', gap: '6px' }}>
                                       <span>{item.emoji}</span>
                                       <span>{item.name}</span>
+                                      {isOwned && (
+                                        <span style={{ fontSize: '0.65rem', background: 'rgba(16, 185, 129, 0.2)', color: '#10b981', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(16,185,129,0.4)' }}>
+                                          In Stable ✓
+                                        </span>
+                                      )}
                                     </div>
                                     <p style={{ margin: '4px 0 0 0', fontSize: '0.7rem', color: 'var(--c-text-muted)', lineHeight: '1.3' }}>
                                       Requires Level {item.reqLvl} to mount.
@@ -15521,15 +15574,15 @@ export const App: React.FC = () => {
                                       flexDirection: 'column',
                                       gap: '2px',
                                       alignItems: 'center',
-                                      background: canBuy ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
-                                      color: canBuy ? '#000' : 'var(--c-text-muted)',
-                                      border: 'none',
+                                      background: isOwned ? 'rgba(16, 185, 129, 0.1)' : canBuy ? 'var(--c-gold)' : 'rgba(255,255,255,0.05)',
+                                      color: isOwned ? '#10b981' : canBuy ? '#000' : 'var(--c-text-muted)',
+                                      border: isOwned ? '1px solid rgba(16, 185, 129, 0.3)' : 'none',
                                       borderRadius: '4px',
                                       cursor: canBuy ? 'pointer' : 'not-allowed'
                                     }}
                                   >
-                                    <span>Purchase</span>
-                                    <span style={{ fontSize: '0.65rem' }}>{item.price}g</span>
+                                    <span>{isOwned ? 'Owned' : 'Purchase'}</span>
+                                    {!isOwned && <span style={{ fontSize: '0.65rem' }}>{item.price}g</span>}
                                   </button>
                                 </div>
                               );
@@ -15549,6 +15602,8 @@ export const App: React.FC = () => {
                               const isEquipped = equippedMount === key;
                               const nextXp = Math.round(200 * Math.pow(mount.level, 1.8));
                               const xpPercent = mount.level >= 100 ? 100 : (mount.xp / nextXp) * 100;
+                              const maxMountEnergy = 1000;
+                              const clampedEnergy = Math.min(maxMountEnergy, mount.energy || 0);
 
                               // Check food quantities
                               const wheatQty = inventory['wheat'] || 0;
@@ -15580,12 +15635,21 @@ export const App: React.FC = () => {
                                           Dismount
                                         </button>
                                       ) : (
-                                        <button
-                                          onClick={() => equipMount(key)}
-                                          style={{ padding: '4px 8px', fontSize: '0.7rem', fontWeight: 'bold', background: 'var(--c-gold)', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                                        >
-                                          Mount
-                                        </button>
+                                        <>
+                                          <button
+                                            onClick={() => equipMount(key)}
+                                            style={{ padding: '4px 8px', fontSize: '0.7rem', fontWeight: 'bold', background: 'var(--c-gold)', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                          >
+                                            Mount
+                                          </button>
+                                          <button
+                                            onClick={() => releaseMount(key)}
+                                            title="Release duplicate mount to the wild for Kamas"
+                                            style={{ padding: '4px 8px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '4px', cursor: 'pointer' }}
+                                          >
+                                            Release
+                                          </button>
+                                        </>
                                       )}
                                     </div>
                                   </div>
@@ -15593,7 +15657,7 @@ export const App: React.FC = () => {
                                   {/* Stats details */}
                                   <div style={{ fontSize: '0.75rem', background: 'rgba(0,0,0,0.2)', padding: '6px 10px', borderRadius: '4px' }}>
                                     <strong style={{ color: mountColor }}>Stat Bonuses:</strong>{' '}
-                                    {mount.energy === 0 ? (
+                                    {clampedEnergy === 0 ? (
                                       <span style={{ color: 'var(--c-red)' }}>Deactivated (0 Energy!)</span>
                                     ) : (() => {
                                       const tpl = ITEMS_DATABASE[mount.id];
@@ -15626,12 +15690,12 @@ export const App: React.FC = () => {
                                   <div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', marginBottom: '2px' }}>
                                       <span>Energy:</span>
-                                      <span style={{ fontWeight: 'bold', color: mount.energy > 200 ? 'var(--c-green)' : 'var(--c-red)' }}>
-                                        {mount.energy} / 1000
+                                      <span style={{ fontWeight: 'bold', color: clampedEnergy > 200 ? 'var(--c-green)' : 'var(--c-red)' }}>
+                                        {clampedEnergy} / {maxMountEnergy}
                                       </span>
                                     </div>
                                     <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                                      <div style={{ width: `${(mount.energy / 1000) * 100}%`, height: '100%', background: mount.energy > 500 ? 'var(--c-green)' : mount.energy > 200 ? '#f59e0b' : 'var(--c-red)', transition: 'width 0.3s ease' }} />
+                                      <div style={{ width: `${(clampedEnergy / maxMountEnergy) * 100}%`, height: '100%', background: clampedEnergy > 500 ? 'var(--c-green)' : clampedEnergy > 200 ? '#f59e0b' : 'var(--c-red)', transition: 'width 0.3s ease' }} />
                                     </div>
                                   </div>
 
@@ -18007,7 +18071,9 @@ export const App: React.FC = () => {
                           { id: 'buff', name: 'Almanax Blessing', cost: 2, desc: '1-hour double speed & XP boost.' }
                         ].map(item => {
                           const isCawwotEggOwned = item.id === 'egg' && (!!pets.cawwot || (petEggs.cawwot || 0) > 0);
-                          const canAffordItem = almatokens >= item.cost && !isCawwotEggOwned;
+                          const isSovereignTitleOwned = item.id === 'title' && (purchasedTitles.includes('title_sovereign') || activeTitle === 'Sovereign');
+                          const isOwned = isCawwotEggOwned || isSovereignTitleOwned;
+                          const canAffordItem = almatokens >= item.cost && !isOwned;
                           return (
                             <div key={item.id} style={{
                               display: 'flex',
@@ -18028,17 +18094,17 @@ export const App: React.FC = () => {
                                 </span>
                                 <button
                                   onClick={() => buyShopItem(item.id)}
-                                  disabled={!canAffordItem || isCawwotEggOwned}
+                                  disabled={!canAffordItem || isOwned}
                                   className="btn btn-secondary"
                                   style={{
                                     padding: '4px 10px',
                                     fontSize: '0.7rem',
                                     fontWeight: 'bold',
-                                    cursor: (!canAffordItem || isCawwotEggOwned) ? 'not-allowed' : 'pointer',
-                                    opacity: (!canAffordItem || isCawwotEggOwned) ? 0.5 : 1
+                                    cursor: (!canAffordItem || isOwned) ? 'not-allowed' : 'pointer',
+                                    opacity: (!canAffordItem || isOwned) ? 0.5 : 1
                                   }}
                                 >
-                                  {isCawwotEggOwned ? 'ALREADY OWNED' : 'Buy'}
+                                  {isOwned ? 'ALREADY OWNED' : 'Buy'}
                                 </button>
                               </div>
                             </div>

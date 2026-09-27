@@ -4339,6 +4339,180 @@ body.tab-hidden * {
   transform-origin: bottom center;
 }
 
+/* ── Ankama Living World Biome Weather FX ───────────────────────────────────── */
+.arena-weather-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.weather-particle {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  display: block;
+  opacity: 0;
+}
+
+/* Stagger positions & animation timings */
+.weather-particle.p1 { left: 8%;  animation-delay: 0s; }
+.weather-particle.p2 { left: 22%; animation-delay: 1.4s; }
+.weather-particle.p3 { left: 36%; animation-delay: 2.8s; }
+.weather-particle.p4 { left: 50%; animation-delay: 0.7s; }
+.weather-particle.p5 { left: 64%; animation-delay: 3.5s; }
+.weather-particle.p6 { left: 78%; animation-delay: 2.1s; }
+.weather-particle.p7 { left: 90%; animation-delay: 4.2s; }
+.weather-particle.p8 { left: 96%; animation-delay: 1.0s; }
+
+/* Astrub Forest: Falling enchanted oak leaves */
+.weather-astrub_forest .weather-particle::before {
+  content: '🍃';
+  font-size: 1.1rem;
+}
+.weather-astrub_forest .weather-particle {
+  top: -20px;
+  animation: weatherFallLeaves 5.5s linear infinite;
+}
+@keyframes weatherFallLeaves {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(45px, 260px) rotate(360deg);
+  }
+}
+
+/* Astrub Fields: Golden dandelion pollen & wheat glints drifting gently upwards */
+.weather-astrub_fields .weather-particle::before {
+  content: '✨';
+  font-size: 0.95rem;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.8));
+}
+.weather-astrub_fields .weather-particle {
+  bottom: -15px;
+  animation: weatherFloatPollen 6s ease-in-out infinite;
+}
+@keyframes weatherFloatPollen {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.7;
+    transform: translate(15px, -60px) scale(1);
+  }
+  80% {
+    opacity: 0.7;
+    transform: translate(35px, -180px) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(50px, -250px) scale(0.4);
+  }
+}
+
+/* Frozen Peaks / Frigost: Crisp gentle blizzard snowflakes */
+.weather-frozen_peaks .weather-particle::before {
+  content: '❄';
+  font-size: 1.15rem;
+  color: #bae6fd;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+}
+.weather-frozen_peaks .weather-particle {
+  top: -20px;
+  animation: weatherSnowfall 4.5s linear infinite;
+}
+@keyframes weatherSnowfall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(-30px, 130px) rotate(180deg);
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-60px, 260px) rotate(360deg);
+  }
+}
+
+/* Astrub Mines: Subterranean glowing gemstone motes & cavern dust */
+.weather-astrub_mines .weather-particle::before {
+  content: '💎';
+  font-size: 0.8rem;
+  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
+}
+.weather-astrub_mines .weather-particle {
+  bottom: -10px;
+  animation: weatherCaveDust 5.8s ease-in-out infinite;
+}
+@keyframes weatherCaveDust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  25% {
+    opacity: 0.6;
+    transform: translate(-10px, -50px) scale(1);
+  }
+  75% {
+    opacity: 0.6;
+    transform: translate(12px, -150px) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0px, -230px) scale(0.4);
+  }
+}
+
+/* Jelly Peninsula: Fizzy translucent pastel gelatin bubbles */
+.weather-jelly_peninsula .weather-particle::before {
+  content: '🫧';
+  font-size: 1.2rem;
+  filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.7));
+}
+.weather-jelly_peninsula .weather-particle {
+  bottom: -20px;
+  animation: weatherBubbleDrift 5s ease-in-out infinite;
+}
+@keyframes weatherBubbleDrift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.8;
+    transform: translate(10px, -50px) scale(1);
+  }
+  50% {
+    transform: translate(-10px, -120px) scale(1.1);
+  }
+  80% {
+    opacity: 0.8;
+    transform: translate(12px, -190px) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0px, -260px) scale(1.25);
+  }
+}
+
 /* 4. Comic Action Onomatopoeia Bursts (SLASH! CRIT! BAM!) */
 .ankama-comic-burst-container {
   position: absolute;
