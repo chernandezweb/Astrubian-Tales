@@ -3996,7 +3996,7 @@ export const App: React.FC = () => {
       setEquippedMount(null);
       setPets({});
       setPetEggs({});
-      setUnlockedTalents([]);
+      setUnlockedTalents(new Set());
       setUnlockedCosmeticSkins([]);
       setPurchasedTitles([]);
       setActiveTitle(null);
