@@ -2492,6 +2492,20 @@ export const App: React.FC = () => {
     }, durationMs);
   }, []);
 
+  // World of Twelve Astrological / Celestial Cycle (Ankama World Clock)
+  const worldClock = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour >= 6 && hour < 12) {
+      return { phase: 'Dawn of Astrub', icon: '🌅', color: '#f59e0b', desc: 'Golden morning light sweeps across Astrub fields.' };
+    } else if (hour >= 12 && hour < 18) {
+      return { phase: 'High Sun of Amakna', icon: '☀️', color: '#fbbf24', desc: 'The World of Twelve basks under warm daylight.' };
+    } else if (hour >= 18 && hour < 22) {
+      return { phase: 'Dusk of Pandala', icon: '🌇', color: '#f97316', desc: 'Twilight descends upon the bamboo groves.' };
+    } else {
+      return { phase: 'Midnight of Brakmar', icon: '🌙', color: '#a855f7', desc: 'The silver moon guides nocturnal wanderers.' };
+    }
+  }, []);
+
   // Stats computation memo
   const classTemplate = CLASSES[selectedClassId] || CLASSES.iop;
 
@@ -7666,6 +7680,7 @@ export const App: React.FC = () => {
         const finalHeal = Math.round(baseHeal * (1 + healStat / 100) * spellLevelMult * talentHealMult);
         setCurrentHp(prev => Math.min(computedStats.maxHp, prev + finalHeal));
         addFloatingText(`+${finalHeal} HP`, '#10b981', 'player');
+        playSfx('heal');
         triggerArenaEffect('flash-heal', 300);
         healText = ` and healed ${finalHeal} HP`;
       }
@@ -7742,6 +7757,8 @@ export const App: React.FC = () => {
 
       addLog(`${doubleText}✨ You cast ${spell.emoji} ${spell.name}${isCrit ? ' (CRITICAL!)' : ''}${empoweredText}${luckyText} on ${currentMonster.name} for ${finalDamage} [${elementText}] damage${healText}!`, 'damage', elementColor);
       addFloatingText(`-${finalDamage} HP ${elementSymbol}`, elementColor, 'monster', isCrit);
+      playSfx(isCrit ? 'crit' : 'sword');
+      triggerArenaEffect(isCrit ? 'comic-fx-crit' : 'comic-fx-slash', 280);
 
       return finalDamage;
     };
@@ -7863,6 +7880,8 @@ export const App: React.FC = () => {
 
     addLog(`💥 ${currentMonster.name} hits you for ${mitigatedDamage} damage.`, 'damage');
     addFloatingText(`-${mitigatedDamage} HP`, '#ef4444', 'player');
+    playSfx('hit');
+    triggerArenaEffect('comic-fx-hit', 280);
 
     // Increment turns and check Blitzkrieg
     setChallengeTurns((prev: any) => {
@@ -8192,6 +8211,7 @@ export const App: React.FC = () => {
 
     const { finalXpGained, finalGoldGained } = handleGuildAndPerceptorRewards(finalXp, finalGold, monster, false);
     setGold((prev: any) => prev + finalGoldGained);
+    playSfx('kamas');
     checkLevelUp(xp + finalXpGained);
     gainMasteryXp(monster.type, 10);
     gainSeasonXp(1);
@@ -10241,6 +10261,10 @@ export const App: React.FC = () => {
                   <div className="header-class-level-row">
                     <span style={{ color: classTemplate.color, textTransform: 'uppercase' }}>{classTemplate.name}</span>
                     <span className="header-level-pill">Lv {level}</span>
+                    <div className="ankama-sundial-pill" title={`${worldClock.phase} — ${worldClock.desc}`}>
+                      <span className="sundial-icon">{worldClock.icon}</span>
+                      <span className="sundial-phase" style={{ color: worldClock.color }}>{worldClock.phase}</span>
+                    </div>
                   </div>
                   <div className="header-xp-bar-container">
                     <div className="header-xp-bar-bg">
@@ -10992,6 +11016,13 @@ export const App: React.FC = () => {
                     className="fight-arena-new"
                   >
 
+                    {/* Atmospheric Comic Impact Overlay */}
+                    <div className="ankama-comic-burst-container">
+                      <div className="ankama-comic-burst burst-slash">⚔️ SLASH!</div>
+                      <div className="ankama-comic-burst burst-crit">💥 CRIT!</div>
+                      <div className="ankama-comic-burst burst-hit">💢 BAM!</div>
+                    </div>
+
                     {/* Render Combat Floating Text */}
                     {floatingTexts.map(t => (
                       <div
@@ -11011,7 +11042,8 @@ export const App: React.FC = () => {
                     {/* Left side: Character Card */}
                     <div className="arena-entity-card">
                       <div className="arena-entity-image-box">
-                        <img src={classTemplate.img} alt={charName} className="arena-entity-image" />
+                        <img src={classTemplate.img} alt={charName} className="arena-entity-image ankama-player-alive" />
+                        <div className="arena-pedestal-ring" />
                       </div>
                       <h3 className="arena-entity-name">{charName}</h3>
                       <div className="arena-entity-desc" style={{ color: classTemplate.color }}>Lvl {level} {classTemplate.name}</div>
@@ -11088,15 +11120,15 @@ export const App: React.FC = () => {
                             <img
                               src={activeMonster.img}
                               alt={activeMonster.name}
-                              className="arena-entity-image"
+                              className="arena-entity-image ankama-monster-alive"
                               style={{
-                                transform: 'scaleX(-1)', // Monster facing player
                                 mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
                               }}
                             />
                           ) : (
                             <span className="arena-entity-emoji">{activeMonster.img || '👾'}</span>
                           )}
+                          <div className="arena-pedestal-ring" />
                         </div>
                         <h3 className="arena-entity-name" style={{ color: activeMonster.isArchmonster ? '#fbbf24' : activeMonster.color, textShadow: activeMonster.isArchmonster ? '0 0 10px rgba(251, 191, 36, 0.4)' : undefined }}>
                           {activeMonster.isArchmonster ? '👑 ' : ''}{activeMonster.name}
