@@ -96,3 +96,15 @@ export function rollWildDragoturkey(rng: () => number = Math.random): Dragoturke
     prestige: 0,
   };
 }
+
+export interface BreedingPaddockSlot {
+  id: string;
+  parentAId: string;
+  parentBId: string;
+  startedAt: number;
+  gestationDurationMs: number;
+  ready: boolean;
+}
+
+export const PADDOCK_FAST_GESTATION_MS = 3 * 60 * 1000; // 3 minutes for idle game pacing
+

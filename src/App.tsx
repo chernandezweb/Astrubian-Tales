@@ -153,6 +153,20 @@ import { getWeeklyQuest, getWeekKey, getWeeklyResetIn, type WeeklyQuest } from '
 import { getSeasonInfo, getSeasonalObjectives, getSeasonRewards, type SeasonalObjective, type SeasonReward } from './game/SeasonalLadder';
 import { currentWorldBoss, isWorldBossActive, fetchWorldBossServer, submitWorldBossDamage, type WorldBossServer } from './game/WorldBosses';
 import { COSMETIC_SKINS, type CosmeticSkin } from './game/Cosmetics';
+// 6 Core Expansion Systems
+import { IdolsPanel } from './components/IdolsPanel';
+import { getInitialUnlockedIdols, computeIdolModifiers, MAX_ACTIVE_IDOLS, type Idol } from './game/Idols';
+import { CompanionsPanel } from './components/CompanionsPanel';
+import { COMPANIONS_DATABASE, computeCompanionStats, type Companion, type CompanionState } from './game/Companions';
+import { LivingItemsPanel } from './components/LivingItemsPanel';
+import { LIVING_ITEMS_CONFIG, feedLivingItem, getRandomLivingQuote, type LivingItemData, type LivingItemSlot } from './game/LivingItems';
+import { BreedingPanel } from './components/BreedingPanel';
+import { rollWildDragoturkey, PADDOCK_FAST_GESTATION_MS, type DragoturkeyInstance, type BreedingPaddockSlot } from './game/Breeding';
+import { DofusAwakeningPanel } from './components/DofusAwakeningPanel';
+import { PRIMORDIAL_DOFUSES, getInitialDofusAwakeningState, type DofusAwakeningState, type PrimordialDofusConfig, type PrimordialDofusId } from './game/DofusAwakening';
+import { MerchantPanel } from './components/MerchantPanel';
+import { getInitialMerchantStallState, simulateMerchantSales, type MerchantStallState, type MerchantListing } from './game/MerchantMode';
+
 export const SUPERADMIN_EMAILS = ['chernandezweb@gmail.com'];
 export const SUPERADMIN_IDS = ['a8e2c434-1687-4c88-9e07-40c5d19f10c2'];
 
@@ -1783,7 +1797,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'idols' | 'dofus' | 'market' | 'living'>('adventure');
 
 
 
@@ -1931,7 +1945,7 @@ export const App: React.FC = () => {
   const [activeColosseumMatch, setActiveColosseumMatch] = useState<any>(null);
   const [mounts, setMounts] = useState<Record<string, { id: string; name: string; level: number; xp: number; energy: number; active: boolean }>>({});
   const [equippedMount, setEquippedMount] = useState<string | null>(null);
-  const [petsSubTab, setPetsSubTab] = useState<'pets' | 'mounts'>('pets');
+  const [petsSubTab, setPetsSubTab] = useState<'pets' | 'mounts' | 'breeding' | 'companions'>('pets');
   // Local storage persistence helper for adventure banner minimization states
   const getInitialEventMinimizedState = (storageKey: string, activeVal: string | undefined) => {
     try {
@@ -2074,6 +2088,268 @@ export const App: React.FC = () => {
   const [unlockedLoreCards, setUnlockedLoreCards] = useState<string[]>([]);
   const [inventorySubTab, setInventorySubTab] = useState<'bag' | 'smithmagic'>('bag');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
+
+  // ===== 6 NEW CORE EXPANSION SYSTEMS =====
+  // 1. The Idol System
+  const [unlockedIdols, setUnlockedIdols] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_unlocked_idols');
+      return saved ? JSON.parse(saved) : getInitialUnlockedIdols();
+    } catch {
+      return getInitialUnlockedIdols();
+    }
+  });
+  const [activeIdols, setActiveIdols] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_active_idols');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_unlocked_idols', JSON.stringify(unlockedIdols)); } catch {}
+  }, [unlockedIdols]);
+  useEffect(() => {
+    try { localStorage.setItem('dofus_active_idols', JSON.stringify(activeIdols)); } catch {}
+  }, [activeIdols]);
+
+  const idolMods = computeIdolModifiers(activeIdols);
+
+  const handleToggleIdol = (id: string) => {
+    setActiveIdols(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= MAX_ACTIVE_IDOLS) return prev;
+      return [...prev, id];
+    });
+  };
+  const handleUnlockIdol = (idol: Idol) => {
+    if (gold < idol.priceKamas) return;
+    setGold(prev => prev - idol.priceKamas);
+    setUnlockedIdols(prev => [...prev, idol.id]);
+    addLog(`🗿 Unlocked Idol: ${idol.name}!`, 'level_up');
+  };
+
+  // 2. Multiman Hero Squad
+  const [unlockedCompanions, setUnlockedCompanions] = useState<Record<string, CompanionState>>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_unlocked_companions');
+      return saved ? JSON.parse(saved) : { lumino: { level: 1, xp: 0 } };
+    } catch {
+      return { lumino: { level: 1, xp: 0 } };
+    }
+  });
+  const [activeCompanionId, setActiveCompanionId] = useState<string | null>(() => {
+    return localStorage.getItem('dofus_active_companion');
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_unlocked_companions', JSON.stringify(unlockedCompanions)); } catch {}
+  }, [unlockedCompanions]);
+  useEffect(() => {
+    try {
+      if (activeCompanionId) localStorage.setItem('dofus_active_companion', activeCompanionId);
+      else localStorage.removeItem('dofus_active_companion');
+    } catch {}
+  }, [activeCompanionId]);
+
+  const handleUnlockCompanion = (comp: Companion) => {
+    if (gold < comp.unlockCostKamas) return;
+    setGold(prev => prev - comp.unlockCostKamas);
+    setUnlockedCompanions(prev => ({ ...prev, [comp.id]: { level: 1, xp: 0 } }));
+    addLog(`👥 Enlisted Companion: ${comp.name}!`, 'level_up');
+  };
+
+  // 3. Living Items (Objivans & Shushus)
+  const [livingItems, setLivingItems] = useState<Record<LivingItemSlot, LivingItemData>>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_living_items');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {
+      hat: { slot: 'hat', name: 'Objivan Coiffe', personality: 'Arrogant', level: 1, xp: 0, selectedSkinStage: 1, fedItemCount: 0 },
+      cloak: { slot: 'cloak', name: 'Objivan Cape', personality: 'Sarcastic', level: 1, xp: 0, selectedSkinStage: 1, fedItemCount: 0 },
+      weapon: { slot: 'weapon', name: 'Shushu Dagger of Rubilax', personality: 'Bloodthirsty', level: 1, xp: 0, selectedSkinStage: 1, fedItemCount: 0 },
+    };
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_living_items', JSON.stringify(livingItems)); } catch {}
+  }, [livingItems]);
+
+  const handleFeedLivingItem = (slot: LivingItemSlot, equipmentId: string, itemLevel: number) => {
+    setCraftedInventory(prev => {
+      const idx = prev.findIndex(item => (item.id || item.name) === equipmentId);
+      if (idx === -1) return prev;
+      const copy = [...prev];
+      copy.splice(idx, 1);
+      return copy;
+    });
+
+    setLivingItems(prev => {
+      const current = prev[slot];
+      const { updated, didLevelUp, xpGained } = feedLivingItem(current, itemLevel);
+      if (didLevelUp) {
+        addLog(`🎩 [${updated.name}] evolved to Stage ${updated.level}! "${getRandomLivingQuote(slot, 'victory')}"`, 'level_up');
+      } else {
+        addLog(`🎩 Fed ${updated.name} (+${xpGained} XP)`, 'loot');
+      }
+      return { ...prev, [slot]: updated };
+    });
+  };
+  const handleSelectLivingSkinStage = (slot: LivingItemSlot, stage: number) => {
+    setLivingItems(prev => ({
+      ...prev,
+      [slot]: { ...prev[slot], selectedSkinStage: stage }
+    }));
+  };
+
+  // 4. Dragoturkey Ranch & Paddock Breeding
+  const [paddockMounts, setPaddockMounts] = useState<DragoturkeyInstance[]>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_paddock_mounts');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      { id: 'dt_starter_1', name: 'Ginger Dragoturkey', genome: { color: 'amber', speed: 32, stamina: 30, fertility: 30, prestige: 0 }, ageMs: 0, ridable: true },
+      { id: 'dt_starter_2', name: 'Almond Dragoturkey', genome: { color: 'rose', speed: 28, stamina: 36, fertility: 25, prestige: 0 }, ageMs: 0, ridable: true },
+    ];
+  });
+  const [paddockSlots, setPaddockSlots] = useState<BreedingPaddockSlot[]>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_paddock_slots');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_paddock_mounts', JSON.stringify(paddockMounts)); } catch {}
+  }, [paddockMounts]);
+  useEffect(() => {
+    try { localStorage.setItem('dofus_paddock_slots', JSON.stringify(paddockSlots)); } catch {}
+  }, [paddockSlots]);
+
+  const handleCatchWildDrago = () => {
+    if (gold < 500) return;
+    setGold(prev => prev - 500);
+    const genome = rollWildDragoturkey();
+    const newDrago: DragoturkeyInstance = {
+      id: 'dt_' + Math.random().toString(36).substring(2, 9),
+      name: `${genome.color.charAt(0).toUpperCase() + genome.color.slice(1)} Dragoturkey`,
+      genome,
+      ageMs: 0,
+      ridable: true,
+    };
+    setPaddockMounts(prev => [...prev, newDrago]);
+    addLog(`🌾 Caught a wild ${newDrago.name}! Added to your paddock stable.`, 'loot');
+  };
+  const handleStartBreeding = (parentAId: string, parentBId: string) => {
+    const newSlot: BreedingPaddockSlot = {
+      id: 'paddock_' + Math.random().toString(36).substring(2, 9),
+      parentAId,
+      parentBId,
+      startedAt: Date.now(),
+      gestationDurationMs: PADDOCK_FAST_GESTATION_MS,
+      ready: false,
+    };
+    setPaddockSlots(prev => [...prev, newSlot]);
+    addLog(`❤️ Pair placed in Paddock. Gestation has begun!`, 'system');
+  };
+  const handleHatchEgg = (slotId: string, child: DragoturkeyInstance) => {
+    setPaddockSlots(prev => prev.filter(s => s.id !== slotId));
+    setPaddockMounts(prev => [...prev, child]);
+    addLog(`🐣 Dragoturkey egg hatched into a ${child.name}!`, 'level_up');
+  };
+
+  // 5. Primordial Dofus Awakening
+  const [dofusAwakening, setDofusAwakening] = useState<DofusAwakeningState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_awakening_state');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return getInitialDofusAwakeningState();
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_awakening_state', JSON.stringify(dofusAwakening)); } catch {}
+  }, [dofusAwakening]);
+
+  const handleAwakenDofus = (dofus: PrimordialDofusConfig) => {
+    if (gold < dofus.kamaAwakeningCost) return;
+    setGold(prev => prev - dofus.kamaAwakeningCost);
+    setDofusAwakening(prev => ({
+      ...prev,
+      awakenedTiers: { ...prev.awakenedTiers, [dofus.id]: 1 },
+      activePerks: prev.activePerks.includes(dofus.id) ? prev.activePerks : [...prev.activePerks, dofus.id],
+    }));
+    addLog(`🐉 Awakened the primordial power of ${dofus.name}! Active Perk: ${dofus.awakeningPerkName}`, 'level_up');
+  };
+  const handleToggleDofusPerk = (id: PrimordialDofusId) => {
+    setDofusAwakening(prev => ({
+      ...prev,
+      activePerks: prev.activePerks.includes(id)
+        ? prev.activePerks.filter(x => x !== id)
+        : [...prev.activePerks, id],
+    }));
+  };
+
+  // 6. Mode Marchand (Merchant Stall)
+  const [merchantStall, setMerchantStall] = useState<MerchantStallState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_merchant_stall');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return getInitialMerchantStallState();
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_merchant_stall', JSON.stringify(merchantStall)); } catch {}
+  }, [merchantStall]);
+
+  useEffect(() => {
+    if (!merchantStall.isActive) return;
+    const interval = setInterval(() => {
+      setMerchantStall(prev => {
+        const { updated, newSales } = simulateMerchantSales(prev);
+        if (newSales.length > 0) {
+          addLog(`🎒 [Merchant Stall] Sold ${newSales[0].quantity}x ${newSales[0].itemName} for +${newSales[0].totalKamas} Kamas!`, 'loot');
+        }
+        return updated;
+      });
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [merchantStall.isActive]);
+
+  const handleToggleMerchantStall = (active: boolean) => {
+    setMerchantStall(prev => ({ ...prev, isActive: active, lastSimulatedAt: Date.now() }));
+    addLog(active ? '⛺ Merchant stall opened in Astrub Market square!' : '🛑 Merchant stall closed.', 'system');
+  };
+  const handleAddMerchantListing = (listing: Omit<MerchantListing, 'id'>) => {
+    const deductQty = listing.quantity;
+    setInventory(prev => ({
+      ...prev,
+      [listing.itemId]: Math.max(0, (prev[listing.itemId] || 0) - deductQty),
+    }));
+    const newListing: MerchantListing = {
+      ...listing,
+      id: 'list_' + Math.random().toString(36).substring(2, 9),
+    };
+    setMerchantStall(prev => ({ ...prev, listings: [...prev.listings, newListing] }));
+    addLog(`🎒 Listed ${deductQty}x ${listing.itemName} for ${listing.unitPriceKamas} Kamas each in your stall!`, 'loot');
+  };
+  const handleRemoveMerchantListing = (id: string) => {
+    setMerchantStall(prev => {
+      const item = prev.listings.find(l => l.id === id);
+      if (item) {
+        setInventory(inv => ({ ...inv, [item.itemId]: (inv[item.itemId] || 0) + item.quantity }));
+      }
+      return { ...prev, listings: prev.listings.filter(l => l.id !== id) };
+    });
+  };
+  const handleClaimMerchantEarnings = () => {
+    if (merchantStall.unclaimedEarningsKamas <= 0) return;
+    const kamas = merchantStall.unclaimedEarningsKamas;
+    setGold(prev => prev + kamas);
+    setMerchantStall(prev => ({ ...prev, unclaimedEarningsKamas: 0 }));
+    addLog(`🪙 Collected +${kamas.toLocaleString()} Kamas from Merchant Stall sales!`, 'gold');
+  };
   const [achievementStats, setAchievementStats] = useState<{
     monstersKilled: Record<string, number>;
     resourcesGathered: Record<string, number>;
@@ -4512,7 +4788,7 @@ export const App: React.FC = () => {
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'idols' | 'dofus' | 'market' | 'living') => {
     if (screen === 'game') {
       void saveGameRef.current();
     }
@@ -7897,8 +8173,16 @@ export const App: React.FC = () => {
       return;
     }
 
-    // Monster hits player back
-    const mobDamage = Math.floor(Math.random() * (currentMonster.damageMax - currentMonster.damageMin + 1)) + currentMonster.damageMin;
+    // Vulbis Dofus passive dodge check
+    if (dofusAwakening.activePerks.includes('vulbis') && Math.random() < 0.15) {
+      addFloatingText('DODGED 💨', '#38bdf8', 'player');
+      addLog(`💨 [Vulbis Dofus] Wild Sprint allowed you to completely dodge ${currentMonster.name}'s attack!`, 'info');
+      return;
+    }
+
+    // Monster hits player back (scaled by active Idols)
+    const baseMobDamage = Math.floor(Math.random() * (currentMonster.damageMax - currentMonster.damageMin + 1)) + currentMonster.damageMin;
+    const mobDamage = Math.round(baseMobDamage * (1 + (idolMods.monsterDamageBoostPct || 0) / 100));
     const strengthReduction = Math.min(0.35, (computedStats.strength / (computedStats.strength + 1000)) * 0.35);
     // Frigost monsters apply a frostbite chill; equipped frostResist trims their bite.
     // Cold/ice types currently live in the snow_/frost_/glacial_/ice_/snowfoux/count_harebourg roster.
@@ -7906,7 +8190,13 @@ export const App: React.FC = () => {
     const frostResist = isFrigost ? ((computedStats as any).frostResist || 0) : 0;
     // Each point of frostResist trims 1% of the cold hit, capped at 60%.
     const frostMitigation = Math.min(0.6, frostResist * 0.01);
-    const mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - strengthReduction) * (1 - frostMitigation)));
+    let mitigatedDamage = Math.max(1, Math.round(mobDamage * (1 - strengthReduction) * (1 - frostMitigation)));
+
+    // Trank companion damage intercept
+    if (activeCompanionId === 'trank') {
+      const intercepted = Math.round(mitigatedDamage * 0.20);
+      mitigatedDamage = Math.max(1, mitigatedDamage - intercepted);
+    }
 
     combatTookDamageRef.current = true;
     if (activeChallenge?.name === 'Overkill') {
@@ -8010,9 +8300,10 @@ export const App: React.FC = () => {
     const exploreDropsMult = 1.0 + (monster.isExplore ? 2.00 : 0) + (monster.isArchmonster ? 7.0 : 0);
     const activeWorldEvt = getActiveWorldEvent();
     const eventDropMult = 1 + (activeWorldEvt?.modifiers?.combatDropBonus || 0);
+    const idolDropMult = 1 + (idolMods.dropBonusPct || 0) / 100;
     const prestigeProspectingFlat = (prestigeUpgrades?.prospecting || 0) * 15;
     const guildProspectingFlat = guild && guild.upgrades ? (guild.upgrades.prospecting || 0) * 3 : 0;
-    const baseProspecting = ((1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01)) * exploreDropsMult * eventDropMult;
+    const baseProspecting = ((1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01)) * exploreDropsMult * eventDropMult * idolDropMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
@@ -8158,7 +8449,8 @@ export const App: React.FC = () => {
     const talentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
     const eventXpMult = 1 + (activeWorldEvt?.modifiers?.combatXpBonus || 0);
     const almanaxXpMult = almanaxBuff?.type === 'xp_bonus' ? 1.25 : 1.0;
-    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult * eventXpMult * almanaxXpMult;
+    const idolXpMult = 1 + (idolMods.xpBonusPct || 0) / 100;
+    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult * eventXpMult * almanaxXpMult * idolXpMult;
     
     // Exploration Mode multipliers: Triple XP/Gold/Drops, 8x total for Archmonsters
     let exploreBonusText = '';
@@ -8176,6 +8468,25 @@ export const App: React.FC = () => {
     }
 
     const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult);
+
+    // Companion XP Gain
+    if (activeCompanionId && unlockedCompanions[activeCompanionId]) {
+      setUnlockedCompanions(prev => {
+        const comp = prev[activeCompanionId];
+        if (!comp) return prev;
+        const addCompXp = Math.max(5, Math.round(baseFinalXp * 0.2));
+        let newXp = comp.xp + addCompXp;
+        let newLvl = comp.level;
+        const needed = Math.round(100 * Math.pow(newLvl, 1.8));
+        if (newXp >= needed && newLvl < 100) {
+          newXp -= needed;
+          newLvl += 1;
+          addLog(`👥 Companion leveled up to ${newLvl}!`, 'level_up');
+        }
+        return { ...prev, [activeCompanionId]: { level: newLvl, xp: newXp } };
+      });
+    }
+
     const talentKamasMult = 1 + ((computedStats as any).talentKamasPct || 0);
     const eventGoldMult = 1 + (activeWorldEvt?.modifiers?.kamasBonus || 0);
     const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult * eventGoldMult;
@@ -10658,6 +10969,10 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
                     <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
                     <button onClick={() => { handleTabChange('encyclopedia'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'encyclopedia' ? 'active' : ''}`}>📖 Encyclopedia</button>
+                    <button onClick={() => { handleTabChange('idols'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'idols' ? 'active' : ''}`}>🗿 Idols</button>
+                    <button onClick={() => { handleTabChange('living'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'living' ? 'active' : ''}`}>🎩 Living Items</button>
+                    <button onClick={() => { handleTabChange('market'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'market' ? 'active' : ''}`}>🎒 Market Stall</button>
+                    <button onClick={() => { handleTabChange('dofus'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dofus' ? 'active' : ''}`}>🐉 Dofus Awakening</button>
                   </div>
                 )}
               </div>
@@ -10669,6 +10984,20 @@ export const App: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Swords size={16} />
                     <span>Adventure ⚔️</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'idols' ? 'active' : ''}`} onClick={() => handleTabChange('idols')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Idols 🗿</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'market' ? 'active' : ''}`} onClick={() => handleTabChange('market')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ShoppingBag size={16} />
+                    <span>Market Stall 🎒</span>
                   </div>
                 </button>
 
@@ -10716,6 +11045,13 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
+                <button className={`sidebar-nav-btn ${activeTab === 'living' ? 'active' : ''}`} onClick={() => handleTabChange('living')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Living Items 🎩</span>
+                  </div>
+                </button>
+
                 <button className={`sidebar-nav-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Zap size={16} />
@@ -10726,7 +11062,7 @@ export const App: React.FC = () => {
                 <button className={`sidebar-nav-btn ${activeTab === 'pets' ? 'active' : ''}`} onClick={() => handleTabChange('pets')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <User size={16} />
-                    <span>Pets 🐾</span>
+                    <span>Pets & Mounts 🐾</span>
                   </div>
                 </button>
 
@@ -10738,6 +11074,13 @@ export const App: React.FC = () => {
                 </button>
 
                 <div className="sidebar-category-header">Progression</div>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'dofus' ? 'active' : ''}`} onClick={() => handleTabChange('dofus')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Dofus Awakening 🐉</span>
+                  </div>
+                </button>
 
                 <button className={`sidebar-nav-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -15269,6 +15612,36 @@ export const App: React.FC = () => {
                         >
                           🐴 Stable & Mounts
                         </button>
+                        <button
+                          onClick={() => setPetsSubTab('breeding')}
+                          style={{
+                            padding: '6px 12px',
+                            fontSize: '0.8rem',
+                            fontWeight: 'bold',
+                            border: 'none',
+                            borderRadius: '6px',
+                            background: petsSubTab === 'breeding' ? 'var(--c-gold)' : 'transparent',
+                            color: petsSubTab === 'breeding' ? '#000' : 'var(--c-text-muted)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          🥚 Paddock Breeding
+                        </button>
+                        <button
+                          onClick={() => setPetsSubTab('companions')}
+                          style={{
+                            padding: '6px 12px',
+                            fontSize: '0.8rem',
+                            fontWeight: 'bold',
+                            border: 'none',
+                            borderRadius: '6px',
+                            background: petsSubTab === 'companions' ? 'var(--c-gold)' : 'transparent',
+                            color: petsSubTab === 'companions' ? '#000' : 'var(--c-text-muted)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          👥 Multiman Squad
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -15619,7 +15992,7 @@ export const App: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                  ) : (
+                  ) : petsSubTab === 'mounts' ? (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                       {/* LEFT COLUMN: MOUNT SHOP */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -15854,7 +16227,72 @@ export const App: React.FC = () => {
                         </div>
                       </div>
                     </div>
+                  ) : petsSubTab === 'breeding' ? (
+                    <BreedingPanel
+                      mounts={paddockMounts}
+                      paddockSlots={paddockSlots}
+                      gold={gold}
+                      onCatchWildDrago={handleCatchWildDrago}
+                      onStartBreeding={handleStartBreeding}
+                      onHatchEgg={handleHatchEgg}
+                    />
+                  ) : (
+                    <CompanionsPanel
+                      unlockedCompanions={unlockedCompanions}
+                      activeCompanionId={activeCompanionId}
+                      gold={gold}
+                      onUnlockCompanion={handleUnlockCompanion}
+                      onSetActiveCompanion={setActiveCompanionId}
+                    />
                   )}
+                </div>
+              )}
+
+              {activeTab === 'idols' && (
+                <div style={{ padding: '10px' }}>
+                  <IdolsPanel
+                    unlockedIdols={unlockedIdols}
+                    activeIdols={activeIdols}
+                    gold={gold}
+                    onToggleIdol={handleToggleIdol}
+                    onUnlockIdol={handleUnlockIdol}
+                    onClearAll={() => setActiveIdols([])}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'living' && (
+                <div style={{ padding: '10px' }}>
+                  <LivingItemsPanel
+                    livingItems={livingItems}
+                    craftedInventory={craftedInventory}
+                    onFeedItem={handleFeedLivingItem}
+                    onSelectStage={handleSelectLivingSkinStage}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'market' && (
+                <div style={{ padding: '10px' }}>
+                  <MerchantPanel
+                    stall={merchantStall}
+                    inventory={inventory}
+                    onToggleStall={handleToggleMerchantStall}
+                    onAddListing={handleAddMerchantListing}
+                    onRemoveListing={handleRemoveMerchantListing}
+                    onClaimEarnings={handleClaimMerchantEarnings}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'dofus' && (
+                <div style={{ padding: '10px' }}>
+                  <DofusAwakeningPanel
+                    awakeningState={dofusAwakening}
+                    gold={gold}
+                    onAwakenDofus={handleAwakenDofus}
+                    onTogglePerk={handleToggleDofusPerk}
+                  />
                 </div>
               )}
 
