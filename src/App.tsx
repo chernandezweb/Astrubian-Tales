@@ -4784,8 +4784,9 @@ export const App: React.FC = () => {
     } catch { /* ignore - offline mode */ }
   }, [charName, selectedClassId]);
 
-  // Add message helper
+  // Add message helper (suppressed when tab is in background to eliminate React re-render storms)
   const addLog = (message: string, type: 'info' | 'success' | 'damage' | 'heal' | 'defeat' | string = 'info', customColor?: string) => {
+    if (isDocumentHiddenRef.current) return;
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     let color = '#94a3b8';
     if (customColor) color = customColor;
@@ -7261,7 +7262,7 @@ export const App: React.FC = () => {
     }
 
     const isHidden = isDocumentHiddenRef.current;
-    const intervalTime = isHidden ? 1000 : 100;
+    const intervalTime = isHidden ? 1000 : 200;
     let lastTick = Date.now();
 
     const timer = setInterval(() => {
@@ -7404,7 +7405,7 @@ export const App: React.FC = () => {
     // and advance progress by timestamp delta. Drops timer interrupts by 90%
     // while keeping combat timing mathematically identical!
     const isHidden = isDocumentHiddenRef.current;
-    const intervalTime = isHidden ? 1000 : 100;
+    const intervalTime = isHidden ? 1000 : 200;
     let lastTick = Date.now();
 
     const timer = setInterval(() => {
@@ -7476,7 +7477,7 @@ export const App: React.FC = () => {
     if (!isRecovering) return;
 
     const isHidden = isDocumentHiddenRef.current;
-    const intervalTime = isHidden ? 1000 : 100;
+    const intervalTime = isHidden ? 1000 : 200;
     let lastTick = Date.now();
 
     const timer = setInterval(() => {

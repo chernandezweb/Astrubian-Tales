@@ -58,8 +58,7 @@ body::before {
 
 /* Glassmorphism panel */
 .glass-panel {
-  background: linear-gradient(180deg, rgba(22, 29, 48, 0.88) 0%, rgba(13, 18, 32, 0.94) 100%);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, #161d30 0%, #0d1220 100%);
   transform: translateZ(0);
   border: 1px solid rgba(251, 191, 36, 0.16);
   border-radius: 16px;
@@ -425,7 +424,7 @@ body::before {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  backdrop-filter: blur(16px);
+  background: #141c2e;
 }
 
 .mobile-nav-opt {

@@ -18,6 +18,25 @@ let musicVolume = 0.1;
 let muted = false;
 let started = false;          // true once the user has interacted & music began
 let pendingStart = false;     // true if we want music but haven't had a gesture yet
+let wasPlayingBeforeHidden = false;
+
+// Auto-pause background audio when tab is hidden to eliminate audio contention
+// and prevent Chromium from keeping the tab at full priority while watching external video.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (bgAudio && !bgAudio.paused) {
+        bgAudio.pause();
+        wasPlayingBeforeHidden = true;
+      }
+    } else {
+      if (wasPlayingBeforeHidden && !muted) {
+        wasPlayingBeforeHidden = false;
+        tryPlay();
+      }
+    }
+  });
+}
 
 /** Try to start playback. Will silently no-op if the browser blocks it. */
 function tryPlay() {
@@ -80,6 +99,7 @@ export function stopMusic(): void {
   }
   started = false;
   pendingStart = false;
+  wasPlayingBeforeHidden = false;
 }
 
 /** Toggle global mute. When un-muting, resumes music if it was playing before. */

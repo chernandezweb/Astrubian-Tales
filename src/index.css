@@ -89,7 +89,7 @@ body, html, #root {
   display: flex;
   flex-direction: column;
   align-items: center;
-  backdrop-filter: blur(10px);
+  background: #141c30;
 }
 
 .creation-title {
@@ -252,8 +252,7 @@ body, html, #root {
   top: 0;
   width: 220px;
   height: 100%;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(8px);
+  background: #0f172a;
   border-left: 2px solid var(--c-border);
   display: flex;
   flex-direction: column;
@@ -270,8 +269,7 @@ body, html, #root {
   height: 140px;
   display: flex;
   border-top: 2px solid var(--c-border);
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(8px);
+  background: #0f172a;
   z-index: 10;
 }
 
@@ -1570,8 +1568,7 @@ body, html, #root {
   right: 12px;
   top: 90px;
   width: 190px;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(8px);
+  background: #0f172a;
   border: 2px solid var(--c-gold);
   border-radius: 8px;
   box-shadow: 0 8px 16px rgba(0,0,0,0.5);
@@ -1952,7 +1949,7 @@ body, html, #root {
 .monster-card-new {
   position: relative;
   padding: 10px 8px 8px 8px;
-  background: rgba(22, 28, 45, 0.55);
+  background: #161e2e;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 10px;
   cursor: pointer;
@@ -1965,7 +1962,6 @@ body, html, #root {
   justify-content: center;
   min-height: 78px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(8px);
 }
 
 .monster-card-new:hover {
@@ -2077,8 +2073,7 @@ body, html, #root {
   gap: 16px;
   border: 1px solid var(--c-border);
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(12px);
+  background: #0f172a;
   position: sticky;
   top: 24px;
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
@@ -2166,8 +2161,7 @@ body, html, #root {
 /* Premium Dashboard Header Redesign */
 /* Premium Dashboard Header Redesign */
 .premium-header-panel {
-  background: linear-gradient(180deg, rgba(20, 27, 45, 0.92) 0%, rgba(12, 17, 30, 0.96) 100%);
-  backdrop-filter: blur(18px);
+  background: linear-gradient(180deg, #141b2d 0%, #0c111e 100%);
   border: 1px solid rgba(251, 191, 36, 0.3);
   border-top: 2px solid rgba(251, 191, 36, 0.65);
   border-radius: 16px;
@@ -2975,7 +2969,6 @@ body, html, #root {
   background: linear-gradient(90deg, #f59e0b 0%, #ef4444 60%, #dc2626 100%);
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
   border-radius: 9999px;
-  transition: width 0.1s linear;
 }
 
 /* Console redesigned */
@@ -3154,8 +3147,7 @@ body, html, #root {
 
 .creation-main-card {
   width: 100%;
-  background: linear-gradient(180deg, rgba(20, 28, 48, 0.94) 0%, rgba(11, 16, 29, 0.98) 100%);
-  backdrop-filter: blur(20px);
+  background: linear-gradient(180deg, #141c30 0%, #0b101d 100%);
   border: 1px solid rgba(251, 191, 36, 0.35);
   border-top: 2px solid rgba(251, 191, 36, 0.7);
   border-radius: 18px;
@@ -3233,7 +3225,6 @@ body, html, #root {
 .pillar-character {
   height: 160px;
   object-fit: contain;
-  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.7));
   animation: pillarFloat 4s ease-in-out infinite alternate;
   transform: translateZ(0);
 }
@@ -3620,8 +3611,7 @@ body, html, #root {
 
 .medieval-parchment-scroll {
   position: relative;
-  background: rgba(22, 28, 45, 0.7);
-  backdrop-filter: blur(12px);
+  background: #161c2d;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   padding: 36px 24px 24px 24px;
@@ -3749,8 +3739,7 @@ body, html, #root {
 
 .stone-forge-panel {
   position: relative;
-  background: rgba(22, 28, 45, 0.7);
-  backdrop-filter: blur(12px);
+  background: #161c2d;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   padding: 36px 24px 24px 24px;
@@ -3955,9 +3944,8 @@ body, html, #root {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  background: rgba(15, 23, 42, 0.85);
+  background: #0f172a;
   border-bottom: 1px solid rgba(251, 191, 36, 0.2);
-  backdrop-filter: blur(8px);
   box-sizing: border-box;
   flex-wrap: wrap;
 }
@@ -4141,9 +4129,8 @@ body, html, #root {
   justify-content: space-between;
   gap: 14px;
   padding: 10px 16px;
-  background: rgba(15, 23, 42, 0.85);
+  background: #0f172a;
   border-top: 1px solid rgba(251, 191, 36, 0.2);
-  backdrop-filter: blur(8px);
   flex-shrink: 0;
   box-sizing: border-box;
   flex-wrap: wrap;
@@ -4256,13 +4243,12 @@ body, html, #root {
   bottom: 24px !important;
   right: 80px !important; /* Move left to clear bottom-right fixed volume icon */
   width: 360px !important;
-  background: rgba(15, 23, 42, 0.96) !important;
+  background: #0f172a !important;
   border: 2px solid var(--c-gold) !important;
   border-radius: 10px !important;
   padding: 14px !important;
   z-index: 10000 !important;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8) !important;
-  backdrop-filter: blur(8px) !important;
   margin-top: 0 !important;
   box-sizing: border-box !important;
 }
@@ -4281,16 +4267,10 @@ body, html, #root {
    ============================================================ */
 body.tab-hidden * {
   animation-play-state: paused !important;
-}
-
-body.tab-hidden .glass-panel,
-body.tab-hidden .tab-display-panel,
-body.tab-hidden .fight-arena-new,
-body.tab-hidden .explore-container,
-body.tab-hidden .explore-header,
-body.tab-hidden .explore-hotbar,
-body.tab-hidden .inv-action-panel {
+  transition: none !important;
   backdrop-filter: none !important;
+  filter: none !important;
   box-shadow: none !important;
+  text-shadow: none !important;
 }
 
