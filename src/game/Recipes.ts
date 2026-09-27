@@ -627,7 +627,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'boots',
     rarity: 'epic',
     stats: { hp: 180, agility: 22, frostResist: 10 },
-    cost: { frigost_pelt: 1, glacial_shard: 8, leather: 12 },
+    cost: { frigost_pelt: 1, glacial_shard: 8, gobball_leather: 12 },
     setName: 'glacial_set'
   },
   {
@@ -636,7 +636,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'amulet',
     rarity: 'epic',
     stats: { hp: 200, wisdom: 25, frostResist: 8 },
-    cost: { frostbitten_core: 2, glacial_shard: 10, gold_ingot: 1 },
+    cost: { frostbitten_core: 2, glacial_shard: 10, iron: 20 },
     setName: 'glacial_set'
   },
   {
@@ -1203,7 +1203,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'belt',
     rarity: 'rare',
     stats: { hp: 40, strength: 12 },
-    cost: { scara_gland: 15, iron: 10 },
+    cost: { gobball_leather: 15, iron: 10 },
     setName: 'green_scara_set'
   },
   {
@@ -1212,7 +1212,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'belt',
     rarity: 'rare',
     stats: { hp: 40, chance: 12 },
-    cost: { scara_gland: 15, fish: 10 },
+    cost: { gobball_leather: 15, fish: 10 },
     setName: 'blue_scara_set'
   },
   {
@@ -1221,7 +1221,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'belt',
     rarity: 'rare',
     stats: { hp: 40, intelligence: 12 },
-    cost: { scara_gland: 15, sunflower_seed: 10 },
+    cost: { gobball_leather: 15, sunflower_seed: 10 },
     setName: 'red_scara_set'
   },
   {
@@ -1230,7 +1230,7 @@ export const RECIPES: EquipmentItem[] = [
     slot: 'belt',
     rarity: 'rare',
     stats: { hp: 40, agility: 12 },
-    cost: { scara_gland: 15, wheat: 10 },
+    cost: { gobball_leather: 15, wheat: 10 },
     setName: 'white_scara_set'
   },
   {

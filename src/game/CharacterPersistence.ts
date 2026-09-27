@@ -305,7 +305,7 @@ let lastDbSaveTime: Record<string, number> = {};
 
 // Save Idle character to Supabase
 export async function saveIdleCharacter(data: IdleCharacterData, force = false): Promise<string | null> {
-  const xpNeeded = Math.round(50 * Math.pow(data.level, 1.5));
+  const xpNeeded = Math.round(150 * Math.pow(data.level, 2.2));
   const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
   const fullData = {
     ...data,

@@ -54,7 +54,7 @@ import enutrofImg from './assets/enutrof.png';
 import { ITEMS_DATABASE } from './game/Items';
 import { playMusic, stopMusic, playSfx, refreshAudioVolumes } from './game/Audio';
 import type { MusicId } from './game/Audio';
-import { calculateAscensionTokens } from './game/AdvancedSystems';
+import { calculateAscensionTokens, calculateOfflineDrops } from './game/AdvancedSystems';
 import { getSupabase, subscribeMultiplayer, unsubscribeMultiplayer, subscribeUserSession, broadcastEvent } from './game/Multiplayer';
 import { IdleCharacterData, saveIdleCharacter, loadIdleCharacters, deleteCharacter, fetchLeaderboard, checkCharacterNameExists } from './game/CharacterPersistence';
 import { BOUNTIES_DATABASE, QUESTS_DATABASE } from './game/Quests';
@@ -62,7 +62,7 @@ import { LANDMARK_EMOJI, getLandmarksForCoordinate, DIRECTION_LABEL, generateTre
 import { CLASSES } from './game/Classes';
 import { MONSTERS, getDailyFeaturedMonster, BESTIARY_TIERS, getBestiaryTierIndex, getBestiaryBonus } from './game/Monsters';
 import { getWeeklyFeaturedMiniBoss, getCurrentWeekKey, WEEKLY_MINIBOSS_TITLE_ID, WEEKLY_MINIBOSS_TITLE_THRESHOLD } from './game/MiniBosses';
-import { promoteToMythic, MYTHIC_FORGE_REQUIRED_REFORGES, MYTHIC_ESSENCE_COST, MYTHIC_ESSENCE_ITEM_ID, MYTHIC_MODIFIERS, rerollItemStat, rerollCost } from './game/Forge';
+import { promoteToMythic, MYTHIC_FORGE_REQUIRED_REFORGES, MYTHIC_ESSENCE_COST, MYTHIC_ESSENCE_ITEM_ID, MYTHIC_MODIFIERS, rerollItemStat, rerollCost, effectiveStatsWithSockets } from './game/Forge';
 import { BOSS_RUSH_MIN_LEVEL, BOSS_RUSH_STAGES_PER_CYCLE, buildBossRushStage, cycleClearReward } from './game/BossRush';
 import {
   getCurrentTournamentChallenge,
@@ -1905,7 +1905,7 @@ export const App: React.FC = () => {
   // can favour or exclude specific abilities from the auto-combat rotation.
   const [spellPriorities, setSpellPriorities] = useState<Record<string, number>>({});
   const [almanaxOffering, setAlmanaxOffering] = useState<AlmanaxOffering | null>(null);
-  const [almanaxBuff, setAlmanaxBuff] = useState<{ type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number } | null>(null);
+  const [almanaxBuff, setAlmanaxBuff] = useState<{ type: 'xp_bonus' | 'gather_speed' | 'damage_bonus'; name: string; desc: string; timeLeft: number; expiresAt?: number } | null>(null);
   const [lastAlmanaxClaimedDate, setLastAlmanaxClaimedDate] = useState<string | null>(null);
   const [almatokens, setAlmatokens] = useState<number>(0);
   const [alignment, setAlignment] = useState<'neutral' | 'bonta' | 'brakmar'>('neutral');
@@ -2481,6 +2481,7 @@ export const App: React.FC = () => {
     let extraMp = 0;
     let critChanceBonus = 0;
     let talentDmgPct = 0;
+    let frostResistBonus = 0;
 
     // Class base bonuses
     const classBase = CLASSES[selectedClassId];
@@ -2515,19 +2516,24 @@ export const App: React.FC = () => {
       chanceBonus += gPower * 2;
     }
 
-    // Add equipped item bonuses
+    // Add equipped item bonuses (including socketed runes and mythic modifiers)
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.stats) {
-        hpBonus += item.stats.hp || 0;
-        strBonus += item.stats.strength || 0;
-        intBonus += item.stats.intelligence || 0;
-        agiBonus += item.stats.agility || 0;
-        chanceBonus += item.stats.chance || 0;
-        wisBonus += item.stats.wisdom || 0;
-        rawDmg += item.stats.damage || 0;
-        extraAp += item.stats.ap || 0;
-        extraMp += item.stats.mp || 0;
-        critChanceBonus += item.stats.critChance || 0;
+        const eff = (item as any).socketedRunes ? effectiveStatsWithSockets(item as any) : item.stats;
+        hpBonus += eff.hp || 0;
+        strBonus += eff.strength || 0;
+        intBonus += eff.intelligence || 0;
+        agiBonus += eff.agility || 0;
+        chanceBonus += eff.chance || 0;
+        wisBonus += eff.wisdom || 0;
+        rawDmg += eff.damage || 0;
+        extraAp += eff.ap || 0;
+        extraMp += eff.mp || 0;
+        critChanceBonus += eff.critChance || 0;
+        frostResistBonus += (eff as any).frostResist || 0;
+        if ((item as any).mythicModifier === 'frostward') {
+          frostResistBonus += 30;
+        }
       }
     });
 
@@ -2736,9 +2742,6 @@ export const App: React.FC = () => {
     }
 
     const maxHp = hpBonus;
-    // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus
-    const luckyStrikeChance = chanceBonus * 0.003;
-    const luckDropRate = chanceBonus * 0.005;
     // ===== Talent Tree bonuses (Round 4 wiring) =====
     let talentSpellDmgPct = 0;
     let talentLifestealPct = 0;
@@ -2772,6 +2775,13 @@ export const App: React.FC = () => {
         talentPiercePct = t.pierceResistPct || 0;
       }
     } catch { /* ignore */ }
+
+    // Chance (Water): each point gives 0.3% lucky strike chance (double dmg) and 0.5% drop rate bonus (includes talent flat Chance)
+    const luckyStrikeChance = chanceBonus * 0.003;
+    const luckDropRate = chanceBonus * 0.005;
+
+    // Almanax daily damage blessing buff
+    const almanaxDamageBonus = almanaxBuff?.type === 'damage_bonus' ? 0.25 : 0;
     // ===== Paragon Level allocations (post-200 infinite XP track) =====
     const paragonVit = paragonAllocations?.vitality || 0;
     const paragonPow = paragonAllocations?.power || 0;
@@ -2804,10 +2814,11 @@ export const App: React.FC = () => {
       chance: chanceBonus,
       wisdom: wisBonus,
       damage: rawDmg,
+      frostResist: frostResistBonus,
       critChance: 0.05 + critChanceBonus + (agiBonus * 0.002), // 5% base + agility scaling + gear
       luckyStrikeChance, // chance to deal double damage (water magic)
       luckDropRate: luckDropRate + petDropRateBonus + titleDropRateBonus + talentDropPct + paragonDropPct, // bonus additive drop rate multiplier
-      talentDmgPct: talentDmgPct + paragonDmgPct + cosmicDmgPct,
+      talentDmgPct: talentDmgPct + paragonDmgPct + cosmicDmgPct + almanaxDamageBonus,
       talentSpellDmgPct,
       talentLifestealPct,
       talentKamasPct: talentKamasPct + paragonGoldPct + cosmicGoldPct,
@@ -2815,7 +2826,7 @@ export const App: React.FC = () => {
       talentHealPct,
       talentPiercePct,
     };
-  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards, unlockedTalents, paragonAllocations, cosmicUpgrades]);
+  }, [selectedClassId, baseStats, equipped, pets, activeTitle, mounts, equippedMount, prestigeUpgrades, guild, unlockedLoreCards, unlockedTalents, paragonAllocations, cosmicUpgrades, almanaxBuff]);
 
   const dropChanceMultiplier = useMemo(() => {
     const prestigeProspectingMult = 1 + (prestigeLevel * 0.05);
@@ -2831,14 +2842,15 @@ export const App: React.FC = () => {
 
     Object.values(equipped).forEach(item => {
       if (item && typeof item === 'object' && item.stats) {
-        totals.hp += item.stats.hp || 0;
-        totals.strength += item.stats.strength || 0;
-        totals.intelligence += item.stats.intelligence || 0;
-        totals.agility += item.stats.agility || 0;
-        totals.chance += item.stats.chance || 0;
-        totals.wisdom += item.stats.wisdom || 0;
-        totals.ap += item.stats.ap || 0;
-        totals.mp += item.stats.mp || 0;
+        const eff = (item as any).socketedRunes ? effectiveStatsWithSockets(item as any) : item.stats;
+        totals.hp += eff.hp || 0;
+        totals.strength += eff.strength || 0;
+        totals.intelligence += eff.intelligence || 0;
+        totals.agility += eff.agility || 0;
+        totals.chance += eff.chance || 0;
+        totals.wisdom += eff.wisdom || 0;
+        totals.ap += eff.ap || 0;
+        totals.mp += eff.mp || 0;
       }
     });
 
@@ -3604,7 +3616,7 @@ export const App: React.FC = () => {
       const lastSaved = new Date(char.updated_at).getTime();
       const elapsedSeconds = (Date.now() - lastSaved) / 1000;
       if (elapsedSeconds > 60) {
-        const cappedSeconds = elapsedSeconds;
+        const cappedSeconds = Math.min(elapsedSeconds, 24 * 3600);
         const minutes = Math.floor(cappedSeconds / 60);
         const hours = Math.floor(minutes / 60);
         const remainingMinutes = minutes % 60;
@@ -3812,20 +3824,24 @@ export const App: React.FC = () => {
                 const baseChance = drop.chance * prospectingScale * prestigeProspectingMult;
                 let dropQty = 0;
                 let dofusHits = 0;
-                for (let w = 0; w < wins; w++) {
-                  const pityCount = isDofusItem ? (offlinePity[drop.item] || 0) : 0;
-                  const pityMult = isDofusItem ? Math.min(5, 1 + pityCount * 0.01) : 1;
-                  const finalChance = baseChance * pityMult;
-                  if (Math.random() < finalChance) {
-                    const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
-                    dropQty += qty;
-                    if (isDofusItem) {
+                if (isDofusItem) {
+                  for (let w = 0; w < wins; w++) {
+                    const pityCount = offlinePity[drop.item] || 0;
+                    const pityMult = Math.min(5, 1 + pityCount * 0.01);
+                    const finalChance = baseChance * pityMult;
+                    if (Math.random() < finalChance) {
+                      const qty = Math.floor(Math.random() * (drop.qty[1] - drop.qty[0] + 1)) + drop.qty[0];
+                      dropQty += qty;
                       offlinePity[drop.item] = 0;
                       dofusHits += 1;
+                    } else {
+                      offlinePity[drop.item] = pityCount + 1;
                     }
-                  } else if (isDofusItem) {
-                    offlinePity[drop.item] = pityCount + 1;
                   }
+                } else {
+                  const dropOccurrences = calculateOfflineDrops(baseChance, drop.chance < 0.05, wins);
+                  const avgQty = (drop.qty[0] + drop.qty[1]) / 2;
+                  dropQty = Math.round(dropOccurrences * avgQty);
                 }
                 if (isDofusItem && dofusHits === 0 && wins > 0) {
                   // remembered for save below
@@ -4021,6 +4037,13 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const timer = setInterval(() => {
+      setAlmanaxBuff(prev => {
+        if (!prev) return null;
+        if (prev.expiresAt && Date.now() >= prev.expiresAt) {
+          return null;
+        }
+        return prev;
+      });
       if (saveGameRef.current) {
         void saveGameRef.current();
       }
@@ -4104,7 +4127,7 @@ export const App: React.FC = () => {
     // Only estimate if they've been offline/inactive for more than 60 seconds
     if (elapsedSeconds <= 60) return player;
     
-    const cappedSeconds = elapsedSeconds;
+    const cappedSeconds = Math.min(elapsedSeconds, 24 * 3600);
     
     const charPrestige = player.friends?.prestige || 0;
     const prestigeUpgrades = player.friends?.prestigeUpgrades || { xp: 0, prospecting: 0, kamas: 0, gathering: 0, power: 0, haste: 0, yield: 0, gladiator: 0 };
@@ -4736,7 +4759,7 @@ export const App: React.FC = () => {
     const offsetX = Math.floor(Math.random() * 40) - 20; // Random offset
     const offsetY = Math.floor(Math.random() * 30) - 15;
     const newText: FloatingText = { id, text, color, isCrit, side, offsetY, offsetX };
-    setFloatingTexts(prev => [...prev, newText]);
+    setFloatingTexts(prev => [...prev.slice(-7), newText]);
     setTimeout(() => {
       setFloatingTexts(prev => prev.filter(t => t.id !== id));
     }, 1200);
@@ -7209,7 +7232,10 @@ export const App: React.FC = () => {
           mountSpeedMult = 1 - Math.min(0.20, activeMount.level * 0.002);
         }
       }
-      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult * profSpeedMult * mountSpeedMult;
+      const activeWorldEvt = getActiveWorldEvent();
+      const eventGatherSpeedMult = 1 - Math.min(0.5, activeWorldEvt?.modifiers?.gatheringSpeedBonus || 0);
+      const almanaxGatherSpeedMult = almanaxBuff?.type === 'gather_speed' ? 0.75 : 1.0;
+      const masterySpeedMult = (1 - (masteryLvl - 1) * 0.005) * prestigeGatherSpeedMult * prestigeHasteSpeedMult * profSpeedMult * mountSpeedMult * eventGatherSpeedMult * almanaxGatherSpeedMult;
       const totalDurationMs = getGatherDurationSeconds(resource.duration, toolLvl) * 1000 * masterySpeedMult;
       const increment = (intervalTime / totalDurationMs) * 100;
 
@@ -7243,7 +7269,8 @@ export const App: React.FC = () => {
           finalQty *= 2;
         }
 
-        gainMasteryXp(activeGatherId, 5);
+        const eventGatherXpMult = 1 + (activeWorldEvt?.modifiers?.gatheringXpBonus || 0);
+        gainMasteryXp(activeGatherId, Math.round(5 * eventGatherXpMult));
         gainSeasonXp(1);
         trackSeasonalObjective('gather', activeGatherId, finalQty);
         setAchievementStats(prev => ({
@@ -7711,7 +7738,8 @@ export const App: React.FC = () => {
       ];
       const foodToUse = foodsList.find(f => (inventory[f.id] || 0) >= 1);
       if (foodToUse) {
-        const healMult = 1 + ((computedStats as any).talentHealPct || 0);
+        const eventBreadMult = 1 + (getActiveWorldEvent()?.modifiers?.breadHealBonus || 0);
+        const healMult = (1 + ((computedStats as any).talentHealPct || 0)) * eventBreadMult;
         const healQty = Math.round(computedStats.maxHp * foodToUse.percent * healMult);
         nextPlayerHp = Math.min(computedStats.maxHp, nextPlayerHp + healQty);
         setInventory(prev => ({ ...prev, [foodToUse.id]: Math.max(0, (prev[foodToUse.id] || 0) - 1) }));
@@ -7792,7 +7820,11 @@ export const App: React.FC = () => {
     
     // Exploration Mode drop multiplier: Triple Drops (+200%) for explore, 8x for Archmonsters
     const exploreDropsMult = 1.0 + (monster.isExplore ? 2.00 : 0) + (monster.isArchmonster ? 7.0 : 0);
-    const baseProspecting = (1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) * exploreDropsMult;
+    const activeWorldEvt = getActiveWorldEvent();
+    const eventDropMult = 1 + (activeWorldEvt?.modifiers?.combatDropBonus || 0);
+    const prestigeProspectingFlat = (prestigeUpgrades?.prospecting || 0) * 15;
+    const guildProspectingFlat = guild && guild.upgrades ? (guild.upgrades.prospecting || 0) * 3 : 0;
+    const baseProspecting = ((1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01)) * exploreDropsMult * eventDropMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
@@ -7936,7 +7968,9 @@ export const App: React.FC = () => {
 
     const prestigeXpMult = 1 + (prestigeLevel * 0.05) + ((prestigeUpgrades?.xp || 0) * 0.10);
     const talentXpMult = 1 + ((computedStats as any).talentXpPct || 0);
-    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult;
+    const eventXpMult = 1 + (activeWorldEvt?.modifiers?.combatXpBonus || 0);
+    const almanaxXpMult = almanaxBuff?.type === 'xp_bonus' ? 1.25 : 1.0;
+    const xpScale = (1 + shopUpgrades.wisdomMultiplier * 0.20 + (computedStats.wisdom * 0.02)) * prestigeXpMult * talentXpMult * eventXpMult * almanaxXpMult;
     
     // Exploration Mode multipliers: Triple XP/Gold/Drops, 8x total for Archmonsters
     let exploreBonusText = '';
@@ -7955,7 +7989,8 @@ export const App: React.FC = () => {
 
     const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult);
     const talentKamasMult = 1 + ((computedStats as any).talentKamasPct || 0);
-    const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult;
+    const eventGoldMult = 1 + (activeWorldEvt?.modifiers?.kamasBonus || 0);
+    const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult * eventGoldMult;
     const baseFinalGold = Math.round(monster.goldReward * goldScale * exploreGoldMult);
 
     if (activeChallenge) {
@@ -8588,7 +8623,8 @@ export const App: React.FC = () => {
       type: almanaxOffering.buffType,
       name: almanaxOffering.buffName,
       desc: almanaxOffering.buffDesc,
-      timeLeft: 3600
+      timeLeft: 3600,
+      expiresAt: Date.now() + 3600 * 1000
     };
     setAlmanaxBuff(newBuff);
 
@@ -8631,7 +8667,8 @@ export const App: React.FC = () => {
           type: 'xp_bonus' as const,
           name: 'Almanax Double Blessing',
           desc: '+25% combat XP and gathering speed boost',
-          timeLeft: 3600
+          timeLeft: 3600,
+          expiresAt: Date.now() + 3600 * 1000
         };
         setAlmanaxBuff(newBuff);
         addLog('🪙 Purchased Almanax Blessing (+25% XP and speed buff for 1 hour) for 2 Almatokens!', 'success');
@@ -8843,7 +8880,8 @@ export const App: React.FC = () => {
     if (isStew) {
       queuedFightDamageBonusRef.current = 0.05;
     }
-    const healQty = Math.round(computedStats.maxHp * percent);
+    const eventBreadMult = 1 + (getActiveWorldEvent()?.modifiers?.breadHealBonus || 0);
+    const healQty = Math.round(computedStats.maxHp * percent * eventBreadMult);
     setCurrentHp(prev => Math.min(computedStats.maxHp, prev + healQty));
     setInventory(prev => ({ ...prev, [foodId]: Math.max(0, (prev[foodId] || 0) - 1) }));
 
@@ -9183,8 +9221,7 @@ export const App: React.FC = () => {
     const tokensEarned = Math.max(10, calculateAscensionTokens(gold, level));
     showConfirm(`Are you sure you want to perform a Prestige Rebirth? Your level, gold, baseline stats, inventory, and gathering tools will be reset to 1/0/default. But you will permanently gain +5% Damage/XP/Prospecting per prestige level AND receive +${tokensEarned} Zaap Anomaly Tokens for the anomaly prestige store!`, async () => {
       const nextPrestige = prestigeLevel + 1;
-      const xpThisPrestige = computeTotalXP(level, xp, 0);
-      setLifetimeXp(prev => prev + xpThisPrestige);
+      setLifetimeXp(prev => prev + xp);
       setPrestigeLevel(nextPrestige);
       setPrestigeTokens(prev => prev + tokensEarned);
       // Reset Paragon, retaining a fraction based on Cosmic 'paragonSavings' perk (5% per level, max 50%)
