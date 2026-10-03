@@ -108,16 +108,17 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
       <div
         className="glass-panel"
         style={{
-          width: '94%',
+          width: 'calc(100vw - 16px)',
           maxWidth: '920px',
-          maxHeight: '90vh',
+          maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
           padding: 0,
           overflow: 'hidden',
           borderRadius: '16px',
           border: '1px solid rgba(245, 158, 11, 0.4)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.2)'
+          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.2)',
+          margin: 'auto'
         }}
       >
         {/* Toast feedback banner */}
@@ -125,17 +126,19 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
           <div
             style={{
               position: 'absolute',
-              top: 16,
+              top: 12,
               left: '50%',
               transform: 'translateX(-50%)',
               zIndex: 100,
               background: 'linear-gradient(135deg, #10b981, #059669)',
               color: '#fff',
-              padding: '10px 24px',
+              padding: '8px 18px',
               borderRadius: '30px',
               fontWeight: 'bold',
               boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-              fontSize: '0.9rem',
+              fontSize: '0.82rem',
+              textAlign: 'center',
+              maxWidth: '90%',
               animation: 'fadeIn 0.2s ease-out'
             }}
           >
@@ -149,62 +152,62 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
             background: isLive
               ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(20, 18, 12, 0.95) 100%)'
               : 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(10, 20, 15, 0.95) 100%)',
-            padding: '20px 24px',
+            padding: '14px 16px',
             borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
             position: 'relative'
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.8rem' }}>{currentEdition.themeEmoji}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ flex: 1, minWidth: '200px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '1.6rem' }}>{currentEdition.themeEmoji}</span>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h2 style={{ margin: 0, fontSize: '1.4rem', color: '#fff', fontWeight: 800, letterSpacing: '0.5px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#fff', fontWeight: 800, letterSpacing: '0.5px' }}>
                       TEMPORIS RUSH
                     </h2>
                     <span
                       style={{
-                        fontSize: '0.75rem',
+                        fontSize: '0.68rem',
                         fontWeight: 'bold',
-                        padding: '3px 10px',
-                        borderRadius: '12px',
+                        padding: '2px 8px',
+                        borderRadius: '10px',
                         background: isLive ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)',
                         color: isLive ? '#f59e0b' : '#10b981',
                         border: `1px solid ${isLive ? '#f59e0b' : '#10b981'}`
                       }}
                     >
-                      {isLive ? '🔥 SEASON ACTIVE' : '⏳ INTERMISSION / HYPE COUNTDOWN'}
+                      {isLive ? '🔥 SEASON ACTIVE' : '⏳ NEXT SEASON'}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: '#cbd5e1', marginTop: '2px' }}>
-                    {isLive ? currentEdition.name : `Upcoming: ${schedule.nextEdition.name}`} — {isLive ? currentEdition.subtitle : schedule.nextEdition.subtitle}
+                  <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px' }}>
+                    {isLive ? currentEdition.name : `Upcoming: ${schedule.nextEdition.name}`}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Countdown Badge */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Countdown Badge & Close */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               <div
                 style={{
-                  background: 'rgba(0, 0, 0, 0.6)',
+                  background: 'rgba(0, 0, 0, 0.65)',
                   border: '1px solid rgba(245, 158, 11, 0.4)',
-                  padding: '8px 16px',
-                  borderRadius: '10px',
+                  padding: '6px 12px',
+                  borderRadius: '8px',
                   textAlign: 'right'
                 }}
               >
-                <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#94a3b8', letterSpacing: '1px' }}>
-                  {isLive ? 'Season Ends In' : 'Next Season Launches In'}
+                <div style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: '#94a3b8', letterSpacing: '0.5px' }}>
+                  {isLive ? 'Ends In' : 'Launches In'}
                 </div>
                 <div
                   style={{
                     fontFamily: 'monospace',
-                    fontSize: '1.25rem',
+                    fontSize: '1.05rem',
                     fontWeight: 900,
                     color: isLive ? '#fbbf24' : '#34d399',
-                    letterSpacing: '1px',
+                    letterSpacing: '0.5px',
                     textShadow: '0 0 10px rgba(251, 191, 36, 0.4)'
                   }}
                 >
@@ -216,13 +219,13 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
               <button
                 onClick={onClose}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.1)',
+                  background: 'rgba(255, 255, 255, 0.12)',
                   border: 'none',
                   color: '#cbd5e1',
                   cursor: 'pointer',
                   borderRadius: '8px',
                   padding: '8px 12px',
-                  fontSize: '1.1rem',
+                  fontSize: '1rem',
                   lineHeight: 1
                 }}
               >
@@ -232,12 +235,12 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
           </div>
 
           {/* Season Progress Bar */}
-          <div style={{ marginTop: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#94a3b8', marginBottom: '4px' }}>
-              <span>Phase Progress</span>
+          <div style={{ marginTop: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#94a3b8', marginBottom: '3px' }}>
+              <span>Progress</span>
               <span>{schedule.percentElapsed}% Elapsed</span>
             </div>
-            <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${schedule.percentElapsed}%`,
@@ -251,13 +254,17 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
           </div>
         </div>
 
-        {/* Tab Navigation */}
+        {/* Tab Navigation (Horizontally Swipeable on Mobile) */}
         <div
           style={{
             display: 'flex',
-            background: 'rgba(15, 23, 42, 0.8)',
+            background: 'rgba(15, 23, 42, 0.85)',
             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            padding: '0 16px'
+            padding: '0 8px',
+            overflowX: 'auto',
+            whiteSpace: 'nowrap',
+            WebkitOverflowScrolling: 'touch',
+            scrollbarWidth: 'none'
           }}
         >
           <button
@@ -287,30 +294,30 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px', background: '#0b0f19' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 12px', background: '#0b0f19' }}>
           {/* TAB 1: SEASON RUSH & PERKS */}
           {activeTab === 'rush' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {/* Season Highlight Banner */}
               <div
                 style={{
                   background: currentEdition.bgGradient,
                   border: `1px solid ${currentEdition.accentColor}`,
                   borderRadius: '12px',
-                  padding: '20px',
+                  padding: '16px',
                   position: 'relative'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div style={{ fontSize: '2.5rem' }}>{currentEdition.themeEmoji}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ fontSize: '2.2rem' }}>{currentEdition.themeEmoji}</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ color: currentEdition.accentColor, fontWeight: 'bold', fontSize: '0.85rem', textTransform: 'uppercase' }}>
+                    <div style={{ color: currentEdition.accentColor, fontWeight: 'bold', fontSize: '0.8rem', textTransform: 'uppercase' }}>
                       Edition #{currentEdition.editionNumber} • {currentEdition.theme}
                     </div>
-                    <h3 style={{ margin: '2px 0 6px', fontSize: '1.35rem', color: '#fff' }}>
+                    <h3 style={{ margin: '2px 0 4px', fontSize: '1.2rem', color: '#fff' }}>
                       {currentEdition.name}
                     </h3>
-                    <p style={{ margin: 0, fontSize: '0.88rem', color: '#cbd5e1', lineHeight: 1.4 }}>
+                    <p style={{ margin: 0, fontSize: '0.82rem', color: '#cbd5e1', lineHeight: 1.35 }}>
                       {currentEdition.bannerHighlight}
                     </p>
                   </div>
@@ -319,10 +326,10 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
 
               {/* Multiplier Cards Grid */}
               <div>
-                <h4 style={{ color: '#fff', margin: '0 0 12px', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h4 style={{ color: '#fff', margin: '0 0 10px', fontSize: '0.98rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span>🚀</span> Active Temporis Turbo Multipliers
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
                   <div style={multiplierCardStyle('#f59e0b')}>
                     <div style={{ fontSize: '1.8rem' }}>🔥</div>
                     <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#fbbf24' }}>
@@ -515,38 +522,39 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                             : 'rgba(255, 255, 255, 0.08)'
                         }`,
                         borderRadius: '10px',
-                        padding: '14px 18px',
-                        gap: '16px',
+                        padding: '12px 14px',
+                        gap: '12px',
                         flexWrap: 'wrap'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: '240px' }}>
-                        <span style={{ fontSize: '1.6rem' }}>{milestone.icon}</span>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.95rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 200px', minWidth: 0 }}>
+                        <span style={{ fontSize: '1.5rem', flexShrink: 0 }}>{milestone.icon}</span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.92rem' }}>
                               {milestone.title}
                             </div>
                             <span
                               style={{
-                                fontSize: '0.72rem',
+                                fontSize: '0.7rem',
                                 color: '#f59e0b',
                                 fontWeight: 'bold',
                                 background: 'rgba(245, 158, 11, 0.15)',
                                 padding: '2px 6px',
-                                borderRadius: '4px'
+                                borderRadius: '4px',
+                                whiteSpace: 'nowrap'
                               }}
                             >
                               +{milestone.tempotons} ⚡
                             </span>
                           </div>
-                          <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px', lineHeight: 1.35 }}>
                             {milestone.description}
                           </div>
 
                           {/* Progress bar */}
-                          <div style={{ marginTop: '8px', maxWidth: '320px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b', marginBottom: '2px' }}>
+                          <div style={{ marginTop: '6px', maxWidth: '320px', width: '100%' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#64748b', marginBottom: '2px' }}>
                               <span>Progress</span>
                               <span>{stat.current.toLocaleString()} / {stat.max.toLocaleString()}</span>
                             </div>
@@ -565,9 +573,9 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                       </div>
 
                       {/* Claim Action */}
-                      <div>
+                      <div style={{ marginLeft: 'auto', flexShrink: 0 }}>
                         {isClaimed ? (
-                          <span style={{ color: '#10b981', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#10b981', fontWeight: 'bold', fontSize: '0.82rem' }}>
                             ✓ Claimed
                           </span>
                         ) : canClaim ? (
@@ -582,18 +590,19 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                               background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                               color: '#fff',
                               border: 'none',
-                              padding: '8px 18px',
+                              padding: '7px 14px',
                               borderRadius: '8px',
                               fontWeight: 'bold',
                               cursor: 'pointer',
-                              boxShadow: '0 0 15px rgba(245, 158, 11, 0.4)'
+                              boxShadow: '0 0 12px rgba(245, 158, 11, 0.4)',
+                              fontSize: '0.84rem'
                             }}
                           >
                             Claim Reward
                           </button>
                         ) : (
-                          <span style={{ color: '#64748b', fontSize: '0.85rem' }}>
-                            In Progress ({Math.min(100, Math.round((stat.current / stat.max) * 100))}%)
+                          <span style={{ color: '#64748b', fontSize: '0.8rem' }}>
+                            {Math.min(100, Math.round((stat.current / stat.max) * 100))}%
                           </span>
                         )}
                       </div>
@@ -652,7 +661,7 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                       }}
                     >
                       {/* Rank & Avatar */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 200px', minWidth: 0 }}>
                         <div
                           style={{
                             width: '32px',
@@ -671,15 +680,16 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                             alignItems: 'center',
                             justifyContent: 'center',
                             fontWeight: 'bold',
-                            fontSize: '0.9rem'
+                            fontSize: '0.88rem',
+                            flexShrink: 0
                           }}
                         >
                           {entry.rank}
                         </div>
 
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.98rem' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.92rem' }}>
                               {entry.charName}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'capitalize' }}>
@@ -688,7 +698,7 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                             {entry.isPlayerCharacter && (
                               <span
                                 style={{
-                                  fontSize: '0.7rem',
+                                  fontSize: '0.68rem',
                                   background: '#f59e0b',
                                   color: '#000',
                                   fontWeight: 'bold',
@@ -700,33 +710,33 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
                             {entry.seasonName} • Archived {entry.dateArchived}
                           </div>
                         </div>
                       </div>
 
                       {/* Stats */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#38bdf8' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto', flexWrap: 'wrap' }}>
+                        <div style={{ textAlign: 'right', minWidth: '55px' }}>
+                          <div style={{ fontSize: '0.88rem', fontWeight: 'bold', color: '#38bdf8' }}>
                             Lvl {entry.finalLevel}
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Final Level</div>
+                          <div style={{ fontSize: '0.68rem', color: '#64748b' }}>Final Level</div>
                         </div>
 
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f59e0b' }}>
+                        <div style={{ textAlign: 'right', minWidth: '60px' }}>
+                          <div style={{ fontSize: '0.88rem', fontWeight: 'bold', color: '#f59e0b' }}>
                             {entry.tempotonsEarned} ⚡
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Tempotons</div>
+                          <div style={{ fontSize: '0.68rem', color: '#64748b' }}>Tempotons</div>
                         </div>
 
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#fbbf24' }}>
+                        <div style={{ textAlign: 'right', minWidth: '65px' }}>
+                          <div style={{ fontSize: '0.88rem', fontWeight: 'bold', color: '#fbbf24' }}>
                             🪙 {entry.goldEarned.toLocaleString()}
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Kamas</div>
+                          <div style={{ fontSize: '0.68rem', color: '#64748b' }}>Kamas</div>
                         </div>
                       </div>
                     </div>
@@ -744,7 +754,7 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                   background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(30, 41, 59, 0.6) 100%)',
                   border: '1px solid rgba(245, 158, 11, 0.3)',
                   borderRadius: '12px',
-                  padding: '16px 20px',
+                  padding: '14px 16px',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -753,17 +763,17 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Account-Wide Banked Tempotons</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#f59e0b' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Account-Wide Banked Tempotons</div>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#f59e0b' }}>
                     {totalTempotonsAvailable} ⚡
                   </div>
                 </div>
-                <div style={{ fontSize: '0.85rem', color: '#cbd5e1', maxWidth: '340px' }}>
+                <div style={{ fontSize: '0.82rem', color: '#cbd5e1', maxWidth: '340px', lineHeight: 1.35 }}>
                   Rewards purchased here are unlocked permanently across your account and usable by your <strong style={{ color: '#fff' }}>Classic Standard characters</strong>!
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
                 {TEMPORIS_LEGACY_REWARDS.map(reward => {
                   const isUnlocked = accountData.unlockedLegacyRewardIds.includes(reward.id);
                   const canAfford = totalTempotonsAvailable >= reward.cost;
@@ -775,36 +785,36 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                         background: 'rgba(30, 41, 59, 0.5)',
                         border: isUnlocked ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '12px',
-                        padding: '18px',
+                        padding: '16px',
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
-                        gap: '14px'
+                        gap: '12px'
                       }}
                     >
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <span style={{ fontSize: '2rem' }}>{reward.emoji}</span>
+                          <span style={{ fontSize: '1.8rem' }}>{reward.emoji}</span>
                           <span
                             style={{
                               fontWeight: 'bold',
                               color: '#f59e0b',
                               background: 'rgba(245, 158, 11, 0.15)',
-                              padding: '3px 8px',
+                              padding: '2px 8px',
                               borderRadius: '6px',
-                              fontSize: '0.85rem'
+                              fontSize: '0.82rem'
                             }}
                           >
                             {reward.cost} ⚡
                           </span>
                         </div>
-                        <h4 style={{ margin: '0 0 6px', color: '#fff', fontSize: '1rem' }}>
+                        <h4 style={{ margin: '0 0 6px', color: '#fff', fontSize: '0.96rem' }}>
                           {reward.title}
                         </h4>
-                        <p style={{ margin: '0 0 8px', color: '#94a3b8', fontSize: '0.82rem', lineHeight: 1.4 }}>
+                        <p style={{ margin: '0 0 8px', color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.35 }}>
                           {reward.description}
                         </p>
-                        <div style={{ fontSize: '0.78rem', color: '#38bdf8', fontWeight: 'bold' }}>
+                        <div style={{ fontSize: '0.76rem', color: '#38bdf8', fontWeight: 'bold' }}>
                           ✦ {reward.effectText}
                         </div>
                       </div>
@@ -834,11 +844,11 @@ export const TemporisModal: React.FC<TemporisModalProps> = ({
                             : 'rgba(255, 255, 255, 0.1)',
                           color: isUnlocked ? '#10b981' : canAfford ? '#fff' : '#64748b',
                           border: isUnlocked ? '1px solid #10b981' : 'none',
-                          padding: '10px',
+                          padding: '9px',
                           borderRadius: '8px',
                           fontWeight: 'bold',
                           cursor: isUnlocked || !canAfford ? 'default' : 'pointer',
-                          fontSize: '0.88rem'
+                          fontSize: '0.85rem'
                         }}
                       >
                         {isUnlocked ? '✓ Unlocked' : canAfford ? 'Redeem for Classic Mode' : 'Not Enough Tempotons'}
@@ -862,21 +872,22 @@ const navTabStyle = (active: boolean, color: string): React.CSSProperties => ({
   borderBottom: active ? `3px solid ${color}` : '3px solid transparent',
   color: active ? '#fff' : '#94a3b8',
   fontWeight: active ? 'bold' : 'normal',
-  padding: '14px 18px',
+  padding: '12px 14px',
   cursor: 'pointer',
-  fontSize: '0.88rem',
+  fontSize: '0.84rem',
   transition: 'all 0.2s ease',
-  outline: 'none'
+  outline: 'none',
+  flexShrink: 0
 });
 
 const multiplierCardStyle = (accent: string): React.CSSProperties => ({
   background: 'rgba(15, 23, 42, 0.6)',
   border: `1px solid ${accent}40`,
   borderRadius: '10px',
-  padding: '16px',
+  padding: '12px 10px',
   textAlign: 'center',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
-  gap: '6px'
+  gap: '4px'
 });

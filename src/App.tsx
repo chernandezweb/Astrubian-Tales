@@ -10723,66 +10723,84 @@ export const App: React.FC = () => {
                   )}
                 </div>
 
-                {/* Temporis Season Teaser & Countdown Banner */}
+                {/* Temporis Season Teaser & Countdown Banner (Mobile-Optimized) */}
                 <div
                   onClick={() => setIsTemporisModalOpen(true)}
                   style={{
                     background: temporisSchedule.phase === 'active'
-                      ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(20, 16, 10, 0.9) 100%)'
-                      : 'linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(10, 24, 18, 0.9) 100%)',
+                      ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(20, 16, 10, 0.95) 100%)'
+                      : 'linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(10, 24, 18, 0.95) 100%)',
                     border: `1px solid ${temporisSchedule.phase === 'active' ? '#f59e0b' : '#10b981'}`,
                     borderRadius: '12px',
-                    padding: '12px 18px',
+                    padding: '14px',
                     marginBottom: '20px',
                     cursor: 'pointer',
                     display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '12px',
+                    flexDirection: 'column',
+                    gap: '10px',
                     boxShadow: `0 4px 20px ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(16, 185, 129, 0.25)'}`,
-                    transition: 'transform 0.2s'
+                    transition: 'transform 0.2s',
+                    boxSizing: 'border-box',
+                    width: '100%',
+                    overflow: 'hidden'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontSize: '1.8rem' }}>{temporisSchedule.currentEdition.themeEmoji}</span>
-                    <div style={{ textAlign: 'left' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <strong style={{ color: '#fff', fontSize: '0.95rem', letterSpacing: '0.5px' }}>
-                          {temporisSchedule.phase === 'active' ? 'TEMPORIS RUSH ACTIVE' : 'UPCOMING TEMPORIS'}
-                        </strong>
-                        <span
-                          style={{
-                            fontSize: '0.68rem',
-                            background: temporisSchedule.phase === 'active' ? '#f59e0b' : '#10b981',
-                            color: '#000',
-                            fontWeight: 900,
-                            padding: '1px 6px',
-                            borderRadius: '4px'
-                          }}
-                        >
-                          {temporisSchedule.phase === 'active' ? '4x XP • 3x DROPS' : 'SEASON 2 TEASER'}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px' }}>
-                        {temporisSchedule.phase === 'active' ? temporisSchedule.currentEdition.name : `Next: ${temporisSchedule.nextEdition.name}`} — Click to view perks & Hall of Fame!
-                      </div>
+                  {/* Top row: Emoji, Title, Badge */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '1.6rem', lineHeight: 1 }}>{temporisSchedule.currentEdition.themeEmoji}</span>
+                      <strong style={{ color: '#fff', fontSize: '0.92rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                        {temporisSchedule.phase === 'active' ? 'Temporis Rush Active' : 'Upcoming Temporis'}
+                      </strong>
                     </div>
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        background: temporisSchedule.phase === 'active' ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #10b981, #059669)',
+                        color: '#000',
+                        fontWeight: 900,
+                        padding: '2px 8px',
+                        borderRadius: '6px',
+                        letterSpacing: '0.3px',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {temporisSchedule.phase === 'active' ? '🔥 4x XP • 3x DROPS' : 'SEASON 2 TEASER'}
+                    </span>
                   </div>
 
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: '0.65rem', color: '#94a3b8', textTransform: 'uppercase' }}>
-                      {temporisSchedule.phase === 'active' ? 'Season Ends In' : 'Launches In'}
-                    </div>
-                    <div
+                  {/* Subtitle */}
+                  <div style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.35, textAlign: 'left' }}>
+                    {temporisSchedule.phase === 'active' ? temporisSchedule.currentEdition.name : `Next: ${temporisSchedule.nextEdition.name}`} — Tap to view perks & Hall of Fame!
+                  </div>
+
+                  {/* Bottom countdown bar */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: 'rgba(0, 0, 0, 0.45)',
+                      border: `1px solid ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+                      borderRadius: '8px',
+                      padding: '6px 12px',
+                      gap: '8px'
+                    }}
+                  >
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      {temporisSchedule.phase === 'active' ? '⏳ Ends in:' : '⏳ Launches in:'}
+                    </span>
+                    <span
                       style={{
                         fontFamily: 'monospace',
-                        fontSize: '1.05rem',
+                        fontSize: '0.95rem',
                         fontWeight: 'bold',
-                        color: temporisSchedule.phase === 'active' ? '#fbbf24' : '#34d399'
+                        color: temporisSchedule.phase === 'active' ? '#fbbf24' : '#34d399',
+                        letterSpacing: '0.5px'
                       }}
                     >
                       {temporisSchedule.formattedCountdown}
-                    </div>
+                    </span>
                   </div>
                 </div>
 
@@ -10910,7 +10928,7 @@ export const App: React.FC = () => {
                     {/* Mode Selector */}
                     <div style={{ marginBottom: '14px', textAlign: 'left' }}>
                       <label className="premium-form-label">Game Mode</label>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
                         <button
                           type="button"
                           onClick={() => setNewCharIsTemporis(false)}
@@ -10918,18 +10936,19 @@ export const App: React.FC = () => {
                             background: !newCharIsTemporis ? 'rgba(59, 130, 246, 0.25)' : 'rgba(15, 23, 42, 0.5)',
                             border: `1px solid ${!newCharIsTemporis ? '#3b82f6' : 'rgba(255, 255, 255, 0.1)'}`,
                             borderRadius: '8px',
-                            padding: '10px 8px',
+                            padding: '9px 6px',
                             color: !newCharIsTemporis ? '#fff' : '#94a3b8',
                             fontWeight: !newCharIsTemporis ? 'bold' : 'normal',
                             cursor: 'pointer',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
-                            gap: '4px'
+                            textAlign: 'center',
+                            gap: '3px'
                           }}
                         >
-                          <span style={{ fontSize: '1.05rem' }}>🛡️ Standard Adventure</span>
-                          <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Classic eternal progression</span>
+                          <span style={{ fontSize: '0.92rem' }}>🛡️ Standard Adventure</span>
+                          <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Classic eternal progression</span>
                         </button>
 
                         <button
@@ -10939,18 +10958,19 @@ export const App: React.FC = () => {
                             background: newCharIsTemporis ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.5)',
                             border: `1px solid ${newCharIsTemporis ? '#f59e0b' : 'rgba(255, 255, 255, 0.1)'}`,
                             borderRadius: '8px',
-                            padding: '10px 8px',
+                            padding: '9px 6px',
                             color: newCharIsTemporis ? '#fff' : '#94a3b8',
                             fontWeight: newCharIsTemporis ? 'bold' : 'normal',
                             cursor: 'pointer',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
-                            gap: '4px'
+                            textAlign: 'center',
+                            gap: '3px'
                           }}
                         >
-                          <span style={{ fontSize: '1.05rem', color: '#f59e0b' }}>⚡ Temporis Seasonal Rush</span>
-                          <span style={{ fontSize: '0.72rem', color: '#fbbf24' }}>4x XP • 3x Drops • Tempotons</span>
+                          <span style={{ fontSize: '0.92rem', color: '#f59e0b' }}>⚡ Temporis Seasonal Rush</span>
+                          <span style={{ fontSize: '0.68rem', color: '#fbbf24' }}>4x XP • 3x Drops • Tempotons</span>
                         </button>
                       </div>
 
