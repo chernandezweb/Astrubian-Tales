@@ -2545,7 +2545,7 @@ export const App: React.FC = () => {
       if (!target) return prev;
 
       if (target.accumulatedKamas > 0) setGold(g => g + target.accumulatedKamas);
-      if (target.accumulatedXp > 0) setCharacterXp(x => x + target.accumulatedXp);
+      if (target.accumulatedXp > 0) setXp((x: number) => x + target.accumulatedXp);
 
       // Add drops to inventory
       if (target.accumulatedDrops.length > 0) {
@@ -2609,7 +2609,7 @@ export const App: React.FC = () => {
     try { localStorage.setItem('dofus_armory_state', JSON.stringify(armoryState)); } catch {}
   }, [armoryState]);
 
-  const handleApplyLoadout = (loadout: SavedLoadout) => {
+  const handleApplyArmoryLoadout = (loadout: SavedLoadout) => {
     // Attempt to equip stored items from inventory/crafted
     Object.entries(loadout.equipment).forEach(([slot, itemId]) => {
       if (!itemId) return;
@@ -8653,6 +8653,8 @@ export const App: React.FC = () => {
     const activeWorldEvt = getActiveWorldEvent();
     const eventDropMult = 1 + (activeWorldEvt?.modifiers?.combatDropBonus || 0);
     const idolDropMult = 1 + (idolMods.dropBonusPct || 0) / 100;
+    const prestigeProspectingFlat = (prestigeUpgrades?.prospecting || 0) * 15;
+    const guildProspectingFlat = guild && guild.upgrades ? (guild.upgrades.prospecting || 0) * 3 : 0;
     const temporisDropMult = isTemporis ? 3.0 : 1.0;
     const baseProspecting = ((1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01)) * exploreDropsMult * eventDropMult * idolDropMult * temporisDropMult;
 

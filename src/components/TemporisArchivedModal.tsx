@@ -186,7 +186,7 @@ export const TemporisArchivedModal: React.FC<TemporisArchivedModalProps> = ({
                     title={`${slot}: ${itemId || 'Empty'}`}
                   >
                     {itemId ? (
-                      <ItemIcon itemId={itemId.split('-')[0]} size={28} />
+                      <ItemIcon slot={slot} itemId={itemId.split('-')[0]} size={28} />
                     ) : (
                       <span style={{ fontSize: '0.65rem', color: '#475569', textTransform: 'capitalize' }}>
                         {slot.slice(0, 3)}
