@@ -11076,29 +11076,43 @@ export const App: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Server Destination Confirmation Badge */}
+                      {/* Single Server Destination Indicator (server was already chosen in Server Selection) */}
                       <div
                         style={{
-                          marginBottom: '14px',
+                          marginBottom: '16px',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          background: newCharIsTemporis ? 'rgba(245, 158, 11, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                          border: `1px solid ${newCharIsTemporis ? '#f59e0b' : '#3b82f6'}`,
-                          borderRadius: '8px',
-                          padding: '10px 12px',
-                          gap: '8px',
+                          background: newCharIsTemporis ? 'rgba(245, 158, 11, 0.12)' : 'rgba(59, 130, 246, 0.12)',
+                          border: `1px solid ${newCharIsTemporis ? 'rgba(245, 158, 11, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
+                          borderRadius: '10px',
+                          padding: '10px 14px',
+                          gap: '10px',
                           flexWrap: 'wrap'
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', textAlign: 'left' }}>
-                          <span style={{ fontSize: '1.4rem' }}>{newCharIsTemporis ? '⚡' : '🌐'}</span>
-                          <div>
-                            <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.88rem' }}>
-                              Server: {newCharIsTemporis ? `Temporis #${temporisSchedule.currentEdition.editionNumber} (${temporisSchedule.currentEdition.name})` : 'Classic Realm (Astrub)'}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left', minWidth: 0, flex: 1 }}>
+                          <span style={{ fontSize: '1.5rem', flexShrink: 0 }}>{newCharIsTemporis ? '⚡' : '🌐'}</span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span>Server: {newCharIsTemporis ? `Temporis #${temporisSchedule.currentEdition.editionNumber} (${temporisSchedule.currentEdition.name})` : 'Classic (Astrub)'}</span>
+                              <span
+                                style={{
+                                  fontSize: '0.65rem',
+                                  background: newCharIsTemporis ? '#f59e0b' : '#3b82f6',
+                                  color: '#000',
+                                  fontWeight: 900,
+                                  padding: '1px 6px',
+                                  borderRadius: '4px'
+                                }}
+                              >
+                                {newCharIsTemporis ? '4x XP • 3x DROPS' : 'CLASSIC 1x'}
+                              </span>
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: newCharIsTemporis ? '#fbbf24' : '#93c5fd' }}>
-                              {newCharIsTemporis ? '🔥 Starts Level 1 • 4x XP • 3x Drops • Archival at end' : '🛡️ Standard 1x rates • Eternal persistent character'}
+                            <div style={{ fontSize: '0.74rem', color: newCharIsTemporis ? '#fde68a' : '#94a3b8', marginTop: '2px' }}>
+                              {newCharIsTemporis
+                                ? 'Starts Level 1 • Seasonal Rush with Tempoton rewards'
+                                : 'Persistent eternal character with standard progression'}
                             </div>
                           </div>
                         </div>
@@ -11112,87 +11126,20 @@ export const App: React.FC = () => {
                             localStorage.setItem('dofus_selected_server', next ? 'temporis' : 'classic');
                           }}
                           style={{
-                            background: 'rgba(255, 255, 255, 0.1)',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
+                            background: 'rgba(255, 255, 255, 0.08)',
+                            border: '1px solid rgba(255, 255, 255, 0.15)',
                             color: '#cbd5e1',
-                            padding: '4px 10px',
+                            padding: '6px 10px',
                             borderRadius: '6px',
                             cursor: 'pointer',
-                            fontSize: '0.75rem',
+                            fontSize: '0.74rem',
                             fontWeight: 'bold',
-                            marginLeft: 'auto'
+                            whiteSpace: 'nowrap'
                           }}
                         >
-                          Switch to {newCharIsTemporis ? 'Classic Server' : 'Temporis Server'}
+                          Switch to {newCharIsTemporis ? 'Classic' : 'Temporis'}
                         </button>
                       </div>
-
-                    {/* Mode Selector */}
-                    <div style={{ marginBottom: '14px', textAlign: 'left' }}>
-                      <label className="premium-form-label">Game Mode</label>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
-                        <button
-                          type="button"
-                          onClick={() => setNewCharIsTemporis(false)}
-                          style={{
-                            background: !newCharIsTemporis ? 'rgba(59, 130, 246, 0.25)' : 'rgba(15, 23, 42, 0.5)',
-                            border: `1px solid ${!newCharIsTemporis ? '#3b82f6' : 'rgba(255, 255, 255, 0.1)'}`,
-                            borderRadius: '8px',
-                            padding: '9px 6px',
-                            color: !newCharIsTemporis ? '#fff' : '#94a3b8',
-                            fontWeight: !newCharIsTemporis ? 'bold' : 'normal',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            textAlign: 'center',
-                            gap: '3px'
-                          }}
-                        >
-                          <span style={{ fontSize: '0.92rem' }}>🛡️ Standard Adventure</span>
-                          <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Classic eternal progression</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setNewCharIsTemporis(true)}
-                          style={{
-                            background: newCharIsTemporis ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.5)',
-                            border: `1px solid ${newCharIsTemporis ? '#f59e0b' : 'rgba(255, 255, 255, 0.1)'}`,
-                            borderRadius: '8px',
-                            padding: '9px 6px',
-                            color: newCharIsTemporis ? '#fff' : '#94a3b8',
-                            fontWeight: newCharIsTemporis ? 'bold' : 'normal',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            textAlign: 'center',
-                            gap: '3px'
-                          }}
-                        >
-                          <span style={{ fontSize: '0.92rem', color: '#f59e0b' }}>⚡ Temporis Seasonal Rush</span>
-                          <span style={{ fontSize: '0.68rem', color: '#fbbf24' }}>4x XP • 3x Drops • Tempotons</span>
-                        </button>
-                      </div>
-
-                      {newCharIsTemporis && (
-                        <div
-                          style={{
-                            marginTop: '8px',
-                            background: 'rgba(245, 158, 11, 0.12)',
-                            border: '1px solid rgba(245, 158, 11, 0.3)',
-                            borderRadius: '6px',
-                            padding: '8px 12px',
-                            fontSize: '0.78rem',
-                            color: '#fef3c7',
-                            lineHeight: 1.4
-                          }}
-                        >
-                          🔥 <strong>Temporis Perks:</strong> Starts at level 1 from zero. Enjoy +300% XP (4x), 3x drops, 2.5x Kamas & Gathering. When the season ends, this character is retired to the Hall of Fame, and earned Tempotons are banked to your account!
-                        </div>
-                      )}
-                    </div>
 
                     {/* Name + Class on one compact row on desktop */}
                     <div style={{ marginBottom: '12px', textAlign: 'left' }}>
