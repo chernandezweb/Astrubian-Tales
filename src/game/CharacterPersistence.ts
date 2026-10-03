@@ -370,6 +370,11 @@ export interface IdleCharacterData {
     hirelings?: { id: string; name: string; profession: 'gathering' | 'crafting' | 'idle'; targetId: string | null; hiredAt: number }[];
     hirelingLastTickAt?: number;
     loginStreak?: { streak: number; lastClaimedDayKey: string } | null;
+    isTemporis?: boolean;
+    temporisSeason?: number;
+    tempotons?: number;
+    temporisMilestonesClaimed?: string[];
+    temporisArchived?: boolean;
   };
 }
 
@@ -538,7 +543,12 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
           unlockedTalents: row.friends.unlockedTalents || [],
           hirelings: row.friends.hirelings || [],
           hirelingLastTickAt: row.friends.hirelingLastTickAt || Date.now(),
-          loginStreak: row.friends.loginStreak || null
+          loginStreak: row.friends.loginStreak || null,
+          isTemporis: Boolean(row.friends.isTemporis),
+          temporisSeason: row.friends.temporisSeason || 1,
+          tempotons: row.friends.tempotons || 0,
+          temporisMilestonesClaimed: row.friends.temporisMilestonesClaimed || [],
+          temporisArchived: Boolean(row.friends.temporisArchived)
         };
       } else if (typeof row.friends === 'string') {
         try {
@@ -594,7 +604,12 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
             unlockedTalents: parsed.unlockedTalents || [],
             hirelings: parsed.hirelings || [],
             hirelingLastTickAt: parsed.hirelingLastTickAt || Date.now(),
-            loginStreak: parsed.loginStreak || null
+            loginStreak: parsed.loginStreak || null,
+            isTemporis: Boolean(parsed.isTemporis),
+            temporisSeason: parsed.temporisSeason || 1,
+            tempotons: parsed.tempotons || 0,
+            temporisMilestonesClaimed: parsed.temporisMilestonesClaimed || [],
+            temporisArchived: Boolean(parsed.temporisArchived)
           };
         } catch {}
       }

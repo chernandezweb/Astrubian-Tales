@@ -166,6 +166,27 @@ import { DofusAwakeningPanel } from './components/DofusAwakeningPanel';
 import { PRIMORDIAL_DOFUSES, getInitialDofusAwakeningState, type DofusAwakeningState, type PrimordialDofusConfig, type PrimordialDofusId } from './game/DofusAwakening';
 import { MerchantPanel } from './components/MerchantPanel';
 import { getInitialMerchantStallState, simulateMerchantSales, type MerchantStallState, type MerchantListing } from './game/MerchantMode';
+// 6 Advanced Endgame Expansions
+import { KolossiumPanel } from './components/KolossiumPanel';
+import { INITIAL_KOLOSSIUM_STATE, type KolossiumState, type GladiatorOpponent } from './game/Kolossium';
+import { TreasureHuntPanel } from './components/TreasureHuntPanel';
+import { INITIAL_TREASURE_STATE, type TreasureHuntState } from './game/TreasureHunts';
+import { InfiniteDreamsPanel } from './components/InfiniteDreamsPanel';
+import { INITIAL_DREAMS_STATE, type InfiniteDreamsState } from './game/InfiniteDreams';
+import { ForgemageryPanel } from './components/ForgemageryPanel';
+import { INITIAL_FORGEMAGERY_STATE, type ForgemageryState } from './game/Forgemagery';
+import { TaxCollectorsPanel } from './components/TaxCollectorsPanel';
+import { INITIAL_TAX_COLLECTOR_STATE, simulatePercepteurHarvest, type TaxCollectorState } from './game/TaxCollectors';
+import { ArmoryPanel } from './components/ArmoryPanel';
+import { INITIAL_ARMORY_STATE, type ArmoryState, type SavedLoadout } from './game/ArmoryLoadouts';
+import { TemporisModal } from './components/TemporisModal';
+import { TemporisArchivedModal } from './components/TemporisArchivedModal';
+import {
+  getTemporisScheduleInfo,
+  getTemporisAccountData,
+  saveTemporisAccountData,
+  type TemporisProgressContext
+} from './game/Temporis';
 
 export const SUPERADMIN_EMAILS = ['chernandezweb@gmail.com'];
 export const SUPERADMIN_IDS = ['a8e2c434-1687-4c88-9e07-40c5d19f10c2'];
@@ -1797,7 +1818,7 @@ export const App: React.FC = () => {
   const [craftedInventory, setCraftedInventory] = useState<EquipmentItem[]>([]);
 
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'idols' | 'dofus' | 'market' | 'living'>('adventure');
+  const [activeTab, setActiveTab] = useState<'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'idols' | 'dofus' | 'market' | 'living' | 'kolossium' | 'treasure' | 'dreams' | 'forgemagery' | 'taxcollectors' | 'armory'>('adventure');
 
 
 
@@ -2089,6 +2110,25 @@ export const App: React.FC = () => {
   const [inventorySubTab, setInventorySubTab] = useState<'bag' | 'smithmagic'>('bag');
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
 
+  // Temporis Seasonal System
+  const [isTemporis, setIsTemporis] = useState<boolean>(false);
+  const [temporisSeason, setTemporisSeason] = useState<number>(1);
+  const [tempotons, setTempotons] = useState<number>(0);
+  const [temporisMilestonesClaimed, setTemporisMilestonesClaimed] = useState<string[]>([]);
+  const [temporisArchived, setTemporisArchived] = useState<boolean>(false);
+  const [isTemporisModalOpen, setIsTemporisModalOpen] = useState<boolean>(false);
+  const [inspectingArchivedChar, setInspectingArchivedChar] = useState<IdleCharacterData | null>(null);
+  const [newCharIsTemporis, setNewCharIsTemporis] = useState<boolean>(false);
+  const [temporisSchedule, setTemporisSchedule] = useState(() => getTemporisScheduleInfo());
+
+  // Timer updating Temporis countdowns every second
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTemporisSchedule(getTemporisScheduleInfo());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   // ===== 6 NEW CORE EXPANSION SYSTEMS =====
   // 1. The Idol System
   const [unlockedIdols, setUnlockedIdols] = useState<string[]>(() => {
@@ -2350,6 +2390,237 @@ export const App: React.FC = () => {
     setMerchantStall(prev => ({ ...prev, unclaimedEarningsKamas: 0 }));
     addLog(`🪙 Collected +${kamas.toLocaleString()} Kamas from Merchant Stall sales!`, 'gold');
   };
+
+  // ===== 6 ADVANCED ENDGAME SYSTEMS =====
+  // 1. Kolossium & PvP Gladiators
+  const [kolossiumState, setKolossiumState] = useState<KolossiumState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_kolossium_state');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return INITIAL_KOLOSSIUM_STATE;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_kolossium_state', JSON.stringify(kolossiumState)); } catch {}
+  }, [kolossiumState]);
+
+  const handleFightGladiator = (opp: GladiatorOpponent) => {
+    // Combat resolve based on player power vs gladiator stats
+    const playerPower = (computedStats.damage || 20) + (computedStats.strength || 0) * 0.5 + (computedStats.intelligence || 0) * 0.5;
+    const oppPower = opp.damage + (opp.armor * 0.4);
+    const win = (playerPower * (0.8 + Math.random() * 0.4)) >= (oppPower * (0.8 + Math.random() * 0.4));
+
+    const ratingDelta = win ? Math.floor(Math.random() * 15) + 16 : -(Math.floor(Math.random() * 10) + 10);
+    const newRating = Math.max(500, kolossiumState.rating + ratingDelta);
+    const tokens = win ? Math.floor(Math.random() * 25) + 20 : 5;
+
+    const newHistory = [
+      {
+        opponentName: opp.name,
+        result: win ? ('win' as const) : ('loss' as const),
+        ratingDelta,
+        kolizetonsEarned: tokens,
+        timestamp: Date.now()
+      },
+      ...kolossiumState.matchHistory.slice(0, 19)
+    ];
+
+    setKolossiumState(prev => ({
+      ...prev,
+      rating: newRating,
+      highestRating: Math.max(prev.highestRating, newRating),
+      kolizetons: prev.kolizetons + tokens,
+      wins: prev.wins + (win ? 1 : 0),
+      losses: prev.losses + (win ? 0 : 1),
+      matchHistory: newHistory
+    }));
+
+    if (win) {
+      addLog(`🏆 Kolossium VICTORY against ${opp.name}! (+${ratingDelta} Rating, +${tokens} Kolizetons)`, 'level_up');
+    } else {
+      addLog(`💀 Kolossium Defeat against ${opp.name}. (${ratingDelta} Rating, +${tokens} Kolizetons)`, 'error');
+    }
+  };
+
+  const handleBuyTrophy = (trophyId: string) => {
+    setKolossiumState(prev => {
+      const trophy = prev.trophies.find(t => t.id === trophyId);
+      if (!trophy || prev.kolizetons < trophy.cost || trophy.unlocked) return prev;
+      return {
+        ...prev,
+        kolizetons: prev.kolizetons - trophy.cost,
+        trophies: prev.trophies.map(t => t.id === trophyId ? { ...t, unlocked: true } : t)
+      };
+    });
+    addLog(`👑 Acquired legendary Kolossium Trophy!`, 'level_up');
+  };
+
+  // 2. Treasure Hunts
+  const [treasureState, setTreasureState] = useState<TreasureHuntState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_treasure_state');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return INITIAL_TREASURE_STATE;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_treasure_state', JSON.stringify(treasureState)); } catch {}
+  }, [treasureState]);
+
+  // 3. Infinite Dreams
+  const [dreamsState, setDreamsState] = useState<InfiniteDreamsState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_dreams_state');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return INITIAL_DREAMS_STATE;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_dreams_state', JSON.stringify(dreamsState)); } catch {}
+  }, [dreamsState]);
+
+  // 4. Forgemagery
+  const [forgemageryState, setForgemageryState] = useState<ForgemageryState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_forgemagery_state');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return INITIAL_FORGEMAGERY_STATE;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_forgemagery_state', JSON.stringify(forgemageryState)); } catch {}
+  }, [forgemageryState]);
+
+  const handleUpdateCraftedItemStats = (itemId: string, newStats: any) => {
+    setCraftedInventory(prev => prev.map(item => item.id === itemId ? { ...item, stats: newStats } : item));
+  };
+  const handleRemoveCraftedItem = (itemId: string) => {
+    setCraftedInventory(prev => prev.filter(item => item.id !== itemId));
+  };
+
+  // 5. Tax Collectors (Percepteurs)
+  const [taxCollectorState, setTaxCollectorState] = useState<TaxCollectorState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_tax_collectors');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return INITIAL_TAX_COLLECTOR_STATE;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_tax_collectors', JSON.stringify(taxCollectorState)); } catch {}
+  }, [taxCollectorState]);
+
+  // Periodic Percepteur harvest loop
+  useEffect(() => {
+    if (taxCollectorState.collectors.length === 0) return;
+    const interval = setInterval(() => {
+      setTaxCollectorState(prev => {
+        const updated = prev.collectors.map(c => {
+          const { kamasGained, xpGained, newDrops } = simulatePercepteurHarvest(c, 20);
+          if (kamasGained <= 0 && xpGained <= 0 && newDrops.length === 0) return c;
+
+          const combinedDrops = [...c.accumulatedDrops];
+          newDrops.forEach(nd => {
+            const existing = combinedDrops.find(d => d.name === nd.name);
+            if (existing) existing.count += nd.count;
+            else combinedDrops.push(nd);
+          });
+
+          return {
+            ...c,
+            accumulatedKamas: c.accumulatedKamas + kamasGained,
+            accumulatedXp: c.accumulatedXp + xpGained,
+            accumulatedDrops: combinedDrops
+          };
+        });
+        return { ...prev, collectors: updated };
+      });
+    }, 20000);
+    return () => clearInterval(interval);
+  }, [taxCollectorState.collectors.length]);
+
+  const handleClaimTaxStash = (collectorId: string) => {
+    setTaxCollectorState(prev => {
+      const target = prev.collectors.find(c => c.id === collectorId);
+      if (!target) return prev;
+
+      if (target.accumulatedKamas > 0) setGold(g => g + target.accumulatedKamas);
+      if (target.accumulatedXp > 0) setCharacterXp(x => x + target.accumulatedXp);
+
+      // Add drops to inventory
+      if (target.accumulatedDrops.length > 0) {
+        setInventory(inv => {
+          const nextInv = { ...inv };
+          target.accumulatedDrops.forEach(d => {
+            nextInv[d.name] = (nextInv[d.name] || 0) + d.count;
+          });
+          return nextInv;
+        });
+      }
+
+      addLog(`🐴 Collected Percepteur stash from ${target.zoneName}: +${target.accumulatedKamas.toLocaleString()} Kamas, +${target.accumulatedXp.toLocaleString()} XP!`, 'loot');
+
+      return {
+        ...prev,
+        collectors: prev.collectors.map(c => c.id === collectorId ? {
+          ...c,
+          accumulatedKamas: 0,
+          accumulatedXp: 0,
+          accumulatedDrops: []
+        } : c)
+      };
+    });
+  };
+
+  const handleDeployTaxCollector = (zoneId: string, name: string) => {
+    const newCollector = {
+      id: 'perp_' + Math.random().toString(36).substring(2, 9),
+      name,
+      zoneId,
+      zoneName: zoneId.replace('_', ' ').toUpperCase(),
+      deployedAt: Date.now(),
+      accumulatedKamas: 0,
+      accumulatedXp: 0,
+      accumulatedDrops: [],
+      level: 1,
+      podsCapacity: 500,
+      prospecting: 100,
+      wisdom: 100,
+      armor: 50,
+      status: 'active' as const
+    };
+
+    setTaxCollectorState(prev => ({
+      ...prev,
+      collectors: [...prev.collectors, newCollector]
+    }));
+    addLog(`🚩 Deployed Percepteur "${name}" to harvest zone!`, 'system');
+  };
+
+  // 6. Armory Loadouts
+  const [armoryState, setArmoryState] = useState<ArmoryState>(() => {
+    try {
+      const saved = localStorage.getItem('dofus_armory_state');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return INITIAL_ARMORY_STATE;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('dofus_armory_state', JSON.stringify(armoryState)); } catch {}
+  }, [armoryState]);
+
+  const handleApplyLoadout = (loadout: SavedLoadout) => {
+    // Attempt to equip stored items from inventory/crafted
+    Object.entries(loadout.equipment).forEach(([slot, itemId]) => {
+      if (!itemId) return;
+      const targetItem = craftedInventory.find(i => i.id === itemId);
+      if (targetItem) {
+        setEquipped(prev => ({ ...prev, [slot]: targetItem }));
+      }
+    });
+    addLog(`🛡️ Equipped loadout preset: ${loadout.name}!`, 'system');
+  };
+
   const [achievementStats, setAchievementStats] = useState<{
     monstersKilled: Record<string, number>;
     resourcesGathered: Record<string, number>;
@@ -3527,6 +3798,24 @@ export const App: React.FC = () => {
 
 
   const handleLoadCharacter = (char: IdleCharacterData) => {
+    // Check if character is from an ended Temporis season (archived)
+    const isCharTemporis = Boolean(char.friends?.isTemporis);
+    const charTemporisSeason = char.friends?.temporisSeason || 1;
+    const isEndedTemporis = Boolean(char.friends?.temporisArchived) || 
+      (isCharTemporis && temporisSchedule.phase === 'upcoming' && charTemporisSeason < temporisSchedule.nextEdition.editionNumber);
+
+    if (isEndedTemporis) {
+      setInspectingArchivedChar(char);
+      addLog(`📜 ${char.name} is archived in the Hall of Fame. This Temporis season has concluded!`, 'info');
+      return;
+    }
+
+    setIsTemporis(isCharTemporis);
+    setTemporisSeason(charTemporisSeason);
+    setTempotons(char.friends?.tempotons || 0);
+    setTemporisMilestonesClaimed(char.friends?.temporisMilestonesClaimed || []);
+    setTemporisArchived(Boolean(char.friends?.temporisArchived));
+
     if (char.id) setActiveCharId(char.id);
     if (char.name) setCharName(char.name);
     if (char.class_name) setSelectedClassId(char.class_name as any);
@@ -4408,11 +4697,15 @@ export const App: React.FC = () => {
         equippedCosmeticSkins,
         claimedWorldBosses,
         lastWorldBossChallenge,
-        lastSavedSeasonNumber: getSeasonInfo().seasonNumber,
         unlockedLoreCards,
         unlockedTalents: Array.from(unlockedTalents),
         loginStreak: loginStreakState,
-        lastClassChangeTime
+        lastClassChangeTime,
+        isTemporis,
+        temporisSeason,
+        tempotons,
+        temporisMilestonesClaimed,
+        temporisArchived
       }
     };
 
@@ -4420,7 +4713,7 @@ export const App: React.FC = () => {
     if (savedId && !activeCharId) {
       setActiveCharId(savedId);
     }
-  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, manualFightStreak, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge, lastClassChangeTime]);
+  }, [screen, activeCharId, getUserId, charName, selectedClassId, level, xp, gold, statPoints, baseStats, equipped, craftedInventory, selectedZone, inventory, shopUpgrades, toolsUpgrade, purchasedStatsCount, prestigeLevel, prestigeTokens, prestigeUpgrades, paragonLevel, paragonXp, paragonPoints, paragonAllocations, cosmicLevel, cosmicShards, cosmicUpgrades, spireBestFloor, spireCurrentFloor, spireShards, bossRushBestCycle, professionPrestige, spellShards, spellVariants, weeklyQuestState, lifetimeXp, activeGatherId, adventurePaused, exploreModeActive, mastery, pets, petEggs, completedAchievements, activeQuests, completedQuests, completedBounties, spellLevels, spellPriorities, activeTitle, achievementStats, combatKillStreak, lastAlmanaxClaimedDate, almanaxBuff, almatokens, alignment, alignmentLevel, alignmentXp, alignmentDailyOrder, zoneControl, kolossokens, colosseumRating, mounts, equippedMount, offlineReport, guild, perceptors, rosesOfSands, activeTreasureHunt, completedHarvestSouls, runeSockets, dofusPity, manualFightStreak, autoPauseHpThreshold, hirelings, hirelingLastTickAt, dailyMedals, dailyChallenges, lastChallengeResetDate, purchasedTitles, unlockedLoreCards, unlockedTalents, loginStreakState, seasonXp, seasonClaimedLevels, seasonObjectivesProgress, unlockedCosmeticSkins, equippedCosmeticSkins, claimedWorldBosses, lastWorldBossChallenge, lastClassChangeTime, isTemporis, temporisSeason, tempotons, temporisMilestonesClaimed, temporisArchived]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -4788,7 +5081,7 @@ export const App: React.FC = () => {
   }, []);
 
   // Tab change handler that triggers autosave first
-  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'idols' | 'dofus' | 'market' | 'living') => {
+  const handleTabChange = async (tab: 'adventure' | 'gathering' | 'crafting' | 'shop' | 'inventory' | 'social' | 'mastery' | 'pets' | 'achievements' | 'quests' | 'spells' | 'almanax' | 'colosseum' | 'anomaly' | 'codex' | 'encyclopedia' | 'idols' | 'dofus' | 'market' | 'living' | 'kolossium' | 'treasure' | 'dreams' | 'forgemagery' | 'taxcollectors' | 'armory') => {
     if (screen === 'game') {
       void saveGameRef.current();
     }
@@ -5491,6 +5784,61 @@ export const App: React.FC = () => {
       setXp(currentXp);
     }
   };
+
+  // --- TEMPORIS HELPERS ---
+  const handleClaimTemporisMilestone = useCallback((milestoneId: string, earnedTempotons: number) => {
+    if (temporisMilestonesClaimed.includes(milestoneId)) return;
+    const nextClaimed = [...temporisMilestonesClaimed, milestoneId];
+    const nextTempotons = tempotons + earnedTempotons;
+    setTemporisMilestonesClaimed(nextClaimed);
+    setTempotons(nextTempotons);
+
+    // Bank to account-wide data
+    const userId = getUserId();
+    const acc = getTemporisAccountData(userId);
+    saveTemporisAccountData(userId, {
+      ...acc,
+      totalBankedTempotons: acc.totalBankedTempotons + earnedTempotons
+    });
+
+    addLog(`⚡ Claimed +${earnedTempotons} Tempotons for milestone! (Total: ${nextTempotons})`, 'success');
+  }, [temporisMilestonesClaimed, tempotons, getUserId]);
+
+  const handleRedeemTemporisLegacyReward = useCallback((rewardId: string, cost: number) => {
+    if (rewardId === 'potion_classic_xp_boost') {
+      if (!isTemporis) {
+        setXp(prev => prev + 250000);
+        addLog('🧪 Grandmaster XP Potion redeemed! +250,000 XP granted to this character!', 'success');
+      } else {
+        addLog('🧪 Grandmaster XP Potion unlocked in account bank! Claim it on your Classic character.', 'info');
+      }
+    } else if (rewardId === 'kamas_transmute_cache') {
+      if (!isTemporis) {
+        setGold(prev => prev + 150000);
+        setInventory(prev => ({
+          ...prev,
+          iron: (prev.iron || 0) + 50,
+          wood: (prev.wood || 0) + 50,
+          blop_petal: (prev.blop_petal || 0) + 25
+        }));
+        addLog('📦 Transmutation Cache opened! +150,000 Kamas & rare materials received!', 'success');
+      } else {
+        addLog('📦 Transmutation Cache unlocked in account bank! Claim it on your Classic character.', 'info');
+      }
+    } else if (rewardId === 'title_temporis_pioneer' || rewardId === 'title_temporis_grandmaster') {
+      setPurchasedTitles(prev => Array.from(new Set([...prev, rewardId])));
+      addLog(`🎖️ New Title unlocked: ${rewardId === 'title_temporis_pioneer' ? '« Temporis Pioneer »' : '« Master of the Rush »'}!`, 'success');
+    }
+  }, [isTemporis]);
+
+  const temporisProgressContext: TemporisProgressContext = useMemo(() => ({
+    level,
+    gold,
+    completedAchievements,
+    achievementStats,
+    colosseumRating,
+    hasDofus: Object.values(equipped).some(item => item && (item.slot as string)?.startsWith('dofus'))
+  }), [level, gold, completedAchievements, achievementStats, colosseumRating, equipped]);
 
   // --- SEASONAL SYSTEM HELPERS ---
   const getSeasonLevel = (xpVal: number): number => {
@@ -7709,9 +8057,12 @@ export const App: React.FC = () => {
         if (isDoubleYield) {
           finalQty *= 2;
         }
+        if (isTemporis) {
+          finalQty = Math.round(finalQty * 2.5);
+        }
 
         const eventGatherXpMult = 1 + (activeWorldEvt?.modifiers?.gatheringXpBonus || 0);
-        gainMasteryXp(activeGatherId, Math.round(5 * eventGatherXpMult));
+        gainMasteryXp(activeGatherId, Math.round(5 * eventGatherXpMult * (isTemporis ? 2.5 : 1.0)));
         gainSeasonXp(1);
         trackSeasonalObjective('gather', activeGatherId, finalQty);
         setAchievementStats(prev => ({
@@ -8031,7 +8382,8 @@ export const App: React.FC = () => {
       const combatZoneIdForBuff = activePrismZone || getZoneIdForCombat(selectedZone);
       const zoneMasteryBonus = masteredZones.has(combatZoneIdForBuff) ? MASTERY_DAMAGE_BONUS : 0;
       const zoneMasteryMult = 1 + zoneMasteryBonus;
-      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult * talentSpellDmgMult * variantDmgMult * zoneMasteryMult);
+      const temporisPowerMult = isTemporis ? 1.35 : 1.0;
+      let finalDamage = Math.round((rawDamage + computedStats.damage) * statScale * berserkerMult * punishmentMult * furyMult * prestigeDmgMult * masteryDmgMult * spellLevelMult * talentSpellDmgMult * variantDmgMult * zoneMasteryMult * temporisPowerMult);
       if (isCrit) finalDamage = Math.round(finalDamage * 1.5);
       if (isLuckyStrike) finalDamage = Math.round(finalDamage * 2.0);
       if (activeFightDamageBonusRef.current > 0) {
@@ -8301,9 +8653,8 @@ export const App: React.FC = () => {
     const activeWorldEvt = getActiveWorldEvent();
     const eventDropMult = 1 + (activeWorldEvt?.modifiers?.combatDropBonus || 0);
     const idolDropMult = 1 + (idolMods.dropBonusPct || 0) / 100;
-    const prestigeProspectingFlat = (prestigeUpgrades?.prospecting || 0) * 15;
-    const guildProspectingFlat = guild && guild.upgrades ? (guild.upgrades.prospecting || 0) * 3 : 0;
-    const baseProspecting = ((1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01)) * exploreDropsMult * eventDropMult * idolDropMult;
+    const temporisDropMult = isTemporis ? 3.0 : 1.0;
+    const baseProspecting = ((1 + shopUpgrades.prospectingMultiplier * 0.15) * (1 + computedStats.mp * 0.10) * prestigeProspectingMult * (1 + (computedStats.luckDropRate || 0)) * masteryProspectingMult * (isFactionCombatZoneControlled && combatZoneId === 'jelly_peninsula' ? 1.15 : 1.0) + ((prestigeProspectingFlat + guildProspectingFlat) * 0.01)) * exploreDropsMult * eventDropMult * idolDropMult * temporisDropMult;
 
     // Chance (Water): each 100 points gives +1 bonus item qty on successful drops
     const chanceQtyBonus = computedStats.chance / 100;
@@ -8467,7 +8818,8 @@ export const App: React.FC = () => {
       exploreBonusText += ' 👑 Archmonster (8x Rewards)';
     }
 
-    const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult);
+    const temporisXpMult = isTemporis ? 4.0 : 1.0;
+    const baseFinalXp = Math.round(monster.xpReward * xpScale * (isFactionCombatZoneControlled && combatZoneId === 'frozen_peaks' ? 1.15 : 1.0) * exploreXpMult * temporisXpMult);
 
     // Companion XP Gain
     if (activeCompanionId && unlockedCompanions[activeCompanionId]) {
@@ -8489,7 +8841,8 @@ export const App: React.FC = () => {
 
     const talentKamasMult = 1 + ((computedStats as any).talentKamasPct || 0);
     const eventGoldMult = 1 + (activeWorldEvt?.modifiers?.kamasBonus || 0);
-    const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult * eventGoldMult;
+    const temporisGoldMult = isTemporis ? 2.5 : 1.0;
+    const goldScale = (1 + ((prestigeUpgrades?.kamas || 0) * 0.10)) * talentKamasMult * eventGoldMult * temporisGoldMult;
     const baseFinalGold = Math.round(monster.goldReward * goldScale * exploreGoldMult);
 
     if (activeChallenge) {
@@ -10121,9 +10474,20 @@ export const App: React.FC = () => {
         lastChallengeResetDate: null,
         purchasedTitles: [],
         unlockedLoreCards: [],
-        unlockedTalents: []
+        unlockedTalents: [],
+        isTemporis: newCharIsTemporis,
+        temporisSeason: temporisSchedule.currentEdition.editionNumber,
+        tempotons: 0,
+        temporisMilestonesClaimed: [],
+        temporisArchived: false
       }
     };
+
+    setIsTemporis(newCharIsTemporis);
+    setTemporisSeason(temporisSchedule.currentEdition.editionNumber);
+    setTempotons(0);
+    setTemporisMilestonesClaimed([]);
+    setTemporisArchived(false);
 
     // Save to database/local first to get the ID
     const success = await saveIdleCharacter(initialChar);
@@ -10138,7 +10502,7 @@ export const App: React.FC = () => {
     }
 
     setScreen('game');
-    addLog(`✨ Character ${trimmedName} (${CLASSES[selectedClassId].name}) created! Adventure begins.`, 'success');
+    addLog(`✨ Character ${trimmedName} (${CLASSES[selectedClassId].name}) created! ${newCharIsTemporis ? '⚡ TEMPORIS RUSH ACTIVE! 4x XP & 3x Drops enabled!' : 'Adventure begins.'}`, 'success');
   };
 
   // Reset/Restart Game (Deletes the active character and goes back to selection)
@@ -10168,6 +10532,11 @@ export const App: React.FC = () => {
       setCombatLogs([]);
       setIsRecovering(false);
       setSpellLevels({});
+      setIsTemporis(false);
+      setTemporisSeason(1);
+      setTempotons(0);
+      setTemporisMilestonesClaimed([]);
+      setTemporisArchived(false);
 
       // Reload characters list
       const userId = getUserId();
@@ -10352,6 +10721,69 @@ export const App: React.FC = () => {
                   )}
                 </div>
 
+                {/* Temporis Season Teaser & Countdown Banner */}
+                <div
+                  onClick={() => setIsTemporisModalOpen(true)}
+                  style={{
+                    background: temporisSchedule.phase === 'active'
+                      ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(20, 16, 10, 0.9) 100%)'
+                      : 'linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(10, 24, 18, 0.9) 100%)',
+                    border: `1px solid ${temporisSchedule.phase === 'active' ? '#f59e0b' : '#10b981'}`,
+                    borderRadius: '12px',
+                    padding: '12px 18px',
+                    marginBottom: '20px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                    boxShadow: `0 4px 20px ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(16, 185, 129, 0.25)'}`,
+                    transition: 'transform 0.2s'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '1.8rem' }}>{temporisSchedule.currentEdition.themeEmoji}</span>
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <strong style={{ color: '#fff', fontSize: '0.95rem', letterSpacing: '0.5px' }}>
+                          {temporisSchedule.phase === 'active' ? 'TEMPORIS RUSH ACTIVE' : 'UPCOMING TEMPORIS'}
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            background: temporisSchedule.phase === 'active' ? '#f59e0b' : '#10b981',
+                            color: '#000',
+                            fontWeight: 900,
+                            padding: '1px 6px',
+                            borderRadius: '4px'
+                          }}
+                        >
+                          {temporisSchedule.phase === 'active' ? '4x XP • 3x DROPS' : 'SEASON 2 TEASER'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px' }}>
+                        {temporisSchedule.phase === 'active' ? temporisSchedule.currentEdition.name : `Next: ${temporisSchedule.nextEdition.name}`} — Click to view perks & Hall of Fame!
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ fontSize: '0.65rem', color: '#94a3b8', textTransform: 'uppercase' }}>
+                      {temporisSchedule.phase === 'active' ? 'Season Ends In' : 'Launches In'}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: 'monospace',
+                        fontSize: '1.05rem',
+                        fontWeight: 'bold',
+                        color: temporisSchedule.phase === 'active' ? '#fbbf24' : '#34d399'
+                      }}
+                    >
+                      {temporisSchedule.formattedCountdown}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Saved Characters List */}
                 {savedCharacters.length > 0 && (
                   <div style={{ marginBottom: '24px', textAlign: 'left' }}>
@@ -10359,19 +10791,44 @@ export const App: React.FC = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {savedCharacters.map(char => {
                         const cls = CLASSES[char.class_name];
+                        const isCharTemporis = Boolean(char.friends?.isTemporis);
+                        const isArchived = Boolean(char.friends?.temporisArchived) || 
+                          (isCharTemporis && temporisSchedule.phase === 'upcoming' && (char.friends?.temporisSeason || 1) < temporisSchedule.nextEdition.editionNumber);
+
                         return (
                           <div
                             key={char.id || char.name}
-                            onClick={() => handleLoadCharacter(char)}
+                            onClick={() => {
+                              if (isArchived) {
+                                setInspectingArchivedChar(char);
+                              } else {
+                                handleLoadCharacter(char);
+                              }
+                            }}
                             className="premium-char-card"
+                            style={isArchived ? { borderColor: 'rgba(245, 158, 11, 0.4)', opacity: 0.88 } : isCharTemporis ? { borderColor: '#f59e0b', boxShadow: '0 0 12px rgba(245, 158, 11, 0.2)' } : undefined}
                           >
-                            <div className="premium-char-avatar-box" style={{ borderColor: cls?.color || '#555' }}>
+                            <div className="premium-char-avatar-box" style={{ borderColor: isCharTemporis ? '#f59e0b' : (cls?.color || '#555') }}>
                               <img src={cls?.img} alt={char.class_name} />
                             </div>
                             <div style={{ flex: 1, textAlign: 'left' }}>
-                              <div style={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#fff' }}>{char.name}</div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#fff' }}>{char.name}</span>
+                                {isArchived ? (
+                                  <span style={{ fontSize: '0.65rem', background: '#78350f', color: '#fef3c7', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid #d97706' }}>
+                                    🏆 TEMPORIS S{char.friends?.temporisSeason || 1} (ARCHIVED)
+                                  </span>
+                                ) : isCharTemporis ? (
+                                  <span style={{ fontSize: '0.65rem', background: '#f59e0b', color: '#000', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                    ⚡ TEMPORIS S{char.friends?.temporisSeason || 1}
+                                  </span>
+                                ) : null}
+                              </div>
                               <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
                                 <span style={{ color: cls?.color, fontWeight: 'bold' }}>{cls?.name || char.class_name}</span> • Level {char.level}
+                                {isCharTemporis && (
+                                  <span style={{ color: '#fbbf24', marginLeft: '6px' }}>• {char.friends?.tempotons || 0} ⚡</span>
+                                )}
                               </div>
                             </div>
 
@@ -10379,15 +10836,28 @@ export const App: React.FC = () => {
                               <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
                                 🪙 {char.gold} Gold
                               </span>
-                              <button
-                                className="premium-play-now-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleLoadCharacter(char);
-                                }}
-                              >
-                                Play Now <Key size={14} />
-                              </button>
+                              {isArchived ? (
+                                <button
+                                  className="premium-play-now-btn"
+                                  style={{ background: 'linear-gradient(135deg, #78350f, #b45309)', color: '#fef3c7' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setInspectingArchivedChar(char);
+                                  }}
+                                >
+                                  📜 Hall of Fame
+                                </button>
+                              ) : (
+                                <button
+                                  className="premium-play-now-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleLoadCharacter(char);
+                                  }}
+                                >
+                                  Play Now <Key size={14} />
+                                </button>
+                              )}
                               <button
                                 onClick={(e) => handleDeleteCharacter(char.id || '', e)}
                                 className="premium-char-settings-btn"
@@ -10432,6 +10902,71 @@ export const App: React.FC = () => {
                           style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', cursor: 'pointer', fontSize: '1.1rem', marginLeft: '4px', padding: '0 4px', lineHeight: 1 }}
                           title="Close"
                         >✕</button>
+                      )}
+                    </div>
+
+                    {/* Mode Selector */}
+                    <div style={{ marginBottom: '14px', textAlign: 'left' }}>
+                      <label className="premium-form-label">Game Mode</label>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setNewCharIsTemporis(false)}
+                          style={{
+                            background: !newCharIsTemporis ? 'rgba(59, 130, 246, 0.25)' : 'rgba(15, 23, 42, 0.5)',
+                            border: `1px solid ${!newCharIsTemporis ? '#3b82f6' : 'rgba(255, 255, 255, 0.1)'}`,
+                            borderRadius: '8px',
+                            padding: '10px 8px',
+                            color: !newCharIsTemporis ? '#fff' : '#94a3b8',
+                            fontWeight: !newCharIsTemporis ? 'bold' : 'normal',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <span style={{ fontSize: '1.05rem' }}>🛡️ Standard Adventure</span>
+                          <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Classic eternal progression</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setNewCharIsTemporis(true)}
+                          style={{
+                            background: newCharIsTemporis ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.5)',
+                            border: `1px solid ${newCharIsTemporis ? '#f59e0b' : 'rgba(255, 255, 255, 0.1)'}`,
+                            borderRadius: '8px',
+                            padding: '10px 8px',
+                            color: newCharIsTemporis ? '#fff' : '#94a3b8',
+                            fontWeight: newCharIsTemporis ? 'bold' : 'normal',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <span style={{ fontSize: '1.05rem', color: '#f59e0b' }}>⚡ Temporis Seasonal Rush</span>
+                          <span style={{ fontSize: '0.72rem', color: '#fbbf24' }}>4x XP • 3x Drops • Tempotons</span>
+                        </button>
+                      </div>
+
+                      {newCharIsTemporis && (
+                        <div
+                          style={{
+                            marginTop: '8px',
+                            background: 'rgba(245, 158, 11, 0.12)',
+                            border: '1px solid rgba(245, 158, 11, 0.3)',
+                            borderRadius: '6px',
+                            padding: '8px 12px',
+                            fontSize: '0.78rem',
+                            color: '#fef3c7',
+                            lineHeight: 1.4
+                          }}
+                        >
+                          🔥 <strong>Temporis Perks:</strong> Starts at level 1 from zero. Enjoy +300% XP (4x), 3x drops, 2.5x Kamas & Gathering. When the season ends, this character is retired to the Hall of Fame, and earned Tempotons are banked to your account!
+                        </div>
                       )}
                     </div>
 
@@ -10683,6 +11218,27 @@ export const App: React.FC = () => {
                 <div className="header-profile-details">
                   <div className="header-name-row">
                     <h1 className="header-char-name">{charName}</h1>
+                    {isTemporis && (
+                      <span
+                        onClick={() => setIsTemporisModalOpen(true)}
+                        style={{
+                          fontSize: '0.68rem',
+                          background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                          color: '#000',
+                          padding: '2px 8px',
+                          borderRadius: '12px',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          boxShadow: '0 0 10px rgba(245, 158, 11, 0.4)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                        title="Temporis Rush: 4x XP • 3x Drops! Click to view Season Hub & Milestones"
+                      >
+                        ⚡ TEMPORIS S{temporisSeason} ({tempotons} ⚡)
+                      </span>
+                    )}
                     {activeTitle && (
                       <span style={{ fontSize: '0.62rem', background: 'rgba(251, 191, 36, 0.12)', color: 'var(--c-gold)', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(251, 191, 36, 0.25)', fontWeight: 'bold' }}>
                         « {TITLES_DATABASE[activeTitle]?.name} »
@@ -10836,6 +11392,22 @@ export const App: React.FC = () => {
             {/* Bottom Status Info Bar */}
             <div className="header-bottom-bar">
               <div className="header-pills-row">
+                <div
+                  className="header-info-pill"
+                  onClick={() => setIsTemporisModalOpen(true)}
+                  style={{
+                    cursor: 'pointer',
+                    background: isTemporis ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                    border: `1px solid ${isTemporis ? '#f59e0b' : 'rgba(245, 158, 11, 0.3)'}`
+                  }}
+                  title="Click to view Temporis Seasonal Hub, Milestones, and Countdown"
+                >
+                  <span style={{ color: '#f59e0b', fontWeight: 'bold' }}>⚡ Temporis:</span>
+                  <span style={{ color: isTemporis ? '#fbbf24' : '#34d399', fontWeight: 'bold' }}>
+                    {isTemporis ? `${tempotons} ⚡ (${temporisSchedule.formattedCountdown})` : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : 'Countdown'}
+                  </span>
+                </div>
+
                 <div className="header-info-pill">
                   <span>⏳ Daily Reset:</span>
                   <ResetCountdown />
@@ -10973,6 +11545,12 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('living'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'living' ? 'active' : ''}`}>🎩 Living Items</button>
                     <button onClick={() => { handleTabChange('market'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'market' ? 'active' : ''}`}>🎒 Market Stall</button>
                     <button onClick={() => { handleTabChange('dofus'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dofus' ? 'active' : ''}`}>🐉 Dofus Awakening</button>
+                    <button onClick={() => { handleTabChange('kolossium'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'kolossium' ? 'active' : ''}`}>🏟️ Kolossium</button>
+                    <button onClick={() => { handleTabChange('treasure'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'treasure' ? 'active' : ''}`}>🧭 Treasure Hunts</button>
+                    <button onClick={() => { handleTabChange('dreams'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dreams' ? 'active' : ''}`}>🌀 Infinite Dreams</button>
+                    <button onClick={() => { handleTabChange('forgemagery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'forgemagery' ? 'active' : ''}`}>🔨 Forgemagie</button>
+                    <button onClick={() => { handleTabChange('taxcollectors'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'taxcollectors' ? 'active' : ''}`}>🐴 Tax Collectors</button>
+                    <button onClick={() => { handleTabChange('armory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'armory' ? 'active' : ''}`}>🛡️ Armory Presets</button>
                   </div>
                 )}
               </div>
@@ -11052,6 +11630,20 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
+                <button className={`sidebar-nav-btn ${activeTab === 'armory' ? 'active' : ''}`} onClick={() => handleTabChange('armory')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Shield size={16} />
+                    <span>Armory Presets 🛡️</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'forgemagery' ? 'active' : ''}`} onClick={() => handleTabChange('forgemagery')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Forgemagie 🔨</span>
+                  </div>
+                </button>
+
                 <button className={`sidebar-nav-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Zap size={16} />
@@ -11082,6 +11674,20 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
+                <button className={`sidebar-nav-btn ${activeTab === 'treasure' ? 'active' : ''}`} onClick={() => handleTabChange('treasure')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Treasure Hunts 🧭</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'dreams' ? 'active' : ''}`} onClick={() => handleTabChange('dreams')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={16} />
+                    <span>Infinite Dreams 🌀</span>
+                  </div>
+                </button>
+
                 <button className={`sidebar-nav-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Award size={16} />
@@ -11096,7 +11702,21 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
-                <div className="sidebar-category-header">Multiplayer</div>
+                <div className="sidebar-category-header">Multiplayer & Arena</div>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'kolossium' ? 'active' : ''}`} onClick={() => handleTabChange('kolossium')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Swords size={16} />
+                    <span>Kolossium 🏟️</span>
+                  </div>
+                </button>
+
+                <button className={`sidebar-nav-btn ${activeTab === 'taxcollectors' ? 'active' : ''}`} onClick={() => handleTabChange('taxcollectors')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Shield size={16} />
+                    <span>Tax Collectors 🐴</span>
+                  </div>
+                </button>
 
                 <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -20670,6 +21290,32 @@ export const App: React.FC = () => {
           }}
         />
       </ErrorBoundary>
+
+      {/* Temporis Seasonal Hub Modal */}
+      <TemporisModal
+        isOpen={isTemporisModalOpen}
+        onClose={() => setIsTemporisModalOpen(false)}
+        userId={getUserId()}
+        isTemporisCharacter={isTemporis}
+        characterContext={temporisProgressContext}
+        claimedMilestones={temporisMilestonesClaimed}
+        onClaimMilestone={handleClaimTemporisMilestone}
+        onRedeemLegacyReward={handleRedeemTemporisLegacyReward}
+        allSavedCharacters={savedCharacters}
+      />
+
+      {/* Temporis Archived Hall of Fame Inspection Modal */}
+      <TemporisArchivedModal
+        isOpen={inspectingArchivedChar !== null}
+        onClose={() => setInspectingArchivedChar(null)}
+        character={inspectingArchivedChar}
+        onDeleteCharacter={async (charId) => {
+          await deleteCharacter(charId);
+          const chars = await loadIdleCharacters(getUserId());
+          setSavedCharacters(chars);
+        }}
+      />
+
       {/* Floating music control — always visible on all screens */}
       <MusicWidget
         musicVolume={gameSettings.musicVolume}
