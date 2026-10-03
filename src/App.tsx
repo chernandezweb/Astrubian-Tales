@@ -2119,6 +2119,9 @@ export const App: React.FC = () => {
   const [isTemporisModalOpen, setIsTemporisModalOpen] = useState<boolean>(false);
   const [inspectingArchivedChar, setInspectingArchivedChar] = useState<IdleCharacterData | null>(null);
   const [newCharIsTemporis, setNewCharIsTemporis] = useState<boolean>(false);
+  const [selectedServer, setSelectedServer] = useState<'classic' | 'temporis'>(() => {
+    return (localStorage.getItem('dofus_selected_server') as 'classic' | 'temporis') || 'classic';
+  });
   const [temporisSchedule, setTemporisSchedule] = useState(() => getTemporisScheduleInfo());
 
   // Timer updating Temporis countdowns every second
@@ -3811,6 +3814,8 @@ export const App: React.FC = () => {
     }
 
     setIsTemporis(isCharTemporis);
+    setSelectedServer(isCharTemporis ? 'temporis' : 'classic');
+    localStorage.setItem('dofus_selected_server', isCharTemporis ? 'temporis' : 'classic');
     setTemporisSeason(charTemporisSeason);
     setTempotons(char.friends?.tempotons || 0);
     setTemporisMilestonesClaimed(char.friends?.temporisMilestonesClaimed || []);
@@ -10723,175 +10728,310 @@ export const App: React.FC = () => {
                   )}
                 </div>
 
-                {/* Temporis Season Teaser & Countdown Banner (Mobile-Optimized) */}
-                <div
-                  onClick={() => setIsTemporisModalOpen(true)}
-                  style={{
-                    background: temporisSchedule.phase === 'active'
-                      ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(20, 16, 10, 0.95) 100%)'
-                      : 'linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(10, 24, 18, 0.95) 100%)',
-                    border: `1px solid ${temporisSchedule.phase === 'active' ? '#f59e0b' : '#10b981'}`,
-                    borderRadius: '12px',
-                    padding: '14px',
-                    marginBottom: '20px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                    boxShadow: `0 4px 20px ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(16, 185, 129, 0.25)'}`,
-                    transition: 'transform 0.2s',
-                    boxSizing: 'border-box',
-                    width: '100%',
-                    overflow: 'hidden'
-                  }}
-                >
-                  {/* Top row: Emoji, Title, Badge */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '1.6rem', lineHeight: 1 }}>{temporisSchedule.currentEdition.themeEmoji}</span>
-                      <strong style={{ color: '#fff', fontSize: '0.92rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-                        {temporisSchedule.phase === 'active' ? 'Temporis Rush Active' : 'Upcoming Temporis'}
-                      </strong>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: '0.68rem',
-                        background: temporisSchedule.phase === 'active' ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #10b981, #059669)',
-                        color: '#000',
-                        fontWeight: 900,
-                        padding: '2px 8px',
-                        borderRadius: '6px',
-                        letterSpacing: '0.3px',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      {temporisSchedule.phase === 'active' ? '🔥 4x XP • 3x DROPS' : 'SEASON 2 TEASER'}
-                    </span>
-                  </div>
+                {/* Dofus Server Selection Tabs */}
+                {(() => {
+                  const classicChars = savedCharacters.filter(c => !c.friends?.isTemporis);
+                  const temporisChars = savedCharacters.filter(c => Boolean(c.friends?.isTemporis));
+                  const isTemporisServer = selectedServer === 'temporis';
+                  const currentServerChars = isTemporisServer ? temporisChars : classicChars;
 
-                  {/* Subtitle */}
-                  <div style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.35, textAlign: 'left' }}>
-                    {temporisSchedule.phase === 'active' ? temporisSchedule.currentEdition.name : `Next: ${temporisSchedule.nextEdition.name}`} — Tap to view perks & Hall of Fame!
-                  </div>
+                  return (
+                    <div style={{ marginBottom: '20px' }}>
+                      {/* Server Selection Header Bar */}
+                      <div style={{ marginBottom: '14px', textAlign: 'left' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                          <span style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: 'bold' }}>
+                            🎮 Server Selection
+                          </span>
+                          <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                            {savedCharacters.length} Character{savedCharacters.length === 1 ? '' : 's'} Total
+                          </span>
+                        </div>
 
-                  {/* Bottom countdown bar */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      background: 'rgba(0, 0, 0, 0.45)',
-                      border: `1px solid ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
-                      borderRadius: '8px',
-                      padding: '6px 12px',
-                      gap: '8px'
-                    }}
-                  >
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      {temporisSchedule.phase === 'active' ? '⏳ Ends in:' : '⏳ Launches in:'}
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: 'monospace',
-                        fontSize: '0.95rem',
-                        fontWeight: 'bold',
-                        color: temporisSchedule.phase === 'active' ? '#fbbf24' : '#34d399',
-                        letterSpacing: '0.5px'
-                      }}
-                    >
-                      {temporisSchedule.formattedCountdown}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Saved Characters List */}
-                {savedCharacters.length > 0 && (
-                  <div style={{ marginBottom: '24px', textAlign: 'left' }}>
-                    <h3 className="premium-form-label">Your Saved Characters</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {savedCharacters.map(char => {
-                        const cls = CLASSES[char.class_name];
-                        const isCharTemporis = Boolean(char.friends?.isTemporis);
-                        const isArchived = Boolean(char.friends?.temporisArchived) || 
-                          (isCharTemporis && temporisSchedule.phase === 'upcoming' && (char.friends?.temporisSeason || 1) < temporisSchedule.nextEdition.editionNumber);
-
-                        return (
+                        {/* Server Tabs */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px' }}>
+                          {/* Classic Server Tab */}
                           <div
-                            key={char.id || char.name}
                             onClick={() => {
-                              if (isArchived) {
-                                setInspectingArchivedChar(char);
-                              } else {
-                                handleLoadCharacter(char);
-                              }
+                              setSelectedServer('classic');
+                              setNewCharIsTemporis(false);
+                              localStorage.setItem('dofus_selected_server', 'classic');
                             }}
-                            className="premium-char-card"
-                            style={isArchived ? { borderColor: 'rgba(245, 158, 11, 0.4)', opacity: 0.88 } : isCharTemporis ? { borderColor: '#f59e0b', boxShadow: '0 0 12px rgba(245, 158, 11, 0.2)' } : undefined}
+                            style={{
+                              padding: '12px 10px',
+                              borderRadius: '10px',
+                              cursor: 'pointer',
+                              background: !isTemporisServer ? 'rgba(59, 130, 246, 0.22)' : 'rgba(15, 23, 42, 0.65)',
+                              border: !isTemporisServer ? '2px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.1)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '4px',
+                              transition: 'all 0.2s ease',
+                              boxShadow: !isTemporisServer ? '0 0 14px rgba(59, 130, 246, 0.35)' : 'none'
+                            }}
                           >
-                            <div className="premium-char-avatar-box" style={{ borderColor: isCharTemporis ? '#f59e0b' : (cls?.color || '#555') }}>
-                              <img src={cls?.img} alt={char.class_name} />
-                            </div>
-                            <div style={{ flex: 1, textAlign: 'left' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#fff' }}>{char.name}</span>
-                                {isArchived ? (
-                                  <span style={{ fontSize: '0.65rem', background: '#78350f', color: '#fef3c7', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid #d97706' }}>
-                                    🏆 TEMPORIS S{char.friends?.temporisSeason || 1} (ARCHIVED)
-                                  </span>
-                                ) : isCharTemporis ? (
-                                  <span style={{ fontSize: '0.65rem', background: '#f59e0b', color: '#000', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                                    ⚡ TEMPORIS S{char.friends?.temporisSeason || 1}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
-                                <span style={{ color: cls?.color, fontWeight: 'bold' }}>{cls?.name || char.class_name}</span> • Level {char.level}
-                                {isCharTemporis && (
-                                  <span style={{ color: '#fbbf24', marginLeft: '6px' }}>• {char.friends?.tempotons || 0} ⚡</span>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="premium-char-controls" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                              <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
-                                🪙 {char.gold} Gold
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                              <span style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>🌐</span> Classic (Astrub)
                               </span>
-                              {isArchived ? (
-                                <button
-                                  className="premium-play-now-btn"
-                                  style={{ background: 'linear-gradient(135deg, #78350f, #b45309)', color: '#fef3c7' }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setInspectingArchivedChar(char);
-                                  }}
-                                >
-                                  📜 Hall of Fame
-                                </button>
-                              ) : (
-                                <button
-                                  className="premium-play-now-btn"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleLoadCharacter(char);
-                                  }}
-                                >
-                                  Play Now <Key size={14} />
-                                </button>
-                              )}
-                              <button
-                                onClick={(e) => handleDeleteCharacter(char.id || '', e)}
-                                className="premium-char-settings-btn"
-                                title="Delete character"
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                              <span style={{ fontSize: '0.68rem', color: '#93c5fd', background: 'rgba(59, 130, 246, 0.25)', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                {classicChars.length}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                              Eternal Realm • 1x Rates
                             </div>
                           </div>
-                        );
-                      })}
+
+                          {/* Temporis Server Tab */}
+                          <div
+                            onClick={() => {
+                              setSelectedServer('temporis');
+                              setNewCharIsTemporis(true);
+                              localStorage.setItem('dofus_selected_server', 'temporis');
+                            }}
+                            style={{
+                              padding: '12px 10px',
+                              borderRadius: '10px',
+                              cursor: 'pointer',
+                              background: isTemporisServer ? 'rgba(245, 158, 11, 0.22)' : 'rgba(15, 23, 42, 0.65)',
+                              border: isTemporisServer ? '2px solid #f59e0b' : '1px solid rgba(245, 158, 11, 0.3)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '4px',
+                              transition: 'all 0.2s ease',
+                              boxShadow: isTemporisServer ? '0 0 14px rgba(245, 158, 11, 0.35)' : 'none'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                              <span style={{ fontWeight: 'bold', color: '#fbbf24', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>⚡</span> Temporis #{temporisSchedule.currentEdition.editionNumber}
+                              </span>
+                              <span style={{ fontSize: '0.68rem', color: '#000', background: '#f59e0b', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                {temporisChars.length}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: '#fef3c7' }}>
+                              🔥 4x XP • 3x Drops • Seasonal
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Temporis Season Teaser & Countdown Banner (Shown on Temporis server) */}
+                      {isTemporisServer && (
+                        <div
+                          onClick={() => setIsTemporisModalOpen(true)}
+                          style={{
+                            background: temporisSchedule.phase === 'active'
+                              ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(20, 16, 10, 0.95) 100%)'
+                              : 'linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(10, 24, 18, 0.95) 100%)',
+                            border: `1px solid ${temporisSchedule.phase === 'active' ? '#f59e0b' : '#10b981'}`,
+                            borderRadius: '12px',
+                            padding: '14px',
+                            marginBottom: '16px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
+                            boxShadow: `0 4px 20px ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(16, 185, 129, 0.25)'}`,
+                            transition: 'transform 0.2s',
+                            boxSizing: 'border-box',
+                            width: '100%',
+                            overflow: 'hidden'
+                          }}
+                        >
+                          {/* Top row: Emoji, Title, Badge */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '1.6rem', lineHeight: 1 }}>{temporisSchedule.currentEdition.themeEmoji}</span>
+                              <strong style={{ color: '#fff', fontSize: '0.92rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                                {temporisSchedule.phase === 'active' ? 'Temporis Rush Active' : 'Upcoming Temporis'}
+                              </strong>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                background: temporisSchedule.phase === 'active' ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #10b981, #059669)',
+                                color: '#000',
+                                fontWeight: 900,
+                                padding: '2px 8px',
+                                borderRadius: '6px',
+                                letterSpacing: '0.3px',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              {temporisSchedule.phase === 'active' ? '🔥 4x XP • 3x DROPS' : 'SEASON 2 TEASER'}
+                            </span>
+                          </div>
+
+                          {/* Subtitle */}
+                          <div style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.35, textAlign: 'left' }}>
+                            {temporisSchedule.phase === 'active' ? temporisSchedule.currentEdition.name : `Next: ${temporisSchedule.nextEdition.name}`} — Tap to view perks & Hall of Fame!
+                          </div>
+
+                          {/* Bottom countdown bar */}
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              background: 'rgba(0, 0, 0, 0.45)',
+                              border: `1px solid ${temporisSchedule.phase === 'active' ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              gap: '8px'
+                            }}
+                          >
+                            <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                              {temporisSchedule.phase === 'active' ? '⏳ Ends in:' : '⏳ Launches in:'}
+                            </span>
+                            <span
+                              style={{
+                                fontFamily: 'monospace',
+                                fontSize: '0.95rem',
+                                fontWeight: 'bold',
+                                color: temporisSchedule.phase === 'active' ? '#fbbf24' : '#34d399',
+                                letterSpacing: '0.5px'
+                              }}
+                            >
+                              {temporisSchedule.formattedCountdown}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Saved Characters for this Server */}
+                      {currentServerChars.length > 0 ? (
+                        <div style={{ marginBottom: '16px', textAlign: 'left' }}>
+                          <h3 className="premium-form-label">
+                            Characters on {isTemporisServer ? `Temporis #${temporisSchedule.currentEdition.editionNumber}` : 'Classic Server'} ({currentServerChars.length})
+                          </h3>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                            {currentServerChars.map(char => {
+                              const cls = CLASSES[char.class_name];
+                              const isCharTemporis = Boolean(char.friends?.isTemporis);
+                              const isArchived = Boolean(char.friends?.temporisArchived) || 
+                                (isCharTemporis && temporisSchedule.phase === 'upcoming' && (char.friends?.temporisSeason || 1) < temporisSchedule.nextEdition.editionNumber);
+
+                              return (
+                                <div
+                                  key={char.id || char.name}
+                                  onClick={() => {
+                                    if (isArchived) {
+                                      setInspectingArchivedChar(char);
+                                    } else {
+                                      handleLoadCharacter(char);
+                                    }
+                                  }}
+                                  className="premium-char-card"
+                                  style={isArchived ? { borderColor: 'rgba(245, 158, 11, 0.4)', opacity: 0.88 } : isCharTemporis ? { borderColor: '#f59e0b', boxShadow: '0 0 12px rgba(245, 158, 11, 0.2)' } : undefined}
+                                >
+                                  <div className="premium-char-avatar-box" style={{ borderColor: isCharTemporis ? '#f59e0b' : (cls?.color || '#555') }}>
+                                    <img src={cls?.img} alt={char.class_name} />
+                                  </div>
+                                  <div style={{ flex: 1, textAlign: 'left' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      <span style={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#fff' }}>{char.name}</span>
+                                      {isArchived ? (
+                                        <span style={{ fontSize: '0.65rem', background: '#78350f', color: '#fef3c7', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid #d97706' }}>
+                                          🏆 TEMPORIS S{char.friends?.temporisSeason || 1} (ARCHIVED)
+                                        </span>
+                                      ) : isCharTemporis ? (
+                                        <span style={{ fontSize: '0.65rem', background: '#f59e0b', color: '#000', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                          ⚡ TEMPORIS S{char.friends?.temporisSeason || 1}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', marginTop: '2px' }}>
+                                      <span style={{ color: cls?.color, fontWeight: 'bold' }}>{cls?.name || char.class_name}</span> • Level {char.level}
+                                      {isCharTemporis && (
+                                        <span style={{ color: '#fbbf24', marginLeft: '6px' }}>• {char.friends?.tempotons || 0} ⚡</span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="premium-char-controls" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>
+                                      🪙 {char.gold} Gold
+                                    </span>
+                                    {isArchived ? (
+                                      <button
+                                        className="premium-play-now-btn"
+                                        style={{ background: 'linear-gradient(135deg, #78350f, #b45309)', color: '#fef3c7' }}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setInspectingArchivedChar(char);
+                                        }}
+                                      >
+                                        📜 Hall of Fame
+                                      </button>
+                                    ) : (
+                                      <button
+                                        className="premium-play-now-btn"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleLoadCharacter(char);
+                                        }}
+                                      >
+                                        Play Now <Key size={14} />
+                                      </button>
+                                    )}
+                                    <button
+                                      onClick={(e) => handleDeleteCharacter(char.id || '', e)}
+                                      className="premium-char-settings-btn"
+                                      title="Delete character"
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            background: isTemporisServer ? 'rgba(245, 158, 11, 0.08)' : 'rgba(59, 130, 246, 0.08)',
+                            border: `1px dashed ${isTemporisServer ? 'rgba(245, 158, 11, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`,
+                            borderRadius: '12px',
+                            padding: '18px 14px',
+                            textAlign: 'center',
+                            marginBottom: '16px'
+                          }}
+                        >
+                          <div style={{ fontSize: '1.8rem', marginBottom: '6px' }}>
+                            {isTemporisServer ? '⚡' : '🛡️'}
+                          </div>
+                          <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.94rem', marginBottom: '4px' }}>
+                            No characters on {isTemporisServer ? `Temporis #${temporisSchedule.currentEdition.editionNumber}` : 'Classic Server (Astrub)'}
+                          </div>
+                          <div style={{ color: '#94a3b8', fontSize: '0.78rem', marginBottom: '12px', lineHeight: 1.4 }}>
+                            {isTemporisServer
+                              ? `Create a seasonal character to rush from Level 1 with 4x XP, 3x Drops, and earn Tempotons!`
+                              : `Create an adventurer to explore the World of Twelve with classic eternal progression.`}
+                          </div>
+                          {!showCreateForm && (
+                            <button
+                              onClick={() => {
+                                setShowCreateForm(true);
+                                setNewCharIsTemporis(isTemporisServer);
+                              }}
+                              className="premium-play-now-btn"
+                              style={{
+                                margin: '0 auto',
+                                background: isTemporisServer ? 'linear-gradient(135deg, #f59e0b, #d97706)' : undefined
+                              }}
+                            >
+                              ＋ Create Character on {isTemporisServer ? 'Temporis' : 'Classic'}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {loadingChars && (
                   <div style={{ textAlign: 'center', padding: '20px', color: 'var(--c-text-muted)' }}>
@@ -10899,31 +11039,93 @@ export const App: React.FC = () => {
                   </div>
                 )}
 
-                {/* Create New Character — collapsible when characters exist */}
-                {savedCharacters.length > 0 && !showCreateForm ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                    <button
-                      onClick={() => setShowCreateForm(true)}
-                      className="premium-create-char-toggle-btn"
-                    >
-                      ＋ Create New Character
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleCreateCharacter}>
-                    <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0 12px' }}>
-                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
-                      <span style={{ padding: '0 12px', fontSize: '0.72rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Create New Character</span>
-                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
-                      {savedCharacters.length > 0 && (
+                {/* Create New Character — collapsible when characters exist on selected server */}
+                {(() => {
+                  const currentServerChars = savedCharacters.filter(c => 
+                    selectedServer === 'temporis' ? Boolean(c.friends?.isTemporis) : !c.friends?.isTemporis
+                  );
+
+                  return currentServerChars.length > 0 && !showCreateForm ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                      <button
+                        onClick={() => {
+                          setShowCreateForm(true);
+                          setNewCharIsTemporis(selectedServer === 'temporis');
+                        }}
+                        className="premium-create-char-toggle-btn"
+                        style={selectedServer === 'temporis' ? { borderColor: '#f59e0b', color: '#fbbf24' } : undefined}
+                      >
+                        ＋ Create New Character on {selectedServer === 'temporis' ? `Temporis #${temporisSchedule.currentEdition.editionNumber}` : 'Classic Realm'}
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleCreateCharacter}>
+                      <div style={{ display: 'flex', alignItems: 'center', width: '100%', margin: '20px 0 12px' }}>
+                        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                        <span style={{ padding: '0 12px', fontSize: '0.72rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                          Create Character on {newCharIsTemporis ? 'Temporis' : 'Classic'}
+                        </span>
+                        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }}></div>
+                        {currentServerChars.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowCreateForm(false)}
+                            style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', cursor: 'pointer', fontSize: '1.1rem', marginLeft: '4px', padding: '0 4px', lineHeight: 1 }}
+                            title="Close"
+                          >✕</button>
+                        )}
+                      </div>
+
+                      {/* Server Destination Confirmation Badge */}
+                      <div
+                        style={{
+                          marginBottom: '14px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          background: newCharIsTemporis ? 'rgba(245, 158, 11, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                          border: `1px solid ${newCharIsTemporis ? '#f59e0b' : '#3b82f6'}`,
+                          borderRadius: '8px',
+                          padding: '10px 12px',
+                          gap: '8px',
+                          flexWrap: 'wrap'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', textAlign: 'left' }}>
+                          <span style={{ fontSize: '1.4rem' }}>{newCharIsTemporis ? '⚡' : '🌐'}</span>
+                          <div>
+                            <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.88rem' }}>
+                              Server: {newCharIsTemporis ? `Temporis #${temporisSchedule.currentEdition.editionNumber} (${temporisSchedule.currentEdition.name})` : 'Classic Realm (Astrub)'}
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: newCharIsTemporis ? '#fbbf24' : '#93c5fd' }}>
+                              {newCharIsTemporis ? '🔥 Starts Level 1 • 4x XP • 3x Drops • Archival at end' : '🛡️ Standard 1x rates • Eternal persistent character'}
+                            </div>
+                          </div>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => setShowCreateForm(false)}
-                          style={{ background: 'none', border: 'none', color: 'var(--c-text-muted)', cursor: 'pointer', fontSize: '1.1rem', marginLeft: '4px', padding: '0 4px', lineHeight: 1 }}
-                          title="Close"
-                        >✕</button>
-                      )}
-                    </div>
+                          onClick={() => {
+                            const next = !newCharIsTemporis;
+                            setNewCharIsTemporis(next);
+                            setSelectedServer(next ? 'temporis' : 'classic');
+                            localStorage.setItem('dofus_selected_server', next ? 'temporis' : 'classic');
+                          }}
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.1)',
+                            border: '1px solid rgba(255, 255, 255, 0.2)',
+                            color: '#cbd5e1',
+                            padding: '4px 10px',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontSize: '0.75rem',
+                            fontWeight: 'bold',
+                            marginLeft: 'auto'
+                          }}
+                        >
+                          Switch to {newCharIsTemporis ? 'Classic Server' : 'Temporis Server'}
+                        </button>
+                      </div>
 
                     {/* Mode Selector */}
                     <div style={{ marginBottom: '14px', textAlign: 'left' }}>
@@ -11036,8 +11238,9 @@ export const App: React.FC = () => {
                     >
                       🔑 Begin Adventure
                     </button>
-                  </form>
-                )}
+                    </form>
+                  );
+                })()}
 
                 {/* Discreet Superadmin Tools Footer */}
                 {isSuperAdmin && (
@@ -11414,6 +11617,24 @@ export const App: React.FC = () => {
             {/* Bottom Status Info Bar */}
             <div className="header-bottom-bar">
               <div className="header-pills-row">
+                <div
+                  className="header-info-pill"
+                  onClick={() => setIsTemporisModalOpen(true)}
+                  style={{
+                    cursor: 'pointer',
+                    background: isTemporis ? 'rgba(245, 158, 11, 0.18)' : 'rgba(59, 130, 246, 0.15)',
+                    border: `1px solid ${isTemporis ? '#f59e0b' : '#3b82f6'}`
+                  }}
+                  title={isTemporis ? `Playing on Temporis Server (Edition #${temporisSeason}: ${temporisSchedule.currentEdition.name})` : 'Playing on Classic Server (Astrub)'}
+                >
+                  <span style={{ color: isTemporis ? '#f59e0b' : '#60a5fa', fontWeight: 'bold' }}>
+                    {isTemporis ? '⚡ Server:' : '🌐 Server:'}
+                  </span>
+                  <span style={{ color: isTemporis ? '#fbbf24' : '#93c5fd', fontWeight: 'bold' }}>
+                    {isTemporis ? `Temporis #${temporisSeason}` : 'Classic (Astrub)'}
+                  </span>
+                </div>
+
                 <div
                   className="header-info-pill"
                   onClick={() => setIsTemporisModalOpen(true)}
