@@ -378,10 +378,52 @@ export interface IdleCharacterData {
   };
 }
 
+// Helper: read all locally cached characters for a user from localStorage
+function loadLocalIdleCharacters(userId: string): IdleCharacterData[] {
+  const byId = new Map<string, IdleCharacterData>();
+  try {
+    const primary = localStorage.getItem(`dofus_idle_char_${userId}`);
+    if (primary) {
+      const parsed = JSON.parse(primary) as IdleCharacterData;
+      if (parsed && parsed.name) {
+        byId.set(parsed.id || parsed.name, parsed);
+      }
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('dofus_idle_char_by_id_')) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as IdleCharacterData;
+        if (parsed && parsed.user_id === userId && parsed.name) {
+          byId.set(parsed.id || k, parsed);
+        }
+      }
+    }
+  } catch { /* ignore */ }
+  return Array.from(byId.values()).sort((a, b) => {
+    const ta = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+    const tb = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+    return tb - ta;
+  });
+}
+
+// Helper: race a Supabase promise against a short timeout so unreachable/paused
+// Supabase projects fall back cleanly to localStorage instead of hanging forever.
+function withTimeout<T>(promise: PromiseLike<T>, ms = 3500): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Supabase request timed out')), ms);
+    Promise.resolve(promise).then(
+      val => { clearTimeout(timer); resolve(val); },
+      err => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+
 // Keep track of the last database save timestamp per character ID
 let lastDbSaveTime: Record<string, number> = {};
 
-// Save Idle character to Supabase
+// Save Idle character to Supabase (with automatic localStorage fallback)
 export async function saveIdleCharacter(data: IdleCharacterData, force = false): Promise<string | null> {
   const xpNeeded = Math.round(150 * Math.pow(data.level, 2.2));
   const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
@@ -416,34 +458,38 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
 
   try {
     const client = getSupabase();
-    if (!client) return null;
+    if (!client) return charId;
 
     const { id, ...rest } = fullData;
 
     if (id && !id.startsWith('local_')) {
-      const { error } = await client
-        .from('characters')
-        .update(rest)
-        .eq('id', id);
+      const { error } = await withTimeout(
+        client
+          .from('characters')
+          .update(rest)
+          .eq('id', id)
+      );
       if (error) {
-        log.error('CharacterPersistence', 'Save idle character error', error);
-        return null;
+        log.error('CharacterPersistence', 'Save idle character error (using local save)', error);
+        return charId;
       }
       lastDbSaveTime[charId] = Date.now();
       return id;
     } else {
       // If it's a local ID, strip it before insert so DB assigns a real UUID
       const insertPayload = { ...rest };
-      const { data: inserted, error } = await client
-        .from('characters')
-        .insert(insertPayload)
-        .select('id')
-        .single();
+      const { data: inserted, error } = await withTimeout(
+        client
+          .from('characters')
+          .insert(insertPayload)
+          .select('id')
+          .single()
+      );
       if (error) {
-        log.error('CharacterPersistence', 'Create idle character error', error);
-        return null;
+        log.error('CharacterPersistence', 'Create idle character error (using local save)', error);
+        return charId;
       }
-      const newId = inserted?.id || null;
+      const newId = inserted?.id || charId;
       if (newId) {
         lastDbSaveTime[newId] = Date.now();
         // Update local storage with the new DB ID as well
@@ -456,36 +502,32 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
       return newId;
     }
   } catch (err) {
-    log.error('CharacterPersistence', 'Save idle character exception', err);
-    return null;
+    log.error('CharacterPersistence', 'Save idle character exception (falling back to local save)', err);
+    return charId;
   }
 }
 
 // Load all Idle characters for a user
 export async function loadIdleCharacters(userId: string): Promise<IdleCharacterData[]> {
   if (!isSupabaseConfigured()) {
-    try {
-      const stored = localStorage.getItem(`dofus_idle_char_${userId}`);
-      if (stored) {
-        return [JSON.parse(stored)];
-      }
-    } catch {}
-    return [];
+    return loadLocalIdleCharacters(userId);
   }
 
   try {
     const client = getSupabase();
-    if (!client) return [];
+    if (!client) return loadLocalIdleCharacters(userId);
 
-    const { data, error } = await client
-      .from('characters')
-      .select('*')
-      .eq('user_id', userId)
-      .order('updated_at', { ascending: false });
+    const { data, error } = await withTimeout(
+      client
+        .from('characters')
+        .select('*')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false })
+    );
 
     if (error) {
-      log.error('CharacterPersistence', 'Load idle characters error', error);
-      return [];
+      log.error('CharacterPersistence', 'Load idle characters error (falling back to local)', error);
+      return loadLocalIdleCharacters(userId);
     }
 
     return (data || []).map(row => {
@@ -681,8 +723,8 @@ export async function loadIdleCharacters(userId: string): Promise<IdleCharacterD
       return dbChar;
     });
   } catch (err) {
-    log.error('CharacterPersistence', 'Load idle characters exception', err);
-    return [];
+    log.error('CharacterPersistence', 'Load idle characters exception (falling back to local)', err);
+    return loadLocalIdleCharacters(userId);
   }
 }
 
@@ -745,11 +787,13 @@ export async function checkCharacterNameExists(name: string): Promise<boolean> {
   try {
     const client = getSupabase();
     if (!client) return false;
-    const { data, error } = await client
-      .from('characters')
-      .select('id')
-      .ilike('name', name.trim())
-      .limit(1);
+    const { data, error } = await withTimeout(
+      client
+        .from('characters')
+        .select('id')
+        .ilike('name', name.trim())
+        .limit(1)
+    );
     if (error) {
       log.error('CharacterPersistence', 'Check character name exists error', error);
       return false;
