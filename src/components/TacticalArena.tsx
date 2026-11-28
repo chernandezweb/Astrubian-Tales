@@ -59,7 +59,7 @@ function diamondPoints(sx: number, sy: number, inset: number = 1.5): string {
   return `${sx},${sy - hh} ${sx + hw},${sy} ${sx},${sy + hh} ${sx - hw},${sy}`;
 }
 
-export const TacticalArena: React.FC<TacticalArenaProps> = ({
+export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
   battle,
   onUpdateBattle,
   onBattleFinished,
@@ -76,8 +76,9 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
   const [inspectedEntityId, setInspectedEntityId] = useState<string | null>(null);
   const [fastAI, setFastAI] = useState<boolean>(false);
   const [floats, setFloats] = useState<(TacticalFloatEvent & { createdAt: number })[]>([]);
-  const [showLog, setShowLog] = useState<boolean>(true);
+  const [showLog, setShowLog] = useState<boolean>(false);
   const resolvedRef = useRef<boolean>(false);
+  const lastSyncedHpRef = useRef<number | null>(null);
 
   const hero = useMemo(() => battle.entities.find(e => e.isPlayerHero)!, [battle.entities]);
   const activeEntity = useMemo(() => getActiveEntity(battle), [battle]);
@@ -88,12 +89,17 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
     return hero.spells.find(s => s.id === selectedSpellId) || null;
   }, [selectedSpellId, hero]);
 
-  // Sync hero HP back to parent App state
+  // Only sync hero HP back to parent App when HP value actually changes (prevents 21k-line App re-renders on tile hover!)
   useEffect(() => {
-    if (hero && syncPlayerHp) {
+    if (hero && syncPlayerHp && lastSyncedHpRef.current !== hero.hp) {
+      lastSyncedHpRef.current = hero.hp;
       syncPlayerHp(hero.hp);
     }
   }, [hero?.hp, syncPlayerHp]);
+
+  const handleHoverCell = useCallback((x: number, y: number) => {
+    setHoveredCell(prev => (prev && prev.x === x && prev.y === y ? prev : { x, y }));
+  }, []);
 
   // Push new floating combat numbers whenever battle.lastEvents changes
   useEffect(() => {
@@ -317,14 +323,15 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
   return (
     <div
       style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 950,
         background: battle.map.palette.bgGradient,
-        borderRadius: '14px',
-        border: '1px solid rgba(251, 191, 36, 0.3)',
-        overflow: 'hidden',
-        boxShadow: '0 12px 40px rgba(0, 0, 0, 0.55)',
         display: 'flex',
         flexDirection: 'column',
-        position: 'relative',
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
       }}
     >
       {/* TOP BAR: Turn Order Timeline + Round + Challenge + Controls */}
@@ -478,18 +485,19 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
         </div>
       </div>
 
-      {/* MAIN TACTICAL BOARD + SIDE INSPECTOR */}
-      <div style={{ display: 'flex', position: 'relative', minHeight: '420px', flexWrap: 'wrap' }}>
+      {/* MAIN TACTICAL BOARD + OPTIONAL FLOATING LOG DRAWER */}
+      <div style={{ display: 'flex', position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <div
           style={{
-            flex: '1 1 560px',
+            flex: 1,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             position: 'relative',
-            padding: '6px 10px',
+            padding: '8px 16px',
             userSelect: 'none',
+            minHeight: 0,
           }}
         >
           {/* Placement Banner */}
@@ -558,7 +566,8 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
           {/* ISOMETRIC SVG BOARD */}
           <svg
             viewBox="0 0 760 440"
-            style={{ width: '100%', maxWidth: '780px', height: 'auto', display: 'block' }}
+            preserveAspectRatio="xMidYMid meet"
+            style={{ width: '100%', height: '100%', maxWidth: '1240px', maxHeight: '100%', display: 'block' }}
             onMouseLeave={() => setHoveredCell(null)}
           >
             {/* 1. Ground Tiles */}
@@ -619,7 +628,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
                 return (
                   <g
                     key={key}
-                    onMouseEnter={() => setHoveredCell({ x, y })}
+                    onMouseEnter={() => handleHoverCell(x, y)}
                     onClick={() => handleCellClick(x, y)}
                     style={{ cursor: terrain === 'floor' ? 'pointer' : 'default' }}
                   >
@@ -674,7 +683,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
                     e.stopPropagation();
                     handleCellClick(ent.pos.x, ent.pos.y);
                   }}
-                  onMouseEnter={() => setHoveredCell(ent.pos)}
+                  onMouseEnter={() => handleHoverCell(ent.pos.x, ent.pos.y)}
                   style={{ cursor: 'pointer', transition: 'transform 0.22s ease-out' }}
                 >
                   {/* Active turn pulsing golden ring */}
@@ -774,19 +783,24 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
           </svg>
         </div>
 
-        {/* RIGHT SIDE PANEL: Entity Inspector + Tactical Log */}
+        {/* RIGHT FLOATING DRAWER: Entity Inspector + Tactical Log */}
         {showLog && (
           <div
             style={{
-              width: '250px',
-              flex: '0 0 250px',
-              background: 'rgba(10, 14, 22, 0.78)',
-              borderLeft: '1px solid rgba(255,255,255,0.08)',
+              position: 'absolute',
+              right: '12px',
+              top: '12px',
+              bottom: '12px',
+              width: '280px',
+              background: 'rgba(10, 14, 22, 0.9)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: '12px',
               display: 'flex',
               flexDirection: 'column',
               padding: '10px',
               gap: '10px',
-              maxHeight: '450px',
+              zIndex: 15,
+              boxShadow: '0 10px 30px rgba(0,0,0,0.6)',
             }}
           >
             {/* Entity Inspector */}
@@ -1059,23 +1073,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
             </button>
           )}
 
-          {battle.phase === 'placement' ? (
-            <button
-              onClick={() => onUpdateBattle(startBattle(battle))}
-              style={{
-                padding: '10px 18px',
-                borderRadius: '10px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #f59e0b, #ea580c)',
-                color: '#fff',
-                fontWeight: 900,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-              }}
-            >
-              ⚔️ Ready!
-            </button>
-          ) : (
+          {battle.phase === 'active' && (
             <button
               disabled={!isPlayerTurn}
               onClick={handleEndTurn}
@@ -1164,4 +1162,4 @@ export const TacticalArena: React.FC<TacticalArenaProps> = ({
       )}
     </div>
   );
-};
+});

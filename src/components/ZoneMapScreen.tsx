@@ -58,7 +58,7 @@ const BIOME_SCENES: Record<string, { bg: string; deco: string[]; label: string }
   },
 };
 
-export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = ({
+export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = React.memo(({
   selectedZone,
   onSelectZone,
   playerLevel,
@@ -191,7 +191,7 @@ export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = ({
       <div
         style={{
           position: 'relative',
-          height: '360px',
+          height: '450px',
           background: scene.bg,
           overflow: 'hidden',
           userSelect: 'none',
@@ -451,4 +451,4 @@ export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = ({
       </div>
     </div>
   );
-};
+});

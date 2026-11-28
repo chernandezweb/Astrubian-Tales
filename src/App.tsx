@@ -3630,7 +3630,38 @@ export const App: React.FC = () => {
     }
   }, [screen, getUserId]);
 
-  // Auth Action Handlers
+  // Auth Action Handlers (with local account fallback if cloud Supabase server is paused/unreachable)
+  const localAuthFallback = (email: string, password: string, mode: 'signin' | 'signup') => {
+    const normalized = email.trim().toLowerCase();
+    const raw = localStorage.getItem('dofus_local_accounts');
+    const accounts: Record<string, { id: string; email: string; password: string }> = raw ? JSON.parse(raw) : {};
+    if (mode === 'signup') {
+      if (accounts[normalized]) {
+        setAuthError('A local account with this email already exists. Try signing in!');
+        return false;
+      }
+      const id = 'local_acct_' + Math.random().toString(36).substring(2, 12);
+      accounts[normalized] = { id, email: normalized, password };
+      localStorage.setItem('dofus_local_accounts', JSON.stringify(accounts));
+      setSessionUser({ id, email: normalized });
+      localStorage.setItem('dofus_idle_guestMode', 'true');
+      setGuestMode(true);
+      setScreen('creation');
+      return true;
+    } else {
+      const existing = accounts[normalized];
+      if (existing && existing.password === password) {
+        setSessionUser({ id: existing.id, email: existing.email });
+        localStorage.setItem('dofus_idle_guestMode', 'true');
+        setGuestMode(true);
+        setScreen('creation');
+        return true;
+      }
+      setAuthError('Cloud server is offline and no matching local account was found. Create an account or click Play as Guest!');
+      return false;
+    }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -3644,18 +3675,26 @@ export const App: React.FC = () => {
     try {
       const client = getSupabase();
       if (!client) {
-        setAuthError('Supabase is not configured yet. Play as guest instead!');
+        localAuthFallback(authEmail, authPassword, 'signin');
         setAuthLoading(false);
         return;
       }
 
-      const { data, error } = await client.auth.signInWithPassword({
-        email: authEmail,
-        password: authPassword,
-      });
+      const timeoutPromise = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('NETWORK_TIMEOUT')), 3000));
+      const { data, error } = await Promise.race([
+        client.auth.signInWithPassword({
+          email: authEmail,
+          password: authPassword,
+        }),
+        timeoutPromise,
+      ]);
 
       if (error) {
-        setAuthError(error.message);
+        if (/fetch|network|resolve|timeout/i.test(error.message)) {
+          localAuthFallback(authEmail, authPassword, 'signin');
+        } else {
+          setAuthError(error.message);
+        }
       } else if (data.session) {
         setSessionUser(data.session.user);
         setScreen('creation');
@@ -3663,7 +3702,7 @@ export const App: React.FC = () => {
         setGuestMode(false);
       }
     } catch (err: any) {
-      setAuthError(err.message || 'An error occurred during sign-in.');
+      localAuthFallback(authEmail, authPassword, 'signin');
     } finally {
       setAuthLoading(false);
     }
@@ -3718,18 +3757,26 @@ export const App: React.FC = () => {
     try {
       const client = getSupabase();
       if (!client) {
-        setAuthError('Supabase is not configured yet. Play as guest instead!');
+        localAuthFallback(authEmail, authPassword, 'signup');
         setAuthLoading(false);
         return;
       }
 
-      const { data, error } = await client.auth.signUp({
-        email: authEmail,
-        password: authPassword,
-      });
+      const timeoutPromise = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('NETWORK_TIMEOUT')), 3000));
+      const { data, error } = await Promise.race([
+        client.auth.signUp({
+          email: authEmail,
+          password: authPassword,
+        }),
+        timeoutPromise,
+      ]);
 
       if (error) {
-        setAuthError(error.message);
+        if (/fetch|network|resolve|timeout/i.test(error.message)) {
+          localAuthFallback(authEmail, authPassword, 'signup');
+        } else {
+          setAuthError(error.message);
+        }
       } else if (data.session) {
         setSessionUser(data.session.user);
         setScreen('creation');
@@ -3739,7 +3786,7 @@ export const App: React.FC = () => {
         setAuthMessage('Account created! Please log in now.');
       }
     } catch (err: any) {
-      setAuthError(err.message || 'An error occurred during account creation.');
+      localAuthFallback(authEmail, authPassword, 'signup');
     } finally {
       setAuthLoading(false);
     }
@@ -12434,7 +12481,7 @@ export const App: React.FC = () => {
                         foodCooldownRemainingMs={breadCooldownRemainingMs}
                         foodUsesThisCombat={foodUsesThisCombat}
                         maxFoodPerFight={MAX_FOOD_PER_FIGHT}
-                        syncPlayerHp={(hp) => setCurrentHp(hp)}
+                        syncPlayerHp={setCurrentHp}
                       />
                     ) : (
                       <ZoneMapScreen
