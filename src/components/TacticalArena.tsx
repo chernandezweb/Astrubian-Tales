@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   type TacticalBattleState,
   type CombatEntity,
@@ -320,17 +321,18 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
     onBattleFinished(outcome, battle);
   };
 
-  return (
+  const arenaContent = (
     <div
       style={{
         position: 'fixed',
-        inset: 0,
-        zIndex: 950,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 9999,
         background: battle.map.palette.bgGradient,
         display: 'flex',
         flexDirection: 'column',
-        width: '100vw',
-        height: '100vh',
         overflow: 'hidden',
       }}
     >
@@ -1162,4 +1164,6 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
       )}
     </div>
   );
+
+  return createPortal(arenaContent, document.body);
 });
