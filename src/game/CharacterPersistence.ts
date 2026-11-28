@@ -408,14 +408,30 @@ function loadLocalIdleCharacters(userId: string): IdleCharacterData[] {
   });
 }
 
+// Circuit-breaker: once a Supabase request fails or times out in this session
+// (e.g. paused Supabase project returning ERR_NAME_NOT_RESOLVED), skip further
+// network waits and operate instantaneously against localStorage.
+let supabaseUnreachable = false;
+
+function isSupabaseAvailable(): boolean {
+  return isSupabaseConfigured() && !supabaseUnreachable;
+}
+
 // Helper: race a Supabase promise against a short timeout so unreachable/paused
 // Supabase projects fall back cleanly to localStorage instead of hanging forever.
-function withTimeout<T>(promise: PromiseLike<T>, ms = 3500): Promise<T> {
+function withTimeout<T>(promise: PromiseLike<T>, ms = 2000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Supabase request timed out')), ms);
+    const timer = setTimeout(() => {
+      supabaseUnreachable = true;
+      reject(new Error('Supabase request timed out'));
+    }, ms);
     Promise.resolve(promise).then(
       val => { clearTimeout(timer); resolve(val); },
-      err => { clearTimeout(timer); reject(err); }
+      err => {
+        clearTimeout(timer);
+        supabaseUnreachable = true;
+        reject(err);
+      }
     );
   });
 }
@@ -442,7 +458,7 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
     log.error('CharacterPersistence', 'Failed to save to localStorage', err);
   }
 
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseAvailable()) {
     return charId;
   }
 
@@ -509,7 +525,7 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
 
 // Load all Idle characters for a user
 export async function loadIdleCharacters(userId: string): Promise<IdleCharacterData[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseAvailable()) {
     return loadLocalIdleCharacters(userId);
   }
 
@@ -741,7 +757,7 @@ export interface LeaderboardEntry {
 }
 
 export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseAvailable()) {
     return [];
   }
   try {
@@ -783,7 +799,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
 }
 
 export async function checkCharacterNameExists(name: string): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseAvailable()) return false;
   try {
     const client = getSupabase();
     if (!client) return false;
