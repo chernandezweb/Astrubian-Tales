@@ -82,6 +82,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
   const [showLog, setShowLog] = useState<boolean>(false);
   const resolvedRef = useRef<boolean>(false);
   const lastSyncedHpRef = useRef<number | null>(null);
+  const vfxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Lock document scroll while fullscreen tactical arena is open (eliminates useless page scrollbar)
   useEffect(() => {
@@ -95,14 +96,24 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
     };
   }, []);
 
-  // Trigger directional Spell VFX + entity hit flash whenever a spell is cast
+  // Trigger directional Spell VFX + entity hit flash whenever a spell is cast.
+  // Use a ref timer so subsequent turn-end state updates (which reset battle.lastVfx to null)
+  // never cancel the cleanup timeout and leave a beam stuck on screen.
   useEffect(() => {
-    if (battle.lastVfx) {
-      setActiveVfx({ ...battle.lastVfx, createdAt: Date.now() });
-      const t = setTimeout(() => setActiveVfx(null), 540);
-      return () => clearTimeout(t);
-    }
+    if (!battle.lastVfx) return;
+    if (vfxTimerRef.current) clearTimeout(vfxTimerRef.current);
+    setActiveVfx({ ...battle.lastVfx, createdAt: Date.now() });
+    vfxTimerRef.current = setTimeout(() => {
+      setActiveVfx(null);
+      vfxTimerRef.current = null;
+    }, 450);
   }, [battle.lastVfx?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (vfxTimerRef.current) clearTimeout(vfxTimerRef.current);
+    };
+  }, []);
 
   const hero = useMemo(() => battle.entities.find(e => e.isPlayerHero)!, [battle.entities]);
   const activeEntity = useMemo(() => getActiveEntity(battle), [battle]);
@@ -398,6 +409,10 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
         @keyframes dofusWaterRipple {
           0%, 100% { opacity: 0.3; }
           50% { opacity: 0.7; }
+        }
+        @keyframes dofusBeamFade {
+          0% { opacity: 0.95; stroke-width: 5; }
+          100% { opacity: 0; stroke-width: 1; }
         }
       `}</style>
       {/* TOP BAR: Turn Order Timeline + Round + Challenge + Controls */}
@@ -935,19 +950,16 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
               return (
                 <g key={activeVfx.id} pointerEvents="none" filter="url(#vfxGlow)">
                   {showBeam && (
-                    <>
-                      <line
-                        x1={fromIso.sx}
-                        y1={fromIso.sy - 20}
-                        x2={toIso.sx}
-                        y2={toIso.sy - 16}
-                        stroke={activeVfx.color}
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        opacity="0.85"
-                      />
-                      <circle cx={toIso.sx} cy={toIso.sy - 16} r="9" fill={activeVfx.color} opacity="0.9" />
-                    </>
+                    <line
+                      x1={fromIso.sx}
+                      y1={fromIso.sy - 20}
+                      x2={toIso.sx}
+                      y2={toIso.sy - 16}
+                      stroke={activeVfx.color}
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      style={{ animation: 'dofusBeamFade 0.42s ease-out forwards' }}
+                    />
                   )}
                   {activeVfx.aoeCells.map((cell, i) => {
                     const cIso = gridToIso(cell.x, cell.y);
