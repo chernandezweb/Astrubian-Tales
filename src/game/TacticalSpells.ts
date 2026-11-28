@@ -608,8 +608,11 @@ export function resolveClassTacticalSpells(
   playerLevel: number,
   weaponBonusDmg: number = 0
 ): ResolvedTacticalSpell[] {
-  const unlocked = classSpells.filter(s => playerLevel >= s.levelRequired);
-  // Keep up to 10 most recent unlocked spells on the hotbar (plus basic melee)
+  // In Dofus tactical combat, every class starts with a rich 6-spell tactical kit
+  // right from Level 1 (movement, ranged/linear, AoE, buff/shield, control, nuke),
+  // and unlocks higher-tier spells as they level up.
+  const unlocked = classSpells.filter((s, idx) => idx < 6 || playerLevel >= s.levelRequired);
+  // Keep up to 9 most recent unlocked spells on the hotbar (plus Weapon Strike = 10 total)
   const activeSlice = unlocked.length > 9 ? unlocked.slice(unlocked.length - 9) : unlocked;
 
   const resolved: ResolvedTacticalSpell[] = activeSlice.map((s, idx) => {

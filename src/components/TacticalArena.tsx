@@ -4,6 +4,7 @@ import {
   type TacticalBattleState,
   type CombatEntity,
   type TacticalFloatEvent,
+  type TacticalCastVfx,
   posKey,
   getActiveEntity,
   getReachableCells,
@@ -77,9 +78,31 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
   const [inspectedEntityId, setInspectedEntityId] = useState<string | null>(null);
   const [fastAI, setFastAI] = useState<boolean>(false);
   const [floats, setFloats] = useState<(TacticalFloatEvent & { createdAt: number })[]>([]);
+  const [activeVfx, setActiveVfx] = useState<(TacticalCastVfx & { createdAt: number }) | null>(null);
   const [showLog, setShowLog] = useState<boolean>(false);
   const resolvedRef = useRef<boolean>(false);
   const lastSyncedHpRef = useRef<number | null>(null);
+
+  // Lock document scroll while fullscreen tactical arena is open (eliminates useless page scrollbar)
+  useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
+  // Trigger directional Spell VFX + entity hit flash whenever a spell is cast
+  useEffect(() => {
+    if (battle.lastVfx) {
+      setActiveVfx({ ...battle.lastVfx, createdAt: Date.now() });
+      const t = setTimeout(() => setActiveVfx(null), 540);
+      return () => clearTimeout(t);
+    }
+  }, [battle.lastVfx?.id]);
 
   const hero = useMemo(() => battle.entities.find(e => e.isPlayerHero)!, [battle.entities]);
   const activeEntity = useMemo(() => getActiveEntity(battle), [battle]);
@@ -336,6 +359,37 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
         overflow: 'hidden',
       }}
     >
+      {/* Inline keyframes for smooth GPU-accelerated combat animations */}
+      <style>{`
+        @keyframes dofusIdleBob {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-3px); }
+        }
+        @keyframes dofusHitShake {
+          0% { transform: translate(0, 0); filter: brightness(2.2) saturate(2); }
+          25% { transform: translate(-5px, -2px); filter: brightness(1.8); }
+          50% { transform: translate(5px, 1px); }
+          75% { transform: translate(-3px, 0); }
+          100% { transform: translate(0, 0); filter: none; }
+        }
+        @keyframes dofusFloatUp {
+          0% { opacity: 0; transform: translateY(8px) scale(0.75); }
+          18% { opacity: 1; transform: translateY(-6px) scale(1.15); }
+          100% { opacity: 0; transform: translateY(-34px) scale(1); }
+        }
+        @keyframes dofusPulseRing {
+          0%, 100% { opacity: 0.95; stroke-width: 2.5; }
+          50% { opacity: 0.45; stroke-width: 4; }
+        }
+        @keyframes dofusShockwave {
+          0% { r: 6; opacity: 0.95; stroke-width: 5; }
+          100% { r: 30; opacity: 0; stroke-width: 1; }
+        }
+        @keyframes dofusWaterRipple {
+          0%, 100% { opacity: 0.3; }
+          50% { opacity: 0.7; }
+        }
+      `}</style>
       {/* TOP BAR: Turn Order Timeline + Round + Challenge + Controls */}
       <div
         style={{
@@ -567,11 +621,70 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
 
           {/* ISOMETRIC SVG BOARD */}
           <svg
-            viewBox="0 0 760 440"
+            viewBox="0 0 760 470"
             preserveAspectRatio="xMidYMid meet"
-            style={{ width: '100%', height: '100%', maxWidth: '1240px', maxHeight: '100%', display: 'block' }}
+            style={{ width: '100%', height: '100%', maxWidth: '1280px', maxHeight: '100%', display: 'block' }}
             onMouseLeave={() => setHoveredCell(null)}
           >
+            <defs>
+              <radialGradient id="arenaSpotlight" cx="50%" cy="46%" r="54%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.10)" />
+                <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+              </radialGradient>
+              <filter id="vfxGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {/* Ambient Island Shadow + 3D Floating Platform Cliff Rim */}
+            {(() => {
+              const top = gridToIso(0, 0);
+              const right = gridToIso(battle.map.width - 1, 0);
+              const bottom = gridToIso(battle.map.width - 1, battle.map.height - 1);
+              const left = gridToIso(0, battle.map.height - 1);
+              const hw = TILE_W / 2;
+              const hh = TILE_H / 2;
+              const pTop = `${top.sx},${top.sy - hh}`;
+              const pRight = `${right.sx + hw},${right.sy}`;
+              const pBottom = `${bottom.sx},${bottom.sy + hh}`;
+              const pLeft = `${left.sx - hw},${left.sy}`;
+              const rimDepth = 26;
+              return (
+                <g pointerEvents="none">
+                  {/* Soft ambient drop shadow beneath island */}
+                  <polygon
+                    points={`${top.sx},${top.sy - hh + 38} ${right.sx + hw + 10},${right.sy + 38} ${bottom.sx},${bottom.sy + hh + 42} ${left.sx - hw - 10},${left.sy + 38}`}
+                    fill="rgba(0,0,0,0.42)"
+                  />
+                  {/* Left cliff wall */}
+                  <polygon
+                    points={`${pLeft} ${pBottom} ${bottom.sx},${bottom.sy + hh + rimDepth} ${left.sx - hw},${left.sy + rimDepth}`}
+                    fill={battle.map.palette.obstacleSide}
+                    stroke="rgba(0,0,0,0.45)"
+                    strokeWidth="1.5"
+                  />
+                  {/* Right cliff wall (slightly darker for 3D lighting) */}
+                  <polygon
+                    points={`${pBottom} ${pRight} ${right.sx + hw},${right.sy + rimDepth} ${bottom.sx},${bottom.sy + hh + rimDepth}`}
+                    fill="rgba(10,14,22,0.72)"
+                    stroke="rgba(0,0,0,0.45)"
+                    strokeWidth="1.5"
+                  />
+                  {/* Subtle golden top border rim */}
+                  <polygon
+                    points={`${pTop} ${pRight} ${pBottom} ${pLeft}`}
+                    fill="none"
+                    stroke="rgba(251,191,36,0.28)"
+                    strokeWidth="2.5"
+                  />
+                </g>
+              );
+            })()}
+
             {/* 1. Ground Tiles */}
             {battle.map.tiles.map((row, y) =>
               row.map((terrain, x) => {
@@ -579,7 +692,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
                 const key = `${x},${y}`;
                 const isChecker = (x + y) % 2 === 0;
                 let fill = isChecker ? battle.map.palette.floorA : battle.map.palette.floorB;
-                let stroke = 'rgba(0,0,0,0.35)';
+                let stroke = 'rgba(0,0,0,0.28)';
                 let strokeWidth = 1;
 
                 if (terrain === 'water') {
@@ -626,6 +739,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
                 }
 
                 const isHovered = hoveredCell?.x === x && hoveredCell?.y === y;
+                const tileSeed = (x * 17 + y * 31) % 7;
 
                 return (
                   <g
@@ -635,45 +749,77 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
                     style={{ cursor: terrain === 'floor' ? 'pointer' : 'default' }}
                   >
                     <polygon
-                      points={diamondPoints(sx, sy)}
+                      points={diamondPoints(sx, sy, 0.8)}
                       fill={fill}
                       stroke={isHovered ? '#fbbf24' : stroke}
                       strokeWidth={isHovered ? 2.2 : strokeWidth}
                     />
-                    {/* 3D Raised Obstacle Block */}
-                    {terrain === 'obstacle' && (
-                      <g pointerEvents="none">
-                        <polygon
-                          points={diamondPoints(sx, sy - 14, 4)}
-                          fill={battle.map.palette.obstacleTop}
-                          stroke="rgba(255,255,255,0.2)"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={sx}
-                          y={sy - 10}
-                          textAnchor="middle"
-                          fontSize="14"
-                        >
-                          {battle.map.palette.obstacleEmoji}
-                        </text>
+                    {/* Subtle handcrafted floor details (pebbles / grass tufts / runes) */}
+                    {terrain === 'floor' && tileSeed === 0 && (
+                      <g pointerEvents="none" opacity="0.22">
+                        <circle cx={sx - 6} cy={sy + 2} r="1.5" fill="#fff" />
+                        <circle cx={sx + 5} cy={sy - 1} r="1.1" fill="#000" />
                       </g>
                     )}
-                    {/* Water shimmer */}
+                    {/* 3D Sculpted Biome Obstacle (Tree / Stone Pillar / Ice Crystal / Sanctum Obelisk) */}
+                    {terrain === 'obstacle' && (
+                      <g pointerEvents="none">
+                        {/* Ground shadow */}
+                        <ellipse cx={sx + 4} cy={sy + 2} rx="18" ry="8" fill="rgba(0,0,0,0.4)" />
+                        {(battle.map.biome === 'forest' || battle.map.biome === 'plains' || battle.map.biome === 'jungle') ? (
+                          <>
+                            {/* Tree trunk */}
+                            <rect x={sx - 4} y={sy - 14} width="8" height="16" rx="2" fill="#5c3a21" />
+                            {/* Layered 3D foliage */}
+                            <polygon points={`${sx},${sy - 44} ${sx + 18},${sy - 14} ${sx - 18},${sy - 14}`} fill="#14532d" />
+                            <polygon points={`${sx},${sy - 48} ${sx + 15},${sy - 22} ${sx - 15},${sy - 22}`} fill="#166534" />
+                            <polygon points={`${sx},${sy - 52} ${sx + 11},${sy - 30} ${sx - 11},${sy - 30}`} fill="#22c55e" opacity="0.85" />
+                          </>
+                        ) : (
+                          <>
+                            {/* 3D Beveled Stone / Ice / Crystal Pillar */}
+                            <polygon
+                              points={`${sx - 16},${sy - 2} ${sx},${sy + 6} ${sx},${sy - 22} ${sx - 16},${sy - 30}`}
+                              fill={battle.map.palette.obstacleSide}
+                              stroke="rgba(0,0,0,0.35)"
+                              strokeWidth="1"
+                            />
+                            <polygon
+                              points={`${sx + 16},${sy - 2} ${sx},${sy + 6} ${sx},${sy - 22} ${sx + 16},${sy - 30}`}
+                              fill="rgba(15,23,42,0.55)"
+                              stroke="rgba(0,0,0,0.35)"
+                              strokeWidth="1"
+                            />
+                            <polygon
+                              points={`${sx},${sy - 38} ${sx + 16},${sy - 30} ${sx},${sy - 22} ${sx - 16},${sy - 30}`}
+                              fill={battle.map.palette.obstacleTop}
+                              stroke="rgba(255,255,255,0.28)"
+                              strokeWidth="1"
+                            />
+                          </>
+                        )}
+                      </g>
+                    )}
+                    {/* Animated Water Ripples */}
                     {terrain === 'water' && (
-                      <text x={sx} y={sy + 4} textAnchor="middle" fontSize="10" opacity="0.65" pointerEvents="none">
-                        〰️
-                      </text>
+                      <g pointerEvents="none" style={{ animation: 'dofusWaterRipple 2.4s ease-in-out infinite' }}>
+                        <ellipse cx={sx} cy={sy} rx="11" ry="5" fill="none" stroke="rgba(186,230,253,0.55)" strokeWidth="1.2" />
+                        <ellipse cx={sx} cy={sy} rx="5" ry="2.2" fill="none" stroke="rgba(224,242,254,0.75)" strokeWidth="1" />
+                      </g>
                     )}
                   </g>
                 );
               })
             )}
 
-            {/* 2. Living Entities (depth-sorted) */}
+            {/* Soft top spotlight over the arena */}
+            <rect x="0" y="0" width="760" height="470" fill="url(#arenaSpotlight)" pointerEvents="none" />
+
+            {/* 2. Living Entities (depth-sorted + animated breathing + hit shake) */}
             {sortedLivingEntities.map(ent => {
               const { sx, sy } = gridToIso(ent.pos.x, ent.pos.y);
               const isActive = battle.phase === 'active' && activeEntity?.id === ent.id;
+              const isHit = Boolean(activeVfx?.hitEntityIds.includes(ent.id));
               const hpPct = Math.max(0, Math.min(100, (ent.hp / Math.max(1, ent.maxHp)) * 100));
               const ringColor = ent.team === 'player' ? '#38bdf8' : '#ef4444';
 
@@ -686,65 +832,75 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
                     handleCellClick(ent.pos.x, ent.pos.y);
                   }}
                   onMouseEnter={() => handleHoverCell(ent.pos.x, ent.pos.y)}
-                  style={{ cursor: 'pointer', transition: 'transform 0.22s ease-out' }}
+                  style={{ cursor: 'pointer', transition: 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)' }}
                 >
                   {/* Active turn pulsing golden ring */}
                   {isActive && (
                     <ellipse
                       cx="0"
                       cy="2"
-                      rx="24"
-                      ry="12"
-                      fill="none"
+                      rx="25"
+                      ry="12.5"
+                      fill="rgba(251,191,36,0.12)"
                       stroke="#fbbf24"
                       strokeWidth="2.6"
-                      strokeDasharray="5 3"
+                      strokeDasharray="6 3"
+                      style={{ animation: 'dofusPulseRing 1.3s ease-in-out infinite' }}
                     />
                   )}
-                  {/* Team base ring */}
+                  {/* Team base shadow & ring */}
                   <ellipse
                     cx="0"
                     cy="2"
                     rx="18"
                     ry="9"
-                    fill="rgba(0,0,0,0.45)"
+                    fill="rgba(0,0,0,0.48)"
                     stroke={ringColor}
                     strokeWidth="2"
                   />
 
-                  {/* Entity Sprite or Emoji */}
-                  {ent.img ? (
-                    <image
-                      href={ent.img}
-                      x="-24"
-                      y="-46"
-                      width="48"
-                      height="48"
-                      preserveAspectRatio="xMidYMid meet"
-                    />
-                  ) : (
-                    <text x="0" y="-10" textAnchor="middle" fontSize="26">
-                      {ent.avatar}
-                    </text>
-                  )}
+                  {/* Animated Sprite Group (idle breathing OR hit recoil shake) */}
+                  <g
+                    style={{
+                      animation: isHit
+                        ? 'dofusHitShake 0.36s ease-out'
+                        : 'dofusIdleBob 2.2s ease-in-out infinite',
+                    }}
+                  >
+                    {ent.img ? (
+                      <image
+                        href={ent.img}
+                        x="-26"
+                        y="-49"
+                        width="52"
+                        height="52"
+                        preserveAspectRatio="xMidYMid meet"
+                      />
+                    ) : (
+                      <text x="0" y="-12" textAnchor="middle" fontSize="28">
+                        {ent.avatar}
+                      </text>
+                    )}
+                  </g>
 
                   {/* HP + Shield Bar above head */}
-                  <g transform="translate(-22, -55)">
-                    <rect x="0" y="0" width="44" height="6" rx="3" fill="rgba(0,0,0,0.8)" stroke="rgba(255,255,255,0.25)" strokeWidth="0.7" />
+                  <g transform="translate(-22, -57)">
+                    <rect x="0" y="0" width="44" height="6.5" rx="3" fill="rgba(0,0,0,0.85)" stroke="rgba(255,255,255,0.28)" strokeWidth="0.8" />
                     <rect
                       x="0.5"
                       y="0.5"
                       width={Math.max(0, (43 * hpPct) / 100)}
-                      height="5"
+                      height="5.5"
                       rx="2.5"
                       fill={ent.team === 'player' ? '#22c55e' : '#ef4444'}
+                      style={{ transition: 'width 0.25s ease-out' }}
                     />
                     {ent.shield > 0 && (
                       <rect
                         x="0.5"
                         y="0.5"
                         width={Math.min(43, Math.max(4, (43 * ent.shield) / Math.max(1, ent.maxHp)))}
-                        height="2.2"
+                        height="2.4"
                         rx="1"
                         fill="#38bdf8"
                       />
@@ -753,7 +909,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
 
                   {/* Status icons */}
                   {ent.statuses.length > 0 && (
-                    <text x="0" y="-60" textAnchor="middle" fontSize="10">
+                    <text x="0" y="-62" textAnchor="middle" fontSize="11">
                       {ent.statuses.slice(0, 3).map(s => s.emoji).join('')}
                     </text>
                   )}
@@ -761,25 +917,69 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
               );
             })}
 
-            {/* 3. Floating Combat Text */}
+            {/* 3. Directional Spell VFX (Projectile Beam + Elemental Impact Shockwaves) */}
+            {activeVfx && (() => {
+              const fromIso = gridToIso(activeVfx.from.x, activeVfx.from.y);
+              const toIso = gridToIso(activeVfx.to.x, activeVfx.to.y);
+              const showBeam = activeVfx.from.x !== activeVfx.to.x || activeVfx.from.y !== activeVfx.to.y;
+              return (
+                <g key={activeVfx.id} pointerEvents="none" filter="url(#vfxGlow)">
+                  {showBeam && (
+                    <>
+                      <line
+                        x1={fromIso.sx}
+                        y1={fromIso.sy - 20}
+                        x2={toIso.sx}
+                        y2={toIso.sy - 16}
+                        stroke={activeVfx.color}
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        opacity="0.85"
+                      />
+                      <circle cx={toIso.sx} cy={toIso.sy - 16} r="9" fill={activeVfx.color} opacity="0.9" />
+                    </>
+                  )}
+                  {activeVfx.aoeCells.map((cell, i) => {
+                    const cIso = gridToIso(cell.x, cell.y);
+                    return (
+                      <circle
+                        key={i}
+                        cx={cIso.sx}
+                        cy={cIso.sy - 6}
+                        r="8"
+                        fill="none"
+                        stroke={activeVfx.color}
+                        style={{ animation: 'dofusShockwave 0.48s ease-out forwards' }}
+                      />
+                    );
+                  })}
+                  <text x={toIso.sx} y={toIso.sy - 22} textAnchor="middle" fontSize="22">
+                    {activeVfx.emoji}
+                  </text>
+                </g>
+              );
+            })()}
+
+            {/* 4. Animated Floating Combat Text */}
             {floats.map((fl, idx) => {
               const { sx, sy } = gridToIso(fl.pos.x, fl.pos.y);
               return (
-                <text
-                  key={fl.id}
-                  x={sx}
-                  y={sy - 56 - (idx % 3) * 14}
-                  textAnchor="middle"
-                  fill={fl.color}
-                  stroke="#000"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                  fontWeight="900"
-                  fontSize={fl.isCrit ? '16' : '13'}
-                  pointerEvents="none"
-                >
-                  {fl.text}
-                </text>
+                <g key={fl.id} transform={`translate(${sx}, ${sy - 56 - (idx % 3) * 14})`} pointerEvents="none">
+                  <text
+                    x="0"
+                    y="0"
+                    textAnchor="middle"
+                    fill={fl.color}
+                    stroke="#000"
+                    strokeWidth="3.2"
+                    paintOrder="stroke"
+                    fontWeight="900"
+                    fontSize={fl.isCrit ? '18' : '14'}
+                    style={{ animation: 'dofusFloatUp 1.05s ease-out forwards' }}
+                  >
+                    {fl.text}
+                  </text>
+                </g>
               );
             })}
           </svg>
@@ -1052,8 +1252,8 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
           })}
         </div>
 
-        {/* Right: Quick Heal + End Turn Button */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Right: Quick Heal + End Turn Button (padded left of floating music button) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingRight: '58px' }}>
           {quickFood && onUseFood && (
             <button
               disabled={!isPlayerTurn || foodCooldownRemainingMs > 0 || foodUsesThisCombat >= maxFoodPerFight}

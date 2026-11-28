@@ -72,6 +72,17 @@ export interface TacticalFloatEvent {
   isCrit?: boolean;
 }
 
+export interface TacticalCastVfx {
+  id: number;
+  from: GridPos;
+  to: GridPos;
+  aoeCells: GridPos[];
+  color: string;
+  emoji: string;
+  kind: 'projectile' | 'aoe' | 'heal' | 'teleport';
+  hitEntityIds: string[];
+}
+
 export interface TacticalLogEntry {
   id: number;
   round: number;
@@ -94,6 +105,7 @@ export interface TacticalBattleState {
   spellsCastByPlayer: string[];
   log: TacticalLogEntry[];
   lastEvents: TacticalFloatEvent[];
+  lastVfx: TacticalCastVfx | null;
   nextEventId: number;
   isDungeon: boolean;
   stars: number;
@@ -530,6 +542,7 @@ export function createTacticalBattle(opts: CreateBattleOptions): TacticalBattleS
       },
     ],
     lastEvents: [],
+    lastVfx: null,
     nextEventId: 2,
     isDungeon: Boolean(opts.isDungeon),
     stars: opts.stars || 0,
@@ -553,6 +566,7 @@ function cloneState(state: TacticalBattleState): TacticalBattleState {
     spellsCastByPlayer: [...state.spellsCastByPlayer],
     log: [...state.log],
     lastEvents: [],
+    lastVfx: null,
   };
 }
 
@@ -910,6 +924,8 @@ export function executeCastSpell(
   }
 
   let totalDamageDealt = 0;
+  const hitEntityIds: string[] = [];
+  const originPos = { ...caster.pos };
 
   for (const cell of aoeCells) {
     const target = getEntityAt(next, cell);
@@ -927,6 +943,7 @@ export function executeCastSpell(
 
     // Enemy targeting
     if (target.team !== caster.team && spell.damageMax > 0) {
+      hitEntityIds.push(target.id);
       const baseRoll = spell.damageMin + Math.random() * (spell.damageMax - spell.damageMin);
       const critRate = Math.min(0.85, spell.critChance + (caster.team === 'player' ? caster.stats.critChance : 0));
       const isCrit = Math.random() < critRate;
@@ -1049,6 +1066,18 @@ export function executeCastSpell(
     caster.hp = Math.min(caster.maxHp, caster.hp + steal);
     pushFloat(next, caster.pos, `+${steal} 🩸`, '#fb7185');
   }
+
+  // Emit directional Spell VFX for the arena animator
+  next.lastVfx = {
+    id: next.nextEventId++,
+    from: originPos,
+    to: { ...targetPos },
+    aoeCells,
+    color: elemColor,
+    emoji: spell.emoji,
+    kind: effects.teleport ? 'teleport' : spell.healMax && !spell.damageMax ? 'heal' : aoeCells.length > 1 ? 'aoe' : 'projectile',
+    hitEntityIds,
+  };
 
   checkBattleOutcome(next);
   return next;
