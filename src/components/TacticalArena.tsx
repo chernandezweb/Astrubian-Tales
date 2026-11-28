@@ -357,10 +357,20 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
+        contain: 'strict',
       }}
     >
-      {/* Inline keyframes for smooth GPU-accelerated combat animations */}
+      {/* Inline keyframes + strict viewport scroll lock (overrides App.css !important scrollbar) */}
       <style>{`
+        html, body, #root {
+          overflow: hidden !important;
+          scrollbar-width: none !important;
+        }
+        html::-webkit-scrollbar, body::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
+        }
         @keyframes dofusIdleBob {
           0%, 100% { transform: translateY(0px); }
           50% { transform: translateY(-3px); }

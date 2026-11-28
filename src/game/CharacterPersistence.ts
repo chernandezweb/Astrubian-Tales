@@ -458,7 +458,8 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
     log.error('CharacterPersistence', 'Failed to save to localStorage', err);
   }
 
-  if (!isSupabaseAvailable()) {
+  const isLocalOnlyUser = data.user_id.startsWith('guest_') || data.user_id.startsWith('local_acct_');
+  if (isLocalOnlyUser || !isSupabaseAvailable()) {
     return charId;
   }
 
@@ -525,7 +526,8 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
 
 // Load all Idle characters for a user
 export async function loadIdleCharacters(userId: string): Promise<IdleCharacterData[]> {
-  if (!isSupabaseAvailable()) {
+  const isLocalOnlyUser = userId.startsWith('guest_') || userId.startsWith('local_acct_');
+  if (isLocalOnlyUser || !isSupabaseAvailable()) {
     return loadLocalIdleCharacters(userId);
   }
 
