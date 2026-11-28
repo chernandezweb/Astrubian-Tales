@@ -40,6 +40,10 @@ import { Pagination } from './components/Pagination';
 import { QuestCard } from './components/QuestCard';
 import { EncyclopediaTab } from './components/EncyclopediaTab';
 import { ExploreTab } from './components/ExploreTab';
+import { TacticalArena } from './components/TacticalArena';
+import { ZoneMapScreen } from './components/ZoneMapScreen';
+import { createTacticalBattle, type TacticalBattleState } from './game/TacticalCombat';
+import type { ZoneMonsterGroup } from './game/TacticalMaps';
 
 // Import Supabase configuration and database persistence
 import { isSupabaseConfigured } from './supabaseConfig';
@@ -2872,6 +2876,9 @@ export const App: React.FC = () => {
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
 
+  // Full-scale Dofus turn-based tactical combat state
+  const [tacticalBattle, setTacticalBattle] = useState<TacticalBattleState | null>(null);
+
   // Reset per-fight food-use counter every time a new combat begins (the
   // monster ref transitions from null → non-null). HP-update re-renders within
   // the same fight do not match this transition, so the counter is preserved
@@ -5655,11 +5662,9 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Initialize monster on zone change or startup
+  // Initialize monster only for active Dungeon stage progression; normal zones use interactive Dofus Zone Maps
   useEffect(() => {
-    // Skip auto-spawn when an Eternal Spire or Boss Rush run is active — those modes spawn their own next-stage boss explicitly.
-    // Also skip auto-spawn in Explore Mode, as fights are triggered by exploration steps.
-    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive && !exploreModeActive) {
+    if (characterCreated && activeDungeonId && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive && !exploreModeActive) {
       let active = true;
       const trySpawn = () => {
         if (!active) return;
@@ -5672,7 +5677,7 @@ export const App: React.FC = () => {
       trySpawn();
       return () => { active = false; };
     }
-  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive, exploreModeActive]);
+  }, [characterCreated, activeDungeonId, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive, exploreModeActive]);
 
   // Zone selection handler
   const handleZoneSelect = (index: number) => {
@@ -8135,55 +8140,151 @@ export const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield, professionPrestige, isTabVisible]);
 
-  // --- BACKGROUND ADVENTURE / AUTO-COMBAT LOOP ---
+  // --- TACTICAL TURN-BASED COMBAT BRIDGE (replaces legacy idle auto-combat loop) ---
+  // Automatically opens a Dofus Tactical Battle whenever a dungeon, explore encounter,
+  // bounty, or boss rush spawns an activeMonster without an existing tacticalBattle.
   useEffect(() => {
-    if (!characterCreated || adventurePaused || isRecovering) return;
+    if (!characterCreated || !activeMonster || tacticalBattle || isRecovering) return;
+    const cls = CLASSES[selectedClassId] || CLASSES.iop;
+    const battle = createTacticalBattle({
+      playerName: charName || cls.name,
+      playerClass: cls,
+      playerLevel: level,
+      playerCurrentHp: Math.max(1, currentHp),
+      playerStats: {
+        maxHp: computedStats.maxHp,
+        ap: computedStats.ap,
+        mp: computedStats.mp,
+        strength: computedStats.strength,
+        intelligence: computedStats.intelligence,
+        agility: computedStats.agility,
+        chance: computedStats.chance,
+        wisdom: computedStats.wisdom,
+        damage: computedStats.damage,
+        critChance: computedStats.critChance,
+        frostResist: (computedStats as any).frostResist || 0,
+      },
+      enemies: [activeMonster],
+      isDungeon: Boolean(activeDungeonId),
+      stars: (activeMonster as any).stars || 0,
+      idolMonsterDamageBoostPct: idolMods?.monsterDamageBoostPct || 0,
+    });
+    setTacticalBattle(battle);
+  }, [characterCreated, activeMonster, tacticalBattle, isRecovering, selectedClassId, charName, level, currentHp, computedStats, activeDungeonId, idolMods]);
 
-    // Background power-saving: when tab is hidden, tick at 1000ms instead of 100ms
-    // and advance progress by timestamp delta. Drops timer interrupts by 90%
-    // while keeping combat timing mathematically identical!
-    const isHidden = isDocumentHiddenRef.current;
-    const intervalTime = isHidden ? 1000 : 200;
-    let lastTick = Date.now();
+  const handleEngageZoneGroup = useCallback((group: ZoneMonsterGroup) => {
+    if (isRecovering || group.monsters.length === 0) return;
+    const cls = CLASSES[selectedClassId] || CLASSES.iop;
+    const preparedEnemies = group.monsters.map((m, idx) => {
+      const isArch = group.isArchmonster && idx === 0;
+      return {
+        ...m,
+        name: isArch ? `👑 Archmonster ${m.name}`.replace(' (Boss)', '') : m.name,
+        maxHp: Math.round(m.maxHp * (isArch ? 1.5 : 1)),
+        damageMin: Math.round(m.damageMin * (isArch ? 1.2 : 1)),
+        damageMax: Math.round(m.damageMax * (isArch ? 1.2 : 1)),
+        isArchmonster: isArch,
+        stars: group.stars,
+      };
+    });
 
-    const timer = setInterval(() => {
-      if (!activeMonsterRef.current) return;
+    const lead = { ...preparedEnemies[0], hp: preparedEnemies[0].maxHp };
+    setActiveMonster(lead);
+    activeMonsterRef.current = lead;
 
-      const now = Date.now();
-      const deltaMs = Math.min(2000, Math.max(50, now - lastTick));
-      lastTick = now;
+    // Roll Dofus Challenge
+    if (Math.random() < 0.7) {
+      const randomChall = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
+      setActiveChallenge({ ...randomChall, status: 'active' });
+    } else {
+      setActiveChallenge(null);
+    }
+    setChallengeTurns(0);
+    setFoodUsesThisCombat(0);
 
-      // Haste of the Anomaly: -5% combat cycle time per level (max 10 levels => -50%)
-      const hasteLvl = Math.min(10, prestigeUpgrades?.haste || 0);
-      const hasteSpeedMult = 1 / Math.max(0.5, 1 - hasteLvl * 0.05);
-      const progressDelta = (deltaMs / 2000) * 100 * hasteSpeedMult;
-      combatProgressRef.current += progressDelta;
+    const battle = createTacticalBattle({
+      playerName: charName || cls.name,
+      playerClass: cls,
+      playerLevel: level,
+      playerCurrentHp: Math.max(1, currentHp),
+      playerStats: {
+        maxHp: computedStats.maxHp,
+        ap: computedStats.ap,
+        mp: computedStats.mp,
+        strength: computedStats.strength,
+        intelligence: computedStats.intelligence,
+        agility: computedStats.agility,
+        chance: computedStats.chance,
+        wisdom: computedStats.wisdom,
+        damage: computedStats.damage,
+        critChance: computedStats.critChance,
+        frostResist: (computedStats as any).frostResist || 0,
+      },
+      enemies: preparedEnemies,
+      isDungeon: false,
+      stars: group.stars,
+      idolMonsterDamageBoostPct: idolMods?.monsterDamageBoostPct || 0,
+    });
+    setTacticalBattle(battle);
+    addLog(`⚔️ Engaged ${preparedEnemies.length} monster(s) in tactical combat (${group.stars > 0 ? `${group.stars}⭐` : 'Standard'})!`, 'info');
+  }, [isRecovering, selectedClassId, charName, level, currentHp, computedStats, idolMods]);
 
-      if (!isDocumentHiddenRef.current) {
-        const el = document.getElementById('combat-progress-bar');
-        if (el) {
-          el.style.width = `${Math.min(100, combatProgressRef.current)}%`;
-        }
-        const elMini = document.getElementById('combat-progress-bar-mini');
-        if (elMini) {
-          elMini.style.width = `${Math.min(100, combatProgressRef.current)}%`;
-        }
+  const handleTacticalBattleFinished = useCallback((result: 'victory' | 'defeat' | 'flee', finalState: TacticalBattleState) => {
+    const hero = finalState.entities.find(e => e.isPlayerHero);
+    const enemyEntities = finalState.entities.filter(e => e.team === 'enemy' && !e.isSummon);
+    const leadMob = enemyEntities[0]?.monsterTemplate || activeMonsterRef.current;
+
+    setTacticalBattle(null);
+
+    if (hero) {
+      setCurrentHp(Math.max(0, Math.min(computedStats.maxHp, hero.hp)));
+    }
+
+    if (result === 'victory') {
+      // Evaluate challenge status from tactical battle telemetry
+      if (activeChallenge?.name === 'Blitzkrieg' && finalState.turnsTakenByPlayer > 3) {
+        setActiveChallenge((c: any) => c ? { ...c, status: 'failed' } : null);
+      }
+      if (activeChallenge?.name === 'Overkill' && finalState.playerTookDamage) {
+        setActiveChallenge((c: any) => c ? { ...c, status: 'failed' } : null);
+      }
+      if (finalState.enutrofGreedStacks > 0 && selectedClassId === 'enutrof') {
+        const greedBonusGold = finalState.enutrofGreedStacks * Math.max(3, level * 2);
+        setGold(prev => prev + greedBonusGold);
+        addLog(`💰 [Enutrof Greed] x${finalState.enutrofGreedStacks} crit stacks yielded +${greedBonusGold} bonus Kamas!`, 'success');
       }
 
-      if (combatProgressRef.current >= 100) {
-        // Action tick! Both deal damage
-        performCombatActionRef.current();
-        combatProgressRef.current = 0;
-        if (!isDocumentHiddenRef.current) {
-          const el = document.getElementById('combat-progress-bar');
-          if (el) el.style.width = '0%';
-          const elMini = document.getElementById('combat-progress-bar-mini');
-          if (elMini) elMini.style.width = '0%';
+      const starMult = 1 + (finalState.stars || 0) * 0.2;
+      // Grant full rewards for every monster defeated in the tactical pack!
+      enemyEntities.forEach((ent) => {
+        const tmpl = ent.monsterTemplate || leadMob;
+        if (tmpl) {
+          handleMonsterDefeated({
+            ...tmpl,
+            xpReward: Math.round((tmpl.xpReward || 10) * starMult),
+            goldReward: Math.round((tmpl.goldReward || 5) * starMult),
+          });
         }
+      });
+    } else if (result === 'defeat') {
+      if (leadMob) {
+        handlePlayerDefeated(leadMob);
+      } else {
+        setActiveMonster(null);
+        activeMonsterRef.current = null;
+        setIsRecovering(true);
       }
-    }, intervalTime);
+    } else {
+      // Flee
+      setActiveMonster(null);
+      activeMonsterRef.current = null;
+      addLog('🏳️ You retreated from tactical combat.', 'info');
+    }
+  }, [computedStats.maxHp, activeChallenge, selectedClassId]);
 
-    return () => clearInterval(timer);
+  // Legacy idle auto-combat loop disabled — game is now full Dofus turn-based PvE tactical combat.
+  useEffect(() => {
+    return;
   }, [characterCreated, adventurePaused, isRecovering, prestigeUpgrades?.haste, isTabVisible]);
 
   useEffect(() => {
@@ -8237,12 +8338,7 @@ export const App: React.FC = () => {
         setIsRecovering(false);
         const targetHp = recoveryMaxHpRef.current > 0 ? recoveryMaxHpRef.current : 100;
         setCurrentHp(targetHp);
-        if (!exploreModeActiveRef.current) {
-          spawnMonsterRef.current();
-          addLog('💖 Fully recovered! Returning to combat.', 'success');
-        } else {
-          addLog('💖 Fully recovered! Ready to explore again.', 'success');
-        }
+        addLog('💖 Fully recovered! Click a monster group on the map to enter tactical combat.', 'success');
         recoveryProgressRef.current = 0;
         if (!isDocumentHiddenRef.current) {
           const el = document.getElementById('recovery-progress-bar');
@@ -12303,146 +12399,56 @@ export const App: React.FC = () => {
                     );
                   })()}
 
-                  {/* Active Fight Arena Container */}
-                  <div
-                    ref={combatArenaRef}
-                    className="fight-arena-new"
-                  >
-
-                    {/* Atmospheric Comic Impact Overlay */}
-                    <div className="ankama-comic-burst-container">
-                      <div className="ankama-comic-burst burst-slash">⚔️ SLASH!</div>
-                      <div className="ankama-comic-burst burst-crit">💥 CRIT!</div>
-                      <div className="ankama-comic-burst burst-hit">💢 BAM!</div>
-                    </div>
-
-                    {/* Render Combat Floating Text */}
-                    {floatingTexts.map(t => (
+                  {/* Dofus Turn-Based Tactical Arena OR Interactive Zone Map Screen */}
+                  <div ref={combatArenaRef} style={{ width: '100%' }}>
+                    {isRecovering ? (
                       <div
-                        key={t.id}
-                        className={`floating-combat-text ${t.isCrit ? 'crit' : ''}`}
                         style={{
-                          color: t.color,
-                          top: t.side === 'player' ? '30%' : '30%',
-                          left: t.side === 'player' ? `calc(25% + ${t.offsetX}px)` : `calc(75% + ${t.offsetX}px)`,
-                          marginTop: `${t.offsetY}px`
+                          background: 'rgba(15, 23, 42, 0.9)',
+                          border: '1px solid rgba(239, 68, 68, 0.45)',
+                          borderRadius: '14px',
+                          padding: '28px 20px',
+                          textAlign: 'center',
                         }}
                       >
-                        {t.isCrit ? '🔥 ' : ''}{t.text}
-                      </div>
-                    ))}
-
-                    {/* Left side: Character Card */}
-                    <div className="arena-entity-card">
-                      <div className="arena-entity-image-box">
-                        <img src={classTemplate.img} alt={charName} className="arena-entity-image ankama-player-alive" />
-                      </div>
-                      <h3 className="arena-entity-name">{charName}</h3>
-                      <div className="arena-entity-desc" style={{ color: classTemplate.color }}>Lvl {level} {classTemplate.name}</div>
-                      <div style={{ display: 'flex', gap: '8px', fontSize: '0.68rem', fontWeight: 'bold', color: 'var(--c-text-muted)', marginBottom: '6px' }}>
-                        <span style={{ color: '#38bdf8' }}>⚡ {computedStats.ap} AP</span>
-                        <span style={{ color: '#4ade80' }}>👟 {computedStats.mp} MP</span>
-                      </div>
-
-                      <div className="arena-entity-hp-row">
-                        <span>HP:</span>
-                        <span className="arena-entity-hp-val">{currentHp} / {computedStats.maxHp}</span>
-                      </div>
-                      <div className="arena-progress-container">
-                        <div className="arena-progress-fill-hp" style={{ width: `${(currentHp / computedStats.maxHp) * 100}%` }} />
-                      </div>
-                    </div>
-
-                    {/* Middle: Turn Progress & VS icon */}
-                    <div className="arena-vs-panel">
-                      {isRecovering ? (
-                        <div style={{ width: '130px', textAlign: 'center' }}>
-                          <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
-                          <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
-                          <div className="arena-progress-container" style={{ marginTop: '8px' }}>
-                            <div id="recovery-progress-bar" className="arena-progress-fill-hp" style={{ width: `${recoveryProgressRef.current}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
-                          </div>
+                        <Skull size={36} color="var(--c-red)" style={{ margin: '0 auto 10px auto', display: 'block' }} />
+                        <div style={{ fontSize: '0.95rem', color: 'var(--c-red)', fontWeight: 800, marginBottom: '6px' }}>
+                          RECOVERING AT ASTRUB PHOENIX...
                         </div>
-                      ) : (
-                        <div style={{ width: '100%', textAlign: 'center' }}>
-                          <div className="arena-vs-icon-box" style={{ margin: '0 auto 8px auto' }}>
-                            <Swords size={20} color="var(--c-gold)" />
-                          </div>
-
-                          <div className="arena-control-row">
-                            <button
-                              onClick={() => toggleAdventurePaused()}
-                              className={`arena-play-pause-btn ${adventurePaused ? 'paused' : 'playing'}`}
-                              title={adventurePaused ? "Resume auto-combat" : "Pause auto-combat"}
-                            >
-                              {adventurePaused ? <Play size={12} fill="currentColor" /> : <Pause size={12} fill="currentColor" />}
-                              <span>{adventurePaused ? 'Resume' : 'Pause'}</span>
-                            </button>
-                            <select
-                              value={autoPauseHpThreshold}
-                              onChange={(e) => setAutoPauseHpThreshold(Number(e.target.value))}
-                              title="Auto-pause adventure when HP drops below this fraction of your max HP."
-                              className="arena-pause-select"
-                            >
-                              <option value={0}>🛡️ Off</option>
-                              <option value={0.15}>🛡️ 15% HP</option>
-                              <option value={0.25}>🛡️ 25% HP</option>
-                              <option value={0.4}>🛡️ 40% HP</option>
-                              <option value={0.6}>🛡️ 60% HP</option>
-                            </select>
-                          </div>
-
-                          <div style={{ width: '100%', marginTop: '4px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'center', fontSize: '0.6rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>
-                              <span>Turn Charge</span>
-                            </div>
-                            <div className="arena-progress-container">
-                              <div id="combat-progress-bar" className="arena-progress-fill-combat" style={{ width: `${combatProgressRef.current}%` }} />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right side: Monster Card */}
-                    {activeMonster ? (
-                      <div className="arena-entity-card">
-                        <div className="arena-entity-image-box">
-                          {activeMonster.img && (activeMonster.img.startsWith('/') || activeMonster.img.includes('data:') || activeMonster.img.includes('blob:') || activeMonster.img.includes('static') || activeMonster.img.includes('assets/')) ? (
-                            <img
-                              src={activeMonster.img}
-                              alt={activeMonster.name}
-                              className="arena-entity-image ankama-monster-alive"
-                              style={{
-                                mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
-                              }}
-                            />
-                          ) : (
-                            <span className="arena-entity-emoji">{activeMonster.img || '👾'}</span>
-                          )}
-                        </div>
-                        <h3 className="arena-entity-name" style={{ color: activeMonster.isArchmonster ? '#fbbf24' : activeMonster.color, textShadow: activeMonster.isArchmonster ? '0 0 10px rgba(251, 191, 36, 0.4)' : undefined }}>
-                          {activeMonster.isArchmonster ? '👑 ' : ''}{activeMonster.name}
-                        </h3>
-                        <div className="arena-entity-desc">
-                          <span style={{ background: 'rgba(255,255,255,0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)', fontWeight: 'bold' }}>
-                            Lvl {activeMonster.level}
-                          </span>
-                          {' '}{activeMonster.type ? activeMonster.type.toUpperCase().replace('_', ' ') : 'Monster'}
-                        </div>
-
-                        <div className="arena-entity-hp-row">
-                          <span>HP:</span>
-                          <span className="arena-entity-hp-val">{activeMonster.hp} / {activeMonster.maxHp}</span>
-                        </div>
-                        <div className="arena-progress-container">
-                          <div className="arena-progress-fill-hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
+                        <div className="arena-progress-container" style={{ maxWidth: '280px', margin: '0 auto' }}>
+                          <div
+                            id="recovery-progress-bar"
+                            className="arena-progress-fill-hp"
+                            style={{ width: `${recoveryProgressRef.current}%`, background: 'var(--c-red)' }}
+                          />
                         </div>
                       </div>
+                    ) : tacticalBattle ? (
+                      <TacticalArena
+                        battle={tacticalBattle}
+                        onUpdateBattle={setTacticalBattle}
+                        onBattleFinished={handleTacticalBattleFinished}
+                        activeChallenge={activeChallenge}
+                        inventory={inventory}
+                        onUseFood={handleUseFood}
+                        foodCooldownRemainingMs={breadCooldownRemainingMs}
+                        foodUsesThisCombat={foodUsesThisCombat}
+                        maxFoodPerFight={MAX_FOOD_PER_FIGHT}
+                        syncPlayerHp={(hp) => setCurrentHp(hp)}
+                      />
                     ) : (
-                      <div style={{ width: '220px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.8rem', zIndex: 10 }}>
-                        Searching for monsters...
-                      </div>
+                      <ZoneMapScreen
+                        selectedZone={selectedZone}
+                        onSelectZone={handleZoneSelect}
+                        playerLevel={level}
+                        playerImg={classTemplate.img}
+                        playerAvatar={classTemplate.avatar}
+                        playerName={charName}
+                        onEngageGroup={handleEngageZoneGroup}
+                        onEnterDungeon={enterDungeonFromExplore}
+                        inventory={inventory}
+                        isRecovering={isRecovering}
+                      />
                     )}
                   </div>
 
