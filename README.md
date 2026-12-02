@@ -1,73 +1,31 @@
-# React + TypeScript + Vite
+# Astrubian Tales
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser-based **Idle MMORPG** inspired by Dofus, built with **React 19**, **TypeScript**, and **Vite**. Features class selection, idle combat & dungeon progression, Temporis seasonal realms with turbo multipliers, professions, mounts, guild banks, and offline-ready persistence.
 
-Currently, two official plugins are available:
+**Live Demo:** https://chernandezweb.github.io/Astrubian-Tales/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Highlights
 
-## React Compiler
+- **Idle RPG Progression Loop:** Automated monster encounters, dungeon waves, world bosses, equipment upgrades, and loadout management.
+- **Temporis Seasonal Realms:** Server switcher with isolated character realms, seasonal multipliers, and Hall of Fame tracking.
+- **Deep RPG Systems:** Crafting & gathering professions, mounts, quests, achievements, prestige mechanics, and guild bank storage.
+- **Dual Persistence Architecture:** Runs instantly offline with `localStorage` persistence out of the box, with optional Supabase cloud sync when configured.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
 
-## Expanding the ESLint configuration
+- **Frontend:** React 19, TypeScript, CSS3, Lucide Icons
+- **Build & Deploy:** Vite, GitHub Actions, GitHub Pages
+- **Persistence:** `localStorage` (default) + optional Supabase (`@supabase/supabase-js`)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Local Development
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Build for production:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run build
 ```
