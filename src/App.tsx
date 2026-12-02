@@ -11690,18 +11690,26 @@ export const App: React.FC = () => {
                     <button onClick={() => { handleTabChange('mastery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'mastery' ? 'active' : ''}`}>👑 Mastery</button>
                     <button onClick={() => { handleTabChange('achievements'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'achievements' ? 'active' : ''}`}>⭐ Succès</button>
                     <button onClick={() => { handleTabChange('anomaly'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'anomaly' ? 'active' : ''}`}>🌌 Zaap Anomaly</button>
-                    <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
-                    <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
+                    {isSupabaseConfigured() && (
+                      <>
+                        <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
+                        <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
+                      </>
+                    )}
                     <button onClick={() => { handleTabChange('encyclopedia'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'encyclopedia' ? 'active' : ''}`}>📖 Encyclopedia</button>
                     <button onClick={() => { handleTabChange('idols'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'idols' ? 'active' : ''}`}>🗿 Idols</button>
                     <button onClick={() => { handleTabChange('living'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'living' ? 'active' : ''}`}>🎩 Living Items</button>
                     <button onClick={() => { handleTabChange('market'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'market' ? 'active' : ''}`}>🎒 Market Stall</button>
                     <button onClick={() => { handleTabChange('dofus'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dofus' ? 'active' : ''}`}>🐉 Dofus Awakening</button>
-                    <button onClick={() => { handleTabChange('kolossium'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'kolossium' ? 'active' : ''}`}>🏟️ Kolossium</button>
+                    {isSupabaseConfigured() && (
+                      <button onClick={() => { handleTabChange('kolossium'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'kolossium' ? 'active' : ''}`}>🏟️ Kolossium</button>
+                    )}
                     <button onClick={() => { handleTabChange('treasure'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'treasure' ? 'active' : ''}`}>🧭 Treasure Hunts</button>
                     <button onClick={() => { handleTabChange('dreams'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dreams' ? 'active' : ''}`}>🌀 Infinite Dreams</button>
                     <button onClick={() => { handleTabChange('forgemagery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'forgemagery' ? 'active' : ''}`}>🔨 Forgemagie</button>
-                    <button onClick={() => { handleTabChange('taxcollectors'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'taxcollectors' ? 'active' : ''}`}>🐴 Tax Collectors</button>
+                    {isSupabaseConfigured() && (
+                      <button onClick={() => { handleTabChange('taxcollectors'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'taxcollectors' ? 'active' : ''}`}>🐴 Tax Collectors</button>
+                    )}
                     <button onClick={() => { handleTabChange('armory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'armory' ? 'active' : ''}`}>🛡️ Armory Presets</button>
                   </div>
                 )}
@@ -11854,35 +11862,39 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
-                <div className="sidebar-category-header">Multiplayer & Arena</div>
+                {isSupabaseConfigured() && (
+                  <>
+                    <div className="sidebar-category-header">Multiplayer & Arena</div>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'kolossium' ? 'active' : ''}`} onClick={() => handleTabChange('kolossium')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Swords size={16} />
-                    <span>Kolossium 🏟️</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'kolossium' ? 'active' : ''}`} onClick={() => handleTabChange('kolossium')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Swords size={16} />
+                        <span>Kolossium 🏟️</span>
+                      </div>
+                    </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'taxcollectors' ? 'active' : ''}`} onClick={() => handleTabChange('taxcollectors')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Shield size={16} />
-                    <span>Tax Collectors 🐴</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'taxcollectors' ? 'active' : ''}`} onClick={() => handleTabChange('taxcollectors')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Shield size={16} />
+                        <span>Tax Collectors 🐴</span>
+                      </div>
+                    </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Award size={16} />
-                    <span>Social & Rank 🏆</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Award size={16} />
+                        <span>Social & Rank 🏆</span>
+                      </div>
+                    </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Swords size={16} />
-                    <span>Colosseum 🏟️</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Swords size={16} />
+                        <span>Colosseum 🏟️</span>
+                      </div>
+                    </button>
+                  </>
+                )}
               </div>
 
             </div>
