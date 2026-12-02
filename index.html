@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" class="notranslate" translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
+    <link rel="icon" type="image/png" href="/Astrubian-Tales/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="description" content="Embark on a grand adventure in Astrubian Tales, a tactical idle MMORPG. Choose your class, train your characteristics, defeat legendary monsters, craft powerful equipment sets, and collect the mystical Dofus!" />
+    <link rel="manifest" href="/Astrubian-Tales/manifest.json" />
+    <meta name="theme-color" content="#fbbf24" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="/Astrubian-Tales/favicon.png" />
+    <title>Astrubian Tales - Online Idle MMORPG</title>
+    <script type="module" crossorigin src="/Astrubian-Tales/assets/index-DNKx-UGS.js"></script>
+    <link rel="stylesheet" crossorigin href="/Astrubian-Tales/assets/index-B0zFbtOW.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then((reg) => {
+              console.log('ServiceWorker registered:', reg);
+              // Periodically check for updates
+              setInterval(() => {
+                reg.update();
+              }, 60 * 1000); // Check every minute
+            })
+            .catch((err) => console.error('ServiceWorker registration failed:', err));
+        });
+
+        // Trigger a reload when the new service worker takes over control
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) {
+            refreshing = true;
+            console.log('New version detected. Reloading page...');
+            window.location.reload();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
