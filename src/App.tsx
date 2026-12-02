@@ -10717,7 +10717,7 @@ export const App: React.FC = () => {
                         Sign Out
                       </button>
                     </div>
-                  ) : (
+                  ) : isSupabaseConfigured() ? (
                     <div className="account-pill-bar">
                       <span>Playing in <strong style={{ color: '#10b981' }}>Guest Mode</strong></span>
                       <span>|</span>
@@ -10725,7 +10725,7 @@ export const App: React.FC = () => {
                         Back to Sign In
                       </button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Dofus Server Selection Tabs */}

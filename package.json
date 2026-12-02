@@ -1,6 +1,6 @@
 {
   "name": "astrubian-tales",
-  "description": "Browser-based Idle MMORPG inspired by Dofus with seasonal Temporis realms, crafting, mounts, guilds, and real-time progression.",
+  "description": "Browser-based Idle RPG inspired by Dofus with seasonal Temporis realms, crafting, mounts, and real-time progression.",
   "private": true,
   "version": "1.0.0",
   "type": "module",

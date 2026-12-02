@@ -1,6 +1,6 @@
 # Astrubian Tales
 
-A browser-based **Idle MMORPG** inspired by Dofus, built with **React 19**, **TypeScript**, and **Vite**. Features class selection, idle combat & dungeon progression, Temporis seasonal realms with turbo multipliers, professions, mounts, guild banks, and offline-ready persistence.
+A browser-based **Idle RPG** inspired by Dofus, built with **React 19**, **TypeScript**, and **Vite**. Features class selection, idle combat & dungeon progression, Temporis seasonal realms with turbo multipliers, professions, mounts, guild banks, and instant `localStorage` persistence.
 
 **Live Demo:** https://chernandezweb.github.io/Astrubian-Tales/
 
