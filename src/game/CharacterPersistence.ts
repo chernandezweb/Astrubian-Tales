@@ -166,14 +166,22 @@ export async function loadCharacters(userId: string): Promise<CharacterData[]> {
 
 // Delete a character (cleans both Supabase and localStorage copies)
 export async function deleteCharacter(charId: string): Promise<boolean> {
-  // 1. Purge all localStorage entries for this character
+  // 1. Purge all localStorage entries for this character (both by-id and legacy per-user slot)
   try {
     localStorage.removeItem(`dofus_idle_char_by_id_${charId}`);
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.includes(charId)) {
+      if (!k) continue;
+      if (k.includes(charId)) {
         keysToRemove.push(k);
+      } else if (k.startsWith('dofus_idle_char_')) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+          if (parsed && parsed.id === charId) {
+            keysToRemove.push(k);
+          }
+        } catch {}
       }
     }
     keysToRemove.forEach(k => localStorage.removeItem(k));

@@ -464,48 +464,24 @@ export function getTemporisScheduleInfo(now: Date = new Date()): TemporisSchedul
   const currentEdition = TEMPORIS_EDITIONS[0]; // Edition 1
   const nextEdition = TEMPORIS_EDITIONS[1]; // Edition 2
 
-  const startMs = new Date(currentEdition.startDateStr).getTime();
-  const endMs = new Date(currentEdition.endDateStr).getTime();
   const nowMs = now.getTime();
+  // Rolling monthly season window so Temporis is always active and playable
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0));
+  const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59));
+  const startMs = monthStart.getTime();
+  const endMs = monthEnd.getTime();
 
-  let phase: 'active' | 'upcoming' = 'active';
-
-  if (overridePhase === 'upcoming') {
-    phase = 'upcoming';
-  } else if (overridePhase === 'active') {
-    phase = 'active';
-  } else {
-    // Normal calendar check
-    if (nowMs < startMs) {
-      phase = 'upcoming';
-    } else if (nowMs > endMs) {
-      phase = 'upcoming'; // Waiting for next edition
-    } else {
-      phase = 'active';
-    }
-  }
+  let phase: 'active' | 'upcoming' = overridePhase === 'upcoming' ? 'upcoming' : 'active';
 
   let remainingMs = 0;
-  let targetDate = new Date();
+  let targetDate = monthEnd;
 
   if (phase === 'active') {
-    // Target is end of current edition
-    targetDate = new Date(currentEdition.endDateStr);
-    remainingMs = Math.max(0, targetDate.getTime() - nowMs);
-    // If testing or time passed, give a friendly 10-day active timer
-    if (remainingMs <= 0 && overridePhase === 'active') {
-      remainingMs = 12 * 24 * 3600 * 1000 + 14 * 3600 * 1000 + 42 * 60 * 1000;
-      targetDate = new Date(nowMs + remainingMs);
-    }
+    targetDate = monthEnd;
+    remainingMs = Math.max(0, endMs - nowMs);
   } else {
-    // Target is launch of next edition
-    targetDate = new Date(nextEdition.startDateStr);
-    remainingMs = Math.max(0, targetDate.getTime() - nowMs);
-    // If past or testing, give a 4-day hype countdown
-    if (remainingMs <= 0) {
-      remainingMs = 4 * 24 * 3600 * 1000 + 18 * 3600 * 1000 + 35 * 60 * 1000;
-      targetDate = new Date(nowMs + remainingMs);
-    }
+    remainingMs = 4 * 24 * 3600 * 1000 + 18 * 3600 * 1000 + 35 * 60 * 1000;
+    targetDate = new Date(nowMs + remainingMs);
   }
 
   const totalDurationMs = phase === 'active' 
