@@ -11556,7 +11556,7 @@ export const App: React.FC = () => {
                 >
                   <span style={{ color: '#f59e0b', fontWeight: 'bold' }}>⚡ Temporis:</span>
                   <span style={{ color: isTemporis ? '#fbbf24' : '#34d399', fontWeight: 'bold' }}>
-                    {isTemporis ? `${tempotons} ⚡ (${temporisSchedule.formattedCountdown})` : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : 'Countdown'}
+                    {isTemporis ? `${tempotons} ⚡ (${temporisSchedule.formattedCountdown})` : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : temporisSchedule.formattedCountdown}
                   </span>
                 </div>
 
