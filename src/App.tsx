@@ -11704,13 +11704,9 @@ export const App: React.FC = () => {
                     {isSupabaseConfigured() && (
                       <button onClick={() => { handleTabChange('kolossium'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'kolossium' ? 'active' : ''}`}>🏟️ Kolossium</button>
                     )}
-                    <button onClick={() => { handleTabChange('treasure'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'treasure' ? 'active' : ''}`}>🧭 Treasure Hunts</button>
-                    <button onClick={() => { handleTabChange('dreams'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dreams' ? 'active' : ''}`}>🌀 Infinite Dreams</button>
-                    <button onClick={() => { handleTabChange('forgemagery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'forgemagery' ? 'active' : ''}`}>🔨 Forgemagie</button>
                     {isSupabaseConfigured() && (
                       <button onClick={() => { handleTabChange('taxcollectors'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'taxcollectors' ? 'active' : ''}`}>🐴 Tax Collectors</button>
                     )}
-                    <button onClick={() => { handleTabChange('armory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'armory' ? 'active' : ''}`}>🛡️ Armory Presets</button>
                   </div>
                 )}
               </div>
@@ -11790,20 +11786,6 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'armory' ? 'active' : ''}`} onClick={() => handleTabChange('armory')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Shield size={16} />
-                    <span>Armory Presets 🛡️</span>
-                  </div>
-                </button>
-
-                <button className={`sidebar-nav-btn ${activeTab === 'forgemagery' ? 'active' : ''}`} onClick={() => handleTabChange('forgemagery')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={16} />
-                    <span>Forgemagie 🔨</span>
-                  </div>
-                </button>
-
                 <button className={`sidebar-nav-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Zap size={16} />
@@ -11831,20 +11813,6 @@ export const App: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Sparkles size={16} />
                     <span>Dofus Awakening 🐉</span>
-                  </div>
-                </button>
-
-                <button className={`sidebar-nav-btn ${activeTab === 'treasure' ? 'active' : ''}`} onClick={() => handleTabChange('treasure')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={16} />
-                    <span>Treasure Hunts 🧭</span>
-                  </div>
-                </button>
-
-                <button className={`sidebar-nav-btn ${activeTab === 'dreams' ? 'active' : ''}`} onClick={() => handleTabChange('dreams')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={16} />
-                    <span>Infinite Dreams 🌀</span>
                   </div>
                 </button>
 
