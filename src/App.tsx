@@ -10605,8 +10605,8 @@ export const App: React.FC = () => {
           <div className="auth-screen-content">
             {screen === 'auth' ? (
               <div className="creation-main-card" style={{ maxWidth: '460px' }}>
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '24px' }}>
+                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ display: 'block', margin: '0 auto', maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
                   <h2 style={{ fontSize: '1.2rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 'bold' }}>
                     Account Login / Creation
                   </h2>
@@ -10705,8 +10705,8 @@ export const App: React.FC = () => {
               </div>
             ) : (
               <div className="creation-main-card">
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', textAlign: 'center', marginBottom: '22px' }}>
+                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ display: 'block', margin: '0 auto', maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
 
                   {sessionUser ? (
                     <div className="account-pill-bar">
@@ -10990,45 +10990,7 @@ export const App: React.FC = () => {
                             })}
                           </div>
                         </div>
-                      ) : (
-                        <div
-                          style={{
-                            background: isTemporisServer ? 'rgba(245, 158, 11, 0.08)' : 'rgba(59, 130, 246, 0.08)',
-                            border: `1px dashed ${isTemporisServer ? 'rgba(245, 158, 11, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`,
-                            borderRadius: '12px',
-                            padding: '18px 14px',
-                            textAlign: 'center',
-                            marginBottom: '16px'
-                          }}
-                        >
-                          <div style={{ fontSize: '1.8rem', marginBottom: '6px' }}>
-                            {isTemporisServer ? '⚡' : '🛡️'}
-                          </div>
-                          <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.94rem', marginBottom: '4px' }}>
-                            No characters on {isTemporisServer ? `Temporis #${temporisSchedule.currentEdition.editionNumber}` : 'Classic Server (Astrub)'}
-                          </div>
-                          <div style={{ color: '#94a3b8', fontSize: '0.78rem', marginBottom: '12px', lineHeight: 1.4 }}>
-                            {isTemporisServer
-                              ? `Create a seasonal character to rush from Level 1 with 4x XP, 3x Drops, and earn Tempotons!`
-                              : `Create an adventurer to explore the World of Twelve with classic eternal progression.`}
-                          </div>
-                          {!showCreateForm && (
-                            <button
-                              onClick={() => {
-                                setShowCreateForm(true);
-                                setNewCharIsTemporis(isTemporisServer);
-                              }}
-                              className="premium-play-now-btn"
-                              style={{
-                                margin: '0 auto',
-                                background: isTemporisServer ? 'linear-gradient(135deg, #f59e0b, #d97706)' : undefined
-                              }}
-                            >
-                              ＋ Create Character on {isTemporisServer ? 'Temporis' : 'Classic'}
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      ) : null}
                     </div>
                   );
                 })()}
