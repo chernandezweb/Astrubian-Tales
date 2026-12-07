@@ -40,10 +40,6 @@ const MasteryTab = lazy(() => import('./components/MasteryTab').then(m => ({ def
 const StatsTab = lazy(() => import('./components/StatsTab').then(m => ({ default: m.StatsTab })));
 const EncyclopediaTab = lazy(() => import('./components/EncyclopediaTab').then(m => ({ default: m.EncyclopediaTab })));
 const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
-const TacticalArena = lazy(() => import('./components/TacticalArena').then(m => ({ default: m.TacticalArena })));
-const ZoneMapScreen = lazy(() => import('./components/ZoneMapScreen').then(m => ({ default: m.ZoneMapScreen })));
-import { createTacticalBattle, type TacticalBattleState } from './game/TacticalCombat';
-import type { ZoneMonsterGroup } from './game/TacticalMaps';
 
 // Import Supabase configuration and database persistence
 import { isSupabaseConfigured } from './supabaseConfig';
@@ -1145,7 +1141,7 @@ const TemporisCountdown: React.FC = React.memo(() => {
 });
 
 // Unified mobile nav tab definitions shared by trigger label and dropdown options
-const MOBILE_NAV_TABS: readonly { id: 'adventure' | 'gathering' | 'crafting' | 'quests' | 'shop' | 'inventory' | 'spells' | 'pets' | 'mastery' | 'achievements' | 'anomaly' | 'social' | 'colosseum' | 'encyclopedia' | 'idols' | 'living' | 'market' | 'dofus' | 'kolossium' | 'treasure' | 'dreams' | 'forgemagery' | 'taxcollectors' | 'armory'; label: string }[] = [
+const MOBILE_NAV_TABS: readonly { id: 'adventure' | 'gathering' | 'crafting' | 'quests' | 'shop' | 'inventory' | 'spells' | 'pets' | 'mastery' | 'achievements' | 'anomaly' | 'social' | 'colosseum' | 'encyclopedia' | 'idols' | 'living' | 'market' | 'dofus' | 'kolossium' | 'taxcollectors'; label: string; requiresSupabase?: boolean }[] = [
   { id: 'adventure', label: '⚔️ Adventure' },
   { id: 'gathering', label: '🌾 Farming' },
   { id: 'crafting', label: '🔨 Crafting' },
@@ -1157,19 +1153,15 @@ const MOBILE_NAV_TABS: readonly { id: 'adventure' | 'gathering' | 'crafting' | '
   { id: 'mastery', label: '👑 Mastery' },
   { id: 'achievements', label: '⭐ Succès' },
   { id: 'anomaly', label: '🌌 Zaap Anomaly' },
-  { id: 'social', label: '🏆 Social & Rank' },
-  { id: 'colosseum', label: '🏟️ Colosseum' },
+  { id: 'social', label: '🏆 Social & Rank', requiresSupabase: true },
+  { id: 'colosseum', label: '🏟️ Colosseum', requiresSupabase: true },
   { id: 'encyclopedia', label: '📖 Encyclopedia' },
   { id: 'idols', label: '🗿 Idols' },
   { id: 'living', label: '🎩 Living Items' },
   { id: 'market', label: '🎒 Market Stall' },
   { id: 'dofus', label: '🐉 Dofus Awakening' },
-  { id: 'kolossium', label: '🏟️ Kolossium' },
-  { id: 'treasure', label: '🧭 Treasure Hunts' },
-  { id: 'dreams', label: '🌀 Infinite Dreams' },
-  { id: 'forgemagery', label: '🔨 Forgemagie' },
-  { id: 'taxcollectors', label: '🐴 Tax Collectors' },
-  { id: 'armory', label: '🛡️ Armory Presets' },
+  { id: 'kolossium', label: '🏟️ Kolossium', requiresSupabase: true },
+  { id: 'taxcollectors', label: '🐴 Tax Collectors', requiresSupabase: true },
 ];
 
 const MOBILE_NAV_LABEL_BY_ID: Record<string, string> = Object.fromEntries(
@@ -2949,9 +2941,6 @@ export const App: React.FC = () => {
   const activeMonsterRef = useRef<any>(null);
   useEffect(() => { activeMonsterRef.current = activeMonster; }, [activeMonster]);
 
-  // Full-scale Dofus turn-based tactical combat state
-  const [tacticalBattle, setTacticalBattle] = useState<TacticalBattleState | null>(null);
-
   // Reset per-fight food-use counter every time a new combat begins (the
   // monster ref transitions from null → non-null). HP-update re-renders within
   // the same fight do not match this transition, so the counter is preserved
@@ -3849,38 +3838,7 @@ export const App: React.FC = () => {
     }
   }, [screen, getUserId]);
 
-  // Auth Action Handlers (with local account fallback if cloud Supabase server is paused/unreachable)
-  const localAuthFallback = (email: string, password: string, mode: 'signin' | 'signup') => {
-    const normalized = email.trim().toLowerCase();
-    const raw = localStorage.getItem('dofus_local_accounts');
-    const accounts: Record<string, { id: string; email: string; password: string }> = raw ? JSON.parse(raw) : {};
-    if (mode === 'signup') {
-      if (accounts[normalized]) {
-        setAuthError('A local account with this email already exists. Try signing in!');
-        return false;
-      }
-      const id = 'local_acct_' + Math.random().toString(36).substring(2, 12);
-      accounts[normalized] = { id, email: normalized, password };
-      localStorage.setItem('dofus_local_accounts', JSON.stringify(accounts));
-      setSessionUser({ id, email: normalized });
-      localStorage.setItem('dofus_idle_guestMode', 'true');
-      setGuestMode(true);
-      setScreen('creation');
-      return true;
-    } else {
-      const existing = accounts[normalized];
-      if (existing && existing.password === password) {
-        setSessionUser({ id: existing.id, email: existing.email });
-        localStorage.setItem('dofus_idle_guestMode', 'true');
-        setGuestMode(true);
-        setScreen('creation');
-        return true;
-      }
-      setAuthError('Cloud server is offline and no matching local account was found. Create an account or click Play as Guest!');
-      return false;
-    }
-  };
-
+  // Auth Action Handlers
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -3894,26 +3852,18 @@ export const App: React.FC = () => {
     try {
       const client = getSupabase();
       if (!client) {
-        localAuthFallback(authEmail, authPassword, 'signin');
+        setAuthError('Supabase is not configured yet. Play as guest instead!');
         setAuthLoading(false);
         return;
       }
 
-      const timeoutPromise = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('NETWORK_TIMEOUT')), 3000));
-      const { data, error } = await Promise.race([
-        client.auth.signInWithPassword({
-          email: authEmail,
-          password: authPassword,
-        }),
-        timeoutPromise,
-      ]);
+      const { data, error } = await client.auth.signInWithPassword({
+        email: authEmail,
+        password: authPassword,
+      });
 
       if (error) {
-        if (/fetch|network|resolve|timeout/i.test(error.message)) {
-          localAuthFallback(authEmail, authPassword, 'signin');
-        } else {
-          setAuthError(error.message);
-        }
+        setAuthError(error.message);
       } else if (data.session) {
         setSessionUser(data.session.user);
         setScreen('creation');
@@ -3921,7 +3871,7 @@ export const App: React.FC = () => {
         setGuestMode(false);
       }
     } catch (err: any) {
-      localAuthFallback(authEmail, authPassword, 'signin');
+      setAuthError(err.message || 'An error occurred during sign-in.');
     } finally {
       setAuthLoading(false);
     }
@@ -3976,26 +3926,18 @@ export const App: React.FC = () => {
     try {
       const client = getSupabase();
       if (!client) {
-        localAuthFallback(authEmail, authPassword, 'signup');
+        setAuthError('Supabase is not configured yet. Play as guest instead!');
         setAuthLoading(false);
         return;
       }
 
-      const timeoutPromise = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('NETWORK_TIMEOUT')), 3000));
-      const { data, error } = await Promise.race([
-        client.auth.signUp({
-          email: authEmail,
-          password: authPassword,
-        }),
-        timeoutPromise,
-      ]);
+      const { data, error } = await client.auth.signUp({
+        email: authEmail,
+        password: authPassword,
+      });
 
       if (error) {
-        if (/fetch|network|resolve|timeout/i.test(error.message)) {
-          localAuthFallback(authEmail, authPassword, 'signup');
-        } else {
-          setAuthError(error.message);
-        }
+        setAuthError(error.message);
       } else if (data.session) {
         setSessionUser(data.session.user);
         setScreen('creation');
@@ -4005,7 +3947,7 @@ export const App: React.FC = () => {
         setAuthMessage('Account created! Please log in now.');
       }
     } catch (err: any) {
-      localAuthFallback(authEmail, authPassword, 'signup');
+      setAuthError(err.message || 'An error occurred during account creation.');
     } finally {
       setAuthLoading(false);
     }
@@ -5928,9 +5870,11 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Initialize monster only for active Dungeon stage progression; normal zones use interactive Dofus Zone Maps
+  // Initialize monster on zone change or startup
   useEffect(() => {
-    if (characterCreated && activeDungeonId && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive && !exploreModeActive) {
+    // Skip auto-spawn when an Eternal Spire or Boss Rush run is active — those modes spawn their own next-stage boss explicitly.
+    // Also skip auto-spawn in Explore Mode, as fights are triggered by exploration steps.
+    if (characterCreated && !activeMonster && !isRecovering && !spireRunActive && !bossRushActive && !exploreModeActive) {
       let active = true;
       const trySpawn = () => {
         if (!active) return;
@@ -5943,7 +5887,7 @@ export const App: React.FC = () => {
       trySpawn();
       return () => { active = false; };
     }
-  }, [characterCreated, activeDungeonId, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive, exploreModeActive]);
+  }, [characterCreated, activeMonster, spawnMonster, isRecovering, spireRunActive, bossRushActive, exploreModeActive]);
 
   // Zone selection handler
   const handleZoneSelect = (index: number) => {
@@ -8406,151 +8350,55 @@ export const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [characterCreated, activeGatherId, toolsUpgrade, level, mastery, prestigeUpgrades?.haste, prestigeUpgrades?.yield, professionPrestige, isTabVisible]);
 
-  // --- TACTICAL TURN-BASED COMBAT BRIDGE (replaces legacy idle auto-combat loop) ---
-  // Automatically opens a Dofus Tactical Battle whenever a dungeon, explore encounter,
-  // bounty, or boss rush spawns an activeMonster without an existing tacticalBattle.
+  // --- BACKGROUND ADVENTURE / AUTO-COMBAT LOOP ---
   useEffect(() => {
-    if (!characterCreated || !activeMonster || tacticalBattle || isRecovering) return;
-    const cls = CLASSES[selectedClassId] || CLASSES.iop;
-    const battle = createTacticalBattle({
-      playerName: charName || cls.name,
-      playerClass: cls,
-      playerLevel: level,
-      playerCurrentHp: Math.max(1, currentHp),
-      playerStats: {
-        maxHp: computedStats.maxHp,
-        ap: computedStats.ap,
-        mp: computedStats.mp,
-        strength: computedStats.strength,
-        intelligence: computedStats.intelligence,
-        agility: computedStats.agility,
-        chance: computedStats.chance,
-        wisdom: computedStats.wisdom,
-        damage: computedStats.damage,
-        critChance: computedStats.critChance,
-        frostResist: (computedStats as any).frostResist || 0,
-      },
-      enemies: [activeMonster],
-      isDungeon: Boolean(activeDungeonId),
-      stars: (activeMonster as any).stars || 0,
-      idolMonsterDamageBoostPct: idolMods?.monsterDamageBoostPct || 0,
-    });
-    setTacticalBattle(battle);
-  }, [characterCreated, activeMonster, tacticalBattle, isRecovering, selectedClassId, charName, level, currentHp, computedStats, activeDungeonId, idolMods]);
+    if (!characterCreated || adventurePaused || isRecovering) return;
 
-  const handleEngageZoneGroup = useCallback((group: ZoneMonsterGroup) => {
-    if (isRecovering || group.monsters.length === 0) return;
-    const cls = CLASSES[selectedClassId] || CLASSES.iop;
-    const preparedEnemies = group.monsters.map((m, idx) => {
-      const isArch = group.isArchmonster && idx === 0;
-      return {
-        ...m,
-        name: isArch ? `👑 Archmonster ${m.name}`.replace(' (Boss)', '') : m.name,
-        maxHp: Math.round(m.maxHp * (isArch ? 1.5 : 1)),
-        damageMin: Math.round(m.damageMin * (isArch ? 1.2 : 1)),
-        damageMax: Math.round(m.damageMax * (isArch ? 1.2 : 1)),
-        isArchmonster: isArch,
-        stars: group.stars,
-      };
-    });
+    // Background power-saving: when tab is hidden, tick at 1000ms instead of 100ms
+    // and advance progress by timestamp delta. Drops timer interrupts by 90%
+    // while keeping combat timing mathematically identical!
+    const isHidden = isDocumentHiddenRef.current;
+    const intervalTime = isHidden ? 1000 : 200;
+    let lastTick = Date.now();
 
-    const lead = { ...preparedEnemies[0], hp: preparedEnemies[0].maxHp };
-    setActiveMonster(lead);
-    activeMonsterRef.current = lead;
+    const timer = setInterval(() => {
+      if (!activeMonsterRef.current) return;
 
-    // Roll Dofus Challenge
-    if (Math.random() < 0.7) {
-      const randomChall = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
-      setActiveChallenge({ ...randomChall, status: 'active' });
-    } else {
-      setActiveChallenge(null);
-    }
-    setChallengeTurns(0);
-    setFoodUsesThisCombat(0);
+      const now = Date.now();
+      const deltaMs = Math.min(2000, Math.max(50, now - lastTick));
+      lastTick = now;
 
-    const battle = createTacticalBattle({
-      playerName: charName || cls.name,
-      playerClass: cls,
-      playerLevel: level,
-      playerCurrentHp: Math.max(1, currentHp),
-      playerStats: {
-        maxHp: computedStats.maxHp,
-        ap: computedStats.ap,
-        mp: computedStats.mp,
-        strength: computedStats.strength,
-        intelligence: computedStats.intelligence,
-        agility: computedStats.agility,
-        chance: computedStats.chance,
-        wisdom: computedStats.wisdom,
-        damage: computedStats.damage,
-        critChance: computedStats.critChance,
-        frostResist: (computedStats as any).frostResist || 0,
-      },
-      enemies: preparedEnemies,
-      isDungeon: false,
-      stars: group.stars,
-      idolMonsterDamageBoostPct: idolMods?.monsterDamageBoostPct || 0,
-    });
-    setTacticalBattle(battle);
-    addLog(`⚔️ Engaged ${preparedEnemies.length} monster(s) in tactical combat (${group.stars > 0 ? `${group.stars}⭐` : 'Standard'})!`, 'info');
-  }, [isRecovering, selectedClassId, charName, level, currentHp, computedStats, idolMods]);
+      // Haste of the Anomaly: -5% combat cycle time per level (max 10 levels => -50%)
+      const hasteLvl = Math.min(10, prestigeUpgrades?.haste || 0);
+      const hasteSpeedMult = 1 / Math.max(0.5, 1 - hasteLvl * 0.05);
+      const progressDelta = (deltaMs / 2000) * 100 * hasteSpeedMult;
+      combatProgressRef.current += progressDelta;
 
-  const handleTacticalBattleFinished = useCallback((result: 'victory' | 'defeat' | 'flee', finalState: TacticalBattleState) => {
-    const hero = finalState.entities.find(e => e.isPlayerHero);
-    const enemyEntities = finalState.entities.filter(e => e.team === 'enemy' && !e.isSummon);
-    const leadMob = enemyEntities[0]?.monsterTemplate || activeMonsterRef.current;
-
-    setTacticalBattle(null);
-
-    if (hero) {
-      setCurrentHp(Math.max(0, Math.min(computedStats.maxHp, hero.hp)));
-    }
-
-    if (result === 'victory') {
-      // Evaluate challenge status from tactical battle telemetry
-      if (activeChallenge?.name === 'Blitzkrieg' && finalState.turnsTakenByPlayer > 3) {
-        setActiveChallenge((c: any) => c ? { ...c, status: 'failed' } : null);
-      }
-      if (activeChallenge?.name === 'Overkill' && finalState.playerTookDamage) {
-        setActiveChallenge((c: any) => c ? { ...c, status: 'failed' } : null);
-      }
-      if (finalState.enutrofGreedStacks > 0 && selectedClassId === 'enutrof') {
-        const greedBonusGold = finalState.enutrofGreedStacks * Math.max(3, level * 2);
-        setGold(prev => prev + greedBonusGold);
-        addLog(`💰 [Enutrof Greed] x${finalState.enutrofGreedStacks} crit stacks yielded +${greedBonusGold} bonus Kamas!`, 'success');
-      }
-
-      const starMult = 1 + (finalState.stars || 0) * 0.2;
-      // Grant full rewards for every monster defeated in the tactical pack!
-      enemyEntities.forEach((ent) => {
-        const tmpl = ent.monsterTemplate || leadMob;
-        if (tmpl) {
-          handleMonsterDefeated({
-            ...tmpl,
-            xpReward: Math.round((tmpl.xpReward || 10) * starMult),
-            goldReward: Math.round((tmpl.goldReward || 5) * starMult),
-          });
+      if (!isDocumentHiddenRef.current) {
+        const el = document.getElementById('combat-progress-bar');
+        if (el) {
+          el.style.width = `${Math.min(100, combatProgressRef.current)}%`;
         }
-      });
-    } else if (result === 'defeat') {
-      if (leadMob) {
-        handlePlayerDefeated(leadMob);
-      } else {
-        setActiveMonster(null);
-        activeMonsterRef.current = null;
-        setIsRecovering(true);
+        const elMini = document.getElementById('combat-progress-bar-mini');
+        if (elMini) {
+          elMini.style.width = `${Math.min(100, combatProgressRef.current)}%`;
+        }
       }
-    } else {
-      // Flee
-      setActiveMonster(null);
-      activeMonsterRef.current = null;
-      addLog('🏳️ You retreated from tactical combat.', 'info');
-    }
-  }, [computedStats.maxHp, activeChallenge, selectedClassId]);
 
-  // Legacy idle auto-combat loop disabled — game is now full Dofus turn-based PvE tactical combat.
-  useEffect(() => {
-    return;
+      if (combatProgressRef.current >= 100) {
+        // Action tick! Both deal damage
+        performCombatActionRef.current();
+        combatProgressRef.current = 0;
+        if (!isDocumentHiddenRef.current) {
+          const el = document.getElementById('combat-progress-bar');
+          if (el) el.style.width = '0%';
+          const elMini = document.getElementById('combat-progress-bar-mini');
+          if (elMini) elMini.style.width = '0%';
+        }
+      }
+    }, intervalTime);
+
+    return () => clearInterval(timer);
   }, [characterCreated, adventurePaused, isRecovering, prestigeUpgrades?.haste, isTabVisible]);
 
   useEffect(() => {
@@ -8604,7 +8452,12 @@ export const App: React.FC = () => {
         setIsRecovering(false);
         const targetHp = recoveryMaxHpRef.current > 0 ? recoveryMaxHpRef.current : 100;
         setCurrentHp(targetHp);
-        addLog('💖 Fully recovered! Click a monster group on the map to enter tactical combat.', 'success');
+        if (!exploreModeActiveRef.current) {
+          spawnMonsterRef.current();
+          addLog('💖 Fully recovered! Returning to combat.', 'success');
+        } else {
+          addLog('💖 Fully recovered! Ready to explore again.', 'success');
+        }
         recoveryProgressRef.current = 0;
         if (!isDocumentHiddenRef.current) {
           const el = document.getElementById('recovery-progress-bar');
@@ -10967,8 +10820,8 @@ export const App: React.FC = () => {
           <div className="auth-screen-content">
             {screen === 'auth' ? (
               <div className="creation-main-card" style={{ maxWidth: '460px' }}>
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '24px' }}>
+                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ display: 'block', margin: '0 auto', maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
                   <h2 style={{ fontSize: '1.2rem', color: 'var(--c-gold)', marginTop: '16px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 'bold' }}>
                     Account Login / Creation
                   </h2>
@@ -11067,8 +10920,8 @@ export const App: React.FC = () => {
               </div>
             ) : (
               <div className="creation-main-card">
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', textAlign: 'center', marginBottom: '22px' }}>
+                  <img src={logoImg} alt="Astrubian Tales Logo" style={{ display: 'block', margin: '0 auto', maxWidth: '230px', width: '100%', height: 'auto', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
 
                   {sessionUser ? (
                     <div className="account-pill-bar">
@@ -11079,7 +10932,7 @@ export const App: React.FC = () => {
                         Sign Out
                       </button>
                     </div>
-                  ) : (
+                  ) : isSupabaseConfigured() ? (
                     <div className="account-pill-bar">
                       <span>Playing in <strong style={{ color: '#10b981' }}>Guest Mode</strong></span>
                       <span>|</span>
@@ -11087,7 +10940,7 @@ export const App: React.FC = () => {
                         Back to Sign In
                       </button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Dofus Server Selection Tabs */}
@@ -11352,30 +11205,7 @@ export const App: React.FC = () => {
                             })}
                           </div>
                         </div>
-                      ) : (
-                        <div
-                          style={{
-                            background: isTemporisServer ? 'rgba(245, 158, 11, 0.08)' : 'rgba(59, 130, 246, 0.08)',
-                            border: `1px dashed ${isTemporisServer ? 'rgba(245, 158, 11, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`,
-                            borderRadius: '12px',
-                            padding: '18px 14px',
-                            textAlign: 'center',
-                            marginBottom: '16px'
-                          }}
-                        >
-                          <div style={{ fontSize: '1.8rem', marginBottom: '6px' }}>
-                            {isTemporisServer ? '⚡' : '🛡️'}
-                          </div>
-                          <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.94rem', marginBottom: '4px' }}>
-                            No characters on {isTemporisServer ? `Temporis #${temporisSchedule.currentEdition.editionNumber}` : 'Classic Server (Astrub)'}
-                          </div>
-                          <div style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.4 }}>
-                            {isTemporisServer
-                              ? `Create a seasonal character below to rush from Level 1 with 4x XP, 3x Drops, and earn Tempotons!`
-                              : `Create an adventurer below to explore the World of Twelve with classic eternal progression.`}
-                          </div>
-                        </div>
-                      )}
+                      ) : null}
                     </div>
                   );
                 })()}
@@ -11941,7 +11771,7 @@ export const App: React.FC = () => {
                 >
                   <span style={{ color: '#f59e0b', fontWeight: 'bold' }}>⚡ Temporis:</span>
                   <span style={{ color: isTemporis ? '#fbbf24' : '#34d399', fontWeight: 'bold' }}>
-                    {isTemporis ? <>{tempotons} ⚡ (<TemporisCountdown />)</> : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : 'Countdown'}
+                    {isTemporis ? <>{tempotons} ⚡ (<TemporisCountdown />)</> : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : <TemporisCountdown />}
                   </span>
                 </div>
 
@@ -12051,7 +11881,7 @@ export const App: React.FC = () => {
 
                 {isMobileMenuOpen && (
                   <div className="mobile-nav-dropdown">
-                    {MOBILE_NAV_TABS.map(tab => (
+                    {MOBILE_NAV_TABS.filter(tab => !tab.requiresSupabase || isSupabaseConfigured()).map(tab => (
                       <button
                         key={tab.id}
                         onClick={() => { handleTabChange(tab.id); setIsMobileMenuOpen(false); }}
@@ -12139,20 +11969,6 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'armory' ? 'active' : ''}`} onClick={() => handleTabChange('armory')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Shield size={16} />
-                    <span>Armory Presets 🛡️</span>
-                  </div>
-                </button>
-
-                <button className={`sidebar-nav-btn ${activeTab === 'forgemagery' ? 'active' : ''}`} onClick={() => handleTabChange('forgemagery')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={16} />
-                    <span>Forgemagie 🔨</span>
-                  </div>
-                </button>
-
                 <button className={`sidebar-nav-btn ${activeTab === 'spells' ? 'active' : ''}`} onClick={() => handleTabChange('spells')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Zap size={16} />
@@ -12183,20 +11999,6 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'treasure' ? 'active' : ''}`} onClick={() => handleTabChange('treasure')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={16} />
-                    <span>Treasure Hunts 🧭</span>
-                  </div>
-                </button>
-
-                <button className={`sidebar-nav-btn ${activeTab === 'dreams' ? 'active' : ''}`} onClick={() => handleTabChange('dreams')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={16} />
-                    <span>Infinite Dreams 🌀</span>
-                  </div>
-                </button>
-
                 <button className={`sidebar-nav-btn ${activeTab === 'achievements' ? 'active' : ''}`} onClick={() => handleTabChange('achievements')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Award size={16} />
@@ -12211,42 +12013,46 @@ export const App: React.FC = () => {
                   </div>
                 </button>
 
-                <div className="sidebar-category-header">Multiplayer & Arena</div>
+                {isSupabaseConfigured() && (
+                  <>
+                    <div className="sidebar-category-header">Multiplayer & Arena</div>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'kolossium' ? 'active' : ''}`} onClick={() => handleTabChange('kolossium')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Swords size={16} />
-                    <span>Kolossium 🏟️</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'kolossium' ? 'active' : ''}`} onClick={() => handleTabChange('kolossium')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Swords size={16} />
+                        <span>Kolossium 🏟️</span>
+                      </div>
+                    </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'taxcollectors' ? 'active' : ''}`} onClick={() => handleTabChange('taxcollectors')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Shield size={16} />
-                    <span>Tax Collectors 🐴</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'taxcollectors' ? 'active' : ''}`} onClick={() => handleTabChange('taxcollectors')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Shield size={16} />
+                        <span>Tax Collectors 🐴</span>
+                      </div>
+                    </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Award size={16} />
-                    <span>Social & Rank 🏆</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'social' ? 'active' : ''}`} onClick={() => handleTabChange('social')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Award size={16} />
+                        <span>Social & Rank 🏆</span>
+                      </div>
+                    </button>
 
-                <button className={`sidebar-nav-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Swords size={16} />
-                    <span>Colosseum 🏟️</span>
-                  </div>
-                </button>
+                    <button className={`sidebar-nav-btn ${activeTab === 'colosseum' ? 'active' : ''}`} onClick={() => handleTabChange('colosseum')}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Swords size={16} />
+                        <span>Colosseum 🏟️</span>
+                      </div>
+                    </button>
+                  </>
+                )}
               </div>
 
             </div>
 
             {/* Main Tab Panel Display */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', minWidth: 0 }}>
-              {(activeMonster || tacticalBattle || activeDungeonId) && activeTab !== 'adventure' && (
+              {(activeMonster || activeDungeonId) && activeTab !== 'adventure' && (
                 <div className="glass-panel combat-mini-monitor" style={{
                   display: 'flex',
                   flexDirection: 'row',
@@ -12620,56 +12426,146 @@ export const App: React.FC = () => {
                     );
                   })()}
 
-                  {/* Dofus Turn-Based Tactical Arena OR Interactive Zone Map Screen */}
-                  <div ref={combatArenaRef} style={{ width: '100%' }}>
-                    {isRecovering ? (
+                  {/* Active Fight Arena Container */}
+                  <div
+                    ref={combatArenaRef}
+                    className="fight-arena-new"
+                  >
+
+                    {/* Atmospheric Comic Impact Overlay */}
+                    <div className="ankama-comic-burst-container">
+                      <div className="ankama-comic-burst burst-slash">⚔️ SLASH!</div>
+                      <div className="ankama-comic-burst burst-crit">💥 CRIT!</div>
+                      <div className="ankama-comic-burst burst-hit">💢 BAM!</div>
+                    </div>
+
+                    {/* Render Combat Floating Text */}
+                    {floatingTexts.map(t => (
                       <div
+                        key={t.id}
+                        className={`floating-combat-text ${t.isCrit ? 'crit' : ''}`}
                         style={{
-                          background: 'rgba(15, 23, 42, 0.9)',
-                          border: '1px solid rgba(239, 68, 68, 0.45)',
-                          borderRadius: '14px',
-                          padding: '28px 20px',
-                          textAlign: 'center',
+                          color: t.color,
+                          top: t.side === 'player' ? '30%' : '30%',
+                          left: t.side === 'player' ? `calc(25% + ${t.offsetX}px)` : `calc(75% + ${t.offsetX}px)`,
+                          marginTop: `${t.offsetY}px`
                         }}
                       >
-                        <Skull size={36} color="var(--c-red)" style={{ margin: '0 auto 10px auto', display: 'block' }} />
-                        <div style={{ fontSize: '0.95rem', color: 'var(--c-red)', fontWeight: 800, marginBottom: '6px' }}>
-                          RECOVERING AT ASTRUB PHOENIX...
+                        {t.isCrit ? '🔥 ' : ''}{t.text}
+                      </div>
+                    ))}
+
+                    {/* Left side: Character Card */}
+                    <div className="arena-entity-card">
+                      <div className="arena-entity-image-box">
+                        <img src={classTemplate.img} alt={charName} className="arena-entity-image ankama-player-alive" />
+                      </div>
+                      <h3 className="arena-entity-name">{charName}</h3>
+                      <div className="arena-entity-desc" style={{ color: classTemplate.color }}>Lvl {level} {classTemplate.name}</div>
+                      <div style={{ display: 'flex', gap: '8px', fontSize: '0.68rem', fontWeight: 'bold', color: 'var(--c-text-muted)', marginBottom: '6px' }}>
+                        <span style={{ color: '#38bdf8' }}>⚡ {computedStats.ap} AP</span>
+                        <span style={{ color: '#4ade80' }}>👟 {computedStats.mp} MP</span>
+                      </div>
+
+                      <div className="arena-entity-hp-row">
+                        <span>HP:</span>
+                        <span className="arena-entity-hp-val">{currentHp} / {computedStats.maxHp}</span>
+                      </div>
+                      <div className="arena-progress-container">
+                        <div className="arena-progress-fill-hp" style={{ width: `${(currentHp / computedStats.maxHp) * 100}%` }} />
+                      </div>
+                    </div>
+
+                    {/* Middle: Turn Progress & VS icon */}
+                    <div className="arena-vs-panel">
+                      {isRecovering ? (
+                        <div style={{ width: '130px', textAlign: 'center' }}>
+                          <Skull size={32} color="var(--c-red)" style={{ margin: '0 auto 8px auto', display: 'block' }} />
+                          <div style={{ fontSize: '0.75rem', color: 'var(--c-red)', fontWeight: 'bold' }}>RECOVERING</div>
+                          <div className="arena-progress-container" style={{ marginTop: '8px' }}>
+                            <div id="recovery-progress-bar" className="arena-progress-fill-hp" style={{ width: `${recoveryProgressRef.current}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
+                          </div>
                         </div>
-                        <div className="arena-progress-container" style={{ maxWidth: '280px', margin: '0 auto' }}>
-                          <div
-                            id="recovery-progress-bar"
-                            className="arena-progress-fill-hp"
-                            style={{ width: `${recoveryProgressRef.current}%`, background: 'var(--c-red)' }}
-                          />
+                      ) : (
+                        <div style={{ width: '100%', textAlign: 'center' }}>
+                          <div className="arena-vs-icon-box" style={{ margin: '0 auto 8px auto' }}>
+                            <Swords size={20} color="var(--c-gold)" />
+                          </div>
+
+                          <div className="arena-control-row">
+                            <button
+                              onClick={() => toggleAdventurePaused()}
+                              className={`arena-play-pause-btn ${adventurePaused ? 'paused' : 'playing'}`}
+                              title={adventurePaused ? "Resume auto-combat" : "Pause auto-combat"}
+                            >
+                              {adventurePaused ? <Play size={12} fill="currentColor" /> : <Pause size={12} fill="currentColor" />}
+                              <span>{adventurePaused ? 'Resume' : 'Pause'}</span>
+                            </button>
+                            <select
+                              value={autoPauseHpThreshold}
+                              onChange={(e) => setAutoPauseHpThreshold(Number(e.target.value))}
+                              title="Auto-pause adventure when HP drops below this fraction of your max HP."
+                              className="arena-pause-select"
+                            >
+                              <option value={0}>🛡️ Off</option>
+                              <option value={0.15}>🛡️ 15% HP</option>
+                              <option value={0.25}>🛡️ 25% HP</option>
+                              <option value={0.4}>🛡️ 40% HP</option>
+                              <option value={0.6}>🛡️ 60% HP</option>
+                            </select>
+                          </div>
+
+                          <div style={{ width: '100%', marginTop: '4px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'center', fontSize: '0.6rem', color: 'var(--c-text-muted)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>
+                              <span>Turn Charge</span>
+                            </div>
+                            <div className="arena-progress-container">
+                              <div id="combat-progress-bar" className="arena-progress-fill-combat" style={{ width: `${combatProgressRef.current}%` }} />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right side: Monster Card */}
+                    {activeMonster ? (
+                      <div className="arena-entity-card">
+                        <div className="arena-entity-image-box">
+                          {activeMonster.img && (activeMonster.img.startsWith('/') || activeMonster.img.includes('data:') || activeMonster.img.includes('blob:') || activeMonster.img.includes('static') || activeMonster.img.includes('assets/')) ? (
+                            <img
+                              src={activeMonster.img}
+                              alt={activeMonster.name}
+                              className="arena-entity-image ankama-monster-alive"
+                              style={{
+                                mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeMonster.type) ? 'screen' : 'normal'
+                              }}
+                            />
+                          ) : (
+                            <span className="arena-entity-emoji">{activeMonster.img || '👾'}</span>
+                          )}
+                        </div>
+                        <h3 className="arena-entity-name" style={{ color: activeMonster.isArchmonster ? '#fbbf24' : activeMonster.color, textShadow: activeMonster.isArchmonster ? '0 0 10px rgba(251, 191, 36, 0.4)' : undefined }}>
+                          {activeMonster.isArchmonster ? '👑 ' : ''}{activeMonster.name}
+                        </h3>
+                        <div className="arena-entity-desc">
+                          <span style={{ background: 'rgba(255,255,255,0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)', fontWeight: 'bold' }}>
+                            Lvl {activeMonster.level}
+                          </span>
+                          {' '}{activeMonster.type ? activeMonster.type.toUpperCase().replace('_', ' ') : 'Monster'}
+                        </div>
+
+                        <div className="arena-entity-hp-row">
+                          <span>HP:</span>
+                          <span className="arena-entity-hp-val">{activeMonster.hp} / {activeMonster.maxHp}</span>
+                        </div>
+                        <div className="arena-progress-container">
+                          <div className="arena-progress-fill-hp" style={{ width: `${(activeMonster.hp / activeMonster.maxHp) * 100}%`, background: 'var(--c-red)', boxShadow: '0 0 6px rgba(239, 68, 68, 0.35)' }} />
                         </div>
                       </div>
-                    ) : tacticalBattle ? (
-                      <TacticalArena
-                        battle={tacticalBattle}
-                        onUpdateBattle={setTacticalBattle}
-                        onBattleFinished={handleTacticalBattleFinished}
-                        activeChallenge={activeChallenge}
-                        inventory={inventory}
-                        onUseFood={handleUseFood}
-                        foodCooldownRemainingMs={breadCooldownRemainingMs}
-                        foodUsesThisCombat={foodUsesThisCombat}
-                        maxFoodPerFight={MAX_FOOD_PER_FIGHT}
-                        syncPlayerHp={setCurrentHp}
-                      />
                     ) : (
-                      <ZoneMapScreen
-                        selectedZone={selectedZone}
-                        onSelectZone={handleZoneSelect}
-                        playerLevel={level}
-                        playerImg={classTemplate.img}
-                        playerAvatar={classTemplate.avatar}
-                        playerName={charName}
-                        onEngageGroup={handleEngageZoneGroup}
-                        onEnterDungeon={enterDungeonFromExplore}
-                        inventory={inventory}
-                        isRecovering={isRecovering}
-                      />
+                      <div style={{ width: '220px', textAlign: 'center', color: 'var(--c-text-muted)', fontSize: '0.8rem', zIndex: 10 }}>
+                        Searching for monsters...
+                      </div>
                     )}
                   </div>
 
