@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Swords,
@@ -33,15 +33,15 @@ import {
 } from 'lucide-react';
 import './App.css';
 import { ItemIcon } from './components/ItemIcon';
-import { MasteryTab } from './components/MasteryTab';
-import { StatsTab } from './components/StatsTab';
 import { RecipeCard } from './components/RecipeCard';
 import { Pagination } from './components/Pagination';
 import { QuestCard } from './components/QuestCard';
-import { EncyclopediaTab } from './components/EncyclopediaTab';
-import { ExploreTab } from './components/ExploreTab';
-import { TacticalArena } from './components/TacticalArena';
-import { ZoneMapScreen } from './components/ZoneMapScreen';
+const MasteryTab = lazy(() => import('./components/MasteryTab').then(m => ({ default: m.MasteryTab })));
+const StatsTab = lazy(() => import('./components/StatsTab').then(m => ({ default: m.StatsTab })));
+const EncyclopediaTab = lazy(() => import('./components/EncyclopediaTab').then(m => ({ default: m.EncyclopediaTab })));
+const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
+const TacticalArena = lazy(() => import('./components/TacticalArena').then(m => ({ default: m.TacticalArena })));
+const ZoneMapScreen = lazy(() => import('./components/ZoneMapScreen').then(m => ({ default: m.ZoneMapScreen })));
 import { createTacticalBattle, type TacticalBattleState } from './game/TacticalCombat';
 import type { ZoneMonsterGroup } from './game/TacticalMaps';
 
@@ -92,10 +92,10 @@ import { type ChatMessage } from './components/ChatWindow';
 import RaidPanel from './components/RaidPanel';
 import { msUntilNextWorldBossEvent } from './game/WorldBosses';
 
-// Round 3 codex wiring (read-only panels)
-import TrophyRoomPanel from './components/TrophyRoomPanel';
-import LoreBookPanel from './components/LoreBookPanel';
-import TalentTreePanel from './components/TalentTreePanel';
+// Round 3 codex wiring (read-only panels — lazy-loaded)
+const TrophyRoomPanel = lazy(() => import('./components/TrophyRoomPanel'));
+const LoreBookPanel = lazy(() => import('./components/LoreBookPanel'));
+const TalentTreePanel = lazy(() => import('./components/TalentTreePanel'));
 import type { ClassId as TalentClassId } from './game/TalentTrees';
 import { aggregateTalentEffects, TALENT_TREES } from './game/TalentTrees';
 
@@ -107,7 +107,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { useDialog } from './components/useDialog';
 import ResetCountdown from './components/ResetCountdown';
 import LoadoutsPanel from './components/LoadoutsPanel';
-import LoginStreakPanel from './components/LoginStreakPanel';
+const LoginStreakPanel = lazy(() => import('./components/LoginStreakPanel'));
 import { isDailyLoginAvailable, type DailyLoginState } from './game/DailyLogin';
 import {
   type Loadout,
@@ -128,9 +128,9 @@ import {
   MAX_WISHLIST_ENTRIES,
 } from './game/ShoppingList';
 import { log, setDevLogsEnabled } from './game/Logger';
-import DailyContractsPanel from './components/DailyContractsPanel';
-import ExpeditionsPanel from './components/ExpeditionsPanel';
-import AlmanaxPassPanel from './components/AlmanaxPassPanel';
+const DailyContractsPanel = lazy(() => import('./components/DailyContractsPanel'));
+const ExpeditionsPanel = lazy(() => import('./components/ExpeditionsPanel'));
+const AlmanaxPassPanel = lazy(() => import('./components/AlmanaxPassPanel'));
 import GuildBankPanel from './components/GuildBankPanel';
 import {
   type GameSettings,
@@ -157,18 +157,18 @@ import { getWeeklyQuest, getWeekKey, getWeeklyResetIn, type WeeklyQuest } from '
 import { getSeasonInfo, getSeasonalObjectives, getSeasonRewards, type SeasonalObjective, type SeasonReward } from './game/SeasonalLadder';
 import { currentWorldBoss, isWorldBossActive, fetchWorldBossServer, submitWorldBossDamage, type WorldBossServer } from './game/WorldBosses';
 import { COSMETIC_SKINS, type CosmeticSkin } from './game/Cosmetics';
-// 6 Core Expansion Systems
-import { IdolsPanel } from './components/IdolsPanel';
+// 6 Core Expansion Systems (lazy-loaded)
+const IdolsPanel = lazy(() => import('./components/IdolsPanel').then(m => ({ default: m.IdolsPanel })));
 import { getInitialUnlockedIdols, computeIdolModifiers, MAX_ACTIVE_IDOLS, type Idol } from './game/Idols';
-import { CompanionsPanel } from './components/CompanionsPanel';
+const CompanionsPanel = lazy(() => import('./components/CompanionsPanel').then(m => ({ default: m.CompanionsPanel })));
 import { COMPANIONS_DATABASE, computeCompanionStats, type Companion, type CompanionState } from './game/Companions';
-import { LivingItemsPanel } from './components/LivingItemsPanel';
+const LivingItemsPanel = lazy(() => import('./components/LivingItemsPanel').then(m => ({ default: m.LivingItemsPanel })));
 import { LIVING_ITEMS_CONFIG, feedLivingItem, getRandomLivingQuote, type LivingItemData, type LivingItemSlot } from './game/LivingItems';
-import { BreedingPanel } from './components/BreedingPanel';
+const BreedingPanel = lazy(() => import('./components/BreedingPanel').then(m => ({ default: m.BreedingPanel })));
 import { rollWildDragoturkey, PADDOCK_FAST_GESTATION_MS, type DragoturkeyInstance, type BreedingPaddockSlot } from './game/Breeding';
-import { DofusAwakeningPanel } from './components/DofusAwakeningPanel';
+const DofusAwakeningPanel = lazy(() => import('./components/DofusAwakeningPanel').then(m => ({ default: m.DofusAwakeningPanel })));
 import { PRIMORDIAL_DOFUSES, getInitialDofusAwakeningState, type DofusAwakeningState, type PrimordialDofusConfig, type PrimordialDofusId } from './game/DofusAwakening';
-import { MerchantPanel } from './components/MerchantPanel';
+const MerchantPanel = lazy(() => import('./components/MerchantPanel').then(m => ({ default: m.MerchantPanel })));
 import { getInitialMerchantStallState, simulateMerchantSales, type MerchantStallState, type MerchantListing } from './game/MerchantMode';
 // 6 Advanced Endgame Expansions
 import { KolossiumPanel } from './components/KolossiumPanel';
@@ -183,8 +183,8 @@ import { TaxCollectorsPanel } from './components/TaxCollectorsPanel';
 import { INITIAL_TAX_COLLECTOR_STATE, simulatePercepteurHarvest, type TaxCollectorState } from './game/TaxCollectors';
 import { ArmoryPanel } from './components/ArmoryPanel';
 import { INITIAL_ARMORY_STATE, type ArmoryState, type SavedLoadout } from './game/ArmoryLoadouts';
-import { TemporisModal } from './components/TemporisModal';
-import { TemporisArchivedModal } from './components/TemporisArchivedModal';
+const TemporisModal = lazy(() => import('./components/TemporisModal').then(m => ({ default: m.TemporisModal })));
+const TemporisArchivedModal = lazy(() => import('./components/TemporisArchivedModal').then(m => ({ default: m.TemporisArchivedModal })));
 import {
   getTemporisScheduleInfo,
   getTemporisAccountData,
@@ -1122,6 +1122,60 @@ const getBaseRecipeId = (instanceId: string): string => {
   return instanceId.replace(/-\d+(?:-\d+)?$/, '');
 };
 
+const statsSignature = (inst: EquipmentItem): string =>
+  JSON.stringify(
+    Object.entries(inst.stats || {})
+      .filter(([, v]) => (v as number) !== 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+  );
+
+// O(1) monster lookup by type (avoids repeated linear scans in render)
+const MONSTERS_BY_TYPE = new Map(MONSTERS.map(m => [m.type, m]));
+
+// Isolated 1s Temporis countdown leaf component so root App does not re-render every second
+const TemporisCountdown: React.FC = React.memo(() => {
+  const [formatted, setFormatted] = useState(() => getTemporisScheduleInfo().formattedCountdown);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setFormatted(getTemporisScheduleInfo().formattedCountdown);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <>{formatted}</>;
+});
+
+// Unified mobile nav tab definitions shared by trigger label and dropdown options
+const MOBILE_NAV_TABS: readonly { id: 'adventure' | 'gathering' | 'crafting' | 'quests' | 'shop' | 'inventory' | 'spells' | 'pets' | 'mastery' | 'achievements' | 'anomaly' | 'social' | 'colosseum' | 'encyclopedia' | 'idols' | 'living' | 'market' | 'dofus' | 'kolossium' | 'treasure' | 'dreams' | 'forgemagery' | 'taxcollectors' | 'armory'; label: string }[] = [
+  { id: 'adventure', label: '⚔️ Adventure' },
+  { id: 'gathering', label: '🌾 Farming' },
+  { id: 'crafting', label: '🔨 Crafting' },
+  { id: 'quests', label: '📜 Quests' },
+  { id: 'shop', label: '📊 Stats' },
+  { id: 'inventory', label: '🎒 Inventory' },
+  { id: 'spells', label: '⚡ Spells' },
+  { id: 'pets', label: '🐾 Pets' },
+  { id: 'mastery', label: '👑 Mastery' },
+  { id: 'achievements', label: '⭐ Succès' },
+  { id: 'anomaly', label: '🌌 Zaap Anomaly' },
+  { id: 'social', label: '🏆 Social & Rank' },
+  { id: 'colosseum', label: '🏟️ Colosseum' },
+  { id: 'encyclopedia', label: '📖 Encyclopedia' },
+  { id: 'idols', label: '🗿 Idols' },
+  { id: 'living', label: '🎩 Living Items' },
+  { id: 'market', label: '🎒 Market Stall' },
+  { id: 'dofus', label: '🐉 Dofus Awakening' },
+  { id: 'kolossium', label: '🏟️ Kolossium' },
+  { id: 'treasure', label: '🧭 Treasure Hunts' },
+  { id: 'dreams', label: '🌀 Infinite Dreams' },
+  { id: 'forgemagery', label: '🔨 Forgemagie' },
+  { id: 'taxcollectors', label: '🐴 Tax Collectors' },
+  { id: 'armory', label: '🛡️ Armory Presets' },
+];
+
+const MOBILE_NAV_LABEL_BY_ID: Record<string, string> = Object.fromEntries(
+  MOBILE_NAV_TABS.map(t => [t.id, t.label])
+);
+
 // Estimate an item's level when not catalogued in ITEMS_DATABASE
 const RARITY_LEVEL_FALLBACK: Record<string, number> = {
   common: 5,
@@ -1493,6 +1547,17 @@ export const SET_LEVELS: Record<string, number> = {
   soft_oak_set: 100,
   moowolf_set: 110,
 };
+
+// Pre-sorted shallow copy of SETS_DATABASE + O(1) recipes-by-set index (never mutate SETS_DATABASE during render)
+const SORTED_SETS = [...SETS_DATABASE].sort((a, b) => (SET_LEVELS[a.id] || 0) - (SET_LEVELS[b.id] || 0));
+const RECIPES_BY_SET = new Map<string, EquipmentItem[]>();
+for (const r of RECIPES) {
+  if (r.setName) {
+    const arr = RECIPES_BY_SET.get(r.setName);
+    if (arr) arr.push(r);
+    else RECIPES_BY_SET.set(r.setName, [r]);
+  }
+}
 
 export const getOptimalLevel = (recipe: EquipmentItem): number => {
   if (recipe.setName && SET_LEVELS[recipe.setName] !== undefined) {
@@ -2128,11 +2193,19 @@ export const App: React.FC = () => {
   });
   const [temporisSchedule, setTemporisSchedule] = useState(() => getTemporisScheduleInfo());
 
-  // Timer updating Temporis countdowns every second
+  // Check Temporis phase/edition transitions every 60s without re-rendering root App every second
+  // (live 1s countdown is isolated inside <TemporisCountdown />)
   useEffect(() => {
     const timer = setInterval(() => {
-      setTemporisSchedule(getTemporisScheduleInfo());
-    }, 1000);
+      const next = getTemporisScheduleInfo();
+      setTemporisSchedule(prev =>
+        prev.phase === next.phase &&
+        prev.currentEdition.editionNumber === next.currentEdition.editionNumber &&
+        prev.nextEdition.editionNumber === next.nextEdition.editionNumber
+          ? prev
+          : next
+      );
+    }, 60000);
     return () => clearInterval(timer);
   }, []);
 
@@ -3017,6 +3090,152 @@ export const App: React.FC = () => {
   useEffect(() => { setCraftingEquipPage(0); }, [craftingSearch, craftingFilter, craftingStatFilter, craftingViewMode, craftingSubTab]);
   useEffect(() => { setCraftingConsumablesPage(0); }, [craftingSearch, craftingFilter, craftingSubTab]);
   useEffect(() => { setQuestsPage(0); }, [questsSubTab]);
+
+  // --- Memoized lookup sets/maps and filtered lists (eliminates O(N^2) work & localStorage reads in render) ---
+  const completedQuestsSet = useMemo(() => new Set(completedQuests), [completedQuests]);
+
+  const craftedCountByBaseId = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of craftedInventory) {
+      const baseId = getBaseRecipeId(item.id);
+      counts.set(baseId, (counts.get(baseId) || 0) + 1);
+    }
+    return counts;
+  }, [craftedInventory]);
+
+  const sortedEquipRecipes = useMemo(() => {
+    const q = craftingSearch.toLowerCase();
+    return RECIPES.filter(recipe => {
+      if (recipe.slot === 'dofus') return false;
+      const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
+      if (!isEquip) return false;
+      const matchesSearch = recipe.name.toLowerCase().includes(q);
+      const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+      const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
+      return matchesSearch && matchesSlot && matchesStat;
+    }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
+  }, [craftingSearch, craftingFilter, craftingStatFilter]);
+
+  const sortedConsumableRecipes = useMemo(() => {
+    const q = craftingSearch.toLowerCase();
+    const getPriority = (slot: string) => {
+      if (slot === 'food') return 1;
+      if (slot === 'scroll') return 2;
+      if (slot === 'key') return 3;
+      return 4;
+    };
+    return RECIPES.filter(recipe => {
+      const isConsumable = ['food', 'key', 'scroll'].includes(recipe.slot);
+      if (!isConsumable) return false;
+      const matchesSearch = recipe.name.toLowerCase().includes(q);
+      const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
+      return matchesSearch && matchesSlot;
+    }).sort((a, b) => {
+      const prioA = getPriority(a.slot);
+      const prioB = getPriority(b.slot);
+      if (prioA !== prioB) return prioA - prioB;
+      return getOptimalLevel(a) - getOptimalLevel(b);
+    });
+  }, [craftingSearch, craftingFilter]);
+
+  const stackedBag = useMemo(() => {
+    const groups: { item: EquipmentItem; count: number; instances: EquipmentItem[]; isMaged: boolean }[] = [];
+    const byKey = new Map<string, { item: EquipmentItem; count: number; instances: EquipmentItem[]; isMaged: boolean }>();
+    for (const instance of craftedInventory) {
+      const baseId = getBaseRecipeId(instance.id);
+      const sig = statsSignature(instance);
+      const key = `${baseId}|${sig}`;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.count += 1;
+        existing.instances.push(instance);
+      } else {
+        const eqItem = getEquipmentItemFromId(baseId);
+        const baseSig = eqItem ? statsSignature(eqItem) : sig;
+        const entry = {
+          item: instance,
+          count: 1,
+          instances: [instance],
+          isMaged: sig !== baseSig
+        };
+        byKey.set(key, entry);
+        groups.push(entry);
+      }
+    }
+    return groups;
+  }, [craftedInventory]);
+
+  const bagViewData = useMemo(() => {
+    const query = craftedSearchQuery.trim().toLowerCase();
+    const filteredBag = stackedBag
+      .filter(group => {
+        if (craftedSlotFilter !== 'all' && group.item.slot !== craftedSlotFilter) return false;
+        if (craftedRarityFilter !== 'all' && group.item.rarity !== craftedRarityFilter) return false;
+        if (craftedFmOnly && !group.isMaged) return false;
+        if (craftedSetFilter !== 'all') {
+          if (craftedSetFilter === 'no_set') {
+            if (group.item.setName) return false;
+          } else if (group.item.setName !== craftedSetFilter) {
+            return false;
+          }
+        }
+        if (query) {
+          const nameMatch = group.item.name.toLowerCase().includes(query);
+          const statsMatch = Object.keys(group.item.stats || {}).some(statName =>
+            statName.toLowerCase().includes(query)
+          );
+          if (!nameMatch && !statsMatch) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (equipmentSortMode === 'qty' && b.count !== a.count) return b.count - a.count;
+        if (a.item.slot !== b.item.slot) return a.item.slot.localeCompare(b.item.slot);
+        return a.item.name.localeCompare(b.item.name);
+      });
+
+    const slotCounts: Record<CraftedSlotFilter, number> = { all: stackedBag.length, hat: 0, cloak: 0, weapon: 0, shield: 0, ring: 0, amulet: 0, boots: 0, belt: 0, dofus: 0 };
+    const rarityCounts: Record<CraftedRarityFilter, number> = { all: stackedBag.length, common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0 };
+    let fmCount = 0;
+    for (const g of stackedBag) {
+      if ((slotCounts as any)[g.item.slot] !== undefined) (slotCounts as any)[g.item.slot] += 1;
+      if ((rarityCounts as any)[g.item.rarity] !== undefined) (rarityCounts as any)[g.item.rarity] += 1;
+      if (g.isMaged) fmCount += 1;
+    }
+    return { filteredBag, slotCounts, rarityCounts, fmCount };
+  }, [stackedBag, craftedSlotFilter, craftedRarityFilter, craftedFmOnly, craftedSetFilter, craftedSearchQuery, equipmentSortMode]);
+
+  const miniBossWeekKey = getCurrentWeekKey();
+  const combatEventBannerData = useMemo(() => {
+    const featured = getDailyFeaturedMonster();
+    const weeklyMini = getWeeklyFeaturedMiniBoss();
+    const weeklyBase = MONSTERS_BY_TYPE.get(weeklyMini.baseMonsterType);
+    const streakBonusPct = Math.min(50, combatKillStreak * 2);
+    let weeklyKills = 0;
+    try {
+      const storageKey = `astrubian_weekly_mini_kills_${activeCharId || 'default'}_${miniBossWeekKey}`;
+      weeklyKills = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
+    } catch { /* ignore */ }
+    const tournamentChallenge = getCurrentTournamentChallenge();
+    const tournamentWeek = getCurrentTournamentWeekKey();
+    const tournamentCharId = activeCharId || 'default';
+    const tournamentScore = loadTournamentScore(tournamentCharId, tournamentWeek);
+    const tournamentReward = computeTournamentReward(tournamentChallenge, tournamentScore);
+    const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
+    return {
+      featured,
+      weeklyMini,
+      weeklyBase,
+      streakBonusPct,
+      weeklyKills,
+      tournamentChallenge,
+      tournamentWeek,
+      tournamentCharId,
+      tournamentScore,
+      tournamentReward,
+      tournamentClaimed,
+    };
+  }, [activeCharId, combatKillStreak, miniBossWeekKey]);
 
   const gatherProgressRef = useRef<Record<string, number>>({
     wheat: 0,
@@ -4818,7 +5037,7 @@ export const App: React.FC = () => {
       }
     };
 
-    const timer = setInterval(checkVersion, 60000); // Check every 60 seconds
+    const timer = setInterval(checkVersion, 600000); // Check every 10 minutes
     return () => clearInterval(timer);
   }, []);
 
@@ -11038,7 +11257,7 @@ export const App: React.FC = () => {
                                 letterSpacing: '0.5px'
                               }}
                             >
-                              {temporisSchedule.formattedCountdown}
+                              <TemporisCountdown />
                             </span>
                           </div>
                         </div>
@@ -11071,7 +11290,7 @@ export const App: React.FC = () => {
                                   style={isArchived ? { borderColor: 'rgba(245, 158, 11, 0.4)', opacity: 0.88 } : isCharTemporis ? { borderColor: '#f59e0b', boxShadow: '0 0 12px rgba(245, 158, 11, 0.2)' } : undefined}
                                 >
                                   <div className="premium-char-avatar-box" style={{ borderColor: isCharTemporis ? '#f59e0b' : (cls?.color || '#555') }}>
-                                    <img src={cls?.img} alt={char.class_name} />
+                                    <img src={cls?.img} alt={char.class_name} loading="lazy" decoding="async" />
                                   </div>
                                   <div style={{ flex: 1, textAlign: 'left' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -11150,26 +11369,11 @@ export const App: React.FC = () => {
                           <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.94rem', marginBottom: '4px' }}>
                             No characters on {isTemporisServer ? `Temporis #${temporisSchedule.currentEdition.editionNumber}` : 'Classic Server (Astrub)'}
                           </div>
-                          <div style={{ color: '#94a3b8', fontSize: '0.78rem', marginBottom: '12px', lineHeight: 1.4 }}>
+                          <div style={{ color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.4 }}>
                             {isTemporisServer
-                              ? `Create a seasonal character to rush from Level 1 with 4x XP, 3x Drops, and earn Tempotons!`
-                              : `Create an adventurer to explore the World of Twelve with classic eternal progression.`}
+                              ? `Create a seasonal character below to rush from Level 1 with 4x XP, 3x Drops, and earn Tempotons!`
+                              : `Create an adventurer below to explore the World of Twelve with classic eternal progression.`}
                           </div>
-                          {!showCreateForm && (
-                            <button
-                              onClick={() => {
-                                setShowCreateForm(true);
-                                setNewCharIsTemporis(isTemporisServer);
-                              }}
-                              className="premium-play-now-btn"
-                              style={{
-                                margin: '0 auto',
-                                background: isTemporisServer ? 'linear-gradient(135deg, #f59e0b, #d97706)' : undefined
-                              }}
-                            >
-                              ＋ Create Character on {isTemporisServer ? 'Temporis' : 'Classic'}
-                            </button>
-                          )}
                         </div>
                       )}
                     </div>
@@ -11307,7 +11511,7 @@ export const App: React.FC = () => {
                             onClick={() => setSelectedClassId(cls.id)}
                             className={`premium-class-card ${selectedClassId === cls.id ? 'selected' : ''}`}
                           >
-                            <img src={cls.img} alt={cls.name} />
+                            <img src={cls.img} alt={cls.name} loading="lazy" decoding="async" />
                             <div className="premium-class-card-name">{cls.name}</div>
                           </div>
                         ))}
@@ -11374,7 +11578,7 @@ export const App: React.FC = () => {
               bottom: 0,
               background: 'rgba(2, 6, 23, 0.85)',
               backdropFilter: 'blur(8px)',
-              zIndex: 9999,
+              zIndex: 9000,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -11631,7 +11835,7 @@ export const App: React.FC = () => {
                           position: 'fixed',
                           top: apMpInfoCoords.top,
                           right: apMpInfoCoords.right,
-                          zIndex: 10000,
+                          zIndex: 500,
                           width: '320px',
                           background: 'rgba(7, 10, 18, 0.98)',
                           border: '1px solid var(--c-gold)',
@@ -11705,8 +11909,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* Bottom Status Info Bar */}
-            <div className="header-bottom-bar">
-              <div className="header-pills-row">
+            <div className="header-bottom-bar" style={{ gap: '8px' }}>
+              <div className="header-pills-row" style={{ flex: '1 1 auto', minWidth: 0, gap: '8px' }}>
                 <div
                   className="header-info-pill"
                   onClick={() => setIsTemporisModalOpen(true)}
@@ -11737,12 +11941,11 @@ export const App: React.FC = () => {
                 >
                   <span style={{ color: '#f59e0b', fontWeight: 'bold' }}>⚡ Temporis:</span>
                   <span style={{ color: isTemporis ? '#fbbf24' : '#34d399', fontWeight: 'bold' }}>
-                    {isTemporis ? `${tempotons} ⚡ (${temporisSchedule.formattedCountdown})` : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : 'Countdown'}
+                    {isTemporis ? <>{tempotons} ⚡ (<TemporisCountdown />)</> : temporisSchedule.phase === 'active' ? '4x XP Rush Active!' : 'Countdown'}
                   </span>
                 </div>
 
-                <div className="header-info-pill">
-                  <span>⏳ Daily Reset:</span>
+                <div className="header-info-pill" title="Time until daily reset">
                   <ResetCountdown />
                 </div>
 
@@ -11799,6 +12002,7 @@ export const App: React.FC = () => {
 
               <button
                 className="switch-char-btn"
+                style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
                 onClick={async () => {
                   await saveGame();
                   setScreen('creation');
@@ -11840,50 +12044,22 @@ export const App: React.FC = () => {
                   className="mobile-nav-trigger"
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {activeTab === 'adventure' && '⚔️ Adventure'}
-                    {activeTab === 'gathering' && '🌾 Farming'}
-                    {activeTab === 'crafting' && '🔨 Crafting'}
-                    {activeTab === 'quests' && '📜 Quests'}
-                    {activeTab === 'shop' && '📊 Stats'}
-                    {activeTab === 'inventory' && '🎒 Inventory'}
-                    {activeTab === 'spells' && '⚡ Spells'}
-                    {activeTab === 'pets' && '🐾 Pets'}
-                    {activeTab === 'mastery' && '👑 Mastery'}
-                    {activeTab === 'achievements' && '⭐ Succès'}
-                    {activeTab === 'anomaly' && '🌌 Zaap Anomaly'}
-                    {activeTab === 'social' && '🏆 Social & Rank'}
-                    {activeTab === 'colosseum' && '🏟️ Colosseum'}
-                    {activeTab === 'encyclopedia' && '📖 Encyclopedia'}
+                    {MOBILE_NAV_LABEL_BY_ID[activeTab] || activeTab}
                   </span>
                   <span>{isMobileMenuOpen ? '▴' : '▾'}</span>
                 </button>
 
                 {isMobileMenuOpen && (
                   <div className="mobile-nav-dropdown">
-                    <button onClick={() => { handleTabChange('adventure'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'adventure' ? 'active' : ''}`}>⚔️ Adventure</button>
-                    <button onClick={() => { handleTabChange('gathering'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'gathering' ? 'active' : ''}`}>🌾 Farming</button>
-                    <button onClick={() => { handleTabChange('crafting'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'crafting' ? 'active' : ''}`}>🔨 Crafting</button>
-                    <button onClick={() => { handleTabChange('quests'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'quests' ? 'active' : ''}`}>📜 Quests</button>
-                    <button onClick={() => { handleTabChange('shop'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'shop' ? 'active' : ''}`}>📊 Stats</button>
-                    <button onClick={() => { handleTabChange('inventory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'inventory' ? 'active' : ''}`}>🎒 Inventory</button>
-                    <button onClick={() => { handleTabChange('spells'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'spells' ? 'active' : ''}`}>⚡ Spells</button>
-                    <button onClick={() => { handleTabChange('pets'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'pets' ? 'active' : ''}`}>🐾 Pets</button>
-                    <button onClick={() => { handleTabChange('mastery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'mastery' ? 'active' : ''}`}>👑 Mastery</button>
-                    <button onClick={() => { handleTabChange('achievements'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'achievements' ? 'active' : ''}`}>⭐ Succès</button>
-                    <button onClick={() => { handleTabChange('anomaly'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'anomaly' ? 'active' : ''}`}>🌌 Zaap Anomaly</button>
-                    <button onClick={() => { handleTabChange('social'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'social' ? 'active' : ''}`}>🏆 Social & Rank</button>
-                    <button onClick={() => { handleTabChange('colosseum'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'colosseum' ? 'active' : ''}`}>🏟️ Colosseum</button>
-                    <button onClick={() => { handleTabChange('encyclopedia'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'encyclopedia' ? 'active' : ''}`}>📖 Encyclopedia</button>
-                    <button onClick={() => { handleTabChange('idols'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'idols' ? 'active' : ''}`}>🗿 Idols</button>
-                    <button onClick={() => { handleTabChange('living'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'living' ? 'active' : ''}`}>🎩 Living Items</button>
-                    <button onClick={() => { handleTabChange('market'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'market' ? 'active' : ''}`}>🎒 Market Stall</button>
-                    <button onClick={() => { handleTabChange('dofus'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dofus' ? 'active' : ''}`}>🐉 Dofus Awakening</button>
-                    <button onClick={() => { handleTabChange('kolossium'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'kolossium' ? 'active' : ''}`}>🏟️ Kolossium</button>
-                    <button onClick={() => { handleTabChange('treasure'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'treasure' ? 'active' : ''}`}>🧭 Treasure Hunts</button>
-                    <button onClick={() => { handleTabChange('dreams'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'dreams' ? 'active' : ''}`}>🌀 Infinite Dreams</button>
-                    <button onClick={() => { handleTabChange('forgemagery'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'forgemagery' ? 'active' : ''}`}>🔨 Forgemagie</button>
-                    <button onClick={() => { handleTabChange('taxcollectors'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'taxcollectors' ? 'active' : ''}`}>🐴 Tax Collectors</button>
-                    <button onClick={() => { handleTabChange('armory'); setIsMobileMenuOpen(false); }} className={`mobile-nav-opt ${activeTab === 'armory' ? 'active' : ''}`}>🛡️ Armory Presets</button>
+                    {MOBILE_NAV_TABS.map(tab => (
+                      <button
+                        key={tab.id}
+                        onClick={() => { handleTabChange(tab.id); setIsMobileMenuOpen(false); }}
+                        className={`mobile-nav-opt ${activeTab === tab.id ? 'active' : ''}`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
@@ -12070,7 +12246,7 @@ export const App: React.FC = () => {
 
             {/* Main Tab Panel Display */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', minWidth: 0 }}>
-              {(activeMonster || (!adventurePaused && !isRecovering && characterCreated)) && activeTab !== 'adventure' && (
+              {(activeMonster || tacticalBattle || activeDungeonId) && activeTab !== 'adventure' && (
                 <div className="glass-panel combat-mini-monitor" style={{
                   display: 'flex',
                   flexDirection: 'row',
@@ -12152,6 +12328,7 @@ export const App: React.FC = () => {
                 </div>
               )}
               <div className="glass-panel tab-display-panel" style={{ minHeight: '420px' }}>
+                <Suspense fallback={<div className="glass-panel" style={{ padding: '24px', textAlign: 'center', color: 'var(--c-text-muted)' }}>Loading panel...</div>}>
 
               {/* TAB 1: ADVENTURE (FIGHT ARENA) */}
               {activeTab === 'adventure' && (
@@ -12261,22 +12438,19 @@ export const App: React.FC = () => {
                     <>
 
                   {(() => {
-                    const featured = getDailyFeaturedMonster();
-                    const weeklyMini = getWeeklyFeaturedMiniBoss();
-                    const weeklyBase = MONSTERS.find(m => m.type === weeklyMini.baseMonsterType);
-                    const streakBonusPct = Math.min(50, combatKillStreak * 2);
-                    let weeklyKills = 0;
-                    try {
-                      const weekKey = getCurrentWeekKey();
-                      const storageKey = `astrubian_weekly_mini_kills_${activeCharId || 'default'}_${weekKey}`;
-                      weeklyKills = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
-                    } catch { /* ignore */ }
-                    const tournamentChallenge = getCurrentTournamentChallenge();
-                    const tournamentWeek = getCurrentTournamentWeekKey();
-                    const tournamentCharId = activeCharId || 'default';
-                    const tournamentScore = loadTournamentScore(tournamentCharId, tournamentWeek);
-                    const tournamentReward = computeTournamentReward(tournamentChallenge, tournamentScore);
-                    const tournamentClaimed = isRewardClaimed(tournamentCharId, tournamentWeek);
+                    const {
+                      featured,
+                      weeklyMini,
+                      weeklyBase,
+                      streakBonusPct,
+                      weeklyKills,
+                      tournamentChallenge,
+                      tournamentWeek,
+                      tournamentCharId,
+                      tournamentScore,
+                      tournamentReward,
+                      tournamentClaimed,
+                    } = combatEventBannerData;
 
                     const visibleEvents = [
                       {
@@ -12792,7 +12966,7 @@ export const App: React.FC = () => {
                             position: 'fixed',
                             inset: 0,
                             background: 'rgba(0,0,0,0.75)',
-                            zIndex: 9999,
+                            zIndex: 9000,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -12905,6 +13079,8 @@ export const App: React.FC = () => {
                                 src={activeSelectedMob.img}
                                 alt={activeSelectedMob.name}
                                 className="monster-detail-image"
+                                loading="lazy"
+                                decoding="async"
                                 style={{
                                   mixBlendMode: ['blop', 'kaniger', 'kokoko', 'moon', 'grozilla', 'kralove', 'soft_oak', 'kimbo'].includes(activeSelectedMob.type) ? 'screen' : 'normal'
                                 }}
@@ -13484,13 +13660,14 @@ export const App: React.FC = () => {
                       {craftingViewMode === 'set' ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                           {/* Sets (Panoplies) List */}
-                          {SETS_DATABASE.sort((a, b) => (SET_LEVELS[a.id] || 0) - (SET_LEVELS[b.id] || 0)).map(setDef => {
-                            const setRecipes = RECIPES.filter(r => r.setName === setDef.id);
+                          {SORTED_SETS.map(setDef => {
+                            const setRecipes = RECIPES_BY_SET.get(setDef.id) || [];
+                            const searchLower = craftingSearch.toLowerCase();
                             const matchingRecipes = setRecipes.filter(recipe => {
                               if (recipe.slot === 'dofus') return false;
                               const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
                               if (!isEquip) return false;
-                              const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
+                              const matchesSearch = recipe.name.toLowerCase().includes(searchLower);
                               const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
                               const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
                               return matchesSearch && matchesSlot && matchesStat;
@@ -13503,7 +13680,7 @@ export const App: React.FC = () => {
                               const isEquipped = equipped[recipe.slot]?.id?.startsWith(recipe.id + '-') || equipped[recipe.slot]?.id === recipe.id;
                               const bagCount = isInventoryCraftSlot(recipe.slot)
                                 ? (inventory[recipe.id] || 0)
-                                : craftedInventory.filter(item => item.id === recipe.id || item.id?.startsWith(recipe.id + '-')).length;
+                                : (craftedCountByBaseId.get(recipe.id) || 0);
                               if (isEquipped || bagCount > 0) {
                                 ownedCount++;
                               }
@@ -13684,15 +13861,7 @@ export const App: React.FC = () => {
                         </div>
                       ) : (
                         (() => {
-                          const sorted = RECIPES.filter(recipe => {
-                            if (recipe.slot === 'dofus') return false;
-                            const isEquip = ['hat', 'cloak', 'weapon', 'shield', 'ring', 'amulet', 'boots', 'belt'].includes(recipe.slot);
-                            if (!isEquip) return false;
-                            const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                            const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                            const matchesStat = craftingStatFilter === 'all' || (recipe.stats && (recipe.stats as any)[craftingStatFilter] !== undefined);
-                            return matchesSearch && matchesSlot && matchesStat;
-                          }).sort((a, b) => getOptimalLevel(a) - getOptimalLevel(b));
+                          const sorted = sortedEquipRecipes;
                           const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
                           const safePage = Math.min(craftingEquipPage, pageCount - 1);
                           const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
@@ -13763,24 +13932,7 @@ export const App: React.FC = () => {
                       </div>
 
                       {(() => {
-                        const sorted = RECIPES.filter(recipe => {
-                          const isConsumable = ['food', 'key', 'scroll'].includes(recipe.slot);
-                          if (!isConsumable) return false;
-                          const matchesSearch = recipe.name.toLowerCase().includes(craftingSearch.toLowerCase());
-                          const matchesSlot = craftingFilter === 'all' || recipe.slot === craftingFilter;
-                          return matchesSearch && matchesSlot;
-                        }).sort((a, b) => {
-                          const getPriority = (slot: string) => {
-                            if (slot === 'food') return 1;
-                            if (slot === 'scroll') return 2;
-                            if (slot === 'key') return 3;
-                            return 4;
-                          };
-                          const prioA = getPriority(a.slot);
-                          const prioB = getPriority(b.slot);
-                          if (prioA !== prioB) return prioA - prioB;
-                          return getOptimalLevel(a) - getOptimalLevel(b);
-                        });
+                        const sorted = sortedConsumableRecipes;
                         const pageCount = Math.max(1, Math.ceil(sorted.length / CRAFTING_PAGE_SIZE));
                         const safePage = Math.min(craftingConsumablesPage, pageCount - 1);
                         const visible = sorted.slice(safePage * CRAFTING_PAGE_SIZE, (safePage + 1) * CRAFTING_PAGE_SIZE);
@@ -14474,7 +14626,7 @@ export const App: React.FC = () => {
 
                         {/* Middle Class Image display */}
                         <div style={{ textAlign: 'center' }}>
-                          <img src={classTemplate.img} alt={charName} style={{ width: '96px', height: '96px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                          <img src={classTemplate.img} alt={charName} loading="lazy" decoding="async" style={{ width: '96px', height: '96px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
                           <div style={{ marginTop: '10px', fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>{classTemplate.name} Silhouette</div>
                         </div>
 
@@ -15109,77 +15261,7 @@ export const App: React.FC = () => {
                     <h3 style={{ margin: '0 0 16px 0', fontSize: '1rem', fontWeight: 'bold', color: 'var(--c-gold)', textTransform: 'uppercase' }}>Crafted Bag Items (Click to Equip)</h3>
 
                     {(() => {
-                      const statsSignature = (inst: EquipmentItem) =>
-                        JSON.stringify(
-                          Object.entries(inst.stats || {})
-                            .filter(([, v]) => (v as number) !== 0)
-                            .sort(([a], [b]) => a.localeCompare(b))
-                        );
-
-                      const stackedBag: { item: EquipmentItem; count: number; instances: EquipmentItem[]; isMaged: boolean }[] = [];
-                      craftedInventory.forEach(instance => {
-                        const baseId = getBaseRecipeId(instance.id);
-                        const sig = statsSignature(instance);
-                        const eqItem = getEquipmentItemFromId(baseId);
-                        const baseSig = eqItem ? statsSignature(eqItem) : sig;
-                        const isMaged = sig !== baseSig;
-                        const existing = stackedBag.find(group =>
-                          getBaseRecipeId(group.item.id) === baseId && statsSignature(group.item) === sig
-                        );
-                        if (existing) {
-                          existing.count += 1;
-                          existing.instances.push(instance);
-                        } else {
-                          stackedBag.push({
-                            item: instance,
-                            count: 1,
-                            instances: [instance],
-                            isMaged
-                          });
-                        }
-                      });
-
-                      // Filter the stacked groups by slot / rarity / forgemaged toggle.
-                      const groupMatchesFilters = (group: { item: EquipmentItem; isMaged: boolean }) => {
-                        if (craftedSlotFilter !== 'all' && group.item.slot !== craftedSlotFilter) return false;
-                        if (craftedRarityFilter !== 'all' && group.item.rarity !== craftedRarityFilter) return false;
-                        if (craftedFmOnly && !group.isMaged) return false;
-                        if (craftedSetFilter !== 'all') {
-                          if (craftedSetFilter === 'no_set') {
-                            if (group.item.setName) return false;
-                          } else {
-                            if (group.item.setName !== craftedSetFilter) return false;
-                          }
-                        }
-                        if (craftedSearchQuery.trim()) {
-                          const query = craftedSearchQuery.toLowerCase();
-                          const nameMatch = group.item.name.toLowerCase().includes(query);
-                          const statsMatch = Object.entries(group.item.stats || {}).some(([statName, val]) =>
-                            statName.toLowerCase().includes(query)
-                          );
-                          if (!nameMatch && !statsMatch) return false;
-                        }
-                        return true;
-                      };
-                      const filteredBag = stackedBag.filter(groupMatchesFilters).sort((a, b) => {
-                        if (equipmentSortMode === 'qty') {
-                          if (b.count !== a.count) return b.count - a.count;
-                        }
-                        if (a.item.slot !== b.item.slot) {
-                          return a.item.slot.localeCompare(b.item.slot);
-                        }
-                        return a.item.name.localeCompare(b.item.name);
-                      });
-
-                      // Chip counts: how many *groups* (item stacks) match each individual chip.
-                      const slotCounts: Record<CraftedSlotFilter, number> = { all: stackedBag.length, hat: 0, cloak: 0, weapon: 0, shield: 0, ring: 0, amulet: 0, boots: 0, belt: 0, dofus: 0 };
-                      const rarityCounts: Record<CraftedRarityFilter, number> = { all: stackedBag.length, common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0 };
-                      let fmCount = 0;
-                      for (const g of stackedBag) {
-                        if ((slotCounts as any)[g.item.slot] !== undefined) (slotCounts as any)[g.item.slot] += 1;
-                        if ((rarityCounts as any)[g.item.rarity] !== undefined) (rarityCounts as any)[g.item.rarity] += 1;
-                        if (g.isMaged) fmCount += 1;
-                      }
+                      const { filteredBag, slotCounts, rarityCounts, fmCount } = bagViewData;
 
                       const slotOptions: { key: CraftedSlotFilter; label: string }[] = [
                         { key: 'all',    label: 'All slots' },
@@ -17562,7 +17644,7 @@ export const App: React.FC = () => {
                           all: QUESTS_DATABASE.length,
                           active: Object.keys(activeQuests).length,
                           completed: completedQuests.length,
-                          available: QUESTS_DATABASE.filter(q => !activeQuests[q.id] && !completedQuests.includes(q.id)).length,
+                          available: QUESTS_DATABASE.filter(q => !activeQuests[q.id] && !completedQuestsSet.has(q.id)).length,
                         };
                         const tabs: { key: typeof questsFilter; label: string; icon: string; color: string }[] = [
                           { key: 'all',       label: 'All',         icon: '📚', color: 'var(--c-gold)' },
@@ -17608,8 +17690,8 @@ export const App: React.FC = () => {
                         const filtered = QUESTS_DATABASE.filter(q => {
                           if (questsFilter === 'all') return true;
                           if (questsFilter === 'active') return !!activeQuests[q.id];
-                          if (questsFilter === 'completed') return completedQuests.includes(q.id);
-                          if (questsFilter === 'available') return !activeQuests[q.id] && !completedQuests.includes(q.id);
+                          if (questsFilter === 'completed') return completedQuestsSet.has(q.id);
+                          if (questsFilter === 'available') return !activeQuests[q.id] && !completedQuestsSet.has(q.id);
                           return true;
                         });
                         const total = filtered.length;
@@ -17634,7 +17716,7 @@ export const App: React.FC = () => {
                                   key={quest.id}
                                   quest={quest}
                                   isActive={!!activeQuests[quest.id]}
-                                  isCompleted={completedQuests.includes(quest.id)}
+                                  isCompleted={completedQuestsSet.has(quest.id)}
                                   level={level}
                                   inventory={inventory}
                                   progress={activeQuests[quest.id] || EMPTY_QUEST_PROGRESS}
@@ -20608,7 +20690,7 @@ export const App: React.FC = () => {
                 </div>
               )}
 
-
+              </Suspense>
             </div>
             </div>
           </div>
@@ -20715,7 +20797,7 @@ export const App: React.FC = () => {
 
         return (
           <div style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
+            position: 'fixed', inset: 0, zIndex: 9000,
             background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: '20px'
@@ -20828,7 +20910,7 @@ export const App: React.FC = () => {
 
                       {/* Column 2: Class Image */}
                       <div style={{ textAlign: 'center', padding: '0 8px' }}>
-                        <img src={classTemplate.img} alt={inspectedPlayer.name} style={{ width: '80px', height: '80px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
+                        <img src={classTemplate.img} alt={inspectedPlayer.name} loading="lazy" decoding="async" style={{ width: '80px', height: '80px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))' }} />
                         <div style={{ marginTop: '6px', fontSize: '0.7rem', fontWeight: 'bold', color: 'var(--c-gold)' }}>{classTemplate.name}</div>
                       </div>
 
@@ -20936,7 +21018,7 @@ export const App: React.FC = () => {
       {/* ── Custom Confirm Modal ─────────────────────────────── */}
       {confirmConfig.isOpen && (
         <div style={{
-          position: 'fixed', inset: 0, zIndex: 99999,
+          position: 'fixed', inset: 0, zIndex: 9500,
           background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '20px'
@@ -20992,7 +21074,7 @@ export const App: React.FC = () => {
       {/* ── Custom Prompt Modal ──────────────────────────────── */}
       {promptConfig.isOpen && (
         <div style={{
-          position: 'fixed', inset: 0, zIndex: 99999,
+          position: 'fixed', inset: 0, zIndex: 9500,
           background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '20px'
@@ -21421,7 +21503,7 @@ export const App: React.FC = () => {
         };
 
         return (
-          <div className="level-up-modal" style={{ zIndex: 9400 }}>
+          <div className="level-up-modal" style={{ zIndex: 9000 }}>
             <div className="level-up-box" style={{ 
               width: '560px', 
               maxWidth: '96vw', 
@@ -21517,47 +21599,59 @@ export const App: React.FC = () => {
       {/* ===== Round 4 global overlays ===== */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       {dialog.dialogElement}
-      <ErrorBoundary scope="Login Streak">
-        <LoginStreakPanel
-          open={loginStreakOpen}
-          onClose={() => setLoginStreakOpen(false)}
-          state={loginStreakState}
-          onClaim={(payload, newState) => {
-            if (payload.kamas) setGold((g: number) => g + payload.kamas!);
-            if (payload.xp) checkLevelUp(xp + payload.xp);
-            if (payload.item && payload.qty) {
-              setInventory(prev => ({ ...prev, [payload.item!]: (prev[payload.item!] || 0) + payload.qty! }));
-            }
-            setLoginStreakState(newState);
-            addLog(`🎁 Daily login streak day ${newState.streak}/7 claimed!`, 'success');
-          }}
-        />
-      </ErrorBoundary>
+      {loginStreakOpen && (
+        <Suspense fallback={null}>
+          <ErrorBoundary scope="Login Streak">
+            <LoginStreakPanel
+              open={loginStreakOpen}
+              onClose={() => setLoginStreakOpen(false)}
+              state={loginStreakState}
+              onClaim={(payload, newState) => {
+                if (payload.kamas) setGold((g: number) => g + payload.kamas!);
+                if (payload.xp) checkLevelUp(xp + payload.xp);
+                if (payload.item && payload.qty) {
+                  setInventory(prev => ({ ...prev, [payload.item!]: (prev[payload.item!] || 0) + payload.qty! }));
+                }
+                setLoginStreakState(newState);
+                addLog(`🎁 Daily login streak day ${newState.streak}/7 claimed!`, 'success');
+              }}
+            />
+          </ErrorBoundary>
+        </Suspense>
+      )}
 
       {/* Temporis Seasonal Hub Modal */}
-      <TemporisModal
-        isOpen={isTemporisModalOpen}
-        onClose={() => setIsTemporisModalOpen(false)}
-        userId={getUserId()}
-        isTemporisCharacter={isTemporis}
-        characterContext={temporisProgressContext}
-        claimedMilestones={temporisMilestonesClaimed}
-        onClaimMilestone={handleClaimTemporisMilestone}
-        onRedeemLegacyReward={handleRedeemTemporisLegacyReward}
-        allSavedCharacters={savedCharacters}
-      />
+      {isTemporisModalOpen && (
+        <Suspense fallback={null}>
+          <TemporisModal
+            isOpen={isTemporisModalOpen}
+            onClose={() => setIsTemporisModalOpen(false)}
+            userId={getUserId()}
+            isTemporisCharacter={isTemporis}
+            characterContext={temporisProgressContext}
+            claimedMilestones={temporisMilestonesClaimed}
+            onClaimMilestone={handleClaimTemporisMilestone}
+            onRedeemLegacyReward={handleRedeemTemporisLegacyReward}
+            allSavedCharacters={savedCharacters}
+          />
+        </Suspense>
+      )}
 
       {/* Temporis Archived Hall of Fame Inspection Modal */}
-      <TemporisArchivedModal
-        isOpen={inspectingArchivedChar !== null}
-        onClose={() => setInspectingArchivedChar(null)}
-        character={inspectingArchivedChar}
-        onDeleteCharacter={async (charId) => {
-          await deleteCharacter(charId);
-          const chars = await loadIdleCharacters(getUserId());
-          setSavedCharacters(chars);
-        }}
-      />
+      {inspectingArchivedChar !== null && (
+        <Suspense fallback={null}>
+          <TemporisArchivedModal
+            isOpen={inspectingArchivedChar !== null}
+            onClose={() => setInspectingArchivedChar(null)}
+            character={inspectingArchivedChar}
+            onDeleteCharacter={async (charId) => {
+              await deleteCharacter(charId);
+              const chars = await loadIdleCharacters(getUserId());
+              setSavedCharacters(chars);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Floating music control — always visible on all screens */}
       <MusicWidget
