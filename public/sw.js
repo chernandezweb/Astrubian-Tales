@@ -1,12 +1,12 @@
-const CACHE_NAME = 'astrubian-tales-cache-v4';
+const CACHE_NAME = 'astrubian-tales-cache-v5';
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/favicon.png',
-  '/manifest.json'
+  './',
+  './index.html',
+  './favicon.png',
+  './manifest.json'
 ];
 
-const IMMUTABLE_CODE_ASSET_RE = /^\/assets\/.+\.(js|css)$/i;
+const IMMUTABLE_CODE_ASSET_RE = /\/assets\/.+\.(js|css)$/i;
 const LARGE_MEDIA_ASSET_RE = /\.(png|jpe?g|webp|gif|mp3|ogg|wav)$/i;
 
 self.addEventListener('install', (event) => {
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Skip caching large media files (PNG/MP3/etc.) under /assets/ to avoid Cache Storage bloat
-  if (url.pathname.startsWith('/assets/') && LARGE_MEDIA_ASSET_RE.test(url.pathname)) {
+  if (url.pathname.includes('/assets/') && LARGE_MEDIA_ASSET_RE.test(url.pathname)) {
     return;
   }
 
