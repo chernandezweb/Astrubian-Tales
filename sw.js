@@ -1,10 +1,13 @@
-const CACHE_NAME = 'astrubian-tales-cache-v3';
+const CACHE_NAME = 'astrubian-tales-cache-v5';
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/favicon.png',
-  '/manifest.json'
+  './',
+  './index.html',
+  './favicon.png',
+  './manifest.json'
 ];
+
+const IMMUTABLE_CODE_ASSET_RE = /\/assets\/.+\.(js|css)$/i;
+const LARGE_MEDIA_ASSET_RE = /\.(png|jpe?g|webp|gif|mp3|ogg|wav)$/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -31,12 +34,24 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
   const url = new URL(event.request.url);
-  if (url.origin === self.location.origin) {
-    // Use Network-First strategy so clients always get the newest build and changes immediately
+  if (url.origin !== self.location.origin) return;
+
+  // Skip caching large media files (PNG/MP3/etc.) under /assets/ to avoid Cache Storage bloat
+  if (url.pathname.includes('/assets/') && LARGE_MEDIA_ASSET_RE.test(url.pathname)) {
+    return;
+  }
+
+  // Cache-First for immutable hashed JS/CSS bundles under /assets/
+  if (IMMUTABLE_CODE_ASSET_RE.test(url.pathname)) {
     event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        return fetch(event.request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseToCache = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
@@ -44,14 +59,30 @@ self.addEventListener('fetch', (event) => {
             });
           }
           return networkResponse;
-        })
-        .catch(() => {
-          return caches.match(event.request).then((cachedResponse) => {
-            if (cachedResponse) {
-              return cachedResponse;
-            }
-          });
-        })
+        });
+      })
     );
+    return;
   }
+
+  // Network-First for HTML navigations, version JSON, and other small shell files
+  event.respondWith(
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
+        }
+        return networkResponse;
+      })
+      .catch(() => {
+        return caches.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+        });
+      })
+  );
 });
