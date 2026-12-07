@@ -65,7 +65,7 @@ export const CharacterSheet: React.FC<CharacterSheetProps> = ({
         <div className="sheet-class-header">
           <div className="sheet-avatar" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#1e293b', border: '2px solid var(--c-gold)', width: '56px', height: '56px', borderRadius: '8px' }}>
             {spriteKey ? (
-              <img src={`/assets/${spriteKey}.png`} alt={player.className} style={{ width: '44px', height: '44px', objectFit: 'contain' }} />
+              <img src={`/assets/${spriteKey}.png`} alt={player.className} loading="lazy" decoding="async" style={{ width: '44px', height: '44px', objectFit: 'contain' }} />
             ) : (
               player.avatar
             )}

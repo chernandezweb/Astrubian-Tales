@@ -363,7 +363,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
         left: 0,
         right: 0,
         bottom: 0,
-        zIndex: 9999,
+        zIndex: 5000,
         background: battle.map.palette.bgGradient,
         display: 'flex',
         flexDirection: 'column',
@@ -502,7 +502,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '0.85rem' }}>
                   {ent.img ? (
-                    <img src={ent.img} alt={ent.name} style={{ width: '20px', height: '20px', objectFit: 'contain' }} />
+                    <img src={ent.img} alt={ent.name} loading="lazy" decoding="async" style={{ width: '20px', height: '20px', objectFit: 'contain' }} />
                   ) : (
                     <span>{ent.avatar}</span>
                   )}
@@ -1211,7 +1211,7 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
                     : check.ok && isPlayerTurn
                       ? 'rgba(30, 41, 59, 0.9)'
                       : 'rgba(15, 23, 42, 0.5)',
-                  opacity: check.ok && isPlayerTurn ? 1 : 0.45,
+                  opacity: check.ok && isPlayerTurn ? 1 : 0.62,
                   cursor: check.ok && isPlayerTurn ? 'pointer' : 'not-allowed',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1240,9 +1240,9 @@ export const TacticalArena: React.FC<TacticalArenaProps> = React.memo(({
                 <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>{sp.emoji}</span>
                 <span
                   style={{
-                    fontSize: '0.56rem',
-                    color: '#e2e8f0',
-                    maxWidth: '48px',
+                    fontSize: '0.68rem',
+                    color: check.ok && isPlayerTurn ? '#e2e8f0' : '#cbd5e1',
+                    maxWidth: '50px',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',

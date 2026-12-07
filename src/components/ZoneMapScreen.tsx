@@ -201,7 +201,7 @@ export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = React.memo(({
         <svg
           viewBox="0 0 800 360"
           preserveAspectRatio="none"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.12, pointerEvents: 'none' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.12, pointerEvents: 'none', overflow: 'hidden' }}
         >
           {Array.from({ length: 16 }).map((_, i) => (
             <line key={`a${i}`} x1={i * 60 - 120} y1="0" x2={i * 60 + 240} y2="360" stroke="#fff" strokeWidth="1" />
@@ -253,6 +253,7 @@ export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = React.memo(({
             <img
               src={playerImg}
               alt={playerName}
+              decoding="async"
               style={{ width: '48px', height: '48px', objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.7))' }}
             />
           ) : (
@@ -342,7 +343,7 @@ export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = React.memo(({
                 alignItems: 'center',
                 gap: '2px',
                 zIndex: isSel ? 6 : 4,
-                transition: 'all 0.16s ease',
+                transition: 'transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease',
                 boxShadow: grp.isArchmonster
                   ? '0 0 18px rgba(250, 204, 21, 0.55)'
                   : '0 6px 16px rgba(0,0,0,0.45)',
@@ -360,6 +361,8 @@ export const ZoneMapScreen: React.FC<ZoneMapScreenProps> = React.memo(({
                       key={idx}
                       src={m.img}
                       alt={m.name}
+                      loading="lazy"
+                      decoding="async"
                       style={{
                         width: idx === 0 ? '42px' : '28px',
                         height: idx === 0 ? '42px' : '28px',

@@ -252,6 +252,8 @@ const renderTileContent = (type: TileType, x: number, y: number, levelRange: 'ea
         <img
           src={mob.img}
           alt={mob.type}
+          loading="lazy"
+          decoding="async"
           style={{
             width: '32px',
             height: '32px',
@@ -1059,6 +1061,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 <img
                   src={classImage}
                   alt={charClass}
+                  loading="lazy"
+                  decoding="async"
                   style={{
                     width: `${avatarSize}px`,
                     height: `${avatarSize}px`,

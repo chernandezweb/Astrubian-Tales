@@ -69,7 +69,7 @@ export const TemporisArchivedModal: React.FC<TemporisArchivedModalProps> = ({
               }}
             >
               {cls?.img ? (
-                <img src={cls.img} alt={character.class_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img src={cls.img} alt={character.class_name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
                 <span style={{ fontSize: '1.3rem' }}>⚔️</span>
               )}
