@@ -149,7 +149,24 @@ export function isInBounds(map: TacticalMapDef, p: GridPos): boolean {
   return p.x >= 0 && p.x < map.width && p.y >= 0 && p.y < map.height;
 }
 
-export function getEntityAt(state: TacticalBattleState, p: GridPos): CombatEntity | undefined {
+export function buildOccupancyMap(state: TacticalBattleState): Map<string, CombatEntity> {
+  const map = new Map<string, CombatEntity>();
+  for (const e of state.entities) {
+    if (e.alive) {
+      map.set(posKey(e.pos), e);
+    }
+  }
+  return map;
+}
+
+export function getEntityAt(
+  state: TacticalBattleState,
+  p: GridPos,
+  occupancy?: Map<string, CombatEntity>
+): CombatEntity | undefined {
+  if (occupancy) {
+    return occupancy.get(posKey(p));
+  }
   return state.entities.find(e => e.alive && e.pos.x === p.x && e.pos.y === p.y);
 }
 
@@ -158,17 +175,28 @@ export function getActiveEntity(state: TacticalBattleState): CombatEntity | unde
   return state.entities.find(e => e.id === id);
 }
 
-export function isCellWalkable(state: TacticalBattleState, p: GridPos, ignoreEntityId?: string): boolean {
+export function isCellWalkable(
+  state: TacticalBattleState,
+  p: GridPos,
+  ignoreEntityId?: string,
+  occupancy?: Map<string, CombatEntity>
+): boolean {
   if (!isInBounds(state.map, p)) return false;
   if (state.map.tiles[p.y][p.x] !== 'floor') return false;
-  const occ = getEntityAt(state, p);
+  const occ = getEntityAt(state, p, occupancy);
   if (occ && occ.id !== ignoreEntityId) return false;
   return true;
 }
 
 // Supercover Bresenham Line of Sight (blocks on 'obstacle' tiles and living entities)
-export function hasLineOfSight(state: TacticalBattleState, from: GridPos, to: GridPos): boolean {
+export function hasLineOfSight(
+  state: TacticalBattleState,
+  from: GridPos,
+  to: GridPos,
+  occupancy?: Map<string, CombatEntity>
+): boolean {
   if (from.x === to.x && from.y === to.y) return true;
+  const occ = occupancy ?? buildOccupancyMap(state);
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const steps = Math.max(Math.abs(dx), Math.abs(dy)) * 3;
@@ -185,32 +213,38 @@ export function hasLineOfSight(state: TacticalBattleState, from: GridPos, to: Gr
 
     if (!isInBounds(state.map, { x: cx, y: cy })) return false;
     if (state.map.tiles[cy][cx] === 'obstacle') return false;
-    if (getEntityAt(state, { x: cx, y: cy })) return false;
+    if (occ.has(key)) return false;
   }
   return true;
 }
 
 // BFS reachable cells within entity's remaining MP
-export function getReachableCells(state: TacticalBattleState, entityId: string): Map<string, GridPos[]> {
+export function getReachableCells(
+  state: TacticalBattleState,
+  entityId: string,
+  occupancy?: Map<string, CombatEntity>
+): Map<string, GridPos[]> {
   const entity = state.entities.find(e => e.id === entityId && e.alive);
   const paths = new Map<string, GridPos[]>();
   if (!entity || entity.mp <= 0) return paths;
 
+  const occ = occupancy ?? buildOccupancyMap(state);
   const queue: { pos: GridPos; path: GridPos[] }[] = [{ pos: entity.pos, path: [] }];
+  let head = 0;
   const visited = new Set<string>([posKey(entity.pos)]);
   const dirs: GridPos[] = [
     { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 },
   ];
 
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
+  while (head < queue.length) {
+    const cur = queue[head++];
     if (cur.path.length >= entity.mp) continue;
 
     for (const d of dirs) {
       const next: GridPos = { x: cur.pos.x + d.x, y: cur.pos.y + d.y };
       const key = posKey(next);
       if (visited.has(key)) continue;
-      if (!isCellWalkable(state, next)) continue;
+      if (!isCellWalkable(state, next, undefined, occ)) continue;
 
       const nextPath = [...cur.path, next];
       visited.add(key);
@@ -302,7 +336,8 @@ export function isValidSpellTargetCell(
   state: TacticalBattleState,
   caster: CombatEntity,
   spell: ResolvedTacticalSpell,
-  target: GridPos
+  target: GridPos,
+  occupancy?: Map<string, CombatEntity>
 ): boolean {
   if (!isInBounds(state.map, target)) return false;
   const dist = manhattanDist(caster.pos, target);
@@ -311,10 +346,10 @@ export function isValidSpellTargetCell(
 
   const terrain = state.map.tiles[target.y][target.x];
   if (terrain === 'obstacle') return false;
-  if (spell.targetType === 'empty' && (terrain !== 'floor' || getEntityAt(state, target))) return false;
+  if (spell.targetType === 'empty' && (terrain !== 'floor' || getEntityAt(state, target, occupancy))) return false;
   if (spell.targetType === 'self' && (target.x !== caster.pos.x || target.y !== caster.pos.y)) return false;
 
-  if (spell.lineOfSight && !hasLineOfSight(state, caster.pos, target)) return false;
+  if (spell.lineOfSight && !hasLineOfSight(state, caster.pos, target, occupancy)) return false;
   return true;
 }
 
@@ -323,11 +358,12 @@ export function getValidSpellCells(
   caster: CombatEntity,
   spell: ResolvedTacticalSpell
 ): GridPos[] {
+  const occ = buildOccupancyMap(state);
   const cells: GridPos[] = [];
   for (let y = 0; y < state.map.height; y++) {
     for (let x = 0; x < state.map.width; x++) {
       const p = { x, y };
-      if (isValidSpellTargetCell(state, caster, spell, p)) {
+      if (isValidSpellTargetCell(state, caster, spell, p, occ)) {
         cells.push(p);
       }
     }
@@ -1172,6 +1208,8 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
   const allies = state.entities.filter(e => e.alive && e.team === actor.team);
   if (enemies.length === 0) return { type: 'end_turn' };
 
+  const occ = buildOccupancyMap(state);
+
   // Prefer closest enemy
   const sortedEnemies = [...enemies].sort(
     (a, b) => manhattanDist(actor.pos, a.pos) - manhattanDist(actor.pos, b.pos)
@@ -1186,11 +1224,11 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
     if (injuredAlly) {
       const healSpell = actor.spells.find(s => s.healMin && canCastSpell(state, actor, s).ok);
       if (healSpell) {
-        if (isValidSpellTargetCell(state, actor, healSpell, injuredAlly.pos)) {
+        if (isValidSpellTargetCell(state, actor, healSpell, injuredAlly.pos, occ)) {
           return { type: 'cast', spell: healSpell, targetPos: injuredAlly.pos };
         }
         // Move closer to injured ally
-        const reachable = getReachableCells(state, actor.id);
+        const reachable = getReachableCells(state, actor.id, occ);
         let bestPath: GridPos[] | null = null;
         let bestDist = manhattanDist(actor.pos, injuredAlly.pos);
         reachable.forEach(path => {
@@ -1213,7 +1251,7 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
       canCastSpell(state, actor, s).ok &&
       (actor.shield === 0 && (actor.hp < actor.maxHp * 0.85 || state.round === 1))
   );
-  if (selfSpell && isValidSpellTargetCell(state, actor, selfSpell, actor.pos)) {
+  if (selfSpell && isValidSpellTargetCell(state, actor, selfSpell, actor.pos, occ)) {
     return { type: 'cast', spell: selfSpell, targetPos: actor.pos };
   }
 
@@ -1224,7 +1262,7 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
 
   for (const sp of castableOffensive) {
     for (const enemy of sortedEnemies) {
-      if (isValidSpellTargetCell(state, actor, sp, enemy.pos)) {
+      if (isValidSpellTargetCell(state, actor, sp, enemy.pos, occ)) {
         return { type: 'cast', spell: sp, targetPos: enemy.pos };
       }
     }
@@ -1232,7 +1270,7 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
 
   // 4. Move to get into spell range + LoS (if we have MP and an offensive spell we could afford)
   if (actor.mp > 0 && castableOffensive.length > 0) {
-    const reachable = getReachableCells(state, actor.id);
+    const reachable = getReachableCells(state, actor.id, occ);
     const bestSpell = castableOffensive[0];
 
     let bestAttackMove: { path: GridPos[]; score: number } | null = null;
@@ -1245,7 +1283,7 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
       const fakeActor = { ...actor, pos: end };
       const d = manhattanDist(end, primaryTarget.pos);
 
-      if (isValidSpellTargetCell(state, fakeActor, bestSpell, primaryTarget.pos)) {
+      if (isValidSpellTargetCell(state, fakeActor, bestSpell, primaryTarget.pos, occ)) {
         // Ranged prefers staying further back; melee prefers closer
         const score = actor.role === 'ranged' ? d * 10 - path.length : -d * 10 - path.length;
         if (!bestAttackMove || score > bestAttackMove.score) {
@@ -1271,7 +1309,7 @@ export function computeNextAIAction(state: TacticalBattleState, actorId: string)
     const curDist = manhattanDist(actor.pos, primaryTarget.pos);
     const idealDist = actor.role === 'ranged' ? 5 : 4;
     if (curDist < idealDist) {
-      const reachable = getReachableCells(state, actor.id);
+      const reachable = getReachableCells(state, actor.id, occ);
       let bestRetreat: { path: GridPos[]; dist: number } | null = null;
       reachable.forEach(path => {
         const end = path[path.length - 1];

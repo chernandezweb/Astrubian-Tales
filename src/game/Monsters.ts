@@ -1675,3 +1675,7 @@ export const getBestiaryBonus = (killCount: number) => {
   const tier = BESTIARY_TIERS[tierIdx];
   return { xpMult: 1 + tier.xpBonus, goldMult: 1 + tier.goldBonus, tier };
 };
+
+export const MONSTERS_BY_TYPE: Record<string, MonsterTemplate> = Object.fromEntries(
+  MONSTERS.map(m => [m.type, m])
+);

@@ -604,4 +604,33 @@ export const SETS_DATABASE: EquipmentSet[] = [
   }
 ];
 
+export const SETS_BY_ID: Record<string, EquipmentSet> = Object.fromEntries(
+  SETS_DATABASE.map(s => [s.id, s])
+);
+
+const DEFAULT_SET_LEVELS: Record<string, number> = {
+  adventurer_set: 1,
+  gobball_set: 10,
+  tofu_set: 10,
+  prespic_set: 20,
+  red_scara_set: 30,
+  green_scara_set: 30,
+  blue_scara_set: 30,
+  white_scara_set: 30,
+  bwork_set: 50,
+  feudala_set: 50,
+  terradala_set: 50,
+  akwadala_set: 50,
+  aerdala_set: 50,
+  kitsou_set: 60,
+  ancestral_set: 70,
+  glacial_set: 85,
+  soft_oak_set: 100,
+  moowolf_set: 110,
+};
+
+export const SORTED_SETS_DATABASE: readonly EquipmentSet[] = [...SETS_DATABASE].sort(
+  (a, b) => (DEFAULT_SET_LEVELS[a.id] || 0) - (DEFAULT_SET_LEVELS[b.id] || 0)
+);
+
 // ===================== WORLD EVENTS =====================

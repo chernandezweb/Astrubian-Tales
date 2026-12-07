@@ -63,9 +63,11 @@ function onFirstInteraction() {
 
 function ensureBgAudio() {
   if (bgAudio) return;
-  bgAudio = new Audio(bgMusicSrc);
+  bgAudio = new Audio();
+  bgAudio.preload = 'none';
   bgAudio.loop = true;
   bgAudio.volume = muted ? 0 : musicVolume;
+  bgAudio.src = bgMusicSrc;
   // Listen for user interaction so we can resume if auto-play was blocked.
   const events = ['click', 'touchstart', 'keydown'] as const;
   const handler = () => {
@@ -82,11 +84,11 @@ function ensureBgAudio() {
 
 /** Start (or resume) the background music loop. */
 export function playMusic(_id?: MusicId): void {
-  ensureBgAudio();
   if (muted) {
     pendingStart = true;
     return;
   }
+  ensureBgAudio();
   if (bgAudio && bgAudio.paused) {
     tryPlay();
   }

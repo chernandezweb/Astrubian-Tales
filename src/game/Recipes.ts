@@ -1414,3 +1414,17 @@ export const RECIPES: EquipmentItem[] = [
     cost: { dragon_pig_horn: 4, grozilla_scale: 6, crimson_pebble: 5, iron: 50 }
   }
 ];
+
+export const RECIPES_BY_ID: Record<string, EquipmentItem> = Object.fromEntries(
+  RECIPES.map(r => [r.id, r])
+);
+
+export const RECIPES_BY_SET: Record<string, EquipmentItem[]> = (() => {
+  const bySet: Record<string, EquipmentItem[]> = {};
+  for (const r of RECIPES) {
+    if (r.setName) {
+      (bySet[r.setName] ??= []).push(r);
+    }
+  }
+  return bySet;
+})();

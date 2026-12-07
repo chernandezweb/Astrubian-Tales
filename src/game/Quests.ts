@@ -674,3 +674,11 @@ export const QUESTS_DATABASE: Quest[] = [
     }
   }
 ];
+
+export const QUESTS_BY_ID: Record<string, Quest> = Object.fromEntries(
+  QUESTS_DATABASE.map(q => [q.id, q])
+);
+
+export const BOUNTIES_BY_ID: Record<string, Bounty> = Object.fromEntries(
+  BOUNTIES_DATABASE.map(b => [b.id, b])
+);

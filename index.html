@@ -25,7 +25,7 @@
               // Periodically check for updates
               setInterval(() => {
                 reg.update();
-              }, 60 * 1000); // Check every minute
+              }, 10 * 60 * 1000); // Check every 10 minutes
             })
             .catch((err) => console.error('ServiceWorker registration failed:', err));
         });

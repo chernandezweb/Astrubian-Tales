@@ -176,7 +176,11 @@ export async function deleteCharacter(charId: string): Promise<boolean> {
         keysToRemove.push(k);
       }
     }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
+    keysToRemove.forEach(k => {
+      localStorage.removeItem(k);
+      lastLocalSavedContent.delete(k);
+    });
+    lastLocalSavedContent.delete(`dofus_idle_char_by_id_${charId}`);
   } catch (err) {
     log.error('CharacterPersistence', 'Error removing character from localStorage', err);
   }
@@ -219,6 +223,7 @@ export async function hardResetAllCharacters(userId?: string, wipeAllServerChara
       }
     }
     keysToRemove.forEach(k => localStorage.removeItem(k));
+    lastLocalSavedContent.clear();
   } catch (err) {
     log.error('CharacterPersistence', 'Error wiping localStorage during hard reset', err);
   }
@@ -439,23 +444,45 @@ function withTimeout<T>(promise: PromiseLike<T>, ms = 2000): Promise<T> {
 // Keep track of the last database save timestamp per character ID
 let lastDbSaveTime: Record<string, number> = {};
 
+// Cache the last serialized character content (excluding `updated_at`) per localStorage key
+// so unchanged auto-save ticks skip redundant synchronous localStorage.setItem writes.
+const lastLocalSavedContent = new Map<string, string>();
+
 // Save Idle character to Supabase (with automatic localStorage fallback)
 export async function saveIdleCharacter(data: IdleCharacterData, force = false): Promise<string | null> {
   const xpNeeded = Math.round(150 * Math.pow(data.level, 2.2));
   const charId = data.id || 'local_' + Math.random().toString(36).substring(2, 12);
-  const fullData = {
-    ...data,
+  const { updated_at: _prevUpdatedAt, ...restData } = data;
+  const contentPayload = {
+    ...restData,
     id: charId,
     xp_needed: xpNeeded,
-    updated_at: new Date().toISOString()
   };
 
-  // Always write to localStorage immediately to keep local copy fresh
-  try {
-    localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(fullData));
-    localStorage.setItem(`dofus_idle_char_by_id_${charId}`, JSON.stringify(fullData));
-  } catch (err) {
-    log.error('CharacterPersistence', 'Failed to save to localStorage', err);
+  // Serialize once without `updated_at` to detect unchanged auto-saves cleanly
+  const contentSerialized = JSON.stringify(contentPayload);
+  const userKey = `dofus_idle_char_${data.user_id}`;
+  const byIdKey = `dofus_idle_char_by_id_${charId}`;
+  const userChanged = lastLocalSavedContent.get(userKey) !== contentSerialized;
+  const byIdChanged = lastLocalSavedContent.get(byIdKey) !== contentSerialized;
+
+  const updatedAt = new Date().toISOString();
+
+  // Only write to localStorage when the serialized payload actually changed for that key
+  if (userChanged || byIdChanged) {
+    const serialized = `${contentSerialized.slice(0, -1)},"updated_at":${JSON.stringify(updatedAt)}}`;
+    try {
+      if (userChanged) {
+        localStorage.setItem(userKey, serialized);
+        lastLocalSavedContent.set(userKey, contentSerialized);
+      }
+      if (byIdChanged) {
+        localStorage.setItem(byIdKey, serialized);
+        lastLocalSavedContent.set(byIdKey, contentSerialized);
+      }
+    } catch (err) {
+      log.error('CharacterPersistence', 'Failed to save to localStorage', err);
+    }
   }
 
   const isLocalOnlyUser = data.user_id.startsWith('guest_') || data.user_id.startsWith('local_acct_');
@@ -472,6 +499,11 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
     // Throttled: return charId immediately and bypass DB write
     return charId;
   }
+
+  const fullData = {
+    ...contentPayload,
+    updated_at: updatedAt,
+  };
 
   try {
     const client = getSupabase();
@@ -509,11 +541,15 @@ export async function saveIdleCharacter(data: IdleCharacterData, force = false):
       const newId = inserted?.id || charId;
       if (newId) {
         lastDbSaveTime[newId] = Date.now();
-        // Update local storage with the new DB ID as well
-        const updatedLocalData = { ...fullData, id: newId };
+        // Update local storage with the new DB ID as well (serialize once)
+        const updatedContent = JSON.stringify({ ...contentPayload, id: newId });
+        const updatedSerialized = `${updatedContent.slice(0, -1)},"updated_at":${JSON.stringify(updatedAt)}}`;
+        const newByIdKey = `dofus_idle_char_by_id_${newId}`;
         try {
-          localStorage.setItem(`dofus_idle_char_${data.user_id}`, JSON.stringify(updatedLocalData));
-          localStorage.setItem(`dofus_idle_char_by_id_${newId}`, JSON.stringify(updatedLocalData));
+          localStorage.setItem(userKey, updatedSerialized);
+          localStorage.setItem(newByIdKey, updatedSerialized);
+          lastLocalSavedContent.set(userKey, updatedContent);
+          lastLocalSavedContent.set(newByIdKey, updatedContent);
         } catch {}
       }
       return newId;
